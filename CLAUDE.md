@@ -1,0 +1,90 @@
+# Claude 협업 가이드라인
+
+## 프로젝트 개요
+AI 교육 플랫폼을 위한 Next.js 프로젝트입니다.
+
+## 기술 스택
+- **Framework**: Next.js 15 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
+- **UI Components**: shadcn/ui
+- **State Management**: React Context API
+- **Code Quality**: ESLint, Prettier
+- **Icons**: Lucide React
+
+## 프로젝트 구조
+```
+src/
+├── app/                    # App Router 페이지
+├── components/            # 재사용 가능한 컴포넌트
+│   └── ui/               # shadcn/ui 컴포넌트
+├── lib/                  # 유틸리티 함수
+├── hooks/                # 커스텀 React 훅
+├── context/              # Context API 프로바이더
+├── types/                # TypeScript 타입 정의
+└── styles/               # 스타일 파일
+```
+
+## 개발 명령어
+```bash
+# 개발 서버 시작
+npm run dev
+
+# 프로덕션 빌드
+npm run build
+
+# 빌드 결과물 실행
+npm start
+
+# 린팅
+npm run lint
+
+# 타입 체크
+npm run type-check
+```
+
+## 코딩 규칙
+1. **TypeScript 사용**: 모든 컴포넌트와 함수에 적절한 타입 정의
+2. **컴포넌트 명명**: PascalCase 사용
+3. **파일 구조**: 기능별로 폴더 분리
+4. **스타일링**: Tailwind CSS 클래스 사용
+5. **상태 관리**: Context API 활용
+6. **재사용성**: 공통 컴포넌트는 components/ui/ 폴더에 배치
+
+## shadcn/ui 사용법
+```bash
+# 새 컴포넌트 추가
+npx shadcn@latest add [component-name]
+
+# 예시
+npx shadcn@latest add dialog tabs toast
+```
+
+## 환경 변수
+- 개발 환경: `.env.local`
+- 예시 파일: `.env.example`
+- 민감한 정보는 절대 커밋하지 않기
+
+## 브랜치 전략
+- main: 프로덕션 브랜치
+- develop: 개발 브랜치
+- feature/*: 기능 개발 브랜치
+- fix/*: 버그 수정 브랜치
+
+## 커밋 메시지 규칙
+```
+feat: 새 기능 추가
+fix: 버그 수정
+docs: 문서 수정
+style: 코드 스타일 수정
+refactor: 코드 리팩토링
+test: 테스트 추가/수정
+chore: 기타 작업
+```
+
+## 주의사항
+- 모든 PR은 코드 리뷰 후 병합
+- 테스트 작성 권장
+- 접근성 고려하여 개발
+- 반응형 디자인 필수
+- 성능 최적화 고려
