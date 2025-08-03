@@ -58,7 +58,7 @@ export default function MainCategories() {
                   <ul className="space-y-1 text-sm text-gray-600">
                     {category.features.map((feature, index) => (
                       <li key={index} className="flex items-center">
-                        <span className="w-1.5 h-1.5 bg-blue-500 rounded-full mr-2"></span>
+                        <span className="w-1.5 h-1.5 bg-blue-500 rounded-full mr-2" />
                         {feature}
                       </li>
                     ))}

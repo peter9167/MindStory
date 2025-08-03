@@ -66,7 +66,7 @@ export default function HowItWorksSection() {
               
               {/* 연결선 (마지막 항목 제외) */}
               {index < steps.length - 1 && (
-                <div className="hidden lg:block absolute top-20 -right-4 w-8 h-0.5 bg-gray-300"></div>
+                <div className="hidden lg:block absolute top-20 -right-4 w-8 h-0.5 bg-gray-300" />
               )}
             </div>
           ))}

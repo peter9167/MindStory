@@ -39,3 +39,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# docker volumes
+/postgres_data
+/pgadmin_data
+
+# docker compose with sensitive data
+docker-compose.yml
+
+# prisma
+/generated/prisma
+
+# test files (temporary)
+test-api.js
+test-individual.js

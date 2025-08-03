@@ -9,7 +9,7 @@ User 테이블
 - grade (학년)
 - address (주소)
 - phone_number (전화번호)
-- oauth_provider (google, kakao 등)
+- oauth_provider (google, kakao, naver 등)
 - oauth_id (OAuth 제공자의 고유 ID)
 - user_type (general, camp) - 유저 타입 구분
 - profile_completed (추가 정보 입력 완료 여부)

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { LoginButton } from '@/components/ui/login-button';
 import { Clock, Brain, Calendar, Target, BookOpen, Users, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -69,12 +69,7 @@ export default function Header() {
             </div>
             
             <div className="flex items-center space-x-4">
-              <Link href="/dashboard" className="hidden sm:block text-gray-600 hover:text-blue-600 transition-colors font-medium">
-                대시보드
-              </Link>
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white font-medium">
-                로그인
-              </Button>
+              <LoginButton />
             </div>
           </div>
         </div>
