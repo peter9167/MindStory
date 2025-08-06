@@ -66,3 +66,50 @@ export function extractTokenFromHeader(authHeader: string | null): string | null
   }
   return authHeader.substring(7) // "Bearer " 제거
 }
+
+// NextRequest에서 토큰 추출 및 검증
+export async function verifyTokenFromRequest(request: Request): Promise<{
+  success: boolean;
+  user?: { id: string; email: string };
+  error?: string;
+}> {
+  try {
+    // Authorization 헤더에서 토큰 추출
+    const authHeader = request.headers.get('authorization');
+    let token = extractTokenFromHeader(authHeader);
+
+    // 헤더에 없으면 쿠키에서 추출
+    if (!token) {
+      const cookieHeader = request.headers.get('cookie');
+      if (cookieHeader) {
+        const cookies = cookieHeader.split(';').reduce((acc, cookie) => {
+          const [key, value] = cookie.trim().split('=');
+          if (key && value) {
+            acc[key] = value;
+          }
+          return acc;
+        }, {} as Record<string, string>);
+        token = cookies.access_token || null;
+      }
+    }
+
+    if (!token) {
+      return { success: false, error: 'No token provided' };
+    }
+
+    const payload = verifyToken(token);
+    if (!payload) {
+      return { success: false, error: 'Invalid token' };
+    }
+
+    return {
+      success: true,
+      user: {
+        id: payload.userId,
+        email: payload.email,
+      },
+    };
+  } catch {
+    return { success: false, error: 'Token verification failed' };
+  }
+}

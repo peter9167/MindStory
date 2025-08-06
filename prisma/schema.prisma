@@ -25,6 +25,10 @@ model User {
   updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
   refreshTokens    RefreshToken[]
 
+  // 자기유형탐구 관계
+  selfTypeExplorations      SelfTypeExploration[]
+  careerPersonalityResults  CareerPersonalityResult[]
+
   @@unique([oauthProvider, oauthId])
   @@index([email])
   @@index([oauthProvider, oauthId])
@@ -53,4 +57,129 @@ enum OAuthProvider {
   google
   kakao
   naver
+}
+
+// 자기유형탐구 통합 테이블
+model SelfTypeExploration {
+  id                             BigInt   @id @default(autoincrement())
+  userId                         String   @unique @map("user_id") @db.Uuid
+  careerPersonalityResultId      BigInt?  @map("career_personality_result_id")
+  isCareerPersonalityCompleted   Boolean  @default(false) @map("is_career_personality_completed")
+  overallSummary                 String?  @map("overall_summary") @db.Text
+  recommendedCareers             String?  @map("recommended_careers") @db.Text
+  developmentSuggestions         String?  @map("development_suggestions") @db.Text
+  createdAt                      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // 관계
+  user                    User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  careerPersonalityResult CareerPersonalityResult? @relation(fields: [careerPersonalityResultId], references: [id])
+
+  @@map("self_type_explorations")
+}
+
+// Holland Code 마스터 데이터
+model HollandCodeMaster {
+  code           String  @id @db.Char(1)
+  nameKr         String  @map("name_kr") @db.VarChar(50)
+  nameEn         String  @map("name_en") @db.VarChar(50)
+  description    String  @db.Text
+  characteristics String @db.Text
+
+  @@map("holland_code_master")
+}
+
+// 진로성격 질문 테이블
+model CareerPersonalityQuestion {
+  id             BigInt              @id @default(autoincrement())
+  questionText   String              @map("question_text") @db.Text
+  questionType   QuestionType        @map("question_type")
+  hollandCode    HollandCode         @map("holland_code")
+  correctScore   Int                 @default(1) @map("correct_score")
+  incorrectScore Int                 @default(0) @map("incorrect_score")
+  isActive       Boolean             @default(true) @map("is_active")
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // 관계
+  careerPersonalityResponses CareerPersonalityResponse[]
+
+  @@map("career_personality_questions")
+}
+
+// 진로성격 결과 테이블
+model CareerPersonalityResult {
+  id                    BigInt    @id @default(autoincrement())
+  userId                String    @map("user_id") @db.Uuid
+  recommendedCareerCode String?   @map("recommended_career_code") @db.VarChar(10)
+  summary               String?   @db.Text
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // 관계
+  user                            User                            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  careerPersonalityResultDetails  CareerPersonalityResultDetail[]
+  careerPersonalityResponses      CareerPersonalityResponse[]
+  selfTypeExplorations            SelfTypeExploration[]
+
+  @@map("career_personality_results")
+}
+
+// 진로성격 상세 점수 테이블 (Holland Code별 점수)
+model CareerPersonalityResultDetail {
+  id                  BigInt  @id @default(autoincrement())
+  resultId            BigInt  @map("result_id")
+  rPersonalityScore   Int     @default(0) @map("r_personality_score")
+  rAbilityScore       Int     @default(0) @map("r_ability_score")
+  rTotalScore         Int     @default(0) @map("r_total_score")
+  iPersonalityScore   Int     @default(0) @map("i_personality_score")
+  iAbilityScore       Int     @default(0) @map("i_ability_score")
+  iTotalScore         Int     @default(0) @map("i_total_score")
+  aPersonalityScore   Int     @default(0) @map("a_personality_score")
+  aAbilityScore       Int     @default(0) @map("a_ability_score")
+  aTotalScore         Int     @default(0) @map("a_total_score")
+  sPersonalityScore   Int     @default(0) @map("s_personality_score")
+  sAbilityScore       Int     @default(0) @map("s_ability_score")
+  sTotalScore         Int     @default(0) @map("s_total_score")
+  ePersonalityScore   Int     @default(0) @map("e_personality_score")
+  eAbilityScore       Int     @default(0) @map("e_ability_score")
+  eTotalScore         Int     @default(0) @map("e_total_score")
+  cPersonalityScore   Int     @default(0) @map("c_personality_score")
+  cAbilityScore       Int     @default(0) @map("c_ability_score")
+  cTotalScore         Int     @default(0) @map("c_total_score")
+
+  // 관계
+  careerPersonalityResult CareerPersonalityResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+
+  @@map("career_personality_result_details")
+}
+
+// 진로성격 응답 테이블
+model CareerPersonalityResponse {
+  id                 BigInt   @id @default(autoincrement())
+  resultId           BigInt   @map("result_id")
+  questionId         BigInt   @map("question_id")
+  personalityResponse Boolean @default(false) @map("personality_response") // 나의 성격과 같다
+  abilityResponse    Boolean  @default(false) @map("ability_response")     // 내가 잘하거나 잘 할 수 있다
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // 관계
+  careerPersonalityResult   CareerPersonalityResult   @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  careerPersonalityQuestion CareerPersonalityQuestion @relation(fields: [questionId], references: [id])
+
+  @@map("career_personality_responses")
+}
+
+// 진로성격 관련 Enum 정의
+enum QuestionType {
+  personality // 성격
+  ability     // 능력
+}
+
+enum HollandCode {
+  R // 현실형 (Realistic)
+  I // 탐구형 (Investigative) 
+  A // 예술형 (Artistic)
+  S // 사회형 (Social)
+  E // 진취형 (Enterprising)
+  C // 관습형 (Conventional)
 }

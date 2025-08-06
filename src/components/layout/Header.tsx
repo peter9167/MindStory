@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { LoginButton } from '@/components/ui/login-button';
-import { Clock, Brain, Calendar, Target, BookOpen, Users, ChevronDown } from 'lucide-react';
+import { Clock, Brain, Calendar, Target, BookOpen, Users, ChevronDown, User } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -46,6 +46,12 @@ export default function Header() {
                   className="text-gray-600 hover:text-blue-600 transition-colors font-medium py-5"
                 >
                   자기역량강화
+                </Link>
+                <Link 
+                  href="/career-personality" 
+                  className="text-gray-600 hover:text-blue-600 transition-colors font-medium py-5"
+                >
+                  진로성격평가
                 </Link>
                 <div 
                   className="relative"
