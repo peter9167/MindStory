@@ -25,9 +25,12 @@ import {
   Edit,
   Eye,
   Plus,
-  Trash2
+  Trash2,
+  ArrowLeft,
+  ArrowRight
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
 import StudyPlanTable from './StudyPlanTable';
 import OtherPlanTable from './OtherPlanTable';
 
@@ -115,6 +118,9 @@ export default function ProjectPlanning() {
 
   // View/Edit 모드 상태 관리
   const [isEditMode, setIsEditMode] = useState(true); // 기본적으로 편집 모드로 시작
+
+  // 라우터 객체
+  const router = useRouter();
 
   /**
    * 프로젝트 기본 정보 업데이트
@@ -209,6 +215,30 @@ export default function ProjectPlanning() {
     
     // Edit 모드 종료
     setIsEditMode(false);
+  };
+
+  /**
+   * 이전 단계(과목별 공부 현황)로 이동
+   */
+  const handlePrevToTimeManagement = () => {
+    router.push('/time-management');
+  };
+
+  /**
+   * 다음 단계(고정 시간 관리)로 이동
+   */
+  const handleNextToFixedSchedule = () => {
+    if (!projectPlan.projectName.trim() || !projectPlan.projectGoal.trim() || !projectPlan.strategy.trim()) {
+      toast.error('프로젝트 기본 정보를 모두 입력해주세요.');
+      return;
+    }
+
+    if (studyPlans.length === 0) {
+      toast.error('최소 하나의 학습 계획을 추가해주세요.');
+      return;
+    }
+
+    router.push('/fixed-schedule');
   };
 
   return (
@@ -423,9 +453,20 @@ export default function ProjectPlanning() {
         </Card>
       </div>
 
-      {/* 페이지 하단 저장 버튼 - Edit 모드에서만 표시 */}
-      {isEditMode && (
-        <div className="flex justify-center mt-8">
+      {/* 페이지 하단 버튼들 */}
+      <div className="flex justify-between items-center mt-8">
+        {/* 이전 버튼 */}
+        <Button 
+          onClick={handlePrevToTimeManagement}
+          variant="outline"
+          className="flex items-center space-x-2 px-6 py-3 text-base font-medium"
+        >
+          <ArrowLeft className="h-5 w-5" />
+          <span>과목별 공부 현황</span>
+        </Button>
+
+        {/* 중앙 저장 버튼 - Edit 모드에서만 표시 */}
+        {isEditMode && (
           <Button 
             onClick={handleSaveProject}
             className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 px-8 py-3 text-base font-medium"
@@ -433,8 +474,22 @@ export default function ProjectPlanning() {
             <Save className="h-5 w-5" />
             <span>프로젝트 계획 저장하기</span>
           </Button>
-        </div>
-      )}
+        )}
+
+        {/* 다음 버튼 - View 모드에서만 표시 */}
+        {!isEditMode ? (
+          <Button 
+            onClick={handleNextToFixedSchedule}
+            className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 px-6 py-3 text-base font-medium"
+          >
+            <span>고정 시간 관리</span>
+            <ArrowRight className="h-5 w-5" />
+          </Button>
+        ) : (
+          // Edit 모드일 때는 빈 공간으로 유지 (레이아웃 균형을 위해)
+          <div className="w-[160px]" />
+        )}
+      </div>
     </div>
   );
 }
