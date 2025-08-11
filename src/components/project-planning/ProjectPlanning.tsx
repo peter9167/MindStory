@@ -1,0 +1,440 @@
+'use client';
+
+// React 훅과 UI 컴포넌트 import
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from '@/components/ui/select';
+import { 
+  Target, 
+  BookOpen, 
+  Strategy, 
+  Clock, 
+  CheckCircle, 
+  Calendar,
+  Save,
+  Edit,
+  Eye,
+  Plus,
+  Trash2
+} from 'lucide-react';
+import { toast } from 'sonner';
+import StudyPlanTable from './StudyPlanTable';
+import OtherPlanTable from './OtherPlanTable';
+
+/**
+ * 학습 계획 데이터 구조
+ * @interface StudyPlan
+ * @property {string} id - 고유 식별자
+ * @property {string} subject - 과목
+ * @property {string} learningContent - 학습 내용 및 도달 목표
+ * @property {string} resources - 활용 자원
+ * @property {number} expectedHours - 예상 시간 (시간)
+ * @property {boolean} confirmed - 확인 여부
+ */
+interface StudyPlan {
+  id: string;
+  subject: string;
+  learningContent: string;
+  resources: string;
+  expectedHours: number;
+  confirmed: boolean;
+}
+
+/**
+ * 기타 계획 데이터 구조
+ * @interface OtherPlan
+ * @property {string} id - 고유 식별자
+ * @property {string} planContent - 계획 내용
+ * @property {string} expectedPeriod - 예상 시기
+ * @property {boolean} confirmed - 확인 여부
+ */
+interface OtherPlan {
+  id: string;
+  planContent: string;
+  expectedPeriod: string;
+  confirmed: boolean;
+}
+
+/**
+ * 프로젝트 계획 데이터 구조
+ * @interface ProjectPlan
+ * @property {string} id - 고유 식별자
+ * @property {string} projectName - 프로젝트명
+ * @property {string} projectGoal - 프로젝트 목표
+ * @property {string} strategy - 이번 계획의 전략
+ */
+interface ProjectPlan {
+  id: string;
+  projectName: string;
+  projectGoal: string;
+  strategy: string;
+}
+
+/**
+ * 프로젝트 계획 메인 컴포넌트
+ * 
+ * 기능:
+ * - 개인 학습자의 프로젝트 계획을 체계적으로 수립
+ * - 학습 계획과 기타 계획을 분리하여 관리
+ * - 각 항목별 확인 체크박스로 계획 완성도 추적
+ * - 시간관리에서 이어지는 더 구체적인 계획 수립
+ * 
+ * 주요 상태:
+ * - projectPlan: 프로젝트 계획 데이터
+ * - isEditMode: 편집/보기 모드 전환
+ * 
+ * 특징:
+ * - 학습 계획과 기타 계획 섹션으로 구분
+ * - 각 섹션별 확인 체크박스
+ * - 직관적인 폼 인터페이스
+ */
+export default function ProjectPlanning() {
+  // 프로젝트 기본 정보 상태
+  const [projectPlan, setProjectPlan] = useState<ProjectPlan>({
+    id: '1',
+    projectName: '',
+    projectGoal: '',
+    strategy: ''
+  });
+
+  // 학습 계획 목록 상태
+  const [studyPlans, setStudyPlans] = useState<StudyPlan[]>([]);
+
+  // 기타 계획 목록 상태
+  const [otherPlans, setOtherPlans] = useState<OtherPlan[]>([]);
+
+  // View/Edit 모드 상태 관리
+  const [isEditMode, setIsEditMode] = useState(true); // 기본적으로 편집 모드로 시작
+
+  /**
+   * 프로젝트 기본 정보 업데이트
+   */
+  const updateProjectPlan = (field: keyof ProjectPlan, value: string) => {
+    setProjectPlan(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  /**
+   * 학습 계획 추가
+   */
+  const handleAddStudyPlan = () => {
+    const newPlan: StudyPlan = {
+      id: Date.now().toString(),
+      subject: '',
+      learningContent: '',
+      resources: '',
+      expectedHours: 0,
+      confirmed: false
+    };
+    setStudyPlans(prev => [...prev, newPlan]);
+  };
+
+  /**
+   * 학습 계획 수정
+   */
+  const handleUpdateStudyPlan = (id: string, updatedPlan: Partial<StudyPlan>) => {
+    setStudyPlans(prev => 
+      prev.map(plan => 
+        plan.id === id ? { ...plan, ...updatedPlan } : plan
+      )
+    );
+  };
+
+  /**
+   * 학습 계획 삭제
+   */
+  const handleDeleteStudyPlan = (id: string) => {
+    setStudyPlans(prev => prev.filter(plan => plan.id !== id));
+  };
+
+  /**
+   * 기타 계획 추가
+   */
+  const handleAddOtherPlan = () => {
+    const newPlan: OtherPlan = {
+      id: Date.now().toString(),
+      planContent: '',
+      expectedPeriod: '',
+      confirmed: false
+    };
+    setOtherPlans(prev => [...prev, newPlan]);
+  };
+
+  /**
+   * 기타 계획 수정
+   */
+  const handleUpdateOtherPlan = (id: string, updatedPlan: Partial<OtherPlan>) => {
+    setOtherPlans(prev => 
+      prev.map(plan => 
+        plan.id === id ? { ...plan, ...updatedPlan } : plan
+      )
+    );
+  };
+
+  /**
+   * 기타 계획 삭제
+   */
+  const handleDeleteOtherPlan = (id: string) => {
+    setOtherPlans(prev => prev.filter(plan => plan.id !== id));
+  };
+
+  /**
+   * 전체 프로젝트 계획 저장
+   */
+  const handleSaveProject = () => {
+    if (!projectPlan.projectName.trim() || !projectPlan.projectGoal.trim() || !projectPlan.strategy.trim()) {
+      toast.error('프로젝트 기본 정보를 모두 입력해주세요.');
+      return;
+    }
+
+    if (studyPlans.length === 0) {
+      toast.error('최소 하나의 학습 계획을 추가해주세요.');
+      return;
+    }
+
+    // 실제로는 여기서 API 호출하여 서버에 저장
+    toast.success(`프로젝트 계획이 저장되었습니다. (학습 계획 ${studyPlans.length}개, 기타 계획 ${otherPlans.length}개)`);
+    
+    // Edit 모드 종료
+    setIsEditMode(false);
+  };
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      {/* 페이지 헤더 섹션 */}
+      <div className="text-center mb-8">
+        <Badge variant="outline" className="mb-4">
+          시간관리
+        </Badge>
+        <div className="flex items-center justify-center mb-4 space-x-4">
+          <h1 className="text-3xl font-bold text-gray-900">
+            프로젝트 계획
+          </h1>
+          {/* View/Edit 토글 버튼 */}
+          <Button
+            onClick={() => setIsEditMode(!isEditMode)}
+            variant="outline"
+            size="sm"
+            className="flex items-center space-x-2"
+          >
+            {isEditMode ? (
+              <>
+                <Eye className="h-4 w-4" />
+                <span>View</span>
+              </>
+            ) : (
+              <>
+                <Edit className="h-4 w-4" />
+                <span>Edit</span>
+              </>
+            )}
+          </Button>
+        </div>
+        <p className="text-gray-600 max-w-2xl mx-auto">
+          체계적인 프로젝트 계획을 통해 학습 목표를 구체화하고 실행 가능한 전략을 수립하세요.
+        </p>
+      </div>
+
+      {/* 활동 목표 및 방법 안내 카드 */}
+      <Card className="mb-8">
+        <CardContent className="space-y-4">
+          {/* 활동목표 섹션 */}
+          <div>
+            <h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
+            <div className="bg-purple-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-700 leading-relaxed">
+                ① 구체적이고 실행 가능한 프로젝트 계획을 수립하여 학습 목표 달성을 위한 체계적인 접근이 가능하다.
+              </p>
+              <p className="text-sm text-gray-700 leading-relaxed mt-2">
+                ② 학습과 기타 활동을 통합적으로 계획하여 균형 잡힌 시간 관리와 목표 달성을 실현할 수 있다.
+              </p>
+            </div>
+          </div>
+          {/* 활동방법 섹션 */}
+          <div>
+            <h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
+            <div className="bg-pink-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-700">
+                프로젝트명, 목표, 전략을 명확히 정의하고, 학습 내용과 기타 계획을 구체적으로 작성하여 실행 가능한 계획을 수립한다.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="space-y-8">
+        {/* 기본 프로젝트 정보 섹션 */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-purple-500 text-white">
+                <Target className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold">프로젝트 기본 정보</h3>
+                <p className="text-sm text-gray-500 font-normal">프로젝트의 핵심 정보를 설정합니다</p>
+              </div>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* 프로젝트명 */}
+            <div className="space-y-3">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-purple-500 rounded-full" />
+                <h4 className="font-medium text-gray-800">프로젝트명</h4>
+              </div>
+              {isEditMode ? (
+                <Input
+                  placeholder="예: 수학 실력 향상 프로젝트"
+                  value={projectPlan.projectName}
+                  onChange={(e) => updateProjectPlan('projectName', e.target.value)}
+                />
+              ) : (
+                <div className="p-3 bg-gray-50 rounded-md border text-sm text-gray-700">
+                  {projectPlan.projectName || '입력되지 않았습니다.'}
+                </div>
+              )}
+            </div>
+
+            {/* 프로젝트 목표 */}
+            <div className="space-y-3">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-green-500 rounded-full" />
+                <h4 className="font-medium text-gray-800">프로젝트 목표</h4>
+              </div>
+              {isEditMode ? (
+                <Textarea
+                  placeholder="이 프로젝트를 통해 달성하고자 하는 구체적인 목표를 작성하세요..."
+                  value={projectPlan.projectGoal}
+                  onChange={(e) => updateProjectPlan('projectGoal', e.target.value)}
+                  className="min-h-[100px] resize-none"
+                />
+              ) : (
+                <div className="min-h-[100px] p-3 bg-gray-50 rounded-md border text-sm text-gray-700 whitespace-pre-wrap">
+                  {projectPlan.projectGoal || '입력되지 않았습니다.'}
+                </div>
+              )}
+            </div>
+
+            {/* 이번 계획의 전략 */}
+            <div className="space-y-3">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-orange-500 rounded-full" />
+                <h4 className="font-medium text-gray-800">이번 계획의 전략</h4>
+              </div>
+              {isEditMode ? (
+                <Textarea
+                  placeholder="목표 달성을 위한 구체적인 전략과 접근 방법을 작성하세요..."
+                  value={projectPlan.strategy}
+                  onChange={(e) => updateProjectPlan('strategy', e.target.value)}
+                  className="min-h-[100px] resize-none"
+                />
+              ) : (
+                <div className="min-h-[100px] p-3 bg-gray-50 rounded-md border text-sm text-gray-700 whitespace-pre-wrap">
+                  {projectPlan.strategy || '입력되지 않았습니다.'}
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 학습 계획 섹션 */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center space-x-3">
+                <div className="p-2 rounded-lg bg-blue-500 text-white">
+                  <BookOpen className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold">학습 계획</h3>
+                  <p className="text-sm text-gray-500 font-normal">구체적인 학습 내용과 자원을 계획합니다</p>
+                </div>
+              </CardTitle>
+              {/* 학습 계획 추가 버튼 */}
+              {isEditMode && (
+                <Button
+                  onClick={handleAddStudyPlan}
+                  className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700"
+                  size="sm"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>학습 계획 추가</span>
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            <StudyPlanTable
+              data={studyPlans}
+              isEditMode={isEditMode}
+              onUpdate={handleUpdateStudyPlan}
+              onDelete={handleDeleteStudyPlan}
+            />
+          </CardContent>
+        </Card>
+
+        {/* 기타 계획 섹션 */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center space-x-3">
+                <div className="p-2 rounded-lg bg-pink-500 text-white">
+                  <Calendar className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold">그밖에 계획</h3>
+                  <p className="text-sm text-gray-500 font-normal">공부 외의 다른 계획들을 관리합니다</p>
+                </div>
+              </CardTitle>
+              {/* 기타 계획 추가 버튼 */}
+              {isEditMode && (
+                <Button
+                  onClick={handleAddOtherPlan}
+                  className="flex items-center space-x-2 bg-pink-600 hover:bg-pink-700"
+                  size="sm"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>기타 계획 추가</span>
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            <OtherPlanTable
+              data={otherPlans}
+              isEditMode={isEditMode}
+              onUpdate={handleUpdateOtherPlan}
+              onDelete={handleDeleteOtherPlan}
+            />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 페이지 하단 저장 버튼 - Edit 모드에서만 표시 */}
+      {isEditMode && (
+        <div className="flex justify-center mt-8">
+          <Button 
+            onClick={handleSaveProject}
+            className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 px-8 py-3 text-base font-medium"
+          >
+            <Save className="h-5 w-5" />
+            <span>프로젝트 계획 저장하기</span>
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

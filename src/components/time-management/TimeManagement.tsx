@@ -5,7 +5,9 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Clock, BookOpen, Target, BarChart3, Plus, Edit, Eye } from 'lucide-react';
+import { Clock, BookOpen, Target, BarChart3, Plus, Edit, Eye, Save, ArrowRight } from 'lucide-react';
+import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
 import StudyStatusTable from './StudyStatusTable';
 
 /**
@@ -51,49 +53,21 @@ interface StudyStatus {
  */
 export default function TimeManagement() {
   // 학습 현황 데이터를 관리하는 메인 상태
-  const [studyData, setStudyData] = useState<StudyStatus[]>([
-    // 샘플 데이터 - 실제 사용 시 API나 로컬 스토리지에서 불러옴
-    {
-      id: '1',
-      subject: '수학',
-      textbook: '고등수학 심화',
-      purpose: '수능 대비',
-      priority: '높음',
-      weeklyHours: 10,
-      period: '2024.03 ~ 2024.12',
-      rolePerformance: '진행 중'
-    },
-    {
-      id: '2',
-      subject: '영어',
-      textbook: 'EBS 수능완성',
-      purpose: '독해 실력 향상',
-      priority: '높음',
-      weeklyHours: 8,
-      period: '2024.02 ~ 2024.11',
-      rolePerformance: '진행 중'
-    },
-    {
-      id: '3',
-      subject: '국어',
-      textbook: '문학 작품집',
-      purpose: '문학 감상 능력 향상',
-      priority: '보통',
-      weeklyHours: 6,
-      period: '2024.03 ~ 2024.10',
-      rolePerformance: '진행 중'
-    }
-  ]);
+  const [studyData, setStudyData] = useState<StudyStatus[]>([]);
 
   // View/Edit 모드 상태 관리
   const [isEditMode, setIsEditMode] = useState(false);
 
-  // 우선순위별 통계 계산
+  // 라우터 객체
+  const router = useRouter();
+
+  // 우선순위별 통계 계산 (실시간 업데이트)
   const priorityStats = {
     high: studyData.filter(item => item.priority === '높음').length,
     medium: studyData.filter(item => item.priority === '보통').length,
     low: studyData.filter(item => item.priority === '낮음').length,
-    totalWeeklyHours: studyData.reduce((sum, item) => sum + item.weeklyHours, 0)
+    totalWeeklyHours: studyData.reduce((sum, item) => sum + (item.weeklyHours || 0), 0),
+    totalSubjects: studyData.length
   };
 
   /**
@@ -132,6 +106,43 @@ export default function TimeManagement() {
     setStudyData(prev => prev.filter(item => item.id !== id));
   };
 
+  /**
+   * 모든 학습 현황 데이터 저장
+   */
+  const handleSaveAllData = () => {
+    // 빈 필드 체크
+    const emptyItems = studyData.filter(item => 
+      !item.subject.trim() || 
+      !item.textbook.trim() || 
+      !item.purpose.trim() || 
+      !item.period.trim()
+    );
+
+    if (emptyItems.length > 0) {
+      toast.error('모든 필수 항목(과목, 교재명, 목적, 기간)을 입력해주세요.');
+      return;
+    }
+
+    // 실제로는 여기서 API 호출하여 서버에 저장
+    // 현재는 로컬 상태에만 저장되어 있음
+    toast.success(`${studyData.length}개의 학습 현황이 저장되었습니다.`);
+    
+    // Edit 모드 종료
+    setIsEditMode(false);
+  };
+
+  /**
+   * 프로젝트 계획 페이지로 이동
+   */
+  const handleNextToProjectPlanning = () => {
+    if (studyData.length === 0) {
+      toast.error('먼저 학습 현황을 하나 이상 추가해주세요.');
+      return;
+    }
+    
+    router.push('/project-planning');
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
       {/* 페이지 헤더 섹션 */}
@@ -168,76 +179,8 @@ export default function TimeManagement() {
         </p>
       </div>
 
-      {/* 학습 현황 통계 카드 */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        {/* 높은 우선순위 과목 수 */}
-        <Card>
-          <CardContent className="flex items-center p-6">
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-red-100 rounded-full">
-                <Target className="h-6 w-6 text-red-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">높은 우선순위</p>
-                <p className="text-2xl font-bold text-gray-900">{priorityStats.high}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* 보통 우선순위 과목 수 */}
-        <Card>
-          <CardContent className="flex items-center p-6">
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-yellow-100 rounded-full">
-                <BookOpen className="h-6 w-6 text-yellow-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">보통 우선순위</p>
-                <p className="text-2xl font-bold text-gray-900">{priorityStats.medium}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* 낮은 우선순위 과목 수 */}
-        <Card>
-          <CardContent className="flex items-center p-6">
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-green-100 rounded-full">
-                <BarChart3 className="h-6 w-6 text-green-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">낮은 우선순위</p>
-                <p className="text-2xl font-bold text-gray-900">{priorityStats.low}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* 전체 주간 학습 시간 */}
-        <Card>
-          <CardContent className="flex items-center p-6">
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-blue-100 rounded-full">
-                <Clock className="h-6 w-6 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">주간 총 시간</p>
-                <p className="text-2xl font-bold text-gray-900">{priorityStats.totalWeeklyHours}시간</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* 활동 목표 및 방법 안내 카드 */}
       <Card className="mb-8">
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-800">
-            시간관리 가이드
-          </CardTitle>
-        </CardHeader>
         <CardContent className="space-y-4">
           {/* 활동목표 섹션 */}
           <div>
@@ -291,6 +234,31 @@ export default function TimeManagement() {
           />
         </CardContent>
       </Card>
+
+      {/* 페이지 하단 버튼들 */}
+      <div className="flex justify-center mt-8 space-x-4">
+        {/* 저장 버튼 - Edit 모드에서만 표시 */}
+        {isEditMode && (
+          <Button 
+            onClick={handleSaveAllData}
+            className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 px-8 py-3 text-base font-medium"
+          >
+            <Save className="h-5 w-5" />
+            <span>학습 현황 저장하기</span>
+          </Button>
+        )}
+        
+        {/* 다음 버튼 - View 모드에서만 표시 */}
+        {!isEditMode && (
+          <Button 
+            onClick={handleNextToProjectPlanning}
+            className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 px-8 py-3 text-base font-medium"
+          >
+            <span>프로젝트 계획으로</span>
+            <ArrowRight className="h-5 w-5" />
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,0 +1,194 @@
+'use client';
+
+import * as React from 'react';
+import { format } from 'date-fns';
+import { ko } from 'date-fns/locale';
+import { CalendarIcon } from 'lucide-react';
+
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+
+interface DateRangePickerProps {
+  /**
+   * 선택된 날짜 범위
+   */
+  value?: string;
+  /**
+   * 날짜 범위 변경 핸들러
+   */
+  onChange?: (value: string) => void;
+  /**
+   * 플레이스홀더 텍스트
+   */
+  placeholder?: string;
+  /**
+   * 비활성화 여부
+   */
+  disabled?: boolean;
+  /**
+   * 추가 CSS 클래스
+   */
+  className?: string;
+}
+
+/**
+ * 날짜 범위 선택 컴포넌트
+ * 
+ * 기능:
+ * - 시작일과 종료일을 각각 달력에서 선택
+ * - "2024.03 ~ 2024.12" 형태로 표시
+ * - 한국어 로케일 지원
+ */
+export default function DateRangePicker({
+  value,
+  onChange,
+  placeholder = "날짜 범위 선택",
+  disabled = false,
+  className
+}: DateRangePickerProps) {
+  const [startDate, setStartDate] = React.useState<Date | undefined>();
+  const [endDate, setEndDate] = React.useState<Date | undefined>();
+  const [isStartOpen, setIsStartOpen] = React.useState(false);
+  const [isEndOpen, setIsEndOpen] = React.useState(false);
+
+  // value prop에서 날짜 범위 파싱
+  React.useEffect(() => {
+    if (value && value.includes('~') && value !== '') {
+      try {
+        const [startStr, endStr] = value.split('~').map(s => s.trim());
+        
+        // "2024.03" 또는 "2024.03.01" 형태를 Date 객체로 변환
+        const parseDate = (dateStr: string) => {
+          if (dateStr.includes('.')) {
+            const parts = dateStr.split('.');
+            const year = parseInt(parts[0]);
+            const month = parseInt(parts[1]) - 1; // JavaScript는 0부터 시작
+            const day = parts[2] ? parseInt(parts[2]) : 1; // 일수가 없으면 1일로 설정
+            return new Date(year, month, day);
+          }
+          return null;
+        };
+
+        const parsedStart = parseDate(startStr);
+        const parsedEnd = parseDate(endStr);
+        
+        if (parsedStart && !isNaN(parsedStart.getTime())) {
+          setStartDate(parsedStart);
+        }
+        if (parsedEnd && !isNaN(parsedEnd.getTime())) {
+          setEndDate(parsedEnd);
+        }
+      } catch (error) {
+        console.warn('날짜 파싱 실패:', value);
+        setStartDate(undefined);
+        setEndDate(undefined);
+      }
+    } else if (!value || value === '') {
+      setStartDate(undefined);
+      setEndDate(undefined);
+    }
+  }, [value]);
+
+  // 시작일 변경 처리
+  const handleStartDateChange = (newDate: Date | undefined) => {
+    console.log('시작일 선택:', newDate);
+    setStartDate(newDate);
+    setIsStartOpen(false);
+    
+    // 시작일과 종료일이 모두 있을 때만 onChange 호출
+    if (newDate && endDate && onChange) {
+      const startStr = format(newDate, 'yyyy.MM.dd', { locale: ko });
+      const endStr = format(endDate, 'yyyy.MM.dd', { locale: ko });
+      const result = `${startStr} ~ ${endStr}`;
+      console.log('시작일 변경 결과:', result);
+      onChange(result);
+    }
+  };
+
+  // 종료일 변경 처리
+  const handleEndDateChange = (newDate: Date | undefined) => {
+    console.log('종료일 선택:', newDate);
+    setEndDate(newDate);
+    setIsEndOpen(false);
+    
+    // 시작일과 종료일이 모두 있을 때만 onChange 호출
+    if (startDate && newDate && onChange) {
+      const startStr = format(startDate, 'yyyy.MM.dd', { locale: ko });
+      const endStr = format(newDate, 'yyyy.MM.dd', { locale: ko });
+      const result = `${startStr} ~ ${endStr}`;
+      console.log('종료일 변경 결과:', result);
+      onChange(result);
+    }
+  };
+
+  // displayText는 더 이상 사용하지 않음 (각 버튼이 개별 표시)
+
+  return (
+    <div className={cn("flex items-center space-x-2", className)}>
+      {/* 시작일 선택 */}
+      <div className="flex-1">
+        <Popover open={isStartOpen} onOpenChange={setIsStartOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn(
+                "w-full justify-start text-left font-normal",
+                !startDate && "text-muted-foreground"
+              )}
+              disabled={disabled}
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {startDate ? format(startDate, 'yyyy.MM.dd', { locale: ko }) : '시작일'}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={startDate}
+              onSelect={handleStartDateChange}
+              locale={ko}
+              initialFocus
+            />
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      <span className="text-gray-500">~</span>
+
+      {/* 종료일 선택 */}
+      <div className="flex-1">
+        <Popover open={isEndOpen} onOpenChange={setIsEndOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn(
+                "w-full justify-start text-left font-normal",
+                !endDate && "text-muted-foreground"
+              )}
+              disabled={disabled}
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {endDate ? format(endDate, 'yyyy.MM.dd', { locale: ko }) : '종료일'}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={endDate}
+              onSelect={handleEndDateChange}
+              locale={ko}
+              initialFocus
+              disabled={(date) => startDate ? date < startDate : false}
+            />
+          </PopoverContent>
+        </Popover>
+      </div>
+    </div>
+  );
+}

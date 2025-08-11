@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select';
 import { Trash2, Save } from 'lucide-react';
 import { toast } from 'sonner';
+import DateRangePicker from '@/components/ui/date-range-picker';
 
 /**
  * 학습 현황 데이터 구조
@@ -77,34 +78,23 @@ export default function StudyStatusTable({
     }
   };
 
-  /**
-   * 편집 데이터 업데이트
-   */
-  const handleEditChange = (id: string, field: keyof StudyStatus, value: string | number) => {
-    setEditingData(prev => ({
-      ...prev,
-      [id]: {
-        ...(prev[id] || data.find(item => item.id === id)!),
-        [field]: value
-      }
-    }));
-  };
 
   /**
-   * 편집 완료 시 데이터 저장
+   * 편집 데이터를 부모 컴포넌트에 전달 (실시간 업데이트)
    */
-  const handleSaveEdit = (id: string) => {
-    const editedItem = editingData[id];
-    if (editedItem) {
-      onUpdate(id, editedItem);
-      // 편집 데이터에서 제거
-      setEditingData(prev => {
-        const newData = { ...prev };
-        delete newData[id];
-        return newData;
-      });
-      toast.success('수정사항이 저장되었습니다.');
-    }
+  const handleEditChange = (id: string, field: keyof StudyStatus, value: string | number) => {
+    const updatedItem = {
+      ...(editingData[id] || data.find(item => item.id === id)!),
+      [field]: value
+    };
+    
+    setEditingData(prev => ({
+      ...prev,
+      [id]: updatedItem
+    }));
+    
+    // 부모 컴포넌트에 즉시 반영
+    onUpdate(id, { [field]: value });
   };
 
   /**
@@ -249,9 +239,10 @@ export default function StudyStatusTable({
                         type="number"
                         min="0"
                         max="168"
-                        value={displayData.weeklyHours}
+                        value={displayData.weeklyHours === 0 ? '' : displayData.weeklyHours}
                         onChange={(e) => handleEditChange(item.id, 'weeklyHours', parseInt(e.target.value) || 0)}
                         className="w-[80px]"
+                        placeholder="0"
                       />
                       <span className="text-sm text-gray-500">시간</span>
                     </div>
@@ -265,11 +256,11 @@ export default function StudyStatusTable({
                 {/* 기간 */}
                 <td className="border border-gray-200 px-4 py-3">
                   {isEditMode ? (
-                    <Input
+                    <DateRangePicker
                       value={displayData.period}
-                      onChange={(e) => handleEditChange(item.id, 'period', e.target.value)}
-                      className="min-w-[150px]"
-                      placeholder="예: 2024.03 ~ 2024.12"
+                      onChange={(value) => handleEditChange(item.id, 'period', value)}
+                      placeholder="학습 기간 선택"
+                      className="min-w-[200px]"
                     />
                   ) : (
                     <span className="text-sm text-gray-700">
@@ -313,17 +304,7 @@ export default function StudyStatusTable({
                 {/* 액션 버튼들 (편집 모드에서만 표시) */}
                 {isEditMode && (
                   <td className="border border-gray-200 px-4 py-3">
-                    <div className="flex items-center space-x-2">
-                      {/* 저장 버튼 - 편집 중일 때만 표시 */}
-                      {isEditing && (
-                        <Button
-                          onClick={() => handleSaveEdit(item.id)}
-                          size="sm"
-                          className="bg-blue-600 hover:bg-blue-700"
-                        >
-                          <Save className="h-3 w-3" />
-                        </Button>
-                      )}
+                    <div className="flex justify-center">
                       {/* 삭제 버튼 */}
                       <Button
                         onClick={() => handleDelete(item.id)}
