@@ -1,10 +1,6 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { useState } from 'react';
 
 /**
  * 학습 유형별 점수 데이터 타입 (4축)
@@ -21,21 +17,13 @@ export interface LearningTypeScores {
 }
 
 interface LearningTypeRadarChartProps {
-  initialScores?: LearningTypeScores;
+  scores: LearningTypeScores;
 }
 
 /**
  * 학습 유형 방사형 차트 컴포넌트 (원형 링 + 레이더 차트)
  */
-export default function LearningTypeRadarChart({ initialScores }: LearningTypeRadarChartProps) {
-  const [scores, setScores] = useState<LearningTypeScores>(initialScores || {
-    행동: 68,
-    경험: 39,
-    성찰: 72,
-    사고: 68
-  });
-  const [inputValues, setInputValues] = useState<LearningTypeScores>(scores);
-  const [showInput, setShowInput] = useState(false);
+export default function LearningTypeRadarChart({ scores }: LearningTypeRadarChartProps) {
 
   const centerX = 250;
   const centerY = 200;
@@ -65,16 +53,6 @@ export default function LearningTypeRadarChart({ initialScores }: LearningTypeRa
 
   const pointsString = chartPoints.map(p => `${p.x},${p.y}`).join(' ');
 
-  const handleInputChange = (key: keyof LearningTypeScores, value: string) => {
-    const numValue = parseInt(value) || 0;
-    setInputValues({ ...inputValues, [key]: Math.min(100, Math.max(0, numValue)) });
-  };
-
-  const handleSubmit = () => {
-    setScores(inputValues);
-    setShowInput(false);
-  };
-
 
 
   return (
@@ -89,73 +67,6 @@ export default function LearningTypeRadarChart({ initialScores }: LearningTypeRa
       </CardHeader>
 
       <CardContent className="flex flex-col items-center">
-        {/* 입력 폼 */}
-        {showInput && (
-          <div className="w-full max-w-md mb-6 p-4 bg-gray-50 rounded-lg">
-            <h3 className="text-lg font-semibold mb-4">점수 입력 (0-100)</h3>
-            <div className="space-y-3">
-              <div>
-                <Label htmlFor="경험">경험 구간점수</Label>
-                <Input
-                  id="경험"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={inputValues.경험}
-                  onChange={(e) => handleInputChange('경험', e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="행동">행동 구간점수</Label>
-                <Input
-                  id="행동"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={inputValues.행동}
-                  onChange={(e) => handleInputChange('행동', e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="사고">사고 구간점수</Label>
-                <Input
-                  id="사고"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={inputValues.사고}
-                  onChange={(e) => handleInputChange('사고', e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="성찰">성찰 구간점수</Label>
-                <Input
-                  id="성찰"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={inputValues.성찰}
-                  onChange={(e) => handleInputChange('성찰', e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="flex gap-2 mt-4">
-              <Button onClick={handleSubmit} className="flex-1">적용</Button>
-              <Button onClick={() => setShowInput(false)} variant="outline" className="flex-1">취소</Button>
-            </div>
-          </div>
-        )}
-
-        {/* 점수 수정 버튼 */}
-        {!showInput && (
-          <Button
-            onClick={() => setShowInput(true)}
-            variant="outline"
-            className="mb-4"
-          >
-            점수 입력/수정
-          </Button>
-        )}
         {/* SVG 차트 */}
         <div className="relative">
           <svg width="500" height="450" viewBox="0 0 500 450">
