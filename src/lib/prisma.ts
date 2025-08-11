@@ -1,4 +1,4 @@
-import { PrismaClient } from '@/../generated/prisma'
+import { PrismaClient } from '@prisma/client'
 
 // Prisma 클라이언트 전역 인스턴스
 const globalForPrisma = globalThis as unknown as {

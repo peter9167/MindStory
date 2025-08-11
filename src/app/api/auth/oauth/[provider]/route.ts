@@ -27,9 +27,10 @@ export async function POST(
     const response = NextResponse.json({ redirectUrl })
     response.cookies.set(`oauth_state_${provider}`, state, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: false, // HTTP에서도 작동하도록 변경
       sameSite: 'lax',
-      maxAge: 300 // 5분
+      maxAge: 300, // 5분
+      path: '/' // 전체 도메인에서 접근 가능
     })
 
     return response

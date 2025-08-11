@@ -2,10 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
 export async function GET() {
-  console.log('🔍 간단한 질문 조회 API 호출됨');
-  
   try {
-    console.log('📝 Prisma 연결 시도...');
     const questions = await prisma.careerPersonalityQuestion.findMany({
       take: 5,
       select: {
@@ -16,7 +13,6 @@ export async function GET() {
       }
     });
     
-    console.log('✅ 질문 조회 성공:', questions.length);
     
     return NextResponse.json({
       success: true,

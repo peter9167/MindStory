@@ -2,16 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { 
-  RotateCcw, 
-  Download, 
-  Share2, 
   TrendingUp, 
   Users, 
   Lightbulb, 
@@ -19,10 +14,9 @@ import {
   Briefcase, 
   Zap,
   BarChart3,
-  Star,
   AlertCircle
 } from 'lucide-react';
-import { toast } from 'sonner';
+import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Legend } from 'recharts';
 
 interface CareerPersonalityResult {
   id: number;
@@ -63,10 +57,9 @@ interface HollandCode {
 
 interface CareerPersonalityResultProps {
   resultId: number;
-  onRestart: () => void;
 }
 
-export default function CareerPersonalityResult({ resultId, onRestart }: CareerPersonalityResultProps) {
+export default function CareerPersonalityResult({ resultId }: CareerPersonalityResultProps) {
   const [result, setResult] = useState<CareerPersonalityResult | null>(null);
   const [hollandCodes, setHollandCodes] = useState<HollandCode[]>([]);
   const [loading, setLoading] = useState(true);
@@ -150,7 +143,7 @@ export default function CareerPersonalityResult({ resultId, onRestart }: CareerP
         personalityScore: result.details.rPersonalityScore,
         abilityScore: result.details.rAbilityScore,
         totalScore: result.details.rTotalScore,
-        maxScore: 10
+        maxScore: 100
       },
       {
         code: 'I',
@@ -158,7 +151,7 @@ export default function CareerPersonalityResult({ resultId, onRestart }: CareerP
         personalityScore: result.details.iPersonalityScore,
         abilityScore: result.details.iAbilityScore,
         totalScore: result.details.iTotalScore,
-        maxScore: 10
+        maxScore: 100
       },
       {
         code: 'A',
@@ -166,7 +159,7 @@ export default function CareerPersonalityResult({ resultId, onRestart }: CareerP
         personalityScore: result.details.aPersonalityScore,
         abilityScore: result.details.aAbilityScore,
         totalScore: result.details.aTotalScore,
-        maxScore: 10
+        maxScore: 100
       },
       {
         code: 'S',
@@ -174,7 +167,7 @@ export default function CareerPersonalityResult({ resultId, onRestart }: CareerP
         personalityScore: result.details.sPersonalityScore,
         abilityScore: result.details.sAbilityScore,
         totalScore: result.details.sTotalScore,
-        maxScore: 10
+        maxScore: 100
       },
       {
         code: 'E',
@@ -182,7 +175,7 @@ export default function CareerPersonalityResult({ resultId, onRestart }: CareerP
         personalityScore: result.details.ePersonalityScore,
         abilityScore: result.details.eAbilityScore,
         totalScore: result.details.eTotalScore,
-        maxScore: 10
+        maxScore: 100
       },
       {
         code: 'C',
@@ -190,38 +183,74 @@ export default function CareerPersonalityResult({ resultId, onRestart }: CareerP
         personalityScore: result.details.cPersonalityScore,
         abilityScore: result.details.cAbilityScore,
         totalScore: result.details.cTotalScore,
-        maxScore: 10
+        maxScore: 100
       }
     ].sort((a, b) => b.totalScore - a.totalScore);
   };
 
-  const getTopThreeTypes = () => {
-    const scoreData = getScoreData();
-    return scoreData.slice(0, 3);
+  // 상위 3개 유형 추출 함수 (현재 사용되지 않음)
+  // const getTopThreeTypes = () => {
+  //   const scoreData = getScoreData();
+  //   return scoreData.slice(0, 3);
+  // };
+
+  // 레이더 차트용 데이터 변환 (0-100 점수 기준 - 성격, 능력, 총점)
+  const getRadarChartData = () => {
+    if (!result) return [];
+
+    // 점수는 이미 0-100 범위이므로 직접 사용
+    return [
+      {
+        subject: '현실형(R)',
+        성격: result.details.rPersonalityScore,
+        능력: result.details.rAbilityScore,
+        총점: result.details.rTotalScore,
+        fullMark: 100
+      },
+      {
+        subject: '탐구형(I)',
+        성격: result.details.iPersonalityScore,
+        능력: result.details.iAbilityScore,
+        총점: result.details.iTotalScore,
+        fullMark: 100
+      },
+      {
+        subject: '예술형(A)',
+        성격: result.details.aPersonalityScore,
+        능력: result.details.aAbilityScore,
+        총점: result.details.aTotalScore,
+        fullMark: 100
+      },
+      {
+        subject: '사회형(S)',
+        성격: result.details.sPersonalityScore,
+        능력: result.details.sAbilityScore,
+        총점: result.details.sTotalScore,
+        fullMark: 100
+      },
+      {
+        subject: '진취형(E)',
+        성격: result.details.ePersonalityScore,
+        능력: result.details.eAbilityScore,
+        총점: result.details.eTotalScore,
+        fullMark: 100
+      },
+      {
+        subject: '관습형(C)',
+        성격: result.details.cPersonalityScore,
+        능력: result.details.cAbilityScore,
+        총점: result.details.cTotalScore,
+        fullMark: 100
+      }
+    ];
   };
 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: '나의 진로성격 평가 결과',
-        text: `나의 진로성격 유형은 ${result?.careerCode}형입니다!`,
-        url: window.location.href
-      });
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      toast.success('링크가 복사되었습니다!');
-    }
-  };
-
-  const handleDownload = () => {
-    toast.info('PDF 다운로드 기능은 준비 중입니다.');
-  };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
           <p className="text-muted-foreground">결과를 분석하고 있습니다...</p>
         </div>
       </div>
@@ -254,260 +283,171 @@ export default function CareerPersonalityResult({ resultId, onRestart }: CareerP
   }
 
   const scoreData = getScoreData();
-  const topThreeTypes = getTopThreeTypes();
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      {/* 결과 헤더 */}
-      <Card className="bg-gradient-to-r from-blue-50 to-purple-50">
-        <CardHeader className="text-center pb-2">
-          <div className="flex justify-center gap-2 mb-4">
-            {result.careerCode.split('').map((code, index) => {
-              const Icon = getHollandCodeIcon(code);
-              const info = getHollandCodeInfo(code);
-              return (
-                <div key={index} className={`p-3 rounded-full ${getHollandCodeColor(code)}`}>
-                  <Icon className="h-6 w-6" />
-                </div>
-              );
-            })}
+
+      <div className="space-y-6">
+
+
+        <div className="space-y-8">
+          {/* 헤더 섹션 */}
+          <div className="text-center space-y-4 py-8">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 mb-4">
+              <BarChart3 className="h-8 w-8 text-white" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent mb-2">
+                나의 진로 성향 분석
+              </h1>
+              <p className="text-lg text-muted-foreground">
+                Holland 이론 기반 진로 적성을 발견해보세요
+              </p>
+            </div>
           </div>
-          <CardTitle className="text-3xl mb-2">
-            나의 진로성격 유형
-          </CardTitle>
-          <div className="text-6xl font-bold text-primary mb-2">
-            {result.careerCode}형
-          </div>
-          <CardDescription className="text-lg">
-            {topThreeTypes.map(type => getHollandCodeInfo(type.code)?.nameKr).join(' · ')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="text-center">
-          <div className="flex justify-center gap-4 mb-4">
-            <Button onClick={handleShare} variant="outline">
-              <Share2 className="mr-2 h-4 w-4" />
-              공유하기
-            </Button>
-            <Button onClick={handleDownload} variant="outline">
-              <Download className="mr-2 h-4 w-4" />
-              PDF 저장
-            </Button>
-            <Button onClick={onRestart} variant="outline">
-              <RotateCcw className="mr-2 h-4 w-4" />
-              다시 평가하기
-            </Button>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            평가일: {new Date(result.testDate).toLocaleDateString('ko-KR')}
-          </p>
-        </CardContent>
-      </Card>
 
-      <Tabs defaultValue="summary" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="summary">종합 결과</TabsTrigger>
-          <TabsTrigger value="scores">상세 점수</TabsTrigger>
-          <TabsTrigger value="types">유형별 특성</TabsTrigger>
-          <TabsTrigger value="recommendations">진로 추천</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="summary" className="space-y-6">
-          {/* 주요 특성 요약 */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Star className="h-5 w-5" />
-                나의 주요 특성
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid md:grid-cols-3 gap-6">
-                {topThreeTypes.map((type, index) => {
-                  const info = getHollandCodeInfo(type.code);
-                  const Icon = getHollandCodeIcon(type.code);
-                  return (
-                    <Card key={type.code} className="relative">
-                      <CardHeader className="pb-3">
-                        <div className="flex items-center gap-3">
-                          <div className={`p-2 rounded-full ${getHollandCodeColor(type.code)}`}>
-                            <Icon className="h-4 w-4" />
-                          </div>
-                          <div>
-                            <CardTitle className="text-lg">{info?.nameKr}</CardTitle>
-                            <CardDescription>{index + 1}순위 · {type.totalScore}점</CardDescription>
-                          </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="pt-0">
-                        <Progress value={(type.totalScore / 10) * 100} className="mb-3" />
-                        <p className="text-sm text-muted-foreground mb-3">
-                          {info?.description}
-                        </p>
-                        <div className="space-y-1">
-                          <p className="text-xs font-medium">주요 특성</p>
-                          <div className="flex flex-wrap gap-1">
-                            {info?.characteristics.split(', ').slice(0, 3).map((char, charIndex) => (
-                              <Badge key={charIndex} variant="outline" className="text-xs">
-                                {char}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* AI 분석 요약 */}
-          <Card>
-            <CardHeader>
-              <CardTitle>AI 분석 요약</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="prose max-w-none">
-                <p className="text-muted-foreground whitespace-pre-line">
-                  {result.summary || '분석 요약이 아직 생성되지 않았습니다.'}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="scores" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5" />
-                전체 점수 분석
-              </CardTitle>
-              <CardDescription>
-                각 유형별 성격과 능력 점수를 확인해보세요
+          {/* 레이더 차트 */}
+          <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-gray-50">
+            <CardHeader className="text-center pb-6">
+              <CardTitle className="text-2xl font-bold mb-2">RIASEC 영역별 종합 분석</CardTitle>
+              <CardDescription className="text-base">
+                각 Holland 유형별 성격, 능력, 총점 분포를 시각적으로 확인해보세요
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-6">
-                {scoreData.map((type) => {
+              <div className="h-[500px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart data={getRadarChartData()}>
+                    <PolarGrid gridType="polygon" radialLines={true} />
+                    <PolarAngleAxis 
+                      dataKey="subject" 
+                      className="text-sm font-medium"
+                      tick={{ fontSize: 14, fontWeight: 500 }}
+                    />
+                    <PolarRadiusAxis 
+                      angle={90} 
+                      domain={[0, 100]} 
+                      tick={{ fontSize: 12 }} 
+                      tickCount={6}
+                    />
+                    <Radar 
+                      name="성격" 
+                      dataKey="성격" 
+                      stroke="#22c55e" 
+                      fill="#22c55e" 
+                      fillOpacity={0.1} 
+                      strokeWidth={3}
+                      dot={{ fill: '#22c55e', strokeWidth: 2, r: 5 }}
+                      strokeDasharray="0"
+                    />
+                    <Radar 
+                      name="능력" 
+                      dataKey="능력" 
+                      stroke="#3b82f6" 
+                      fill="#3b82f6" 
+                      fillOpacity={0.1} 
+                      strokeWidth={3}
+                      dot={{ fill: '#3b82f6', strokeWidth: 2, r: 5 }}
+                    />
+                    <Radar 
+                      name="총점" 
+                      dataKey="총점" 
+                      stroke="#8b5cf6" 
+                      fill="#8b5cf6" 
+                      fillOpacity={0.2} 
+                      strokeWidth={4}
+                      dot={{ fill: '#8b5cf6', strokeWidth: 3, r: 6 }}
+                    />
+                    <Legend 
+                      wrapperStyle={{ paddingTop: '30px', fontSize: '14px', fontWeight: '500' }}
+                      iconType="line"
+                    />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* 상세 점수 분석 */}
+          <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-gray-50">
+            <CardHeader className="text-center pb-6">
+              <CardTitle className="text-2xl font-bold mb-2">영역별 상세 점수</CardTitle>
+              <CardDescription className="text-base">
+                각 유형별 성격과 능력 점수를 상세히 분석해보세요
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-8">
+                {scoreData.map((type, index) => {
                   const info = getHollandCodeInfo(type.code);
                   const Icon = getHollandCodeIcon(type.code);
+                  const isTop3 = index < 3;
                   return (
-                    <div key={type.code} className="space-y-3">
-                      <div className="flex items-center gap-3">
-                        <div className={`p-2 rounded-full ${getHollandCodeColor(type.code)}`}>
-                          <Icon className="h-4 w-4" />
+                    <div key={type.code} className={`relative p-6 rounded-xl border-2 transition-all hover:shadow-md ${
+                      isTop3 
+                        ? 'bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 shadow-sm' 
+                        : 'bg-white border-gray-200'
+                    }`}>
+                      {isTop3 && (
+                        <div className="absolute -top-3 -right-3">
+                          <Badge className="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-3 py-1 text-sm font-medium">
+                            TOP {index + 1}
+                          </Badge>
+                        </div>
+                      )}
+                      
+                      <div className="flex items-center gap-4 mb-4">
+                        <div className={`p-3 rounded-full ${getHollandCodeColor(type.code)} shadow-sm`}>
+                          <Icon className="h-6 w-6" />
                         </div>
                         <div className="flex-1">
                           <div className="flex justify-between items-center">
-                            <h3 className="font-medium">{info?.nameKr} ({type.code})</h3>
-                            <span className="font-bold">{type.totalScore}/10</span>
+                            <div>
+                              <h3 className="text-xl font-bold text-gray-900">{info?.nameKr}</h3>
+                              <p className="text-sm text-gray-600">({type.code}) Holland 유형</p>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-2xl font-bold text-gray-900">{type.totalScore}</div>
+                              <div className="text-sm text-gray-500">/ 100점</div>
+                            </div>
                           </div>
                         </div>
                       </div>
                       
-                      <div className="grid md:grid-cols-3 gap-4 ml-11">
-                        <div>
-                          <div className="flex justify-between text-sm mb-1">
-                            <span>성격</span>
-                            <span>{type.personalityScore}/5</span>
+                      <div className="grid md:grid-cols-3 gap-6">
+                        <div className="space-y-2">
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm font-medium text-gray-700">성격 적합도</span>
+                            <span className="text-sm font-bold">{type.personalityScore}/100</span>
                           </div>
-                          <Progress value={(type.personalityScore / 5) * 100} className="h-2" />
+                          <Progress value={type.personalityScore} className="h-3" />
                         </div>
-                        <div>
-                          <div className="flex justify-between text-sm mb-1">
-                            <span>능력</span>
-                            <span>{type.abilityScore}/5</span>
+                        <div className="space-y-2">
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm font-medium text-gray-700">능력 적합도</span>
+                            <span className="text-sm font-bold">{type.abilityScore}/100</span>
                           </div>
-                          <Progress value={(type.abilityScore / 5) * 100} className="h-2" />
+                          <Progress value={type.abilityScore} className="h-3" />
                         </div>
-                        <div>
-                          <div className="flex justify-between text-sm mb-1">
-                            <span>총점</span>
-                            <span>{type.totalScore}/10</span>
+                        <div className="space-y-2">
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm font-medium text-gray-700">종합 점수</span>
+                            <span className="text-sm font-bold text-purple-600">{type.totalScore}/100</span>
                           </div>
-                          <Progress value={(type.totalScore / 10) * 100} className="h-2" />
+                          <Progress value={type.totalScore} className="h-3" />
                         </div>
                       </div>
                       
-                      {type !== scoreData[scoreData.length - 1] && <Separator />}
+                      {index !== scoreData.length - 1 && <Separator className="mt-6" />}
                     </div>
                   );
                 })}
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
+        </div>
 
-        <TabsContent value="types" className="space-y-6">
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {hollandCodes.map((code) => {
-              const scoreInfo = scoreData.find(s => s.code === code.code);
-              const Icon = getHollandCodeIcon(code.code);
-              const isTopType = topThreeTypes.some(t => t.code === code.code);
-              
-              return (
-                <Card key={code.code} className={`relative ${isTopType ? 'ring-2 ring-primary' : ''}`}>
-                  {isTopType && (
-                    <div className="absolute -top-2 -right-2">
-                      <Badge className="bg-primary">TOP 3</Badge>
-                    </div>
-                  )}
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-full ${getHollandCodeColor(code.code)}`}>
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <CardTitle className="text-lg">{code.nameKr}</CardTitle>
-                        <CardDescription>
-                          {code.nameEn} ({code.code}) · {scoreInfo?.totalScore || 0}점
-                        </CardDescription>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    <Progress value={((scoreInfo?.totalScore || 0) / 10) * 100} className="mb-3" />
-                    <p className="text-sm text-muted-foreground mb-3">
-                      {code.description}
-                    </p>
-                    <div className="space-y-1">
-                      <p className="text-xs font-medium">주요 특성</p>
-                      <div className="flex flex-wrap gap-1">
-                        {code.characteristics.split(', ').map((char, index) => (
-                          <Badge key={index} variant="outline" className="text-xs">
-                            {char}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="recommendations" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>추천 진로 분야</CardTitle>
-              <CardDescription>
-                상위 3개 유형을 바탕으로 한 진로 추천입니다
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Alert>
-                <Lightbulb className="h-4 w-4" />
-                <AlertDescription>
-                  진로 추천 기능은 현재 개발 중입니다. 
-                  상세한 진로 가이드와 직업 정보는 추후 업데이트될 예정입니다.
-                </AlertDescription>
-              </Alert>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+      </div>
     </div>
   );
 }

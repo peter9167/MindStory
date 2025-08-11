@@ -4,11 +4,9 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Separator } from '@/components/ui/separator';
-import { Play, RotateCcw, TrendingUp, Users, Lightbulb, Target, Briefcase, Zap } from 'lucide-react';
+import { Play, TrendingUp, Users, Lightbulb, Target, Briefcase, Zap } from 'lucide-react';
 import CareerPersonalityTest from '@/components/career-personality/CareerPersonalityTest';
 import CareerPersonalityResult from '@/components/career-personality/CareerPersonalityResult';
 
@@ -72,13 +70,6 @@ export default function CareerPersonalityPage() {
     });
   };
 
-  const handleRestartTest = () => {
-    setTestProgress({
-      isStarted: false,
-      isCompleted: false,
-      currentStep: 'intro'
-    });
-  };
 
   const getHollandCodeIcon = (code: string) => {
     const icons = {
@@ -109,7 +100,7 @@ export default function CareerPersonalityPage() {
       <div className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
             <p className="text-muted-foreground">진로성격 평가를 준비하고 있습니다...</p>
           </div>
         </div>
@@ -132,7 +123,6 @@ export default function CareerPersonalityPage() {
       <div className="container mx-auto px-4 py-8">
         <CareerPersonalityResult 
           resultId={testProgress.resultId} 
-          onRestart={handleRestartTest}
         />
       </div>
     );

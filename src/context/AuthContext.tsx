@@ -41,7 +41,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // 인증 상태 확인
   const checkAuth = async () => {
     try {
-      const response = await fetch('/api/auth/me', {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || '';
+      const response = await fetch(`${apiUrl}/api/auth/me`, {
         credentials: 'include' // 쿠키 포함
       });
 
@@ -69,7 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // 로그아웃
   const logout = async () => {
     try {
-      await fetch('/api/auth/logout', {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || '';
+      await fetch(`${apiUrl}/api/auth/logout`, {
         method: 'POST',
         credentials: 'include'
       });

@@ -1,6 +1,5 @@
 generator client {
   provider = "prisma-client-js"
-  output   = "../generated/prisma"
 }
 
 datasource db {
@@ -108,18 +107,20 @@ model CareerPersonalityQuestion {
 
 // 진로성격 결과 테이블
 model CareerPersonalityResult {
-  id                    BigInt    @id @default(autoincrement())
-  userId                String    @map("user_id") @db.Uuid
-  recommendedCareerCode String?   @map("recommended_career_code") @db.VarChar(10)
-  summary               String?   @db.Text
-  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                    BigInt      @id @default(autoincrement())
+  userId                String      @map("user_id") @db.Uuid
+  recommendedCareerCode String?     @map("recommended_career_code") @db.VarChar(10)
+  inputMethod          InputMethod @default(survey) @map("input_method")
+  summary               String?     @db.Text
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   // 관계
   user                            User                            @relation(fields: [userId], references: [id], onDelete: Cascade)
   careerPersonalityResultDetails  CareerPersonalityResultDetail[]
   careerPersonalityResponses      CareerPersonalityResponse[]
   selfTypeExplorations            SelfTypeExploration[]
+  careerPersonalityAnalysis       CareerPersonalityAnalysis?
 
   @@map("career_personality_results")
 }
@@ -182,4 +183,29 @@ enum HollandCode {
   S // 사회형 (Social)
   E // 진취형 (Enterprising)
   C // 관습형 (Conventional)
+}
+
+enum InputMethod {
+  survey  // 설문 기반 (general 유저)
+  direct  // 직접 입력 (camp 유저)
+}
+
+// 진로성격 분석 테이블 (camp 유저 전용)
+model CareerPersonalityAnalysis {
+  id                   BigInt   @id @default(autoincrement())
+  careerResultId       BigInt   @unique @map("career_result_id")
+  majorField          String?   @map("major_field") @db.Text
+  majorDepartment     String?   @map("major_department") @db.Text
+  suitableJob         String?   @map("suitable_job") @db.Text
+  personalityTraits   String?   @map("personality_traits") @db.Text
+  workTraits          String?   @map("work_traits") @db.Text
+  learningPreference  String?   @map("learning_preference") @db.Text
+  comprehensiveProfile String?  @map("comprehensive_profile") @db.Text
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  
+  // 관계
+  careerPersonalityResult CareerPersonalityResult @relation(fields: [careerResultId], references: [id], onDelete: Cascade)
+  
+  @@map("career_personality_analysis")
 }

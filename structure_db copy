@@ -1,0 +1,110 @@
+User 테이블
+```
+- id (Primary Key)
+- email (OAuth에서 가져온 이메일)
+- name (사용자 이름)
+- profile_img_url (프로필 이미지 URL)
+- school (학교명)
+- grade (학년)
+- address (주소)
+- phone_number (전화번호)
+- oauth_provider (google, kakao, naver 등)
+- oauth_id (OAuth 제공자의 고유 ID)
+- user_type (general, camp) - 유저 타입 구분
+- profile_completed (추가 정보 입력 완료 여부)
+- created_at (생성 시간)
+- updated_at (수정 시간)
+```
+
+자기유형탐구 테이블
+```
+- id (Primary Key)
+- user_id (Foreign Key - User 테이블)
+- 진로성격_questions_id (Foreign Key - 진로성격Questions 테이블)
+- 진로성격_result_id (Foreign Key - 진로성격Result 테이블)
+- 학습유형_questions_id (NULL - 아직 계획 없음)
+- 학습유형_result_id (NULL - 아직 계획 없음)
+- 역량유형_questions_id (Foreign Key - 역량유형Questions 테이블)
+- 역량유형_result_id (Foreign Key - 역량유형Result 테이블)
+- 성격유형mbti_questions_id (Foreign Key - 성격유형mbtiQuestions 테이블)
+- 성격유형mbti_result_id (Foreign Key - 성격유형mbtiResult 테이블)
+- created_at (생성 시간)
+- updated_at (수정 시간)
+```
+
+진로성격Questions 테이블
+```
+- id (Primary Key)
+- 문항 (질문 내용)
+- 타입 (성격 or 능력)
+- 점수 (점수값)
+- 코드 (R, I, A, S, E, C)
+```
+
+진로성격Result 테이블
+```
+- id (Primary Key)
+- user_id (Foreign Key - User 테이블)
+- R현실형_성격점수
+- R현실형_능력점수
+- I탐구형_성격점수
+- I탐구형_능력점수
+- A예술형_성격점수
+- A예술형_능력점수
+- S사회형_성격점수
+- S사회형_능력점수
+- E진취형_성격점수
+- E진취형_능력점수
+- C관습형_성격점수
+- C관습형_능력점수
+- 추천진로코드
+- 종합
+```
+
+역량유형Questions 테이블
+```
+- id (Primary Key)
+- 문항 (질문 내용)
+- 매우아니다 (점수)
+- 아니다 (점수)
+- 그렇다 (점수)
+- 매우그렇다 (점수)
+```
+
+역량유형Result 테이블
+```
+- id (Primary Key)
+- user_id (Foreign Key - User 테이블)
+- 통합점수
+- 직관점수
+- 협동점수
+- 감성점수
+- 순차점수
+- 정재점수
+```
+
+성격유형mbtiQuestions 테이블
+```
+- id (Primary Key)
+- 문항 (질문 내용)
+- a선택지
+- b선택지
+- c선택지
+- d선택지
+```
+
+성격유형mbti선택지매핑 테이블
+```
+- id (Primary Key)
+- question_id (Foreign Key - 성격유형mbtiQuestions)
+- 선택지 (a, b, c, d)
+```
+
+성격유형mbtiResult 테이블
+```
+- id (Primary Key)
+- user_id (Foreign Key - User 테이블)
+- 유형 (이순신형, 스티브 잡스형 등 6가지)
+- 특징 (유형별 특징 설명)
+- 추천학습법 (유형별 학습법)
+```

@@ -3,13 +3,11 @@ import { prisma } from '@/lib/prisma';
 import { isValidHollandCode, isValidQuestionType, countQuestionsByHollandCode, countQuestionsByType } from '@/lib/career-personality-utils';
 
 export async function GET(request: NextRequest) {
-  console.log('🔍 질문 조회 API 호출됨');
   try {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type');
     const hollandCode = searchParams.get('hollandCode');
     const active = searchParams.get('active');
-    console.log('📝 쿼리 파라미터:', { type, hollandCode, active });
 
     // 쿼리 파라미터 유효성 검사
     if (type && !isValidQuestionType(type)) {
@@ -45,7 +43,6 @@ export async function GET(request: NextRequest) {
     }
 
     // 질문 조회 (테스트용으로 10개만)
-    console.log('🔍 Prisma 쿼리 시작, where 조건:', where);
     const questions = await prisma.careerPersonalityQuestion.findMany({
       where,
       orderBy: [
@@ -53,9 +50,7 @@ export async function GET(request: NextRequest) {
         { questionType: 'asc' },
         { id: 'asc' },
       ],
-      take: 10, // 테스트용으로 10개만 제한
     });
-    console.log('✅ Prisma 쿼리 성공, 조회된 질문 수:', questions.length);
 
     // 기본 샘플 질문이 없으면 생성
     if (questions.length === 0 && Object.keys(where).length <= 1) {
@@ -83,10 +78,8 @@ export async function GET(request: NextRequest) {
     }
 
     // 통계 계산
-    console.log('📊 통계 계산 시작');
     const byHollandCode = countQuestionsByHollandCode(questions);
     const byType = countQuestionsByType(questions);
-    console.log('📊 통계 계산 완료:', { byType, byHollandCode });
 
     return NextResponse.json({
       questions: questions.map(q => ({

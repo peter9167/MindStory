@@ -5,12 +5,10 @@ import { calculateHollandScores, generateRecommendedCareerCode, generateCareerPe
 import { CareerPersonalityCalculateRequest } from '@/types/career-personality';
 
 export async function POST(request: NextRequest) {
-  console.log('🧮 진로성격 결과 계산 시작');
   try {
     // 인증 확인
     const authResult = await verifyTokenFromRequest(request);
     if (!authResult.success || !authResult.user) {
-      console.log('❌ 인증 실패');
       return NextResponse.json(
         { error: { code: 'UNAUTHORIZED', message: '인증이 필요합니다' } },
         { status: 401 }
@@ -18,21 +16,17 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = authResult.user.id;
-    console.log('👤 사용자 ID:', userId);
     
     const body: CareerPersonalityCalculateRequest = await request.json();
-    console.log('📝 요청 데이터:', body);
 
     // 요청 데이터 유효성 검사
     if (!body.resultId) {
-      console.log('❌ resultId가 없음');
       return NextResponse.json(
         { error: { code: 'VALIDATION_ERROR', message: 'resultId가 필요합니다' } },
         { status: 400 }
       );
     }
 
-    console.log('🔍 테스트 결과 소유권 확인 중...');
     // 테스트 결과 소유권 확인
     const result = await prisma.careerPersonalityResult.findFirst({
       where: {
@@ -48,9 +42,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    console.log('📊 테스트 결과 조회:', result ? '발견됨' : '없음');
     if (!result) {
-      console.log('❌ 테스트 결과 없음 - resultId:', body.resultId, 'userId:', userId);
       return NextResponse.json(
         { error: { code: 'RESULT_NOT_FOUND', message: '테스트 결과를 찾을 수 없습니다' } },
         { status: 404 }
@@ -65,7 +57,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 응답한 질문들과 실제 제공된 질문들 비교 (테스트용 10개 질문 고려)
+    // 응답한 질문들과 실제 제공된 질문들 비교 (전체 96개 질문)
     const providedQuestions = await prisma.careerPersonalityQuestion.findMany({
       where: { isActive: true },
       orderBy: [
@@ -73,17 +65,13 @@ export async function POST(request: NextRequest) {
         { questionType: 'asc' },
         { id: 'asc' },
       ],
-      take: 10, // 테스트용으로 10개만
       select: { id: true }
     });
 
     const responseCount = result.careerPersonalityResponses.length;
     const totalQuestions = providedQuestions.length;
 
-    console.log('📝 응답 검증:', { responseCount, totalQuestions });
-
     if (responseCount < totalQuestions) {
-      console.log('❌ 응답 불완전:', `${responseCount}/${totalQuestions}`);
       return NextResponse.json(
         { 
           error: { 

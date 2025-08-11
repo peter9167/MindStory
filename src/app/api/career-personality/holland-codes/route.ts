@@ -13,7 +13,7 @@ export async function GET() {
     if (hollandCodes.length === 0) {
       const defaultHollandCodes = Object.entries(HOLLAND_TYPE_CHARACTERISTICS).map(([code, data]) => ({
         code,
-        nameKr: data.name.split(' ')[0], // '현실형' 부분만 추출
+        nameKr: data.name.split(' ')[0] || '', // '현실형' 부분만 추출
         nameEn: data.name.match(/\((.*?)\)/)?.[1] || '', // 괄호 안의 영문 추출
         description: data.description,
         characteristics: data.personality.join(', '), // personality 배열을 쉼표로 구분된 문자열로 변환

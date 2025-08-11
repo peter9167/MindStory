@@ -34,7 +34,13 @@ export async function GET(
 
     // CSRF 검증 (state 확인)
     const storedState = request.cookies.get(`oauth_state_${provider}`)?.value
+    console.log(`[OAuth Debug] Provider: ${provider}`)
+    console.log(`[OAuth Debug] Received state: ${state}`)
+    console.log(`[OAuth Debug] Stored state: ${storedState}`)
+    console.log(`[OAuth Debug] Request URL: ${request.url}`)
+    
     if (!storedState || storedState !== state) {
+      console.log(`[OAuth Error] State mismatch - stored: ${storedState}, received: ${state}`)
       return NextResponse.redirect(
         new URL('/login?error=invalid_state', request.url)
       )

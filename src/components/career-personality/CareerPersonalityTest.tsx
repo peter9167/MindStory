@@ -4,11 +4,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
-import { AlertCircle, Check, CheckCircle, ChevronLeft, ChevronRight, Circle } from 'lucide-react';
+import { AlertCircle, CheckCircle, ChevronLeft, ChevronRight, Circle, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -27,7 +25,7 @@ interface CareerPersonalityTestProps {
 export default function CareerPersonalityTest({ onComplete }: CareerPersonalityTestProps) {
   const [questions, setQuestions] = useState<CareerPersonalityQuestion[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [responses, setResponses] = useState<Record<number, { personality: boolean; ability: boolean }>>({});
+  const [responses, setResponses] = useState<Record<number, 'agree' | 'disagree' | null>>({});
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>('');
@@ -83,28 +81,13 @@ export default function CareerPersonalityTest({ onComplete }: CareerPersonalityT
 
   const currentQuestion = questions[currentQuestionIndex];
   const totalQuestions = questions.length;
-  const answeredCount = Object.values(responses).filter(response =>
-    response.personality || response.ability
-  ).length;
+  const answeredCount = Object.values(responses).filter(response => response !== null).length;
   const progressPercentage = (answeredCount / totalQuestions) * 100;
 
-  const handlePersonalityResponse = (questionId: number, checked: boolean) => {
+  const handleResponse = (questionId: number, response: 'agree' | 'disagree') => {
     setResponses(prev => ({
       ...prev,
-      [questionId]: {
-        personality: checked,
-        ability: prev[questionId]?.ability || false
-      }
-    }));
-  };
-
-  const handleAbilityResponse = (questionId: number, checked: boolean) => {
-    setResponses(prev => ({
-      ...prev,
-      [questionId]: {
-        personality: prev[questionId]?.personality || false,
-        ability: checked
-      }
+      [questionId]: response
     }));
   };
 
@@ -120,9 +103,17 @@ export default function CareerPersonalityTest({ onComplete }: CareerPersonalityT
     }
   };
 
-  const goToQuestion = (index: number) => {
-    setCurrentQuestionIndex(index);
+  const fillRandomAnswers = () => {
+    const newResponses: Record<number, 'agree' | 'disagree'> = {};
+    questions.forEach((question) => {
+      // 6개 맞음(agree), 2개 틀림(disagree)의 비율로 랜덤 생성
+      const random = Math.random();
+      newResponses[question.id] = random < 0.75 ? 'agree' : 'disagree'; // 75% 확률로 agree
+    });
+    setResponses(newResponses);
+    toast.success('모든 답변이 채워졌습니다!');
   };
+
 
   const submitTest = async () => {
     if (!resultId) {
@@ -139,11 +130,14 @@ export default function CareerPersonalityTest({ onComplete }: CareerPersonalityT
 
     try {
       // 응답 저장
-      const responseData = questions.map(question => ({
-        questionId: question.id,
-        personalityResponse: responses[question.id]?.personality || false,
-        abilityResponse: responses[question.id]?.ability || false
-      }));
+      const responseData = questions.map(question => {
+        const response = responses[question.id];
+        return {
+          questionId: question.id,
+          personalityResponse: response === 'agree',
+          abilityResponse: response === 'agree'
+        };
+      });
 
       const responseSubmission = await fetch('/api/career-personality/responses', {
         method: 'POST',
@@ -246,6 +240,14 @@ export default function CareerPersonalityTest({ onComplete }: CareerPersonalityT
             <div className="text-right">
               <div className="text-2xl font-bold">{Math.round(progressPercentage)}%</div>
               <div className="text-sm text-muted-foreground">완료</div>
+              <Button
+                onClick={fillRandomAnswers}
+                variant="outline"
+                size="sm"
+                className="mt-2 text-xs"
+              >
+                채우기 (테스트용)
+              </Button>
             </div>
           </div>
           <Progress value={progressPercentage} className="h-2" />
@@ -268,58 +270,48 @@ export default function CareerPersonalityTest({ onComplete }: CareerPersonalityT
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-100 mb-6">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-2 h-2 bg-blue-500 rounded-full" />
-              <p className="text-sm font-semibold text-blue-900">복수 선택 가능</p>
-            </div>
-            <p className="text-sm text-blue-800 leading-relaxed">
-              각 문항에 대해 두 가지 관점에서 선택해주세요:
-            </p>
-            <div className="flex flex-wrap gap-4 mt-3">
-              <div className="flex items-center gap-2 bg-white/70 px-3 py-2 rounded-lg">
-                <Circle className="w-4 h-4 text-blue-600" />
-                <span className="text-sm font-medium text-blue-700">성격적 특성</span>
-              </div>
-              <div className="flex items-center gap-2 bg-white/70 px-3 py-2 rounded-lg">
-                <Check className="w-4 h-4 text-green-600" />
-                <span className="text-sm font-medium text-green-700">수행 능력</span>
-              </div>
-            </div>
-          </div>
-
           <div className="space-y-4">
-            <Label
-              htmlFor={`personality-${currentQuestion.id}`}
-              className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+            <Button
+              variant={responses[currentQuestion.id] === 'agree' ? 'default' : 'outline'}
+              className="w-full justify-start h-auto p-4 text-left"
+              onClick={() => handleResponse(currentQuestion.id, 'agree')}
             >
-              <Checkbox
-                id={`personality-${currentQuestion.id}`}
-                checked={responses[currentQuestion.id]?.personality || false}
-                onCheckedChange={(checked) => handlePersonalityResponse(currentQuestion.id, checked as boolean)}
-              />
-              <div className="flex-1">
-                <div className="font-medium text-blue-700 flex items-center gap-2">
-                  <Circle className="w-4 h-4" /> 나의 성격과 같다
+              <div className="flex items-center gap-3">
+                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
+                  responses[currentQuestion.id] === 'agree' 
+                    ? 'bg-green-500 border-green-500 text-white' 
+                    : 'border-green-500 text-green-500'
+                }`}>
+                  <Circle className="w-4 h-4 fill-current" />
+                </div>
+                <div className="flex-1">
+                  <div className="font-medium text-green-700">
+                    그렇다
+                  </div>
                 </div>
               </div>
-            </Label>
+            </Button>
 
-            <Label
-              htmlFor={`ability-${currentQuestion.id}`}
-              className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+            <Button
+              variant={responses[currentQuestion.id] === 'disagree' ? 'default' : 'outline'}
+              className="w-full justify-start h-auto p-4 text-left"
+              onClick={() => handleResponse(currentQuestion.id, 'disagree')}
             >
-              <Checkbox
-                id={`ability-${currentQuestion.id}`}
-                checked={responses[currentQuestion.id]?.ability || false}
-                onCheckedChange={(checked) => handleAbilityResponse(currentQuestion.id, checked as boolean)}
-              />
-              <div className="flex-1">
-                <div className="font-medium text-green-700 flex items-center gap-2">
-                  <Check className="w-4 h-4" /> 내가 잘하거나 잘 할 수 있다
+              <div className="flex items-center gap-3">
+                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
+                  responses[currentQuestion.id] === 'disagree' 
+                    ? 'bg-red-500 border-red-500 text-white' 
+                    : 'border-red-500 text-red-500'
+                }`}>
+                  <X className="w-4 h-4" />
+                </div>
+                <div className="flex-1">
+                  <div className="font-medium text-red-700">
+                    그렇지 않다
+                  </div>
                 </div>
               </div>
-            </Label>
+            </Button>
           </div>
 
           <Separator />
@@ -347,7 +339,7 @@ export default function CareerPersonalityTest({ onComplete }: CareerPersonalityT
             {currentQuestionIndex === totalQuestions - 1 ? (
               <Button
                 onClick={submitTest}
-                disabled={submitting}
+                disabled={submitting || answeredCount < totalQuestions}
                 className="min-w-[100px]"
               >
                 {submitting ? '제출 중...' : '평가 완료'}
@@ -355,40 +347,12 @@ export default function CareerPersonalityTest({ onComplete }: CareerPersonalityT
             ) : (
               <Button
                 onClick={goToNextQuestion}
+                disabled={responses[currentQuestion.id] === null || responses[currentQuestion.id] === undefined}
               >
                 다음
                 <ChevronRight className="ml-2 h-4 w-4" />
               </Button>
             )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 질문 네비게이션 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">질문 네비게이션</CardTitle>
-          <CardDescription>
-            클릭하여 특정 질문으로 이동할 수 있습니다
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-5 gap-2">
-            {questions.map((question, index) => (
-              <Button
-                key={question.id}
-                variant={index === currentQuestionIndex ? "default" :
-                  (responses[question.id]?.personality || responses[question.id]?.ability) ? "secondary" : "outline"}
-                size="sm"
-                className="w-full relative"
-                onClick={() => goToQuestion(index)}
-              >
-                {index + 1}
-                {(responses[question.id]?.personality || responses[question.id]?.ability) && (
-                  <CheckCircle className="absolute -top-1 -right-1 h-3 w-3 text-green-600" />
-                )}
-              </Button>
-            ))}
           </div>
         </CardContent>
       </Card>

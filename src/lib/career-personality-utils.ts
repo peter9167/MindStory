@@ -3,7 +3,9 @@
 import { CareerPersonalityResultDetail, CareerPersonalityQuestion } from '@/types/career-personality';
 
 /**
- * Holland Code별 점수 계산 (복수응답 방식)
+ * Holland Code별 점수 계산 (단일 응답 방식 - 새로운 96문항 체계)
+ * 각 RIASEC 유형별로 성격 8문항, 능력 8문항씩 총 96문항
+ * 각 문항당 12.5점, 총점은 (능력 + 성격) / 2 평균
  */
 export function calculateHollandScores(
   responses: Array<{
@@ -34,41 +36,61 @@ export function calculateHollandScores(
     cTotalScore: 0,
   };
 
-  // 각 응답에 대해 점수 계산
-  responses.forEach(({ personalityResponse, abilityResponse, question }) => {
-    const personalityScore = personalityResponse ? question.correctScore : question.incorrectScore;
-    const abilityScore = abilityResponse ? question.correctScore : question.incorrectScore;
+  // 각 응답에 대해 점수 계산 (새로운 단일 응답 시스템)
+  responses.forEach(({ personalityResponse, abilityResponse: _, question }) => {
+    // personalityResponse와 abilityResponse가 같은 값을 가짐 (단일 선택 결과)
+    const response = personalityResponse; // agree(true) 또는 disagree(false)
+    const score = response ? question.correctScore : question.incorrectScore; // 12.5점 또는 0점
     const hollandCode = question.hollandCode.toLowerCase();
+    const questionType = question.questionType;
 
-    // Holland Code별 점수 누적 (성격 응답과 능력 응답을 구분하여 계산)
+    // Holland Code별 점수 누적 (질문 타입에 따라 성격/능력 구분)
     if (hollandCode === 'r') {
-      scores.rPersonalityScore += personalityScore;
-      scores.rAbilityScore += abilityScore;
+      if (questionType === 'personality') {
+        scores.rPersonalityScore += score;
+      } else if (questionType === 'ability') {
+        scores.rAbilityScore += score;
+      }
     } else if (hollandCode === 'i') {
-      scores.iPersonalityScore += personalityScore;
-      scores.iAbilityScore += abilityScore;
+      if (questionType === 'personality') {
+        scores.iPersonalityScore += score;
+      } else if (questionType === 'ability') {
+        scores.iAbilityScore += score;
+      }
     } else if (hollandCode === 'a') {
-      scores.aPersonalityScore += personalityScore;
-      scores.aAbilityScore += abilityScore;
+      if (questionType === 'personality') {
+        scores.aPersonalityScore += score;
+      } else if (questionType === 'ability') {
+        scores.aAbilityScore += score;
+      }
     } else if (hollandCode === 's') {
-      scores.sPersonalityScore += personalityScore;
-      scores.sAbilityScore += abilityScore;
+      if (questionType === 'personality') {
+        scores.sPersonalityScore += score;
+      } else if (questionType === 'ability') {
+        scores.sAbilityScore += score;
+      }
     } else if (hollandCode === 'e') {
-      scores.ePersonalityScore += personalityScore;
-      scores.eAbilityScore += abilityScore;
+      if (questionType === 'personality') {
+        scores.ePersonalityScore += score;
+      } else if (questionType === 'ability') {
+        scores.eAbilityScore += score;
+      }
     } else if (hollandCode === 'c') {
-      scores.cPersonalityScore += personalityScore;
-      scores.cAbilityScore += abilityScore;
+      if (questionType === 'personality') {
+        scores.cPersonalityScore += score;
+      } else if (questionType === 'ability') {
+        scores.cAbilityScore += score;
+      }
     }
   });
 
-  // 총점 계산
-  scores.rTotalScore = scores.rPersonalityScore + scores.rAbilityScore;
-  scores.iTotalScore = scores.iPersonalityScore + scores.iAbilityScore;
-  scores.aTotalScore = scores.aPersonalityScore + scores.aAbilityScore;
-  scores.sTotalScore = scores.sPersonalityScore + scores.sAbilityScore;
-  scores.eTotalScore = scores.ePersonalityScore + scores.eAbilityScore;
-  scores.cTotalScore = scores.cPersonalityScore + scores.cAbilityScore;
+  // 총점 계산: (능력 + 성격) / 2 평균
+  scores.rTotalScore = Math.round((scores.rPersonalityScore + scores.rAbilityScore) / 2);
+  scores.iTotalScore = Math.round((scores.iPersonalityScore + scores.iAbilityScore) / 2);
+  scores.aTotalScore = Math.round((scores.aPersonalityScore + scores.aAbilityScore) / 2);
+  scores.sTotalScore = Math.round((scores.sPersonalityScore + scores.sAbilityScore) / 2);
+  scores.eTotalScore = Math.round((scores.ePersonalityScore + scores.eAbilityScore) / 2);
+  scores.cTotalScore = Math.round((scores.cPersonalityScore + scores.cAbilityScore) / 2);
 
   return {
     id: BigInt(0), // 실제 저장 시 생성됨

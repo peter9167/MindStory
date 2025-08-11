@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { LoginButton } from '@/components/ui/login-button';
-import { Clock, Brain, Calendar, Target, BookOpen, Users, ChevronDown, User } from 'lucide-react';
+import { Clock, Brain, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -48,10 +48,10 @@ export default function Header() {
                   자기역량강화
                 </Link>
                 <Link 
-                  href="/career-personality" 
+                  href="/time-management" 
                   className="text-gray-600 hover:text-blue-600 transition-colors font-medium py-5"
                 >
-                  진로성격평가
+                  시간관리
                 </Link>
                 <div 
                   className="relative"
@@ -86,14 +86,14 @@ export default function Header() {
           activeMenu === 'ai-learning' ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
         )}>
           <div className="container mx-auto px-4 py-8">
-            <div className="grid grid-cols-4 gap-8">
+            <div className="grid grid-cols-2 gap-8 max-w-2xl">
               {/* 시간 관리 섹션 */}
               <div>
                 <div className="flex items-center space-x-2 mb-4">
                   <Clock className="h-5 w-5 text-blue-600" />
                   <h3 className="font-semibold text-gray-900">시간 관리</h3>
                 </div>
-                <ul className="space-y-2">
+                {/* <ul className="space-y-2">
                   <li>
                     <Link 
                       href="/ai-learning/time-management/pomodoro" 
@@ -128,7 +128,7 @@ export default function Header() {
                       시간 추적 도구
                     </Link>
                   </li>
-                </ul>
+                </ul> */}
               </div>
               
               {/* 학습 전략 섹션 */}
@@ -137,7 +137,7 @@ export default function Header() {
                   <Brain className="h-5 w-5 text-blue-600" />
                   <h3 className="font-semibold text-gray-900">학습 전략</h3>
                 </div>
-                <ul className="space-y-2">
+                {/* <ul className="space-y-2">
                   <li>
                     <Link 
                       href="/ai-learning/study-strategy/active-learning" 
@@ -172,85 +172,7 @@ export default function Header() {
                       복습 시스템
                     </Link>
                   </li>
-                </ul>
-              </div>
-              
-              {/* 추가 메뉴 섹션 1 */}
-              <div>
-                <h3 className="font-semibold text-gray-900 mb-4">학습 도구</h3>
-                <ul className="space-y-2">
-                  <li>
-                    <Link 
-                      href="/ai-learning/tools/note-taking" 
-                      className="text-sm text-gray-600 hover:text-blue-600 transition-colors py-1 block"
-                    >
-                      노트 필기법
-                    </Link>
-                  </li>
-                  <li>
-                    <Link 
-                      href="/ai-learning/tools/mind-map" 
-                      className="text-sm text-gray-600 hover:text-blue-600 transition-colors py-1 block"
-                    >
-                      마인드맵 활용
-                    </Link>
-                  </li>
-                  <li>
-                    <Link 
-                      href="/ai-learning/tools/flashcards" 
-                      className="text-sm text-gray-600 hover:text-blue-600 transition-colors py-1 block"
-                    >
-                      플래시카드
-                    </Link>
-                  </li>
-                  <li>
-                    <Link 
-                      href="/ai-learning/tools/quiz" 
-                      className="text-sm text-gray-600 hover:text-blue-600 transition-colors py-1 block"
-                    >
-                      퀴즈 생성기
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-              
-              {/* 추가 메뉴 섹션 2 */}
-              <div>
-                <h3 className="font-semibold text-gray-900 mb-4">학습 분석</h3>
-                <ul className="space-y-2">
-                  <li>
-                    <Link 
-                      href="/ai-learning/analytics/progress" 
-                      className="text-sm text-gray-600 hover:text-blue-600 transition-colors py-1 block"
-                    >
-                      진도 추적
-                    </Link>
-                  </li>
-                  <li>
-                    <Link 
-                      href="/ai-learning/analytics/performance" 
-                      className="text-sm text-gray-600 hover:text-blue-600 transition-colors py-1 block"
-                    >
-                      성과 분석
-                    </Link>
-                  </li>
-                  <li>
-                    <Link 
-                      href="/ai-learning/analytics/habits" 
-                      className="text-sm text-gray-600 hover:text-blue-600 transition-colors py-1 block"
-                    >
-                      학습 습관 진단
-                    </Link>
-                  </li>
-                  <li>
-                    <Link 
-                      href="/ai-learning/analytics/recommendations" 
-                      className="text-sm text-gray-600 hover:text-blue-600 transition-colors py-1 block"
-                    >
-                      맞춤 추천
-                    </Link>
-                  </li>
-                </ul>
+                </ul> */}
               </div>
             </div>
           </div>

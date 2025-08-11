@@ -1,5 +1,5 @@
 import jwt, { SignOptions } from 'jsonwebtoken'
-import { User } from '@/../generated/prisma'
+import { User } from '@prisma/client'
 
 // JWT 토큰 관련 타입
 export interface JWTPayload {
