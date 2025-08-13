@@ -485,13 +485,13 @@
 }
 
 .weekly-plan-prefix {
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
   color: white !important;
   padding: 2px 8px !important;
   border-radius: 4px !important;
   font-size: 10px !important;
   font-weight: 600 !important;
-  border: 1px solid #ea580c !important;
+  border: 1px solid #059669 !important;
   white-space: nowrap !important;
   max-width: 100px !important;
   overflow: hidden !important;
@@ -501,6 +501,11 @@
   z-index: 999 !important;
   position: relative !important;
   pointer-events: all !important;
+}
+
+.weekly-plan-prefix.completed {
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%) !important;
+  border: 1px solid #7c3aed !important;
 }
 
 .day-number {
