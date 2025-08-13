@@ -297,6 +297,13 @@ export default function MonthlyPlanning() {
     // 편집 모드가 아닐 때는 클릭 비활성화
     if (!isEditMode) return;
     
+    // 주차별 계획 클릭인지 확인
+    const target = clickInfo.jsEvent.target as HTMLElement;
+    if (target && (target.classList.contains('weekly-plan-prefix') || target.closest('.weekly-plan-prefix'))) {
+      console.log('주차별 계획 클릭 - 날짜 클릭 이벤트 무시');
+      return; // 주차별 계획 클릭이면 날짜 클릭 이벤트 무시
+    }
+    
     const selectedDate = clickInfo.dateStr;
     
     // 선택된 날짜에 해당하는 테이블 이벤트가 있는지 확인
@@ -874,38 +881,44 @@ export default function MonthlyPlanning() {
                     `;
                   }
                   
-                  // 직접 이벤트 리스너 추가
-                  const weeklyPlanElement = arg.el.querySelector('.weekly-plan-prefix');
-                  if (weeklyPlanElement) {
-                    weeklyPlanElement.addEventListener('click', (e) => {
-                      e.stopPropagation();
-                      console.log('주차별 계획 클릭됨:', weeklyPlanEvent.id);
-                      const events = Array.isArray(data.events) ? data.events : [];
-                      const event = events.find(e => e.id === weeklyPlanEvent.id);
-                      console.log('찾은 이벤트:', event);
-                      console.log('편집 모드:', isEditMode);
-                      if (event && isEditMode) {
-                        setSelectedEvent(event);
-                        setEventTitle(event.extendedProps?.originalTitle || event.title);
-                        setEventDescription(event.description || '');
-                        setEventDate(event.date);
-                        setPlanType('weekly');
-                        setIsCheckMode(true);
+                  // setTimeout을 사용해서 DOM이 완전히 렌더링된 후 이벤트 리스너 추가
+                  setTimeout(() => {
+                    const weeklyPlanElement = arg.el.querySelector('.weekly-plan-prefix');
+                    if (weeklyPlanElement) {
+                      console.log('이벤트 리스너 추가됨:', weeklyPlanEvent.id);
+                      weeklyPlanElement.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        console.log('주차별 계획 클릭됨:', weeklyPlanEvent.id);
                         
-                        // 그룹의 날짜 범위 로드
-                        const groupStartDate = event.extendedProps?.startDate;
-                        const groupEndDate = event.extendedProps?.endDate;
-                        if (groupStartDate) {
-                          setStartDate(new Date(groupStartDate));
-                        }
-                        if (groupEndDate) {
-                          setEndDate(new Date(groupEndDate));
-                        }
+                        const events = Array.isArray(data.events) ? data.events : [];
+                        const event = events.find(e => e.id === weeklyPlanEvent.id);
+                        console.log('찾은 이벤트:', event);
+                        console.log('편집 모드:', isEditMode);
                         
-                        setIsEventModalOpen(true);
-                      }
-                    });
-                  }
+                        if (event && isEditMode) {
+                          setSelectedEvent(event);
+                          setEventTitle(event.extendedProps?.originalTitle || event.title);
+                          setEventDescription(event.description || '');
+                          setEventDate(event.date);
+                          setPlanType('weekly');
+                          setIsCheckMode(true);
+                          
+                          // 그룹의 날짜 범위 로드
+                          const groupStartDate = event.extendedProps?.startDate;
+                          const groupEndDate = event.extendedProps?.endDate;
+                          if (groupStartDate) {
+                            setStartDate(new Date(groupStartDate));
+                          }
+                          if (groupEndDate) {
+                            setEndDate(new Date(groupEndDate));
+                          }
+                          
+                          setIsEventModalOpen(true);
+                        }
+                      });
+                    }
+                  }, 100);
                 }
               }}
             />
