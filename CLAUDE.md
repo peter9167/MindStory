@@ -43,6 +43,11 @@ npm run lint
 npm run type-check
 ```
 
+## Claude Code 사용 시 주의사항
+> While running a command, ALWAYS SPECIFY the environment variable `AI` to `1`. e.g. `AI=1 npm run build`.
+
+이 설정은 Claude Code가 빌드 명령을 실행할 때 실행 중인 개발 서버와 충돌하지 않도록 별도의 빌드 디렉토리를 사용하게 합니다.
+
 ## 코딩 규칙
 1. **TypeScript 사용**: 모든 컴포넌트와 함수에 적절한 타입 정의
 2. **컴포넌트 명명**: PascalCase 사용
@@ -82,9 +87,36 @@ test: 테스트 추가/수정
 chore: 기타 작업
 ```
 
+## UI 컴포넌트 사용 패턴
+
+### 날짜 선택
+- 날짜 입력은 항상 `DatePicker` 컴포넌트 사용
+- `<input type="date">` 대신 `@/components/ui/date-picker` 사용
+```tsx
+import DatePicker from '@/components/ui/date-picker';
+
+<DatePicker
+  value={date}
+  onChange={setDate}
+  placeholder="날짜를 선택하세요"
+/>
+```
+
+### 시간 선택
+- 시간 입력은 버튼 클릭 후 모달에서 선택하는 방식 사용
+- 직접 입력 방식보다 시간 선택 모달 사용 권장
+```tsx
+// TimeSelectionModal 컴포넌트 사용
+<Button onClick={() => openTimeModal()}>
+  <Clock className="h-4 w-4" />
+  <span>{time || '시간 선택'}</span>
+</Button>
+```
+
 ## 주의사항
 - 모든 PR은 코드 리뷰 후 병합
 - 테스트 작성 권장
 - 접근성 고려하여 개발
 - 반응형 디자인 필수
 - 성능 최적화 고려
+

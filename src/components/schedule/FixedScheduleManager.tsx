@@ -13,20 +13,15 @@ import {
   Edit,
   Eye,
   ArrowLeft,
+  ArrowRight,
   RotateCcw
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import FixedScheduleTable from './FixedScheduleTable';
-import { TimeScheduleRow } from '@/types/schedule';
-
-// 기본 시간 슬롯들
-const DEFAULT_TIME_SLOTS = [
-  '07:00-08:00', '08:00-09:00', '09:00-10:00', '10:00-11:00',
-  '11:00-12:00', '12:00-13:00', '13:00-14:00', '14:00-15:00',
-  '15:00-16:00', '16:00-17:00', '17:00-18:00', '18:00-19:00',
-  '19:00-20:00', '20:00-21:00', '21:00-22:00', '22:00-23:00'
-];
+import AddTimeSlotModal from './AddTimeSlotModal';
+import DatePicker from '@/components/ui/date-picker';
+import { TimeScheduleRow, FIXED_ROWS } from '@/types/schedule';
 
 export default function FixedScheduleManager() {
   const router = useRouter();
@@ -38,25 +33,32 @@ export default function FixedScheduleManager() {
 
   // 시간표 데이터 상태
   const [scheduleData, setScheduleData] = useState<TimeScheduleRow[]>([]);
+  
+  // 모달 상태
+  const [isAddTimeModalOpen, setIsAddTimeModalOpen] = useState(false);
 
   // View/Edit 모드 상태 관리
   const [isEditMode, setIsEditMode] = useState(true);
 
-  // 컴포넌트 마운트 시 기본 시간 슬롯 생성
+  // 날짜 에러 상태
+  const [dateErrors, setDateErrors] = useState<{ startDate?: string; endDate?: string }>({});
+
+  // 컴포넌트 마운트 시 고정 행들만 생성
   useEffect(() => {
     if (scheduleData.length === 0) {
-      const defaultRows = DEFAULT_TIME_SLOTS.map((timeSlot, index) => ({
-        id: `time-${index}`,
-        timeSlot,
-        monday: '',
-        tuesday: '',
-        wednesday: '',
-        thursday: '',
-        friday: '',
-        saturday: '',
-        sunday: ''
+      const fixedRows = FIXED_ROWS.map((fixedRow) => ({
+        id: fixedRow.id,
+        timeSlot: fixedRow.label,
+        isFixed: true,
+        monday: fixedRow.type === 'checkbox' ? false : fixedRow.type === 'time-select' ? 0 : 0,
+        tuesday: fixedRow.type === 'checkbox' ? false : fixedRow.type === 'time-select' ? 0 : 0,
+        wednesday: fixedRow.type === 'checkbox' ? false : fixedRow.type === 'time-select' ? 0 : 0,
+        thursday: fixedRow.type === 'checkbox' ? false : fixedRow.type === 'time-select' ? 0 : 0,
+        friday: fixedRow.type === 'checkbox' ? false : fixedRow.type === 'time-select' ? 0 : 0,
+        saturday: fixedRow.type === 'checkbox' ? false : fixedRow.type === 'time-select' ? 0 : 0,
+        sunday: fixedRow.type === 'checkbox' ? false : fixedRow.type === 'time-select' ? 0 : 0
       }));
-      setScheduleData(defaultRows);
+      setScheduleData(fixedRows);
     }
   }, [scheduleData.length]);
 
@@ -77,12 +79,14 @@ export default function FixedScheduleManager() {
   }, []);
 
   /**
-   * 새로운 시간 슬롯 추가
+   * 새로운 시간 슬롯 추가 (모달에서 시간 선택 후)
    */
-  const handleAddTimeSlot = useCallback(() => {
+  const handleAddTimeSlot = useCallback((startTime: string, endTime: string) => {
+    const timeSlot = `${startTime}-${endTime}`;
     const newRow: TimeScheduleRow = {
       id: `time-${Date.now()}`,
-      timeSlot: '',
+      timeSlot,
+      isFixed: false,
       monday: '',
       tuesday: '',
       wednesday: '',
@@ -91,7 +95,26 @@ export default function FixedScheduleManager() {
       saturday: '',
       sunday: ''
     };
-    setScheduleData(prev => [...prev, newRow]);
+    
+    // 고정 행들과 일반 시간 슬롯들을 분리해서 정렬
+    setScheduleData(prev => {
+      const fixedRows = prev.filter(row => row.isFixed);
+      const timeRows = prev.filter(row => !row.isFixed);
+      const newTimeRows = [...timeRows, newRow].sort((a, b) => {
+        const aStart = a.timeSlot.split('-')[0];
+        const bStart = b.timeSlot.split('-')[0];
+        return aStart.localeCompare(bStart);
+      });
+      
+      return [...newTimeRows, ...fixedRows];
+    });
+  }, []);
+
+  /**
+   * 시간 추가 모달 열기
+   */
+  const handleOpenAddTimeModal = useCallback(() => {
+    setIsAddTimeModalOpen(true);
   }, []);
 
   /**
@@ -126,13 +149,15 @@ export default function FixedScheduleManager() {
       return;
     }
 
-    if (new Date(startDate) >= new Date(endDate)) {
-      toast.error('종료일은 시작일보다 늦어야 합니다.');
+    // 날짜 유효성 검사
+    if (!validateDates()) {
+      toast.error('날짜를 올바르게 입력해주세요.');
       return;
     }
 
-    // 빈 시간 슬롯 체크
-    const emptyTimeSlots = scheduleData.filter(row => !row.timeSlot.trim());
+    // 빈 시간 슬롯 체크 (고정 행 제외)
+    const timeSlots = scheduleData.filter(row => !row.isFixed);
+    const emptyTimeSlots = timeSlots.filter(row => !row.timeSlot.trim());
     if (emptyTimeSlots.length > 0) {
       toast.error('모든 시간 슬롯을 입력해주세요.');
       return;
@@ -156,9 +181,10 @@ export default function FixedScheduleManager() {
    * 스케줄 초기화
    */
   const handleReset = useCallback(() => {
-    const defaultRows = DEFAULT_TIME_SLOTS.map((timeSlot, index) => ({
-      id: `time-${index}`,
-      timeSlot,
+    const fixedRows = FIXED_ROWS.map((fixedRow) => ({
+      id: fixedRow.id,
+      timeSlot: fixedRow.label,
+      isFixed: true,
       monday: '',
       tuesday: '',
       wednesday: '',
@@ -168,7 +194,7 @@ export default function FixedScheduleManager() {
       sunday: ''
     }));
     
-    setScheduleData(defaultRows);
+    setScheduleData(fixedRows);
     setScheduleName('나의 고정 시간 관리');
     setStartDate('');
     setEndDate('');
@@ -185,15 +211,78 @@ export default function FixedScheduleManager() {
     router.push('/project-planning');
   }, [router]);
 
+  /**
+   * 다음 단계로 이동 (자기 관찰 분석)
+   */
+  const handleNextToSelfObservation = useCallback(() => {
+    router.push('/self-observation');
+  }, [router]);
+
+  /**
+   * 날짜 유효성 검사
+   */
+  const validateDates = useCallback((newStartDate?: string, newEndDate?: string) => {
+    const currentStartDate = newStartDate ?? startDate;
+    const currentEndDate = newEndDate ?? endDate;
+    const errors: { startDate?: string; endDate?: string } = {};
+
+    if (currentStartDate && currentEndDate) {
+      const start = new Date(currentStartDate);
+      const end = new Date(currentEndDate);
+      
+      if (start > end) {
+        errors.endDate = '종료일은 시작일보다 늦거나 같아야 합니다.';
+      }
+    }
+
+    setDateErrors(errors);
+    return Object.keys(errors).length === 0;
+  }, [startDate, endDate]);
+
+  /**
+   * 시작일 변경 핸들러
+   */
+  const handleStartDateChange = useCallback((date: string) => {
+    setStartDate(date);
+    // 시작일이 변경되면 기존 에러 초기화 후 유효성 검사
+    setDateErrors(prev => ({ ...prev, startDate: undefined }));
+    validateDates(date, endDate);
+  }, [endDate, validateDates]);
+
+  /**
+   * 종료일 변경 핸들러
+   */
+  const handleEndDateChange = useCallback((date: string) => {
+    setEndDate(date);
+    // 종료일이 변경되면 기존 에러 초기화 후 유효성 검사
+    setDateErrors(prev => ({ ...prev, endDate: undefined }));
+    validateDates(startDate, date);
+  }, [startDate, validateDates]);
+
   // 통계 계산
   const getStats = useCallback(() => {
-    const totalSlots = scheduleData.length;
-    const filledActivities = scheduleData.reduce((count, row) => {
+    const timeSlots = scheduleData.filter(row => !row.isFixed);
+    const netTimeRow = scheduleData.find(row => row.id === 'net-time');
+    
+    const totalTimeSlots = timeSlots.length;
+    
+    // 순공시간 합계 계산
+    const totalNetTime = netTimeRow ? 
+      [netTimeRow.monday, netTimeRow.tuesday, netTimeRow.wednesday, netTimeRow.thursday, 
+       netTimeRow.friday, netTimeRow.saturday, netTimeRow.sunday]
+        .reduce((sum, time) => sum + (typeof time === 'number' ? time : 0), 0) : 0;
+    
+    // 등록된 활동 수 계산 (일반 시간 슬롯에서만)
+    const filledActivities = timeSlots.reduce((count, row) => {
       const activities = [row.monday, row.tuesday, row.wednesday, row.thursday, row.friday, row.saturday, row.sunday];
-      return count + activities.filter(activity => activity && activity.trim() !== '').length;
+      return count + activities.filter(activity => activity && typeof activity === 'string' && activity.trim() !== '').length;
     }, 0);
 
-    return { totalSlots, filledActivities };
+    return { 
+      totalTimeSlots, 
+      filledActivities,
+      totalNetTime
+    };
   }, [scheduleData]);
 
   const stats = getStats();
@@ -304,28 +393,48 @@ export default function FixedScheduleManager() {
               <div>
                 <label className="text-sm font-medium text-gray-600 mb-1 block">시작일</label>
                 {isEditMode ? (
-                  <Input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                  />
+                  <div>
+                    <DatePicker
+                      value={startDate}
+                      onChange={handleStartDateChange}
+                      placeholder="시작일을 선택하세요"
+                      className={dateErrors.startDate ? 'border-destructive' : ''}
+                    />
+                    {dateErrors.startDate && (
+                      <p className="text-sm text-destructive mt-1">{dateErrors.startDate}</p>
+                    )}
+                  </div>
                 ) : (
                   <div className="p-3 bg-gray-50 rounded-md border text-sm text-gray-700">
-                    {startDate || '입력되지 않았습니다.'}
+                    {startDate ? new Date(startDate).toLocaleDateString('ko-KR', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric'
+                    }) : '입력되지 않았습니다.'}
                   </div>
                 )}
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-600 mb-1 block">종료일</label>
                 {isEditMode ? (
-                  <Input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                  />
+                  <div>
+                    <DatePicker
+                      value={endDate}
+                      onChange={handleEndDateChange}
+                      placeholder="종료일을 선택하세요"
+                      className={dateErrors.endDate ? 'border-destructive' : ''}
+                    />
+                    {dateErrors.endDate && (
+                      <p className="text-sm text-destructive mt-1">{dateErrors.endDate}</p>
+                    )}
+                  </div>
                 ) : (
                   <div className="p-3 bg-gray-50 rounded-md border text-sm text-gray-700">
-                    {endDate || '입력되지 않았습니다.'}
+                    {endDate ? new Date(endDate).toLocaleDateString('ko-KR', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric'
+                    }) : '입력되지 않았습니다.'}
                   </div>
                 )}
               </div>
@@ -338,14 +447,18 @@ export default function FixedScheduleManager() {
               <div className="w-2 h-2 bg-blue-500 rounded-full" />
               <h4 className="font-medium text-gray-800">현재 진행 상황</h4>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-3 bg-purple-50 rounded-md border">
-                <div className="text-2xl font-bold text-purple-600">{stats.totalSlots}</div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-3 bg-purple-50 rounded-md border border-purple-200">
+                <div className="text-2xl font-bold text-purple-600">{stats.totalTimeSlots}</div>
                 <div className="text-sm text-gray-600">시간 슬롯</div>
               </div>
-              <div className="p-3 bg-green-50 rounded-md border">
-                <div className="text-2xl font-bold text-green-600">{stats.filledActivities}</div>
+              <div className="p-3 bg-indigo-50 rounded-md border border-indigo-200">
+                <div className="text-2xl font-bold text-indigo-600">{stats.filledActivities}</div>
                 <div className="text-sm text-gray-600">등록된 활동</div>
+              </div>
+              <div className="p-3 bg-green-50 rounded-md border border-green-200">
+                <div className="text-2xl font-bold text-green-600">{stats.totalNetTime}시간</div>
+                <div className="text-sm text-gray-600">총 순공시간</div>
               </div>
             </div>
           </div>
@@ -378,7 +491,7 @@ export default function FixedScheduleManager() {
                     <span>초기화</span>
                   </Button>
                   <Button
-                    onClick={handleAddTimeSlot}
+                    onClick={handleOpenAddTimeModal}
                     className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700"
                     size="sm"
                   >
@@ -412,19 +525,34 @@ export default function FixedScheduleManager() {
           <span>프로젝트 계획</span>
         </Button>
 
-        {/* 저장 버튼 - Edit 모드에서만 표시 */}
-        {isEditMode ? (
-          <Button 
-            onClick={handleSaveSchedule}
-            className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 px-8 py-3 text-base font-medium"
-          >
-            <Save className="h-5 w-5" />
-            <span>고정 시간 관리 저장하기</span>
-          </Button>
-        ) : (
-          <div className="w-[200px]" />
-        )}
+        {/* 저장 및 다음 버튼 */}
+        <div className="flex items-center space-x-4">
+          {isEditMode ? (
+            <Button 
+              onClick={handleSaveSchedule}
+              className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 px-8 py-3 text-base font-medium"
+            >
+              <Save className="h-5 w-5" />
+              <span>고정 시간 관리 저장하기</span>
+            </Button>
+          ) : (
+            <Button 
+              onClick={handleNextToSelfObservation}
+              className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 px-8 py-3 text-base font-medium"
+            >
+              <span>자기 관찰 분석</span>
+              <ArrowRight className="h-5 w-5" />
+            </Button>
+          )}
+        </div>
       </div>
+
+      {/* 시간 추가 모달 */}
+      <AddTimeSlotModal
+        isOpen={isAddTimeModalOpen}
+        onClose={() => setIsAddTimeModalOpen(false)}
+        onSave={handleAddTimeSlot}
+      />
     </div>
   );
 }

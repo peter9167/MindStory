@@ -1,38 +1,28 @@
 'use client';
 
 // React 훅과 UI 컴포넌트 import
-import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from '@/components/ui/select';
-import { 
-  Target, 
-  BookOpen, 
-  Strategy, 
-  Clock, 
-  CheckCircle, 
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
   Calendar,
-  Save,
   Edit,
   Eye,
   Plus,
-  Trash2,
-  ArrowLeft,
-  ArrowRight
+  Save,
+  Target,
+  Trash2
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
-import StudyPlanTable from './StudyPlanTable';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import OtherPlanTable from './OtherPlanTable';
+import StudyPlanTable from './StudyPlanTable';
 
 /**
  * 학습 계획 데이터 구조
@@ -50,6 +40,13 @@ interface StudyPlan {
   learningContent: string;
   resources: string;
   expectedHours: number;
+  confirmed: boolean;
+}
+
+interface ProjectGoalItem {
+  id: string;
+  category: string;
+  goal: string;
   confirmed: boolean;
 }
 
@@ -110,6 +107,9 @@ export default function ProjectPlanning() {
     strategy: ''
   });
 
+  // 학습 프로젝트 계획 상태
+  const [projectGoals, setProjectGoals] = useState<ProjectGoalItem[]>([]);
+
   // 학습 계획 목록 상태
   const [studyPlans, setStudyPlans] = useState<StudyPlan[]>([]);
 
@@ -121,6 +121,30 @@ export default function ProjectPlanning() {
 
   // 라우터 객체
   const router = useRouter();
+
+  // 프로젝트 목표 추가 함수
+  // 새로운 빈 행을 테이블에 추가
+  const handleAddProjectGoal = () => {
+    const newGoal: ProjectGoalItem = {
+      id: Date.now().toString(),
+      category: '',
+      goal: '',
+      confirmed: false
+    };
+    setProjectGoals(prev => [...prev, newGoal]);
+  }
+
+  const handleUpdateProjectGoal = (id: string, updateGoal: Partial<ProjectGoalItem>) => {
+    setProjectGoals(prev => {
+      return prev.map(goal => {
+        return goal.id === id ? {...goal, ...updateGoal} : goal
+      })
+    })
+  }
+
+  const handleDeleteProjectGoal = (id: string) => {
+    setProjectGoals(prev => prev.filter(goal => goal.id !== id));
+  }
 
   /**
    * 프로젝트 기본 정보 업데이트
@@ -151,8 +175,8 @@ export default function ProjectPlanning() {
    * 학습 계획 수정
    */
   const handleUpdateStudyPlan = (id: string, updatedPlan: Partial<StudyPlan>) => {
-    setStudyPlans(prev => 
-      prev.map(plan => 
+    setStudyPlans(prev =>
+      prev.map(plan =>
         plan.id === id ? { ...plan, ...updatedPlan } : plan
       )
     );
@@ -182,8 +206,8 @@ export default function ProjectPlanning() {
    * 기타 계획 수정
    */
   const handleUpdateOtherPlan = (id: string, updatedPlan: Partial<OtherPlan>) => {
-    setOtherPlans(prev => 
-      prev.map(plan => 
+    setOtherPlans(prev =>
+      prev.map(plan =>
         plan.id === id ? { ...plan, ...updatedPlan } : plan
       )
     );
@@ -200,19 +224,34 @@ export default function ProjectPlanning() {
    * 전체 프로젝트 계획 저장
    */
   const handleSaveProject = () => {
-    if (!projectPlan.projectName.trim() || !projectPlan.projectGoal.trim() || !projectPlan.strategy.trim()) {
-      toast.error('프로젝트 기본 정보를 모두 입력해주세요.');
+    // 프로젝트 기본 정보 검증
+    if (!projectPlan.projectName.trim() || !projectPlan.strategy.trim()) {
+      toast.error('프로젝트명과 전략을 입력해주세요.');
       return;
     }
 
+    // 프로젝트 목표 검증 (테이블 형태로 변경됨)
+    if (projectGoals.length === 0) {
+      toast.error('최소 하나의 프로젝트 목표를 추가해주세요.');
+      return;
+    }
+
+    // 목표가 비어있지 않은지 검증
+    const invalidGoals = projectGoals.filter(g => !g.goal.trim() || !g.category.trim());
+    if (invalidGoals.length > 0) {
+      toast.error('모든 목표의 카테고리와 내용을 입력해주세요.');
+      return;
+    }
+
+    // 학습 계획 검증
     if (studyPlans.length === 0) {
       toast.error('최소 하나의 학습 계획을 추가해주세요.');
       return;
     }
 
     // 실제로는 여기서 API 호출하여 서버에 저장
-    toast.success(`프로젝트 계획이 저장되었습니다. (학습 계획 ${studyPlans.length}개, 기타 계획 ${otherPlans.length}개)`);
-    
+    toast.success(`프로젝트 계획이 저장되었습니다. (목표 ${projectGoals.length}개, 학습 계획 ${studyPlans.length}개, 기타 계획 ${otherPlans.length}개)`);
+
     // Edit 모드 종료
     setIsEditMode(false);
   };
@@ -228,11 +267,26 @@ export default function ProjectPlanning() {
    * 다음 단계(고정 시간 관리)로 이동
    */
   const handleNextToFixedSchedule = () => {
-    if (!projectPlan.projectName.trim() || !projectPlan.projectGoal.trim() || !projectPlan.strategy.trim()) {
-      toast.error('프로젝트 기본 정보를 모두 입력해주세요.');
+    // 프로젝트 기본 정보 검증
+    if (!projectPlan.projectName.trim() || !projectPlan.strategy.trim()) {
+      toast.error('프로젝트명과 전략을 입력해주세요.');
       return;
     }
 
+    // 프로젝트 목표 검증 (테이블 형태로 변경됨)
+    if (projectGoals.length === 0) {
+      toast.error('최소 하나의 프로젝트 목표를 추가해주세요.');
+      return;
+    }
+
+    // 목표가 비어있지 않은지 검증
+    const invalidGoals = projectGoals.filter(g => !g.goal.trim() || !g.category.trim());
+    if (invalidGoals.length > 0) {
+      toast.error('모든 목표의 카테고리와 내용을 입력해주세요.');
+      return;
+    }
+
+    // 학습 계획 검증
     if (studyPlans.length === 0) {
       toast.error('최소 하나의 학습 계획을 추가해주세요.');
       return;
@@ -338,22 +392,126 @@ export default function ProjectPlanning() {
               )}
             </div>
 
-            {/* 프로젝트 목표 */}
+            {/* 프로젝트 목표 - 테이블 형태 */}
             <div className="space-y-3">
-              <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 bg-green-500 rounded-full" />
-                <h4 className="font-medium text-gray-800">프로젝트 목표</h4>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <div className="w-2 h-2 bg-green-500 rounded-full" />
+                  <h4 className="font-medium text-gray-800">프로젝트 목표</h4>
+                </div>
+                {/* 편집 모드에서만 목표 추가 버튼 표시 */}
+                {isEditMode && (
+                  <Button
+                    onClick={handleAddProjectGoal}
+                    size="sm"
+                    variant="outline"
+                    className="flex items-center space-x-1"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>목표 추가</span>
+                  </Button>
+                )}
               </div>
-              {isEditMode ? (
-                <Textarea
-                  placeholder="이 프로젝트를 통해 달성하고자 하는 구체적인 목표를 작성하세요..."
-                  value={projectPlan.projectGoal}
-                  onChange={(e) => updateProjectPlan('projectGoal', e.target.value)}
-                  className="min-h-[100px] resize-none"
-                />
-              ) : (
-                <div className="min-h-[100px] p-3 bg-gray-50 rounded-md border text-sm text-gray-700 whitespace-pre-wrap">
-                  {projectPlan.projectGoal || '입력되지 않았습니다.'}
+              
+              {/* 테이블 컨테이너 */}
+              <div className="border rounded-lg overflow-hidden">
+                <table className="w-full">
+                  {/* 테이블 헤더 */}
+                  <thead className="bg-gray-50 border-b">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        카테고리
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        목표
+                      </th>
+                      <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        확인
+                      </th>
+                      {isEditMode && (
+                        <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          작업
+                        </th>
+                      )}
+                    </tr>
+                  </thead>
+                  
+                  {/* 테이블 바디 */}
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {projectGoals.length === 0 ? (
+                      // 목표가 없을 때 표시할 메시지
+                      <tr>
+                        <td colSpan={isEditMode ? 4 : 3} className="px-4 py-8 text-center text-gray-500">
+                          {isEditMode ? '목표 추가 버튼을 클릭하여 프로젝트 목표를 추가하세요.' : '등록된 목표가 없습니다.'}
+                        </td>
+                      </tr>
+                    ) : (
+                      // 목표 목록 렌더링
+                      projectGoals.map((goal) => (
+                        <tr key={goal.id} className="hover:bg-gray-50">
+                          {/* 카테고리 컬럼 */}
+                          <td className="px-4 py-3">
+                            {isEditMode ? (
+                              <Input
+                                value={goal.category}
+                                onChange={(e) => handleUpdateProjectGoal(goal.id, { category: e.target.value })}
+                                placeholder="학습"
+                                className="w-full h-8"
+                              />
+                            ) : (
+                              <span className="text-sm text-gray-900">{goal.category || '-'}</span>
+                            )}
+                          </td>
+                          
+                          {/* 목표 컬럼 */}
+                          <td className="px-4 py-3">
+                            {isEditMode ? (
+                              <Input
+                                value={goal.goal}
+                                onChange={(e) => handleUpdateProjectGoal(goal.id, { goal: e.target.value })}
+                                placeholder="구체적인 목표 입력"
+                                className="w-full h-8"
+                              />
+                            ) : (
+                              <span className="text-sm text-gray-900">{goal.goal || '-'}</span>
+                            )}
+                          </td>
+                          
+                          {/* 확인 체크박스 컬럼 */}
+                          <td className="px-4 py-3 text-center">
+                            <input
+                              type="checkbox"
+                              checked={goal.confirmed}
+                              onChange={(e) => handleUpdateProjectGoal(goal.id, { confirmed: e.target.checked })}
+                              disabled={!isEditMode}
+                              className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+                            />
+                          </td>
+                          
+                          {/* 삭제 버튼 컬럼 (편집 모드에서만) */}
+                          {isEditMode && (
+                            <td className="px-4 py-3 text-center">
+                              <Button
+                                onClick={() => handleDeleteProjectGoal(goal.id)}
+                                size="sm"
+                                variant="ghost"
+                                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </td>
+                          )}
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              
+              {/* 목표 개수 표시 */}
+              {projectGoals.length > 0 && (
+                <div className="text-sm text-gray-500 text-right">
+                  총 {projectGoals.length}개의 목표
                 </div>
               )}
             </div>
@@ -456,7 +614,7 @@ export default function ProjectPlanning() {
       {/* 페이지 하단 버튼들 */}
       <div className="flex justify-between items-center mt-8">
         {/* 이전 버튼 */}
-        <Button 
+        <Button
           onClick={handlePrevToTimeManagement}
           variant="outline"
           className="flex items-center space-x-2 px-6 py-3 text-base font-medium"
@@ -467,7 +625,7 @@ export default function ProjectPlanning() {
 
         {/* 중앙 저장 버튼 - Edit 모드에서만 표시 */}
         {isEditMode && (
-          <Button 
+          <Button
             onClick={handleSaveProject}
             className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 px-8 py-3 text-base font-medium"
           >
@@ -478,7 +636,7 @@ export default function ProjectPlanning() {
 
         {/* 다음 버튼 - View 모드에서만 표시 */}
         {!isEditMode ? (
-          <Button 
+          <Button
             onClick={handleNextToFixedSchedule}
             className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 px-6 py-3 text-base font-medium"
           >

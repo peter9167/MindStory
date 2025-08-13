@@ -34,14 +34,30 @@ export interface WeeklySchedule {
 export interface TimeScheduleRow {
   id: string;
   timeSlot: string; // 예: "07:00-08:00"
-  monday?: string;
-  tuesday?: string;
-  wednesday?: string;
-  thursday?: string;
-  friday?: string;
-  saturday?: string;
-  sunday?: string;
+  isFixed?: boolean; // 고정 행 여부 (고정시간, 가용시간 등)
+  monday?: string | boolean | number; // string for activities, boolean for fixed time checkbox, number for net time
+  tuesday?: string | boolean | number;
+  wednesday?: string | boolean | number;
+  thursday?: string | boolean | number;
+  friday?: string | boolean | number;
+  saturday?: string | boolean | number;
+  sunday?: string | boolean | number;
+  // 체크박스 상태를 별도로 관리
+  mondayChecked?: boolean;
+  tuesdayChecked?: boolean;
+  wednesdayChecked?: boolean;
+  thursdayChecked?: boolean;
+  fridayChecked?: boolean;
+  saturdayChecked?: boolean;
+  sundayChecked?: boolean;
 }
+
+// 고정 행 타입
+export const FIXED_ROWS = [
+  { id: 'fixed-time', label: '고정시간', isFixed: true, type: 'checkbox' as const },
+  { id: 'available-time', label: '가용시간', isFixed: true, type: 'calculated' as const },
+  { id: 'net-time', label: '순공시간', isFixed: true, type: 'time-select' as const }
+] as const;
 
 export const DAYS_OF_WEEK = [
   { key: 'monday', label: '월', fullLabel: '월요일' },

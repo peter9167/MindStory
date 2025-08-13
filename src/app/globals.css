@@ -145,3 +145,384 @@
     }
   }
 }
+
+/* FullCalendar 스타일 커스터마이징 */
+.fullcalendar-container .fc {
+  font-family: inherit;
+}
+
+.fullcalendar-container .fc-toolbar {
+  margin-bottom: 1rem;
+}
+
+.fullcalendar-container .fc-toolbar-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: rgb(17 24 39);
+}
+
+.fullcalendar-container .fc-button {
+  background-color: white;
+  border: 1px solid rgb(209 213 219);
+  color: rgb(75 85 99);
+  font-weight: 500;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.fullcalendar-container .fc-button:not(:disabled):hover {
+  background-color: rgb(249 250 251);
+  border-color: rgb(156 163 175);
+  color: rgb(17 24 39);
+  transition: all 0.15s ease;
+}
+
+.fullcalendar-container .fc-button:focus {
+  box-shadow: 0 0 0 2px rgb(139 92 246 / 0.5);
+}
+
+.fullcalendar-container .fc-button-primary {
+  background-color: rgb(139 92 246);
+  border-color: rgb(139 92 246);
+  color: white;
+}
+
+.fullcalendar-container .fc-button-primary:not(:disabled):hover {
+  background-color: rgb(124 58 237);
+  border-color: rgb(124 58 237);
+  transition: all 0.15s ease;
+}
+
+.fullcalendar-container .fc-daygrid-day {
+  background-color: white;
+  min-height: 120px !important; /* 날짜칸 높이 증가 */
+}
+
+.fullcalendar-container .fc-daygrid-day {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+/* 달력 전체 높이 조정 */
+.fullcalendar-container .fc-daygrid-body {
+  min-height: 600px !important;
+}
+
+/* 각 주(row)의 높이 조정 */
+.fullcalendar-container .fc-daygrid-day-frame {
+  min-height: 120px !important;
+  padding: 8px !important;
+}
+
+.fullcalendar-container .fc-daygrid-day:hover {
+  background-color: rgb(245 243 255) !important;
+}
+
+.fullcalendar-container .fc-daygrid-day-number {
+  color: rgb(75 85 99);
+  font-weight: 500;
+  padding: 0.25rem;
+}
+
+.fullcalendar-container .fc-day-today {
+  background-color: rgb(254 249 195) !important;
+}
+
+.fullcalendar-container .fc-day-today .fc-daygrid-day-number {
+  color: rgb(168 85 247);
+  font-weight: 600;
+}
+
+.fullcalendar-container .fc-event {
+  background-color: rgb(139 92 246);
+  border: 1px solid rgb(124 58 237);
+  color: white;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  padding: 0.125rem 0.25rem;
+  margin: 0.125rem;
+}
+
+.fullcalendar-container .fc-event:hover {
+  background-color: rgb(124 58 237);
+  cursor: pointer;
+}
+
+.fullcalendar-container .fc-event-title {
+  font-weight: 500;
+}
+
+.fullcalendar-container .fc-more-link {
+  color: rgb(139 92 246);
+  font-weight: 500;
+  font-size: 0.75rem;
+}
+
+.fullcalendar-container .fc-more-link:hover {
+  color: rgb(124 58 237);
+  text-decoration: underline;
+}
+
+.fullcalendar-container .fc-col-header-cell {
+  background-color: rgb(249 250 251);
+  border-color: rgb(229 231 235);
+}
+
+.fullcalendar-container .fc-col-header-content {
+  font-weight: 600;
+  color: rgb(55 65 81);
+  font-size: 0.875rem;
+}
+
+.fullcalendar-container .fc-scrollgrid {
+  border-color: rgb(229 231 235);
+}
+
+.fullcalendar-container .fc-scrollgrid td,
+.fullcalendar-container .fc-scrollgrid th {
+  border-color: rgb(229 231 235);
+}
+
+/* 테이블에서 온 이벤트 스타일 */
+.fullcalendar-container .table-event {
+  background-color: rgb(6 182 212) !important;
+  border-color: rgb(8 145 178) !important;
+}
+
+.fullcalendar-container .table-event:hover {
+  background-color: rgb(8 145 178) !important;
+}
+
+/* 수동으로 추가한 이벤트 스타일 */
+.fullcalendar-container .manual-event {
+  background-color: rgb(139 92 246) !important;
+  border-color: rgb(124 58 237) !important;
+}
+
+.fullcalendar-container .manual-event:hover {
+  background-color: rgb(124 58 237) !important;
+}
+
+/* 주차별 계획 스타일 - 날짜 맨 위에 배치 */
+.fullcalendar-container .weekly-plan-event {
+  position: relative !important;
+  border-width: 2px !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+  order: -1 !important; /* 다른 이벤트보다 위에 배치 */
+  margin-bottom: 2px !important;
+  font-weight: 600 !important;
+  border-radius: 4px !important;
+}
+
+.fullcalendar-container .weekly-plan-event:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15) !important;
+  transform: translateY(-1px) !important;
+  transition: all 0.2s ease !important;
+}
+
+/* 주차별 계획을 다른 이벤트보다 위에 배치하기 위한 CSS */
+.fullcalendar-container .fc-daygrid-day-events {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.fullcalendar-container .fc-event.weekly-plan-event {
+  z-index: 10 !important;
+}
+
+/* 주차별 색상 구분 - 부드러운 색상 */
+.fullcalendar-container .week-1 {
+  background-color: #a7f3d0 !important;
+  border-color: #6ee7b7 !important;
+}
+
+.fullcalendar-container .week-2 {
+  background-color: #7dd3fc !important;
+  border-color: #38bdf8 !important;
+}
+
+.fullcalendar-container .week-3 {
+  background-color: #c4b5fd !important;
+  border-color: #a78bfa !important;
+}
+
+.fullcalendar-container .week-4 {
+  background-color: #fda4af !important;
+  border-color: #fb7185 !important;
+}
+
+.fullcalendar-container .week-5 {
+  background-color: #fde68a !important;
+  border-color: #fbbf24 !important;
+}
+
+.fullcalendar-container .week-6 {
+  background-color: #bfdbfe !important;
+  border-color: #93c5fd !important;
+}
+
+/* 주차별 그룹 연결선 효과 */
+.fullcalendar-container .weekly-plan-event::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  background: linear-gradient(45deg, rgba(6, 182, 212, 0.2), rgba(8, 145, 178, 0.2));
+  border-radius: 6px;
+  z-index: -1;
+}
+
+/* 주차별 연결선 및 점 제거 */
+.fullcalendar-container .weekly-plan-event::after,
+.fullcalendar-container .weekly-plan-event::before {
+  display: none;
+}
+
+/* 주차별 이벤트 그룹 강조 */
+.fullcalendar-container .weekly-plan-event {
+  font-size: 0.75rem !important;
+  padding: 2px 6px !important;
+  margin: 1px !important;
+  border-radius: 4px !important;
+  transition: all 0.2s ease !important;
+}
+
+/* 같은 주차 이벤트들의 시각적 연결 */
+.fullcalendar-container .fc-daygrid-day-events {
+  position: relative;
+}
+
+.fullcalendar-container .weekly-plan-event .fc-event-title {
+  font-weight: 600 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* 완료된 주차별 계획 스타일 */
+.fullcalendar-container .weekly-plan-event.completed {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%) !important;
+  border-color: #16a34a !important;
+}
+
+.fullcalendar-container .weekly-plan-event.completed:hover {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
+}
+
+/* 주차별 계획 이벤트 숨기기 (날짜에 표시하므로) */
+.fullcalendar-container .weekly-plan-event {
+  display: none !important;
+}
+
+.weekly-plan-left-badge {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
+  border-radius: 6px !important;
+  padding: 6px 12px !important;
+  box-shadow: 0 2px 4px rgba(249, 115, 22, 0.3) !important;
+  border: 2px solid #ea580c !important;
+  height: 100% !important;
+  width: 100% !important;
+  gap: 8px !important;
+}
+
+.weekly-plan-number {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: white !important;
+  line-height: 1 !important;
+}
+
+.weekly-plan-title {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: white !important;
+  text-align: left !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  flex: 1 !important;
+}
+
+/* 일일 학습 계획 스타일 */
+.fullcalendar-container .daily-plan-event {
+  background-color: #3b82f6 !important;
+  border-color: #2563eb !important;
+  border-radius: 6px !important;
+  padding: 4px 6px !important;
+  margin: 2px 0 !important;
+}
+
+.daily-plan-content {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+.daily-plan-icon {
+  font-size: 12px !important;
+}
+
+.daily-plan-title {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: white !important;
+  flex: 1 !important;
+}
+
+/* 커스텀 날짜 셀 스타일 */
+.fullcalendar-container .fc-daygrid-day-number {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  justify-content: space-between !important;
+}
+
+.weekly-plan-prefix {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
+  color: white !important;
+  padding: 2px 8px !important;
+  border-radius: 4px !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  border: 1px solid #ea580c !important;
+  white-space: nowrap !important;
+  max-width: 100px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  cursor: pointer !important;
+  margin-left: auto !important;
+  z-index: 999 !important;
+  position: relative !important;
+  pointer-events: all !important;
+}
+
+.day-number {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #1f2937 !important;
+}
+
+.day-number-only {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #1f2937 !important;
+}
+
+/* 달력 셀 기본 패딩 조정 */
+.fullcalendar-container .fc-daygrid-day-frame {
+  position: relative !important;
+  padding: 8px !important;
+}
+
+/* 날짜 숫자 위치 조정 */
+.fullcalendar-container .fc-daygrid-day-top {
+  flex-direction: row !important;
+  justify-content: flex-start !important;
+}

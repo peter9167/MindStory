@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
+
 const nextConfig: NextConfig = {
+  distDir: process.env.AI ? ".next-ai" : undefined,
   async headers() {
     return [
       {

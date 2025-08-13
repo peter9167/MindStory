@@ -2,6 +2,9 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useState } from 'react';
 
 /**
  * 학습 유형별 점수 데이터 타입 (4축)
@@ -25,6 +28,29 @@ interface LearningTypeRadarChartProps {
  * 학습 유형 방사형 차트 컴포넌트 (원형 링 + 레이더 차트)
  */
 export default function LearningTypeRadarChart({ scores }: LearningTypeRadarChartProps) {
+  // T점수 상태 관리
+  const [tScores, setTScores] = useState({
+    환경정리: 0,
+    읽기전략: 0,
+    필기전략: 0,
+    시간전략: 0,
+    수업전략: 0,
+    기억전략: 0,
+    집중전략: 0,
+    시험전략: 0
+  });
+  
+  // 해석과 솔루션 상태 관리
+  const [userInputs, setUserInputs] = useState({
+    환경정리: { interpretation: '', solution: '', implemented: '', reason: '' },
+    읽기전략: { interpretation: '', solution: '', implemented: '', reason: '' },
+    필기전략: { interpretation: '', solution: '', implemented: '', reason: '' },
+    시간전략: { interpretation: '', solution: '', implemented: '', reason: '' },
+    수업전략: { interpretation: '', solution: '', implemented: '', reason: '' },
+    기억전략: { interpretation: '', solution: '', implemented: '', reason: '' },
+    집중전략: { interpretation: '', solution: '', implemented: '', reason: '' },
+    시험전략: { interpretation: '', solution: '', implemented: '', reason: '' }
+  });
 
   const centerX = 300;
   const centerY = 250;
@@ -188,6 +214,7 @@ export default function LearningTypeRadarChart({ scores }: LearningTypeRadarChar
               ))}
             </svg>
           </div>
+
         </>
           )}
         </CardContent>
@@ -202,6 +229,144 @@ export default function LearningTypeRadarChart({ scores }: LearningTypeRadarChar
               placeholder="학습 스타일 분석 결과를 바탕으로 종합 프로파일을 작성해주세요."
               className="min-h-[120px]"
             />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* 학습 전략 분석 테이블 */}
+      {isAllScoresEntered && (
+        <Card className="w-full shadow-lg border-0 bg-white mt-4">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">📊 학습 전략 분석</h3>
+            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+              {/* 테이블 헤더 */}
+              <div className="bg-green-100 grid gap-2 p-3 font-semibold text-gray-800 text-sm" style={{ gridTemplateColumns: '80px 70px 120px 1fr 1fr 120px 1fr' }}>
+                <div>전략</div>
+                <div>T점수</div>
+                <div>그래프</div>
+                <div>해석</div>
+                <div>솔루션</div>
+                <div>실행여부</div>
+                <div>이유/결과</div>
+              </div>
+              
+              {/* 각 학습 전략별 행 */}
+              {[
+                { key: '환경정리', name: '환경정리' },
+                { key: '읽기전략', name: '읽기전략' },
+                { key: '필기전략', name: '필기전략' },
+                { key: '시간전략', name: '시간전략' },
+                { key: '수업전략', name: '수업전략' },
+                { key: '기억전략', name: '기억전략' },
+                { key: '집중전략', name: '집중전략' },
+                { key: '시험전략', name: '시험전략' }
+              ].map((item, index) => {
+                const tScore = tScores[item.key] || 0;
+                const percentile = Math.round((tScore / 100) * 100);
+                const userInput = userInputs[item.key];
+                
+                return (
+                  <div key={index} className="grid gap-2 p-3 border-b border-gray-100 text-sm" style={{ gridTemplateColumns: '80px 70px 120px 1fr 1fr 120px 1fr' }}>
+                    <div className="font-medium text-gray-800">{item.name}</div>
+                    
+                    {/* T점수 입력 */}
+                    <div>
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={tScore === 0 ? '' : tScore}
+                        onChange={(e) => {
+                          const value = parseInt(e.target.value) || 0;
+                          setTScores(prev => ({ ...prev, [item.key]: Math.min(100, Math.max(0, value)) }));
+                        }}
+                        className="w-16 h-8 text-center font-bold"
+                        placeholder="점수"
+                      />
+                    </div>
+                    
+                    {/* 그래프 */}
+                    <div className="flex items-center">
+                      <div className="w-full bg-gray-200 rounded-full h-3">
+                        <div 
+                          className="bg-green-500 h-3 rounded-full transition-all duration-300"
+                          style={{ width: `${Math.min(tScore, 100)}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                    
+                    {/* 해석 입력 */}
+                    <div>
+                      <Textarea
+                        value={userInput.interpretation}
+                        onChange={(e) => {
+                          setUserInputs(prev => ({
+                            ...prev,
+                            [item.key]: { ...prev[item.key], interpretation: e.target.value }
+                          }));
+                        }}
+                        placeholder="해석을 입력하세요..."
+                        className="min-h-[60px] text-xs resize-none"
+                      />
+                    </div>
+                    
+                    {/* 솔루션 입력 */}
+                    <div>
+                      <Textarea
+                        value={userInput.solution}
+                        onChange={(e) => {
+                          setUserInputs(prev => ({
+                            ...prev,
+                            [item.key]: { ...prev[item.key], solution: e.target.value }
+                          }));
+                        }}
+                        placeholder="솔루션을 입력하세요..."
+                        className="min-h-[60px] text-xs resize-none"
+                      />
+                    </div>
+                    
+                    {/* 실행여부 선택 */}
+                    <div>
+                      <Select
+                        value={userInput.implemented}
+                        onValueChange={(value) => {
+                          setUserInputs(prev => ({
+                            ...prev,
+                            [item.key]: { ...prev[item.key], implemented: value }
+                          }));
+                        }}
+                      >
+                        <SelectTrigger className="h-8 text-xs w-[120px]">
+                          <SelectValue placeholder="❌ 못함" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="잘함">✅ 잘함</SelectItem>
+                          <SelectItem value="못함">❌ 못함</SelectItem>
+                          <SelectItem value="보통">⚪ 보통</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    {/* 이유/결과 입력 */}
+                    <div>
+                      <Textarea
+                        value={userInput.reason}
+                        onChange={(e) => {
+                          setUserInputs(prev => ({
+                            ...prev,
+                            [item.key]: { ...prev[item.key], reason: e.target.value }
+                          }));
+                        }}
+                        placeholder={userInput.implemented === '잘함' ? '어떤 점이 좋았는지...' : 
+                                   userInput.implemented === '못함' ? '왜 못했는지 이유를...' :
+                                   '구체적인 상황을...'}
+                        className="min-h-[60px] text-xs resize-none"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </CardContent>
         </Card>
       )}
