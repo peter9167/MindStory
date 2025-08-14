@@ -19,6 +19,7 @@ import {
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import SelfObservationTable from './SelfObservationTable';
+import { weeklyPlanRowsApi } from '@/lib/api/time-management';
 
 // 자기 관찰 분석 데이터 타입 정의
 export interface ObservationRow {
@@ -59,20 +60,77 @@ export default function SelfObservationManager() {
     }
   }, [observationData.length]);
 
-  // 로컬 스토리지에서 데이터 로드
+  // DB에서 데이터 로드
   useEffect(() => {
-    const savedData = localStorage.getItem('self-observation-data');
-    if (savedData) {
-      try {
-        const parsedData = JSON.parse(savedData);
-        setObservationData(parsedData.observationData || []);
-        setObservationName(parsedData.observationName || '나의 자기 관찰 분석');
-        setObservationDate(parsedData.observationDate || '');
-      } catch (error) {
-        console.error('저장된 관찰 데이터를 불러오는데 실패했습니다:', error);
+    loadObservationData();
+  }, []);
+
+  const loadObservationData = async () => {
+    try {
+      const planRows = await weeklyPlanRowsApi.getAll();
+      // SO_ (새 형식) 또는 SELF_OBS_ (기존 형식) 모두 지원
+      const observationRows = planRows.filter(row => 
+        row.weekLabel.startsWith('SO_') || row.weekLabel.startsWith('SELF_OBS_')
+      );
+      
+      if (observationRows.length > 0) {
+        const basicInfo = planRows.find(row => row.weekLabel === 'SELF_OBS_BASIC');
+        if (basicInfo) {
+          setObservationName(basicInfo.monday || '나의 자기 관찰 분석');
+          setObservationDate(basicInfo.tuesday || '');
+        }
+        
+        const loadedData: ObservationRow[] = observationRows
+          .filter(row => row.weekLabel !== 'SELF_OBS_BASIC')
+          .map(row => {
+            // weekLabel에서 원본 ID 복원
+            let originalId = row.weekLabel;
+            if (row.weekLabel.startsWith('SO_')) {
+              // 새 형식: SO_12345678 -> time-12345678
+              originalId = `time-${row.weekLabel.replace('SO_', '')}`;
+            } else if (row.weekLabel.startsWith('SELF_OBS_')) {
+              // 기존 형식: SELF_OBS_time-12345678 -> time-12345678
+              originalId = row.weekLabel.replace('SELF_OBS_', '');
+            }
+            
+            return {
+              id: originalId,
+              category: row.monday || '',     // 저해 요인
+              time: row.tuesday || '',        // 시간
+              interruption: row.wednesday || '', // 만족도
+              content: row.thursday || '',     // 활동 내용
+              method: row.friday || ''        // 전환 방법
+            };
+          });
+        
+        setObservationData(loadedData);
+      }
+    } catch (error) {
+      console.error('관찰 데이터 로드 실패:', error);
+      
+      // 상세 에러 정보 출력
+      if (error instanceof Error) {
+        console.error('Load error message:', error.message);
+        if (error.message.includes('인증') || error.message.includes('401')) {
+          console.log('인증 오류로 인한 로드 실패 - localStorage 백업 사용');
+        }
+      }
+      
+      // 실패시 localStorage 백업 사용
+      const savedData = localStorage.getItem('self-observation-data');
+      if (savedData) {
+        try {
+          const parsedData = JSON.parse(savedData);
+          setObservationData(parsedData.observationData || []);
+          setObservationName(parsedData.observationName || '나의 자기 관찰 분석');
+          setObservationDate(parsedData.observationDate || '');
+          console.log('localStorage에서 백업 데이터 로드 완료');
+        } catch (error) {
+          console.error('localStorage 데이터 로드 실패:', error);
+        }
       }
     }
-  }, []);
+  };
 
   /**
    * 관찰 데이터 행 업데이트
@@ -109,9 +167,24 @@ export default function SelfObservationManager() {
   }, []);
 
   /**
+   * API 연결 상태 확인
+   */
+  const checkApiHealth = useCallback(async () => {
+    try {
+      console.log('API 상태 확인 중...');
+      await weeklyPlanRowsApi.getAll();
+      console.log('API 연결 정상');
+      return true;
+    } catch (error) {
+      console.error('API 연결 실패:', error);
+      return false;
+    }
+  }, []);
+
+  /**
    * 전체 관찰 데이터 저장
    */
-  const handleSaveObservation = useCallback(() => {
+  const handleSaveObservation = useCallback(async () => {
     if (!observationName.trim()) {
       toast.error('관찰 분석 이름을 입력해주세요.');
       return;
@@ -122,30 +195,162 @@ export default function SelfObservationManager() {
       return;
     }
 
-    const dataToSave = {
-      observationName,
-      observationDate,
-      observationData,
-      updatedAt: new Date().toISOString()
-    };
+    // API 상태 먼저 확인
+    const isApiHealthy = await checkApiHealth();
+    if (!isApiHealthy) {
+      toast.error('서버 연결에 문제가 있습니다. 페이지를 새로고침하거나 잠시 후 다시 시도해주세요.');
+      // API 실패시에도 localStorage에 저장
+      try {
+        const dataToSave = {
+          observationName,
+          observationDate,
+          observationData,
+          updatedAt: new Date().toISOString()
+        };
+        localStorage.setItem('self-observation-data', JSON.stringify(dataToSave));
+        toast.success('로컬에 임시 저장되었습니다. 서버 연결 복구 후 다시 저장해주세요.');
+      } catch (localError) {
+        console.error('localStorage 저장 실패:', localError);
+      }
+      return;
+    }
 
-    localStorage.setItem('self-observation-data', JSON.stringify(dataToSave));
-    
-    toast.success(`자기 관찰 분석이 저장되었습니다. (${observationData.length}개 시간대)`);
-    setIsEditMode(false);
+    try {
+      // 1. 기존 자기관찰 데이터 삭제
+      const existingRows = await weeklyPlanRowsApi.getAll();
+      // SO_ (새 형식) 또는 SELF_OBS_ (기존 형식) 모두 삭제
+      const selfObsRows = existingRows.filter(row => 
+        row.weekLabel.startsWith('SO_') || row.weekLabel.startsWith('SELF_OBS_')
+      );
+      
+      for (const row of selfObsRows) {
+        try {
+          await weeklyPlanRowsApi.delete(row.id);
+          console.log(`기존 관찰 행 삭제 성공: ${row.weekLabel} (${row.id})`);
+        } catch (deleteError) {
+          console.error(`기존 관찰 행 삭제 실패 (${row.weekLabel}):`, deleteError);
+          // 개별 삭제 실패는 계속 진행
+        }
+      }
+
+      // 2. 기본 정보 저장
+      await weeklyPlanRowsApi.create({
+        weekLabel: 'SELF_OBS_BASIC',
+        monday: observationName,
+        tuesday: observationDate,
+      });
+
+      // 3. 관찰 데이터 저장
+      for (const row of observationData) {
+        // 빈 행은 건너뛰기 (모든 필드가 비어있거나 ID만 있는 경우)
+        const hasContent = row.category.trim() || row.time.trim() || row.interruption.trim() || 
+                          row.content.trim() || row.method.trim();
+        
+        if (!hasContent) {
+          console.log(`빈 관찰 행 건너뛰기: ${row.id}`);
+          continue;
+        }
+
+        try {
+          // weekLabel 길이 제한 (20자)을 고려한 짧은 ID 생성
+          const shortId = row.id.replace('time-', '').slice(-8); // 마지막 8자리만 사용
+          const weekLabel = `SO_${shortId}`; // SO_ (3) + 8자리 = 11자리 (20자 제한 내)
+          
+          await weeklyPlanRowsApi.create({
+            weekLabel: weekLabel,
+            monday: row.category || '',      // 저해 요인
+            tuesday: row.time || '',         // 시간
+            wednesday: row.interruption || '', // 만족도
+            thursday: row.content || '',     // 활동 내용
+            friday: row.method || '',        // 전환 방법
+          });
+          console.log(`관찰 행 저장 성공: ${row.id} -> ${weekLabel}`);
+        } catch (rowError) {
+          console.error(`관찰 행 저장 실패 (${row.id}):`, rowError);
+          // 개별 행 실패는 전체 저장을 중단하지 않음
+        }
+      }
+
+      // 4. localStorage 백업도 유지
+      const dataToSave = {
+        observationName,
+        observationDate,
+        observationData,
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem('self-observation-data', JSON.stringify(dataToSave));
+      
+      toast.success(`자기 관찰 분석이 저장되었습니다. (${observationData.length}개 시간대)`);
+      setIsEditMode(false);
+    } catch (error) {
+      console.error('관찰 데이터 저장 실패:', error);
+      
+      // 상세 에러 정보 출력
+      if (error instanceof Error) {
+        console.error('Error message:', error.message);
+        console.error('Error stack:', error.stack);
+        
+        // 인증 오류인 경우 특별 처리
+        if (error.message.includes('인증') || error.message.includes('401')) {
+          toast.error('로그인이 필요합니다. 다시 로그인해주세요.');
+        } else if (error.message.includes('500')) {
+          toast.error('서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
+        } else if (error.message.includes('네트워크') || error.message.includes('연결')) {
+          toast.error('네트워크 오류입니다. 인터넷 연결을 확인하고 페이지를 새로고침해주세요.');
+        } else if (error.message.includes('파싱')) {
+          toast.error('서버 응답 오류입니다. 페이지를 새로고침해주세요.');
+        } else {
+          toast.error(`저장 실패: ${error.message}`);
+        }
+      } else {
+        toast.error('알 수 없는 오류가 발생했습니다. 페이지를 새로고침해주세요.');
+      }
+      
+      // 실패시에도 localStorage에는 백업 저장
+      try {
+        const dataToSave = {
+          observationName,
+          observationDate,
+          observationData,
+          updatedAt: new Date().toISOString()
+        };
+        localStorage.setItem('self-observation-data', JSON.stringify(dataToSave));
+        console.log('localStorage 백업 저장 완료');
+      } catch (localError) {
+        console.error('localStorage 백업 저장 실패:', localError);
+      }
+    }
   }, [observationName, observationDate, observationData]);
 
   /**
    * 관찰 데이터 초기화
    */
-  const handleReset = useCallback(() => {
-    setObservationData([]);
-    setObservationName('나의 자기 관찰 분석');
-    setObservationDate('');
-    
-    localStorage.removeItem('self-observation-data');
-    
-    toast.success('관찰 데이터가 초기화되었습니다.');
+  const handleReset = useCallback(async () => {
+    try {
+      // 1. DB에서 자기관찰 데이터 삭제
+      const existingRows = await weeklyPlanRowsApi.getAll();
+      // SO_ (새 형식) 또는 SELF_OBS_ (기존 형식) 모두 삭제
+      const selfObsRows = existingRows.filter(row => 
+        row.weekLabel.startsWith('SO_') || row.weekLabel.startsWith('SELF_OBS_')
+      );
+      
+      for (const row of selfObsRows) {
+        await weeklyPlanRowsApi.delete(row.id);
+      }
+
+      // 2. 로컬 상태 초기화
+      setObservationData([]);
+      setObservationName('나의 자기 관찰 분석');
+      setObservationDate('');
+      
+      // 3. localStorage도 삭제
+      localStorage.removeItem('self-observation-data');
+      
+      toast.success('관찰 데이터가 초기화되었습니다.');
+    } catch (error) {
+      console.error('데이터 초기화 실패:', error);
+      toast.error('초기화에 실패했습니다.');
+    }
   }, []);
 
   /**

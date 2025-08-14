@@ -5,10 +5,11 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Clock, BookOpen, Target, BarChart3, Plus, Edit, Eye, Save, ArrowRight } from 'lucide-react';
+import { Plus, Edit, Eye, Save, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import StudyStatusTable from './StudyStatusTable';
+import { studySubjectsApi, convertStudySubjectToFrontend, convertStudySubjectFromFrontend } from '@/lib/api/time-management';
 
 /**
  * 학습 현황 데이터 구조
@@ -54,28 +55,45 @@ interface StudyStatus {
 export default function TimeManagement() {
   // 학습 현황 데이터를 관리하는 메인 상태
   const [studyData, setStudyData] = useState<StudyStatus[]>([]);
-
+  
+  // 로딩 상태 관리
+  const [isLoading, setIsLoading] = useState(true);
+  
   // View/Edit 모드 상태 관리
   const [isEditMode, setIsEditMode] = useState(false);
 
   // 라우터 객체
   const router = useRouter();
 
-  // 우선순위별 통계 계산 (실시간 업데이트)
-  const priorityStats = {
-    high: studyData.filter(item => item.priority === '높음').length,
-    medium: studyData.filter(item => item.priority === '보통').length,
-    low: studyData.filter(item => item.priority === '낮음').length,
-    totalWeeklyHours: studyData.reduce((sum, item) => sum + (item.weeklyHours || 0), 0),
-    totalSubjects: studyData.length
+  // 컴포넌트 마운트시 데이터 로드
+  useEffect(() => {
+    loadStudyData();
+  }, []);
+
+  /**
+   * 학습 현황 데이터 로드
+   */
+  const loadStudyData = async () => {
+    try {
+      setIsLoading(true);
+      const subjects = await studySubjectsApi.getAll();
+      const frontendData = subjects.map(convertStudySubjectToFrontend);
+      setStudyData(frontendData);
+    } catch (error) {
+      console.error('학습 현황 로드 실패:', error);
+      toast.error('학습 현황을 불러오는데 실패했습니다.');
+    } finally {
+      setIsLoading(false);
+    }
   };
+
 
   /**
    * 새로운 학습 항목 추가
    */
   const handleAddStudyItem = () => {
     const newItem: StudyStatus = {
-      id: Date.now().toString(),
+      id: `temp-${Date.now()}`, // 임시 ID
       subject: '',
       textbook: '',
       purpose: '',
@@ -102,14 +120,28 @@ export default function TimeManagement() {
   /**
    * 학습 항목 삭제
    */
-  const handleDeleteStudyItem = (id: string) => {
-    setStudyData(prev => prev.filter(item => item.id !== id));
+  const handleDeleteStudyItem = async (id: string) => {
+    try {
+      // 임시 ID인 경우 (아직 저장되지 않은 항목)
+      if (id.startsWith('temp-')) {
+        setStudyData(prev => prev.filter(item => item.id !== id));
+        return;
+      }
+
+      // 실제 삭제 API 호출
+      await studySubjectsApi.delete(id);
+      setStudyData(prev => prev.filter(item => item.id !== id));
+      toast.success('학습 현황이 삭제되었습니다.');
+    } catch (error) {
+      console.error('학습 항목 삭제 실패:', error);
+      toast.error('삭제에 실패했습니다.');
+    }
   };
 
   /**
    * 모든 학습 현황 데이터 저장
    */
-  const handleSaveAllData = () => {
+  const handleSaveAllData = async () => {
     // 빈 필드 체크
     const emptyItems = studyData.filter(item => 
       !item.subject.trim() || 
@@ -123,12 +155,38 @@ export default function TimeManagement() {
       return;
     }
 
-    // 실제로는 여기서 API 호출하여 서버에 저장
-    // 현재는 로컬 상태에만 저장되어 있음
-    toast.success(`${studyData.length}개의 학습 현황이 저장되었습니다.`);
-    
-    // Edit 모드 종료
-    setIsEditMode(false);
+    try {
+      setIsLoading(true);
+      
+      // 새로 추가된 항목들 (임시 ID를 가진 것들)을 API로 저장
+      const newItems = studyData.filter(item => item.id.startsWith('temp-'));
+      const existingItems = studyData.filter(item => !item.id.startsWith('temp-'));
+      
+      // 새로운 항목들 생성
+      for (const item of newItems) {
+        const apiData = convertStudySubjectFromFrontend(item);
+        await studySubjectsApi.create(apiData);
+      }
+
+      // 기존 항목들 업데이트
+      for (const item of existingItems) {
+        const apiData = convertStudySubjectFromFrontend(item);
+        await studySubjectsApi.update(item.id, apiData);
+      }
+
+      // 데이터 다시 로드
+      await loadStudyData();
+      
+      toast.success(`${studyData.length}개의 학습 현황이 저장되었습니다.`);
+      
+      // Edit 모드 종료
+      setIsEditMode(false);
+    } catch (error) {
+      console.error('데이터 저장 실패:', error);
+      toast.error('저장에 실패했습니다.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   /**
@@ -226,12 +284,19 @@ export default function TimeManagement() {
           </div>
         </CardHeader>
         <CardContent>
-          <StudyStatusTable
-            data={studyData}
-            isEditMode={isEditMode}
-            onUpdate={handleUpdateStudyItem}
-            onDelete={handleDeleteStudyItem}
-          />
+          {isLoading ? (
+            <div className="flex justify-center items-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+              <span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
+            </div>
+          ) : (
+            <StudyStatusTable
+              data={studyData}
+              isEditMode={isEditMode}
+              onUpdate={handleUpdateStudyItem}
+              onDelete={handleDeleteStudyItem}
+            />
+          )}
         </CardContent>
       </Card>
 
@@ -241,10 +306,15 @@ export default function TimeManagement() {
         {isEditMode && (
           <Button 
             onClick={handleSaveAllData}
-            className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 px-8 py-3 text-base font-medium"
+            disabled={isLoading}
+            className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 px-8 py-3 text-base font-medium"
           >
-            <Save className="h-5 w-5" />
-            <span>학습 현황 저장하기</span>
+            {isLoading ? (
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
+            ) : (
+              <Save className="h-5 w-5" />
+            )}
+            <span>{isLoading ? '저장 중...' : '학습 현황 저장하기'}</span>
           </Button>
         )}
         

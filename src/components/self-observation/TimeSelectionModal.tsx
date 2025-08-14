@@ -34,8 +34,8 @@ export default function TimeSelectionModal({
     if (isOpen) {
       if (currentTime && currentTime.includes(':')) {
         const [hour, minute] = currentTime.split(':');
-        setSelectedHour(hour);
-        setSelectedMinute(minute);
+        setSelectedHour(hour || '');
+        setSelectedMinute(minute || '');
       } else {
         setSelectedHour('');
         setSelectedMinute('');
@@ -62,8 +62,8 @@ export default function TimeSelectionModal({
   const handleCancel = () => {
     // 초기값으로 리셋
     if (currentTime) {
-      setSelectedHour(currentTime.split(':')[0]);
-      setSelectedMinute(currentTime.split(':')[1]);
+      setSelectedHour(currentTime.split(':')[0] || '');
+      setSelectedMinute(currentTime.split(':')[1] || '');
     } else {
       setSelectedHour('');
       setSelectedMinute('');

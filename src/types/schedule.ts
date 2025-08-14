@@ -1,5 +1,14 @@
 // 고정 시간 관리 관련 타입 정의
+// 새로운 DB 타입들과 호환성을 위해 기존 타입들을 확장
 
+import type { 
+  TimeSlot as DBTimeSlot, 
+  WeeklySchedule as DBWeeklySchedule,
+  ActivityCategory,
+  DayOfWeek as DBDayOfWeek 
+} from './time-management';
+
+// 레거시 인터페이스 (기존 컴포넌트와의 호환성 유지)
 export interface TimeSlot {
   id: string;
   day: string;
@@ -30,6 +39,28 @@ export interface WeeklySchedule {
   updatedAt: Date;
 }
 
+// DB 타입에서 프론트엔드 타입으로 변환하는 함수들
+export const convertDBTimeSlotToFrontend = (dbTimeSlot: DBTimeSlot): TimeSlot => ({
+  id: dbTimeSlot.id,
+  day: dbTimeSlot.day,
+  startTime: dbTimeSlot.startTime,
+  endTime: dbTimeSlot.endTime,
+  activity: dbTimeSlot.activity,
+  category: dbTimeSlot.category,
+  color: dbTimeSlot.color || undefined,
+  description: dbTimeSlot.description || undefined,
+});
+
+export const convertDBWeeklyScheduleToFrontend = (dbSchedule: DBWeeklySchedule): WeeklySchedule => ({
+  id: dbSchedule.id,
+  name: dbSchedule.name,
+  timeSlots: dbSchedule.timeSlots.map(convertDBTimeSlotToFrontend),
+  startDate: dbSchedule.startDate,
+  endDate: dbSchedule.endDate,
+  createdAt: dbSchedule.createdAt,
+  updatedAt: dbSchedule.updatedAt,
+});
+
 // 시간별 주간 스케줄 행 데이터
 export interface TimeScheduleRow {
   id: string;
@@ -53,11 +84,32 @@ export interface TimeScheduleRow {
 }
 
 // 고정 행 타입
-export const FIXED_ROWS = [
-  { id: 'fixed-time', label: '고정시간', isFixed: true, type: 'checkbox' as const },
-  { id: 'available-time', label: '가용시간', isFixed: true, type: 'calculated' as const },
-  { id: 'net-time', label: '순공시간', isFixed: true, type: 'time-select' as const }
-] as const;
+export const FIXED_ROWS: TimeScheduleRow[] = [
+  { 
+    id: 'fixed-time', 
+    timeSlot: '고정시간', 
+    isFixed: true, 
+    monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '',
+    mondayChecked: false, tuesdayChecked: false, wednesdayChecked: false, 
+    thursdayChecked: false, fridayChecked: false, saturdayChecked: false, sundayChecked: false
+  },
+  { 
+    id: 'available-time', 
+    timeSlot: '가용시간', 
+    isFixed: true, 
+    monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '',
+    mondayChecked: false, tuesdayChecked: false, wednesdayChecked: false, 
+    thursdayChecked: false, fridayChecked: false, saturdayChecked: false, sundayChecked: false
+  },
+  { 
+    id: 'net-time', 
+    timeSlot: '순공시간', 
+    isFixed: true, 
+    monday: 0, tuesday: 0, wednesday: 0, thursday: 0, friday: 0, saturday: 0, sunday: 0,
+    mondayChecked: false, tuesdayChecked: false, wednesdayChecked: false, 
+    thursdayChecked: false, fridayChecked: false, saturdayChecked: false, sundayChecked: false
+  }
+];
 
 export const DAYS_OF_WEEK = [
   { key: 'monday', label: '월', fullLabel: '월요일' },

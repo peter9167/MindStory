@@ -76,7 +76,7 @@ export function TimeSlotModal({
       setFormData({
         day: initialDay,
         startTime: initialTime,
-        endTime: endTime,
+        endTime,
         activity: '',
         category: 'study' as ActivityCategoryId,
         description: ''

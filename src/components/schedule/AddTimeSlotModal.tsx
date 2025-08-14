@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Clock, Save, X } from 'lucide-react';
+import TimeSelectionModal from '@/components/self-observation/TimeSelectionModal';
 
 interface AddTimeSlotModalProps {
   isOpen: boolean;
@@ -27,6 +28,8 @@ export default function AddTimeSlotModal({
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:00');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isStartTimeModalOpen, setIsStartTimeModalOpen] = useState(false);
+  const [isEndTimeModalOpen, setIsEndTimeModalOpen] = useState(false);
 
   const validateTimes = () => {
     const newErrors: Record<string, string> = {};
@@ -55,7 +58,6 @@ export default function AddTimeSlotModal({
   const handleSave = () => {
     if (!validateTimes()) return;
 
-    const timeSlot = `${startTime}-${endTime}`;
     onSave(startTime, endTime);
     
     // 초기화
@@ -97,13 +99,15 @@ export default function AddTimeSlotModal({
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <Label htmlFor="start-time">시작 시간 *</Label>
-            <Input
-              id="start-time"
-              type="time"
-              value={startTime}
-              onChange={(e) => handleInputChange('startTime', e.target.value)}
-              className={errors.startTime ? 'border-destructive' : ''}
-            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsStartTimeModalOpen(true)}
+              className={`w-full justify-start text-left font-normal ${errors.startTime ? 'border-destructive' : ''}`}
+            >
+              <Clock className="h-4 w-4 mr-2" />
+              <span>{startTime || '시간 선택'}</span>
+            </Button>
             {errors.startTime && (
               <p className="text-sm text-destructive">{errors.startTime}</p>
             )}
@@ -111,13 +115,15 @@ export default function AddTimeSlotModal({
 
           <div className="space-y-2">
             <Label htmlFor="end-time">종료 시간 *</Label>
-            <Input
-              id="end-time"
-              type="time"
-              value={endTime}
-              onChange={(e) => handleInputChange('endTime', e.target.value)}
-              className={errors.endTime ? 'border-destructive' : ''}
-            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsEndTimeModalOpen(true)}
+              className={`w-full justify-start text-left font-normal ${errors.endTime ? 'border-destructive' : ''}`}
+            >
+              <Clock className="h-4 w-4 mr-2" />
+              <span>{endTime || '시간 선택'}</span>
+            </Button>
             {errors.endTime && (
               <p className="text-sm text-destructive">{errors.endTime}</p>
             )}
@@ -134,6 +140,32 @@ export default function AddTimeSlotModal({
             추가
           </Button>
         </DialogFooter>
+
+        {/* 시작 시간 선택 모달 */}
+        <TimeSelectionModal
+          isOpen={isStartTimeModalOpen}
+          onClose={() => setIsStartTimeModalOpen(false)}
+          onSave={(time) => {
+            setStartTime(time);
+            if (errors.startTime) {
+              setErrors(prev => ({ ...prev, startTime: '' }));
+            }
+          }}
+          currentTime={startTime}
+        />
+
+        {/* 종료 시간 선택 모달 */}
+        <TimeSelectionModal
+          isOpen={isEndTimeModalOpen}
+          onClose={() => setIsEndTimeModalOpen(false)}
+          onSave={(time) => {
+            setEndTime(time);
+            if (errors.endTime) {
+              setErrors(prev => ({ ...prev, endTime: '' }));
+            }
+          }}
+          currentTime={endTime}
+        />
       </DialogContent>
     </Dialog>
   );

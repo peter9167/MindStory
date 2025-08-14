@@ -24,10 +24,12 @@ import {
   ArrowLeft,
   ArrowRight,
   Plus,
-  Trash2
+  Trash2,
+  RotateCcw
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
+import { weeklyPlanRowsApi } from '@/lib/api/time-management';
 
 // 공부 가능 기간 데이터 타입
 export interface StudyPeriodRow {
@@ -127,18 +129,72 @@ export default function LearningRoadmap() {
   // 전체 데이터 상태
   const [data, setData] = useState<LearningRoadmapData>(DEFAULT_DATA);
 
-  // 로컬 스토리지에서 데이터 로드
+  // DB에서 데이터 로드
   useEffect(() => {
-    const savedData = localStorage.getItem('learning-roadmap-data');
-    if (savedData) {
-      try {
-        const parsedData = JSON.parse(savedData);
-        setData(parsedData);
-      } catch (error) {
-        console.error('저장된 학습 로드맵 데이터를 불러오는데 실패했습니다:', error);
+    loadLearningRoadmapData();
+  }, []);
+
+  const loadLearningRoadmapData = async () => {
+    try {
+      const planRows = await weeklyPlanRowsApi.getAll();
+      // ROADMAP_ 프리픽스로 저장된 데이터 찾기
+      const roadmapRows = planRows.filter(row => row.weekLabel.startsWith('ROADMAP_'));
+      
+      if (roadmapRows.length > 0) {
+        const loadedData: LearningRoadmapData = { ...data };
+        
+        // 공부 가능 기간 데이터 로드
+        const periodsInfo = planRows.find(row => row.weekLabel === 'ROADMAP_PERIODS');
+        if (periodsInfo) {
+          try {
+            const periodsData = JSON.parse(periodsInfo.monday || '[]');
+            loadedData.studyPeriods = periodsData;
+          } catch (error) {
+            console.error('공부 기간 데이터 파싱 실패:', error);
+          }
+        }
+        
+        // 과목별 학습 데이터 로드
+        const subjectsInfo = planRows.find(row => row.weekLabel === 'ROADMAP_SUBJECTS');
+        if (subjectsInfo) {
+          try {
+            const subjectsData = JSON.parse(subjectsInfo.monday || '[]');
+            loadedData.subjectStudies = subjectsData;
+          } catch (error) {
+            console.error('과목별 학습 데이터 파싱 실패:', error);
+          }
+        }
+        
+        // 구체적 공부 계획 데이터 로드
+        const plansInfo = planRows.find(row => row.weekLabel === 'ROADMAP_PLANS');
+        if (plansInfo) {
+          try {
+            const plansData = JSON.parse(plansInfo.monday || '[]');
+            loadedData.studyPlans = plansData;
+          } catch (error) {
+            console.error('공부 계획 데이터 파싱 실패:', error);
+          }
+        }
+        
+        setData(loadedData);
+        console.log('학습 로드맵 데이터 DB에서 로드 완료');
+      }
+    } catch (error) {
+      console.error('학습 로드맵 데이터 로드 실패:', error);
+      
+      // DB 로드 실패시 localStorage 백업 사용
+      const savedData = localStorage.getItem('learning-roadmap-data');
+      if (savedData) {
+        try {
+          const parsedData = JSON.parse(savedData);
+          setData(parsedData);
+          console.log('localStorage에서 백업 데이터 로드 완료');
+        } catch (error) {
+          console.error('localStorage 데이터 로드 실패:', error);
+        }
       }
     }
-  }, []);
+  };
 
   /**
    * 공부 가능 기간 업데이트
@@ -240,17 +296,102 @@ export default function LearningRoadmap() {
   }, []);
 
   /**
-   * 전체 데이터 저장
+   * 전체 데이터 저장 (DB + localStorage)
    */
-  const handleSave = useCallback(() => {
-    const dataToSave = {
-      ...data,
-      updatedAt: new Date().toISOString()
-    };
+  const handleSave = useCallback(async () => {
+    try {
+      // 1. 기존 로드맵 데이터 삭제
+      const existingRows = await weeklyPlanRowsApi.getAll();
+      const roadmapRows = existingRows.filter(row => row.weekLabel.startsWith('ROADMAP_'));
+      
+      for (const row of roadmapRows) {
+        try {
+          await weeklyPlanRowsApi.delete(row.id);
+          console.log(`기존 로드맵 행 삭제 성공: ${row.weekLabel}`);
+        } catch (deleteError) {
+          console.error(`기존 로드맵 행 삭제 실패 (${row.weekLabel}):`, deleteError);
+        }
+      }
 
-    localStorage.setItem('learning-roadmap-data', JSON.stringify(dataToSave));
-    toast.success('학습 로드맵이 저장되었습니다.');
+      // 2. 공부 가능 기간 데이터 저장
+      if (data.studyPeriods && data.studyPeriods.length > 0) {
+        await weeklyPlanRowsApi.create({
+          weekLabel: 'ROADMAP_PERIODS',
+          monday: JSON.stringify(data.studyPeriods),
+        });
+        console.log('공부 가능 기간 데이터 저장 완료');
+      }
+
+      // 3. 과목별 학습 데이터 저장
+      if (data.subjectStudies && data.subjectStudies.length > 0) {
+        await weeklyPlanRowsApi.create({
+          weekLabel: 'ROADMAP_SUBJECTS',
+          monday: JSON.stringify(data.subjectStudies),
+        });
+        console.log('과목별 학습 데이터 저장 완료');
+      }
+
+      // 4. 구체적 공부 계획 데이터 저장
+      if (data.studyPlans && data.studyPlans.length > 0) {
+        await weeklyPlanRowsApi.create({
+          weekLabel: 'ROADMAP_PLANS',
+          monday: JSON.stringify(data.studyPlans),
+        });
+        console.log('구체적 공부 계획 데이터 저장 완료');
+      }
+
+      // 5. localStorage 백업도 유지
+      const dataToSave = {
+        ...data,
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem('learning-roadmap-data', JSON.stringify(dataToSave));
+      
+      toast.success('학습 로드맵이 저장되었습니다.');
+      console.log('학습 로드맵 DB 저장 완료');
+    } catch (error) {
+      console.error('학습 로드맵 저장 실패:', error);
+      
+      // 실패시에도 localStorage에는 백업 저장
+      try {
+        const dataToSave = {
+          ...data,
+          updatedAt: new Date().toISOString()
+        };
+        localStorage.setItem('learning-roadmap-data', JSON.stringify(dataToSave));
+        toast.error('DB 저장에 실패했지만 로컬에 백업되었습니다.');
+      } catch (localError) {
+        console.error('localStorage 백업 저장 실패:', localError);
+        toast.error('저장에 실패했습니다.');
+      }
+    }
   }, [data]);
+
+  /**
+   * 학습 로드맵 데이터 초기화
+   */
+  const handleReset = useCallback(async () => {
+    try {
+      // 1. DB에서 로드맵 데이터 삭제
+      const existingRows = await weeklyPlanRowsApi.getAll();
+      const roadmapRows = existingRows.filter(row => row.weekLabel.startsWith('ROADMAP_'));
+      
+      for (const row of roadmapRows) {
+        await weeklyPlanRowsApi.delete(row.id);
+      }
+
+      // 2. 로컬 상태 초기화
+      setData(DEFAULT_DATA);
+      
+      // 3. localStorage도 삭제
+      localStorage.removeItem('learning-roadmap-data');
+      
+      toast.success('학습 로드맵 데이터가 초기화되었습니다.');
+    } catch (error) {
+      console.error('데이터 초기화 실패:', error);
+      toast.error('초기화에 실패했습니다.');
+    }
+  }, []);
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -791,13 +932,23 @@ export default function LearningRoadmap() {
         {/* 저장 및 다음 버튼 */}
         <div className="flex items-center space-x-4">
           {isEditMode ? (
-            <Button 
-              onClick={handleSave}
-              className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 px-8 py-3 text-base font-medium"
-            >
-              <Save className="h-5 w-5" />
-              <span>학습 로드맵 저장하기</span>
-            </Button>
+            <div className="flex items-center space-x-4">
+              <Button 
+                onClick={handleReset}
+                variant="outline"
+                className="flex items-center space-x-2 px-6 py-3 text-base font-medium"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>초기화</span>
+              </Button>
+              <Button 
+                onClick={handleSave}
+                className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 px-8 py-3 text-base font-medium"
+              >
+                <Save className="h-5 w-5" />
+                <span>학습 로드맵 저장하기</span>
+              </Button>
+            </div>
           ) : (
             <Button 
               onClick={() => router.push('/monthly-planning')}

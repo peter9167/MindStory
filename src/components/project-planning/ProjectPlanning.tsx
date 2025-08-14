@@ -19,8 +19,9 @@ import {
   Trash2
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
+import { projectPlansApi } from '@/lib/api/time-management';
 import OtherPlanTable from './OtherPlanTable';
 import StudyPlanTable from './StudyPlanTable';
 
@@ -119,8 +120,43 @@ export default function ProjectPlanning() {
   // View/Edit 모드 상태 관리
   const [isEditMode, setIsEditMode] = useState(true); // 기본적으로 편집 모드로 시작
 
+  // 로딩 상태
+  const [isLoading, setIsLoading] = useState(false);
+
   // 라우터 객체
   const router = useRouter();
+
+  // 컴포넌트 마운트시 데이터 로드
+  useEffect(() => {
+    loadProjectPlan();
+  }, []);
+
+  /**
+   * 프로젝트 계획 데이터 로드
+   */
+  const loadProjectPlan = async () => {
+    try {
+      setIsLoading(true);
+      const data = await projectPlansApi.get();
+      
+      if (data) {
+        setProjectPlan({
+          id: data.id || '1',
+          projectName: data.projectName || '',
+          projectGoal: data.projectGoal || '',
+          strategy: data.strategy || ''
+        });
+        setProjectGoals(data.projectGoals || []);
+        setStudyPlans(data.studyPlans || []);
+        setOtherPlans(data.otherPlans || []);
+      }
+    } catch (error) {
+      console.error('프로젝트 계획 로드 실패:', error);
+      toast.error('프로젝트 계획을 불러오는데 실패했습니다.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // 프로젝트 목표 추가 함수
   // 새로운 빈 행을 테이블에 추가
@@ -223,7 +259,7 @@ export default function ProjectPlanning() {
   /**
    * 전체 프로젝트 계획 저장
    */
-  const handleSaveProject = () => {
+  const handleSaveProject = async () => {
     // 프로젝트 기본 정보 검증
     if (!projectPlan.projectName.trim() || !projectPlan.strategy.trim()) {
       toast.error('프로젝트명과 전략을 입력해주세요.');
@@ -249,11 +285,28 @@ export default function ProjectPlanning() {
       return;
     }
 
-    // 실제로는 여기서 API 호출하여 서버에 저장
-    toast.success(`프로젝트 계획이 저장되었습니다. (목표 ${projectGoals.length}개, 학습 계획 ${studyPlans.length}개, 기타 계획 ${otherPlans.length}개)`);
+    try {
+      setIsLoading(true);
+      
+      await projectPlansApi.save({
+        projectName: projectPlan.projectName,
+        projectGoal: projectPlan.projectGoal,
+        strategy: projectPlan.strategy,
+        projectGoals,
+        studyPlans,
+        otherPlans
+      });
 
-    // Edit 모드 종료
-    setIsEditMode(false);
+      toast.success(`프로젝트 계획이 저장되었습니다. (목표 ${projectGoals.length}개, 학습 계획 ${studyPlans.length}개, 기타 계획 ${otherPlans.length}개)`);
+
+      // Edit 모드 종료
+      setIsEditMode(false);
+    } catch (error) {
+      console.error('프로젝트 계획 저장 실패:', error);
+      toast.error('프로젝트 계획 저장에 실패했습니다.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   /**
@@ -627,10 +680,15 @@ export default function ProjectPlanning() {
         {isEditMode && (
           <Button
             onClick={handleSaveProject}
-            className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 px-8 py-3 text-base font-medium"
+            disabled={isLoading}
+            className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 px-8 py-3 text-base font-medium"
           >
-            <Save className="h-5 w-5" />
-            <span>프로젝트 계획 저장하기</span>
+            {isLoading ? (
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
+            ) : (
+              <Save className="h-5 w-5" />
+            )}
+            <span>{isLoading ? '저장 중...' : '프로젝트 계획 저장하기'}</span>
           </Button>
         )}
 

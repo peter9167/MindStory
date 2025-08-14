@@ -1,6 +1,6 @@
 'use client';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -261,9 +261,8 @@ export default function LearningTypeRadarChart({ scores }: LearningTypeRadarChar
                 { key: '집중전략', name: '집중전략' },
                 { key: '시험전략', name: '시험전략' }
               ].map((item, index) => {
-                const tScore = tScores[item.key] || 0;
-                const percentile = Math.round((tScore / 100) * 100);
-                const userInput = userInputs[item.key];
+                const tScore = tScores[item.key as keyof typeof tScores] || 0;
+                const userInput = userInputs[item.key as keyof typeof userInputs];
                 
                 return (
                   <div key={index} className="grid gap-2 p-3 border-b border-gray-100 text-sm" style={{ gridTemplateColumns: '80px 70px 120px 1fr 1fr 120px 1fr' }}>
@@ -291,18 +290,18 @@ export default function LearningTypeRadarChart({ scores }: LearningTypeRadarChar
                         <div 
                           className="bg-green-500 h-3 rounded-full transition-all duration-300"
                           style={{ width: `${Math.min(tScore, 100)}%` }}
-                        ></div>
+                        />
                       </div>
                     </div>
                     
                     {/* 해석 입력 */}
                     <div>
                       <Textarea
-                        value={userInput.interpretation}
+                        value={userInput?.interpretation || ''}
                         onChange={(e) => {
                           setUserInputs(prev => ({
                             ...prev,
-                            [item.key]: { ...prev[item.key], interpretation: e.target.value }
+                            [item.key]: { ...prev[item.key as keyof typeof prev], interpretation: e.target.value }
                           }));
                         }}
                         placeholder="해석을 입력하세요..."
@@ -313,11 +312,11 @@ export default function LearningTypeRadarChart({ scores }: LearningTypeRadarChar
                     {/* 솔루션 입력 */}
                     <div>
                       <Textarea
-                        value={userInput.solution}
+                        value={userInput?.solution || ''}
                         onChange={(e) => {
                           setUserInputs(prev => ({
                             ...prev,
-                            [item.key]: { ...prev[item.key], solution: e.target.value }
+                            [item.key]: { ...prev[item.key as keyof typeof prev], solution: e.target.value }
                           }));
                         }}
                         placeholder="솔루션을 입력하세요..."

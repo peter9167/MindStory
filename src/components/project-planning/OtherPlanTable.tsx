@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Trash2, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -118,7 +117,7 @@ export default function OtherPlanTable({
                     {plan.confirmed ? (
                       <CheckCircle className="w-4 h-4 text-green-500" />
                     ) : (
-                      <div className="w-4 h-4 border-2 border-gray-300 rounded"></div>
+                      <div className="w-4 h-4 border-2 border-gray-300 rounded" />
                     )}
                   </div>
                 )}
@@ -148,7 +147,7 @@ export default function OtherPlanTable({
         <div className="text-center py-8 text-gray-500">
           <p>등록된 기타 계획이 없습니다.</p>
           {isEditMode && (
-            <p className="text-sm mt-2">우상단의 '기타 계획 추가' 버튼을 클릭하여 새로운 계획을 추가해보세요.</p>
+            <p className="text-sm mt-2">우상단의 &apos;기타 계획 추가&apos; 버튼을 클릭하여 새로운 계획을 추가해보세요.</p>
           )}
         </div>
       )}

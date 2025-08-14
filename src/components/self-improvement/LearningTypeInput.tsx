@@ -1,11 +1,10 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+// import { toast } from 'sonner'; // 미사용으로 주석 처리
 import { LearningTypeScores } from './LearningTypeRadarChart';
 
 interface LearningTypeInputProps {
@@ -45,35 +44,6 @@ export default function LearningTypeInput({
     const newScores = { ...scores, [type]: numValue };
     setScores(newScores);
     onScoresChange(newScores);
-  };
-
-  // 모든 점수가 유효한지 확인
-  const isValidScores = Object.values(scores).every(score => score > 0 && score <= 100);
-
-  // 점수 초기화
-  const handleReset = () => {
-    const resetScores: LearningTypeScores = {
-      행동: 0,
-      경험: 0,
-      성찰: 0,
-      사고: 0
-    };
-    setScores(resetScores);
-    onScoresChange(resetScores);
-    toast.info('학습 유형 점수가 초기화되었습니다.');
-  };
-
-  // 예시 데이터 입력
-  const handleLoadExample = () => {
-    const exampleScores: LearningTypeScores = {
-      행동: 75,
-      경험: 82,
-      성찰: 65,
-      사고: 58
-    };
-    setScores(exampleScores);
-    onScoresChange(exampleScores);
-    toast.success('예시 점수가 입력되었습니다.');
   };
 
   // 학습 유형별 설정 (4축 - Kolb 학습유형)

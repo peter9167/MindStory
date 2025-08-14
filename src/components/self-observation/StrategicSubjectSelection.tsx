@@ -23,10 +23,12 @@ import {
   ArrowLeft,
   ArrowRight,
   Plus,
-  Trash2
+  Trash2,
+  RotateCcw
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
+import { weeklyPlanRowsApi } from '@/lib/api/time-management';
 
 // 개별 과목 타입
 export interface SubjectScore {
@@ -179,18 +181,91 @@ export default function StrategicSubjectSelection() {
     examScopes: [createDefaultExamScope()] // 기본 1개 행으로 시작
   });
 
-  // 로컬 스토리지에서 데이터 로드
+  // DB에서 데이터 로드
   useEffect(() => {
-    const savedData = localStorage.getItem('strategic-subject-data');
-    if (savedData) {
-      try {
-        const parsedData = JSON.parse(savedData);
-        setData(parsedData);
-      } catch (error) {
-        console.error('저장된 전략과목 데이터를 불러오는데 실패했습니다:', error);
+    loadStrategicSubjectData();
+  }, []);
+
+  const loadStrategicSubjectData = async () => {
+    try {
+      const planRows = await weeklyPlanRowsApi.getAll();
+      // STRATEGY_ 프리픽스로 저장된 데이터 찾기
+      const strategyRows = planRows.filter(row => row.weekLabel.startsWith('STRATEGY_'));
+      
+      if (strategyRows.length > 0) {
+        // 기본 정보 로드
+        const basicInfo = planRows.find(row => row.weekLabel === 'STRATEGY_BASIC');
+        
+        let loadedData: StrategicSubjectData = { ...data };
+        
+        if (basicInfo) {
+          // 기본 정보 파싱
+          try {
+            const basicDataStr = basicInfo.monday || '{}';
+            const basicData = JSON.parse(basicDataStr);
+            loadedData = {
+              ...loadedData,
+              educationLevel: basicData.educationLevel || 'middle-high',
+              otherSubjects: basicData.otherSubjects || '',
+              totalScore: basicData.totalScore || ''
+            };
+          } catch (error) {
+            console.error('기본 정보 파싱 실패:', error);
+          }
+        }
+        
+        // 현재 내신 성적 로드
+        const gradesInfo = planRows.find(row => row.weekLabel === 'STRATEGY_GRADES');
+        if (gradesInfo) {
+          try {
+            const gradesData = JSON.parse(gradesInfo.monday || '{}');
+            loadedData.currentGrades = gradesData;
+          } catch (error) {
+            console.error('성적 데이터 파싱 실패:', error);
+          }
+        }
+        
+        // 전략과목 데이터 로드
+        const strategicInfo = planRows.find(row => row.weekLabel === 'STRATEGY_SUBJECTS');
+        if (strategicInfo) {
+          try {
+            const strategicData = JSON.parse(strategicInfo.monday || '[]');
+            loadedData.strategicSubjects = strategicData;
+          } catch (error) {
+            console.error('전략과목 데이터 파싱 실패:', error);
+          }
+        }
+        
+        // 예상 시험 범위 로드
+        const examInfo = planRows.find(row => row.weekLabel === 'STRATEGY_EXAMS');
+        if (examInfo) {
+          try {
+            const examData = JSON.parse(examInfo.monday || '[]');
+            loadedData.examScopes = examData;
+          } catch (error) {
+            console.error('시험 범위 데이터 파싱 실패:', error);
+          }
+        }
+        
+        setData(loadedData);
+        console.log('전략과목 데이터 DB에서 로드 완료');
+      }
+    } catch (error) {
+      console.error('전략과목 데이터 로드 실패:', error);
+      
+      // DB 로드 실패시 localStorage 백업 사용
+      const savedData = localStorage.getItem('strategic-subject-data');
+      if (savedData) {
+        try {
+          const parsedData = JSON.parse(savedData);
+          setData(parsedData);
+          console.log('localStorage에서 백업 데이터 로드 완료');
+        } catch (error) {
+          console.error('localStorage 데이터 로드 실패:', error);
+        }
       }
     }
-  }, []);
+  };
 
   /**
    * 현재 내신 성적 행 업데이트
@@ -385,15 +460,111 @@ export default function StrategicSubjectSelection() {
   /**
    * 전체 데이터 저장
    */
-  const handleSave = useCallback(() => {
-    const dataToSave = {
-      ...data,
-      updatedAt: new Date().toISOString()
-    };
+  const handleSave = useCallback(async () => {
+    try {
+      // 1. 기존 전략과목 데이터 삭제
+      const existingRows = await weeklyPlanRowsApi.getAll();
+      const strategyRows = existingRows.filter(row => row.weekLabel.startsWith('STRATEGY_'));
+      
+      for (const row of strategyRows) {
+        try {
+          await weeklyPlanRowsApi.delete(row.id);
+          console.log(`기존 전략과목 행 삭제 성공: ${row.weekLabel}`);
+        } catch (deleteError) {
+          console.error(`기존 전략과목 행 삭제 실패 (${row.weekLabel}):`, deleteError);
+        }
+      }
 
-    localStorage.setItem('strategic-subject-data', JSON.stringify(dataToSave));
-    toast.success('전략과목 선정이 저장되었습니다.');
+      // 2. 기본 정보 저장
+      const basicData = {
+        educationLevel: data.educationLevel,
+        otherSubjects: data.otherSubjects,
+        totalScore: data.totalScore
+      };
+      
+      await weeklyPlanRowsApi.create({
+        weekLabel: 'STRATEGY_BASIC',
+        monday: JSON.stringify(basicData),
+      });
+
+      // 3. 현재 내신 성적 저장
+      await weeklyPlanRowsApi.create({
+        weekLabel: 'STRATEGY_GRADES',
+        monday: JSON.stringify(data.currentGrades),
+      });
+
+      // 4. 전략과목 데이터 저장
+      await weeklyPlanRowsApi.create({
+        weekLabel: 'STRATEGY_SUBJECTS',
+        monday: JSON.stringify(data.strategicSubjects),
+      });
+
+      // 5. 예상 시험 범위 저장
+      await weeklyPlanRowsApi.create({
+        weekLabel: 'STRATEGY_EXAMS',
+        monday: JSON.stringify(data.examScopes),
+      });
+
+      // 6. localStorage 백업도 유지
+      const dataToSave = {
+        ...data,
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem('strategic-subject-data', JSON.stringify(dataToSave));
+      
+      toast.success('전략과목 선정이 저장되었습니다.');
+      setIsEditMode(false);
+      
+    } catch (error) {
+      console.error('전략과목 데이터 저장 실패:', error);
+      
+      // DB 저장 실패시에도 localStorage에는 저장
+      try {
+        const dataToSave = {
+          ...data,
+          updatedAt: new Date().toISOString()
+        };
+        localStorage.setItem('strategic-subject-data', JSON.stringify(dataToSave));
+        toast.success('로컬에 임시 저장되었습니다. 서버 연결 복구 후 다시 저장해주세요.');
+      } catch (localError) {
+        console.error('localStorage 저장 실패:', localError);
+        toast.error('저장에 실패했습니다. 다시 시도해주세요.');
+      }
+    }
   }, [data]);
+
+  /**
+   * 데이터 초기화
+   */
+  const handleReset = useCallback(async () => {
+    try {
+      // 1. DB에서 전략과목 데이터 삭제
+      const existingRows = await weeklyPlanRowsApi.getAll();
+      const strategyRows = existingRows.filter(row => row.weekLabel.startsWith('STRATEGY_'));
+      
+      for (const row of strategyRows) {
+        await weeklyPlanRowsApi.delete(row.id);
+      }
+
+      // 2. 로컬 상태 초기화
+      setData({
+        educationLevel: 'middle-high',
+        currentGrades: DEFAULT_GRADES,
+        strategicSubjects: [createDefaultStrategicSubjectRow()],
+        otherSubjects: '',
+        totalScore: '',
+        examScopes: [createDefaultExamScope()]
+      });
+      
+      // 3. localStorage도 삭제
+      localStorage.removeItem('strategic-subject-data');
+      
+      toast.success('전략과목 데이터가 초기화되었습니다.');
+    } catch (error) {
+      console.error('데이터 초기화 실패:', error);
+      toast.error('초기화에 실패했습니다.');
+    }
+  }, []);
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -406,25 +577,39 @@ export default function StrategicSubjectSelection() {
           <h1 className="text-3xl font-bold text-gray-900">
             전략과목 선정
           </h1>
-          {/* View/Edit 토글 버튼 */}
-          <Button
-            onClick={() => setIsEditMode(!isEditMode)}
-            variant="outline"
-            size="sm"
-            className="flex items-center space-x-2"
-          >
-            {isEditMode ? (
-              <>
-                <Eye className="h-4 w-4" />
-                <span>View</span>
-              </>
-            ) : (
-              <>
-                <Edit className="h-4 w-4" />
-                <span>Edit</span>
-              </>
+          <div className="flex items-center space-x-2">
+            {/* View/Edit 토글 버튼 */}
+            <Button
+              onClick={() => setIsEditMode(!isEditMode)}
+              variant="outline"
+              size="sm"
+              className="flex items-center space-x-2"
+            >
+              {isEditMode ? (
+                <>
+                  <Eye className="h-4 w-4" />
+                  <span>View</span>
+                </>
+              ) : (
+                <>
+                  <Edit className="h-4 w-4" />
+                  <span>Edit</span>
+                </>
+              )}
+            </Button>
+            {/* 초기화 버튼 */}
+            {isEditMode && (
+              <Button
+                onClick={handleReset}
+                variant="outline"
+                size="sm"
+                className="flex items-center space-x-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>초기화</span>
+              </Button>
             )}
-          </Button>
+          </div>
         </div>
       </div>
 

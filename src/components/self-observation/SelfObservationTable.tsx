@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -73,6 +73,32 @@ export default function SelfObservationTable({
   const [currentTime, setCurrentTime] = useState<string>('');
 
   /**
+   * 시간 문자열을 분단위로 변환하여 정렬용 숫자 반환
+   */
+  const parseTimeForSorting = useCallback((timeString: string): number => {
+    if (!timeString || !timeString.includes('-')) return 0;
+    
+    const [startTime] = timeString.split('-');
+    if (!startTime || !startTime.includes(':')) return 0;
+    
+    const [hours, minutes] = startTime.split(':').map(Number);
+    if (isNaN(hours) || isNaN(minutes)) return 0;
+    
+    return hours * 60 + minutes; // 분 단위로 변환
+  }, []);
+
+  /**
+   * 시간순으로 정렬된 데이터
+   */
+  const sortedData = useMemo(() => {
+    return [...data].sort((a, b) => {
+      const timeA = parseTimeForSorting(a.time);
+      const timeB = parseTimeForSorting(b.time);
+      return timeA - timeB; // 시간이 낮은 순서대로 정렬
+    });
+  }, [data, parseTimeForSorting]);
+
+  /**
    * 셀 값 업데이트 핸들러
    */
   const handleCellUpdate = useCallback((
@@ -143,7 +169,7 @@ export default function SelfObservationTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data.map((row) => (
+            {sortedData.map((row) => (
               <TableRow key={row.id} className="hover:bg-gray-50">
                 <TableCell className="text-center">
                   {row.content || '-'}
@@ -184,7 +210,7 @@ export default function SelfObservationTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data.map((row) => (
+            {sortedData.map((row) => (
               <TableRow key={row.id} className="hover:bg-gray-50">
                 {/* 활동 내용 */}
                 <TableCell>
@@ -259,7 +285,7 @@ export default function SelfObservationTable({
                     placeholder={getObstaclePlaceholder(row.interruption)}
                     value={row.category}
                     onChange={(e) => handleCellUpdate(row.id, 'category', e.target.value)}
-                    className="min-h-[60px] resize-none"
+                    className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal"
                   />
                 </TableCell>
 

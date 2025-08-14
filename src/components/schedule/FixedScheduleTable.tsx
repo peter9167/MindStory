@@ -12,7 +12,7 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Plus, Trash2 } from 'lucide-react';
-import { TimeScheduleRow, FIXED_ROWS } from '@/types/schedule';
+import { TimeScheduleRow } from '@/types/schedule';
 import {
   Select,
   SelectContent,
@@ -74,35 +74,75 @@ export default function FixedScheduleTable({
     }
   }, [saveEdit, cancelEdit]);
 
-  // 고정시간 계산 함수 (체크된 시간 슬롯의 합계)
+  // 시간 슬롯의 실제 분 단위 시간 계산 함수
+  const calculateSlotDuration = useCallback((timeSlot: string): number => {
+    if (!timeSlot || !timeSlot.includes('-')) return 0;
+    
+    const [startTime, endTime] = timeSlot.split('-');
+    if (!startTime || !endTime) return 0;
+    
+    const [startHour, startMinute] = startTime.split(':').map(Number);
+    const [endHour, endMinute] = endTime.split(':').map(Number);
+    
+    const startTotalMinutes = startHour * 60 + startMinute;
+    const endTotalMinutes = endHour * 60 + endMinute;
+    
+    return endTotalMinutes - startTotalMinutes;
+  }, []);
+
+  // 고정시간 계산 함수 (체크된 시간 슬롯의 실제 시간 합계, 분 단위)
   const calculateFixedTime = useCallback((dayField: string) => {
     // 비고정 시간 슬롯들 가져오기
     const timeSlotRows = data.filter(row => !row.isFixed);
     
-    // 해당 요일의 체크된 시간 슬롯 개수 세기
+    // 해당 요일의 체크된 시간 슬롯들의 실제 시간 합계
     const checkedFieldName = `${dayField}Checked` as keyof TimeScheduleRow;
-    const checkedSlots = timeSlotRows.filter(row => {
-      return row[checkedFieldName] === true; // 체크된 슬롯
-    }).length;
     
-    return checkedSlots;
-  }, [data]);
+    
+    const totalMinutes = timeSlotRows
+      .filter(row => row[checkedFieldName] === true)
+      .reduce((total, row) => {
+        return total + calculateSlotDuration(row.timeSlot);
+      }, 0);
+    
+    return totalMinutes;
+  }, [data, calculateSlotDuration]);
 
-  // 가용시간 계산 함수
+  // 가용시간 계산 함수 (체크되지 않은 시간 슬롯의 실제 시간 합계, 분 단위)
   const calculateAvailableTime = useCallback((dayField: string) => {
     // 비고정 시간 슬롯들 가져오기
     const timeSlotRows = data.filter(row => !row.isFixed);
     
     if (timeSlotRows.length === 0) return 0;
     
-    // 해당 요일의 체크되지 않은 시간 슬롯 개수 세기
+    // 해당 요일의 체크되지 않은 시간 슬롯들의 실제 시간 합계
     const checkedFieldName = `${dayField}Checked` as keyof TimeScheduleRow;
-    const uncheckedSlots = timeSlotRows.filter(row => {
-      return row[checkedFieldName] !== true; // 체크되지 않은 슬롯
-    }).length;
     
-    return uncheckedSlots;
-  }, [data]);
+    
+    const totalMinutes = timeSlotRows
+      .filter(row => row[checkedFieldName] !== true)
+      .reduce((total, row) => {
+        return total + calculateSlotDuration(row.timeSlot);
+      }, 0);
+    
+    return totalMinutes;
+  }, [data, calculateSlotDuration]);
+
+  // 분을 시간과 분으로 변환하는 함수
+  const formatMinutesToHoursAndMinutes = useCallback((totalMinutes: number): string => {
+    if (totalMinutes === 0) return '0분';
+    
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    
+    if (hours === 0) {
+      return `${minutes}분`;
+    } else if (minutes === 0) {
+      return `${hours}시간`;
+    } else {
+      return `${hours}시간 ${minutes}분`;
+    }
+  }, []);
 
   // 각 요일의 고정시간 및 가용시간 자동 계산
   useEffect(() => {
@@ -110,19 +150,19 @@ export default function FixedScheduleTable({
     const availableTimeRow = data.find(row => row.id === 'available-time');
     
     dayFields.forEach(day => {
-      // 고정시간 자동 계산
+      // 고정시간 자동 계산 (분 단위)
       if (fixedTimeRow) {
-        const fixedHours = calculateFixedTime(day.key);
-        if (fixedTimeRow[day.key as keyof TimeScheduleRow] !== fixedHours) {
-          onUpdate(fixedTimeRow.id, { [day.key]: fixedHours });
+        const fixedMinutes = calculateFixedTime(day.key);
+        if (fixedTimeRow[day.key as keyof TimeScheduleRow] !== fixedMinutes) {
+          onUpdate(fixedTimeRow.id, { [day.key]: fixedMinutes });
         }
       }
       
-      // 가용시간 자동 계산
+      // 가용시간 자동 계산 (분 단위)
       if (availableTimeRow) {
-        const availableHours = calculateAvailableTime(day.key);
-        if (availableTimeRow[day.key as keyof TimeScheduleRow] !== availableHours) {
-          onUpdate(availableTimeRow.id, { [day.key]: availableHours });
+        const availableMinutes = calculateAvailableTime(day.key);
+        if (availableTimeRow[day.key as keyof TimeScheduleRow] !== availableMinutes) {
+          onUpdate(availableTimeRow.id, { [day.key]: availableMinutes });
         }
       }
     });
@@ -135,11 +175,11 @@ export default function FixedScheduleTable({
 
     // 고정시간 행 (자동 계산된 값 표시)
     if (row.id === 'fixed-time') {
-      const fixedTime = calculateFixedTime(field);
+      const fixedTimeMinutes = calculateFixedTime(field);
       return (
         <div className="flex items-center justify-center p-2 bg-indigo-50 rounded">
           <span className="text-sm font-semibold text-indigo-600">
-            {fixedTime}시간
+            {formatMinutesToHoursAndMinutes(fixedTimeMinutes)}
           </span>
         </div>
       );
@@ -147,19 +187,25 @@ export default function FixedScheduleTable({
 
     // 가용시간 행 (자동 계산)
     if (row.id === 'available-time') {
-      const availableTime = calculateAvailableTime(field);
+      const availableTimeMinutes = calculateAvailableTime(field);
       return (
         <div className="flex items-center justify-center p-2 bg-blue-50 rounded">
           <span className="text-sm font-semibold text-blue-600">
-            {availableTime}시간
+            {formatMinutesToHoursAndMinutes(availableTimeMinutes)}
           </span>
         </div>
       );
     }
 
-    // 순공시간 행 (시간 선택)
+    // 순공시간 행 (분 단위 시간 선택)
     if (row.id === 'net-time') {
       if (isEditMode) {
+        // 30분 단위로 24시간까지 옵션 생성 (0분부터 1440분까지)
+        const timeOptions = [];
+        for (let minutes = 0; minutes <= 1440; minutes += 30) {
+          timeOptions.push(minutes);
+        }
+
         return (
           <div className="p-1">
             <Select
@@ -169,10 +215,10 @@ export default function FixedScheduleTable({
               <SelectTrigger className="w-full h-9 bg-green-50 border-green-200 text-green-700">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
-                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24].map(hour => (
-                  <SelectItem key={hour} value={hour.toString()}>
-                    {hour}시간
+              <SelectContent className="max-h-[200px]">
+                {timeOptions.map(minutes => (
+                  <SelectItem key={minutes} value={minutes.toString()}>
+                    {formatMinutesToHoursAndMinutes(minutes)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -183,7 +229,7 @@ export default function FixedScheduleTable({
       return (
         <div className="flex items-center justify-center p-2 bg-green-50 rounded">
           <span className="text-sm font-semibold text-green-600">
-            {value || 0}시간
+            {formatMinutesToHoursAndMinutes(typeof value === 'number' ? value : 0)}
           </span>
         </div>
       );
@@ -280,7 +326,7 @@ export default function FixedScheduleTable({
         )}
       </div>
     );
-  }, [editingCell, editValue, isEditMode, startEdit, saveEdit, handleKeyPress, data, onUpdate, calculateFixedTime, calculateAvailableTime]);
+  }, [editingCell, editValue, isEditMode, startEdit, saveEdit, handleKeyPress, data, onUpdate, calculateFixedTime, calculateAvailableTime, formatMinutesToHoursAndMinutes]);
 
   if (data.length === 0) {
     return (

@@ -195,7 +195,7 @@ export default function StudyPlanTable({
         <div className="text-center py-8 text-gray-500">
           <p>등록된 학습 계획이 없습니다.</p>
           {isEditMode && (
-            <p className="text-sm mt-2">우상단의 '학습 계획 추가' 버튼을 클릭하여 새로운 계획을 추가해보세요.</p>
+            <p className="text-sm mt-2">우상단의 &apos;학습 계획 추가&apos; 버튼을 클릭하여 새로운 계획을 추가해보세요.</p>
           )}
         </div>
       )}

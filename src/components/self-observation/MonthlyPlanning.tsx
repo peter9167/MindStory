@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,22 +13,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import DatePicker from '@/components/ui/date-picker';
 import { 
   Calendar,
-  Save,
   Edit,
   Eye,
   ArrowLeft,
   ArrowRight,
   Trash2,
-  CheckCircle,
-  Clock
+  Check,
+  X,
+  Clock,
+  RotateCcw
 } from 'lucide-react';
 import TimeSelectionModal from './TimeSelectionModal';
 import { toast } from 'sonner';
-import { useRouter } from 'next/navigation';
+import { monthlyPlansApi, weeklyPlanRowsApi } from '@/lib/api/time-management';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import { EventClickArg, DateClickArg } from '@fullcalendar/core';
+import { EventClickArg } from '@fullcalendar/core';
+import type { DateClickArg } from '@fullcalendar/interaction';
 
 // 학습 태도 타입
 export interface LearningAttitude {
@@ -62,6 +65,10 @@ export interface MonthlyPlanEvent {
   backgroundColor?: string;
   borderColor?: string;
   dailyPlan?: DailyStudyPlan; // 일일 학습 계획 데이터
+  extendedProps?: {
+    dailyPlan?: DailyStudyPlan;
+    [key: string]: any;
+  };
 }
 
 // 주간 계획 데이터 타입 (테이블 뷰용)
@@ -138,13 +145,14 @@ const DEFAULT_DATA: MonthlyPlanningData = {
 };
 
 export default function MonthlyPlanning() {
-  const router = useRouter();
-  
-  // Edit/View 모드 상태 관리
-  const [isEditMode, setIsEditMode] = useState(true);
+  // 항상 Edit 모드로 고정 (unified-time-management에서는 상위에서 Edit/View 관리)
+  const isEditMode = true;
   
   // 전체 데이터 상태
   const [data, setData] = useState<MonthlyPlanningData>(DEFAULT_DATA);
+  
+  // 로딩 상태
+  const [isLoading, setIsLoading] = useState(true);
   
   // 이벤트 편집 모달 상태
   const [selectedEvent, setSelectedEvent] = useState<MonthlyPlanEvent | null>(null);
@@ -181,15 +189,23 @@ export default function MonthlyPlanning() {
   // 상세보기 모달 상태
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [detailEvent, setDetailEvent] = useState<MonthlyPlanEvent | null>(null);
+  
+  // 편집 모달 자동 열기를 위한 상태
+  const [shouldOpenEditModal, setShouldOpenEditModal] = useState(false);
+
+  // shouldOpenEditModal이 true가 되면 편집 모달 자동 열기
+  useEffect(() => {
+    if (shouldOpenEditModal) {
+      setIsEventModalOpen(true);
+      setShouldOpenEditModal(false);
+    }
+  }, [shouldOpenEditModal]);
 
   // 주차별 계획 클릭 핸들러를 전역으로 등록
   useEffect(() => {
     (window as any).handleWeeklyPlanClick = (eventId: string) => {
-      console.log('주차별 계획 클릭됨:', eventId);
       const events = Array.isArray(data.events) ? data.events : [];
       const event = events.find(e => e.id === eventId);
-      console.log('찾은 이벤트:', event);
-      console.log('편집 모드:', isEditMode);
       if (event && isEditMode) {
         setSelectedEvent(event);
         setEventTitle(event.extendedProps?.originalTitle || event.title);
@@ -217,26 +233,151 @@ export default function MonthlyPlanning() {
     };
   }, [data.events, isEditMode]);
 
-  // 로컬 스토리지에서 데이터 로드
+  // 데이터베이스에서 데이터 로드
   useEffect(() => {
-    const savedData = localStorage.getItem('monthly-planning-data');
-    if (savedData) {
-      try {
-        const parsedData = JSON.parse(savedData);
-        
-        // 기존 데이터에 events 필드가 없는 경우 기본값 설정
-        const normalizedData: MonthlyPlanningData = {
-          events: Array.isArray(parsedData.events) ? parsedData.events : [],
-          weeklyPlans: Array.isArray(parsedData.weeklyPlans) ? parsedData.weeklyPlans : DEFAULT_DATA.weeklyPlans
-        };
-        
-        setData(normalizedData);
-      } catch (error) {
-        console.error('저장된 월간 계획 데이터를 불러오는데 실패했습니다:', error);
-        setData(DEFAULT_DATA);
-      }
-    }
+    loadDataFromAPI();
   }, []);
+
+  /**
+   * API에서 데이터 로드
+   */
+  const loadDataFromAPI = async () => {
+    try {
+      setIsLoading(true);
+      
+      // 월간 계획과 주간 계획 행을 병렬로 로드
+      const [monthlyPlans, weeklyPlanRows] = await Promise.all([
+        monthlyPlansApi.getAll(),
+        weeklyPlanRowsApi.getAll()
+      ]);
+
+
+      // API 데이터를 프론트엔드 형식으로 변환하고 주차별 계획 그룹 재구성
+      const events: MonthlyPlanEvent[] = monthlyPlans.map(plan => {
+        const baseEvent = {
+          id: plan.id,
+          title: plan.title,
+          date: typeof plan.date === 'string' ? plan.date.split('T')[0] : plan.date.toISOString().split('T')[0], // ISO 날짜를 YYYY-MM-DD 형식으로
+          description: plan.description || '',
+          backgroundColor: plan.backgroundColor || '#3b82f6',
+          borderColor: plan.borderColor || '#2563eb',
+          dailyPlan: plan.dailyStudyPlan ? {
+            attitude: {
+              preview: { checked: false, startTime: '', endTime: '' },
+              note: { checked: false, startTime: '', endTime: '' },
+              review: { checked: false, startTime: '', endTime: '' },
+              understand: { checked: false, startTime: '', endTime: '' },
+              remember: { checked: false, startTime: '', endTime: '' },
+              media: { checked: false, startTime: '', endTime: '' }
+            },
+            subjects: plan.dailyStudyPlan.subjectContents?.map(sc => ({
+              id: sc.id,
+              subject: sc.subject,
+              content: sc.content
+            })) || [],
+            meta: plan.dailyStudyPlan.meta || ''
+          } : undefined
+        };
+
+        return baseEvent;
+      });
+
+      // 주차별 계획 그룹 재구성
+      const weeklyPlanGroups = new Map<string, { events: any[], startDate: string, endDate: string }>();
+      
+      events.forEach(event => {
+        // 주차별 계획 ID 패턴: weekly-plan-{groupId}-{weekIndex}-{date}
+        if (event.id.includes('weekly-plan-')) {
+          const idParts = event.id.split('-');
+          if (idParts.length >= 5) {
+            const groupId = `${idParts[2]}-${idParts[3]}`;
+            const planGroup = `weekly-group-${groupId}`;
+            
+            if (!weeklyPlanGroups.has(planGroup)) {
+              weeklyPlanGroups.set(planGroup, { events: [], startDate: event.date, endDate: event.date });
+            }
+            
+            const group = weeklyPlanGroups.get(planGroup)!;
+            group.events.push(event);
+            
+            // 시작일과 종료일 업데이트
+            if (event.date < group.startDate) group.startDate = event.date;
+            if (event.date > group.endDate) group.endDate = event.date;
+          }
+        }
+      });
+
+      // extendedProps 추가
+      events.forEach(event => {
+        if (event.id.includes('weekly-plan-')) {
+          const idParts = event.id.split('-');
+          if (idParts.length >= 5) {
+            const groupId = `${idParts[2]}-${idParts[3]}`;
+            const planGroup = `weekly-group-${groupId}`;
+            const weekIndex = parseInt(idParts[4]) || 1;
+            
+            const group = weeklyPlanGroups.get(planGroup);
+            if (group) {
+              (event as any).extendedProps = {
+                weekIndex,
+                isWeeklyPlan: true,
+                planGroup,
+                originalTitle: event.title,
+                startDate: group.startDate,
+                endDate: group.endDate
+              };
+            }
+          }
+        }
+      });
+
+      // 월간 계획 관련 데이터만 필터링 (다른 모듈의 데이터 제외)
+      const filteredWeeklyPlanRows = weeklyPlanRows.filter(row => {
+        // 다른 모듈의 weekLabel 제외
+        const excludePrefixes = ['ROADMAP_', 'STRATEGY_', 'SO_', 'SELF_OBS_', 'FIX_'];
+        const excludeExact = ['PROJECT_PLAN', 'TEST_POST', 'NEXT_TIME', 'NET_TIME'];
+        const excludePatterns = ['TIME', 'TEST', 'PROJECT']; // 패턴 기반 제외
+        
+        return !excludePrefixes.some(prefix => row.weekLabel.startsWith(prefix)) &&
+               !excludeExact.includes(row.weekLabel) &&
+               !excludePatterns.some(pattern => row.weekLabel.includes(pattern));
+      });
+
+
+      const weeklyPlans: WeeklyPlanRow[] = filteredWeeklyPlanRows.length > 0 
+        ? filteredWeeklyPlanRows.map(row => ({
+            id: row.id,
+            weekLabel: row.weekLabel,
+            startDate: row.startDate ? new Date(row.startDate).toISOString().split('T')[0] : undefined,
+            endDate: row.endDate ? new Date(row.endDate).toISOString().split('T')[0] : undefined,
+            monday: row.monday || '',
+            tuesday: row.tuesday || '',
+            wednesday: row.wednesday || '',
+            thursday: row.thursday || '',
+            friday: row.friday || '',
+            saturday: row.saturday || '',
+            sunday: row.sunday || '',
+            mondayCompleted: row.mondayCompleted || false,
+            tuesdayCompleted: row.tuesdayCompleted || false,
+            wednesdayCompleted: row.wednesdayCompleted || false,
+            thursdayCompleted: row.thursdayCompleted || false,
+            fridayCompleted: row.fridayCompleted || false,
+            saturdayCompleted: row.saturdayCompleted || false,
+            sundayCompleted: row.sundayCompleted || false
+          }))
+        : DEFAULT_DATA.weeklyPlans;
+
+      setData({ events, weeklyPlans });
+      
+    } catch (error) {
+      console.error('월간 계획 데이터 로드 실패:', error);
+      toast.error('월간 계획을 불러오는데 실패했습니다.');
+      // 실패 시 기본 데이터 사용
+      setData(DEFAULT_DATA);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // 테이블 데이터를 달력 이벤트로 변환하는 함수
   const convertTableToCalendarEvents = useCallback(() => {
@@ -304,61 +445,197 @@ export default function MonthlyPlanning() {
     // 주차별 계획 클릭인지 확인
     const target = clickInfo.jsEvent.target as HTMLElement;
     if (target && (target.classList.contains('weekly-plan-prefix') || target.closest('.weekly-plan-prefix'))) {
-      console.log('주차별 계획 클릭 - 날짜 클릭 이벤트 무시');
       return; // 주차별 계획 클릭이면 날짜 클릭 이벤트 무시
     }
     
     const selectedDate = clickInfo.dateStr;
     
-    // 선택된 날짜에 해당하는 테이블 이벤트가 있는지 확인
-    const tableEvents = convertTableToCalendarEvents();
-    const existingTableEvent = tableEvents.find(event => event.date === selectedDate);
+    // 기존 이벤트 확인 로직은 현재 사용되지 않지만 향후 확장을 위해 유지
     
-    // 선택된 날짜에 해당하는 수동 이벤트가 있는지 확인
-    const manualEvents = Array.isArray(data.events) ? data.events : [];
-    const existingManualEvent = manualEvents.find(event => event.date === selectedDate);
-    
-    // 날짜 클릭 시 항상 새 계획 추가 모드로 처리
-    // (기존 이벤트 편집은 이벤트를 직접 클릭해야만 가능)
-    setEventDate(selectedDate);
-    setEventTitle('');
-    setEventDescription('');
-    setSelectedEvent(null);
-    setPlanType('daily');
-    // 주차별 계획 시작 날짜는 오늘로 기본 설정
-    setStartDate(new Date());
-    setEndDate(undefined);
-    setIsCheckMode(false);
-    
-    // 항상 모달 열기
-    setIsEventModalOpen(true);
+    // 편집 모달이 열려있지 않을 때만 새 계획 추가 모드로 처리
+    if (!isEventModalOpen) {
+      setEventDate(selectedDate);
+      setEventTitle('');
+      setEventDescription('');
+      setSelectedEvent(null);
+      setPlanType('daily');
+      // 주차별 계획 시작 날짜를 클릭한 날짜로 설정
+      setStartDate(new Date(selectedDate));
+      setEndDate(undefined);
+      setIsCheckMode(false);
+      
+      // 새 계획 추가 모달 열기
+      setIsEventModalOpen(true);
+    }
   }, [isEditMode, convertTableToCalendarEvents, data.events]);
 
   /**
    * 이벤트 클릭 시 편집
    */
-  const handleEventClick = useCallback((clickInfo: EventClickArg) => {
-    console.log('이벤트 클릭됨:', {
-      eventId: clickInfo.event.id,
-      isEditMode,
-      eventTitle: clickInfo.event.title
-    });
-    
+  const handleEventClick = useCallback(async (clickInfo: EventClickArg) => {
     const eventId = clickInfo.event.id;
     const allEventsData = Array.isArray(data.events) ? data.events : [];
     const clickedEvent = allEventsData.find(e => e.id === eventId);
     
-    console.log('찾은 이벤트:', clickedEvent);
-
-    // 모든 경우에 먼저 상세보기 모달 표시
-    console.log('상세보기 모달 표시');
-    if (clickedEvent) {
-      console.log('상세보기 모달 설정 중...');
-      setDetailEvent(clickedEvent);
-      setIsDetailModalOpen(true);
-      console.log('상세보기 모달 열림 설정 완료');
-    } else {
-      console.log('클릭된 이벤트를 찾을 수 없음');
+    // FullCalendar 이벤트 객체의 속성들을 포함하여 detailEvent 생성
+    const fullEventData = clickedEvent ? {
+      ...clickedEvent,
+      extendedProps: clickInfo.event.extendedProps,
+      dailyPlan: (clickInfo.event as any).dailyPlan || clickedEvent.dailyPlan
+    } : null;
+    
+    // 일일 학습 계획의 경우 data.events에서 dailyPlan 찾아서 추가
+    if (fullEventData && fullEventData.description === '일일 학습 계획' && !fullEventData.dailyPlan) {
+      // data.events에서 같은 ID를 가진 이벤트의 dailyPlan 사용
+      const originalEvent = allEventsData.find(e => e.id === eventId);
+      if (originalEvent && originalEvent.dailyPlan) {
+        fullEventData.dailyPlan = originalEvent.dailyPlan;
+      }
+    }
+    
+    // 주차별 계획인 경우 편집을 위해 상태 설정
+    if (clickedEvent && clickedEvent.id.startsWith('weekly-plan-')) {
+      setSelectedEvent(clickedEvent);
+      setEventTitle(clickedEvent.extendedProps?.originalTitle || clickedEvent.title);
+      setEventDescription(clickedEvent.extendedProps?.originalDescription || clickedEvent.description || '');
+      setEventDate(clickedEvent.date);
+      setIsCheckMode(true);
+      setPlanType('weekly');
+      
+      // 그룹의 날짜 범위 로드
+      let groupStartDate = clickedEvent.extendedProps?.startDate;
+      let groupEndDate = clickedEvent.extendedProps?.endDate;
+      
+      // extendedProps에 날짜가 없으면 description에서 추출
+      if (!groupStartDate || !groupEndDate) {
+        const description = clickedEvent.description || '';
+        // "1주차 계획 (2025-08-13 ~ 2025-08-23)" 형식에서 날짜 추출
+        const dateMatch = description.match(/\((\d{4}-\d{2}-\d{2})\s*~\s*(\d{4}-\d{2}-\d{2})\)/);
+        if (dateMatch) {
+          groupStartDate = dateMatch[1];
+          groupEndDate = dateMatch[2];
+        }
+      }
+      
+      if (groupStartDate) {
+        setStartDate(new Date(groupStartDate));
+      }
+      if (groupEndDate) {
+        setEndDate(new Date(groupEndDate));
+      }
+    }
+    
+    // Edit 모드일 때는 바로 편집 모달 열기, View 모드일 때는 상세보기 모달 열기
+    if (fullEventData) {
+      if (isEditMode) {
+        // Edit 모드: 바로 편집 모달 열기
+        if (fullEventData.extendedProps?.isWeeklyPlan || fullEventData.description?.includes('주차 계획')) {
+          // 주차별 계획 편집
+          console.log('주차별 계획 편집 모드 진입');
+          console.log('fullEventData.id:', fullEventData.id);
+          console.log('fullEventData.extendedProps:', fullEventData.extendedProps);
+          console.log('fullEventData.description:', fullEventData.description);
+          flushSync(() => {
+            setSelectedEvent(fullEventData);
+            setEventTitle(fullEventData.extendedProps?.originalTitle || fullEventData.title);
+            setEventDescription(fullEventData.extendedProps?.originalDescription || fullEventData.description || '');
+            setEventDate(fullEventData.date);
+            setPlanType('weekly');
+            setIsCheckMode(false);
+            
+            // 시작일과 종료일 설정
+            let groupStartDate = fullEventData.extendedProps?.startDate;
+            let groupEndDate = fullEventData.extendedProps?.endDate;
+            
+            // extendedProps에 날짜가 없으면 description에서 추출
+            if (!groupStartDate || !groupEndDate) {
+              const description = fullEventData.description || '';
+              const dateMatch = description.match(/\((\d{4}-\d{2}-\d{2})\s*~\s*(\d{4}-\d{2}-\d{2})\)/);
+              if (dateMatch) {
+                groupStartDate = dateMatch[1];
+                groupEndDate = dateMatch[2];
+              }
+            }
+            
+            if (groupStartDate) {
+              setStartDate(new Date(groupStartDate));
+            } else {
+              setStartDate(undefined);
+            }
+            if (groupEndDate) {
+              setEndDate(new Date(groupEndDate));
+            } else {
+              setEndDate(undefined);
+            }
+            
+            // 일일 학습 계획 상태 초기화
+            setLearningAttitude({
+              preview: { checked: false, startTime: '', endTime: '' },
+              note: { checked: false, startTime: '', endTime: '' },
+              review: { checked: false, startTime: '', endTime: '' },
+              understand: { checked: false, startTime: '', endTime: '' },
+              remember: { checked: false, startTime: '', endTime: '' },
+              media: { checked: false, startTime: '', endTime: '' }
+            });
+            setSubjectContents([]);
+            setMetaInfo('');
+          });
+          setIsEventModalOpen(true);
+        } else if (fullEventData.dailyPlan || fullEventData.description === '일일 학습 계획') {
+          // 일일 학습 계획 편집
+          flushSync(() => {
+            setSelectedEvent(fullEventData);
+            setEventTitle(fullEventData.title);
+            setEventDescription(fullEventData.description || '');
+            setEventDate(fullEventData.date);
+            setPlanType('daily');
+            setIsCheckMode(false);
+            setStartDate(undefined);
+            setEndDate(undefined);
+            
+            // 기존 일일 학습 계획 데이터 로드
+            if (fullEventData.dailyPlan?.attitude) {
+              setLearningAttitude(fullEventData.dailyPlan.attitude);
+            }
+            if (fullEventData.dailyPlan?.subjects) {
+              setSubjectContents(fullEventData.dailyPlan.subjects);
+            }
+            if (fullEventData.dailyPlan?.meta) {
+              setMetaInfo(fullEventData.dailyPlan.meta);
+            }
+          });
+          setIsEventModalOpen(true);
+        } else {
+          // 기타 계획 편집
+          flushSync(() => {
+            setSelectedEvent(fullEventData);
+            setEventTitle(fullEventData.title);
+            setEventDescription(fullEventData.description || '');
+            setEventDate(fullEventData.date);
+            setPlanType('daily'); // 기타 계획은 daily로 설정
+            setIsCheckMode(false);
+            setStartDate(undefined);
+            setEndDate(undefined);
+            
+            // 일일 학습 계획 상태 초기화
+            setLearningAttitude({
+              preview: { checked: false, startTime: '', endTime: '' },
+              note: { checked: false, startTime: '', endTime: '' },
+              review: { checked: false, startTime: '', endTime: '' },
+              understand: { checked: false, startTime: '', endTime: '' },
+              remember: { checked: false, startTime: '', endTime: '' },
+              media: { checked: false, startTime: '', endTime: '' }
+            });
+            setSubjectContents([]);
+            setMetaInfo('');
+          });
+          setIsEventModalOpen(true);
+        }
+      } else {
+        // View 모드: 상세보기 모달 열기
+        setDetailEvent(fullEventData);
+        setIsDetailModalOpen(true);
+      }
     }
     return;
     
@@ -396,12 +673,20 @@ export default function MonthlyPlanning() {
         setIsCheckMode(true);
         setPlanType('weekly');
         
-        // 그룹의 원본 제목 로드
+        // 그룹의 원본 제목과 내용 로드
         const originalTitle = event.extendedProps?.originalTitle;
+        const originalDescription = event.extendedProps?.originalDescription;
+        
         if (originalTitle) {
           setEventTitle(originalTitle);
         } else {
           setEventTitle(event.title);
+        }
+        
+        if (originalDescription) {
+          setEventDescription(originalDescription);
+        } else {
+          setEventDescription(event.description || '');
         }
         
         // 그룹의 날짜 범위 로드
@@ -422,7 +707,6 @@ export default function MonthlyPlanning() {
         setEndDate(undefined);
         
         // 기존 일일 학습 계획 데이터 로드
-        console.log('일일 학습 계획 데이터 로드:', event.dailyPlan);
         if (event.dailyPlan.attitude) {
           setLearningAttitude(event.dailyPlan.attitude);
         }
@@ -480,13 +764,10 @@ export default function MonthlyPlanning() {
   /**
    * 이벤트 저장 (테이블 데이터와 통합)
    */
-  const handleSaveEvent = useCallback(() => {
-    console.log('저장 시도:', { planType, eventTitle, startDate, endDate, selectedEvent });
-    
+  const handleSaveEvent = useCallback(async () => {
     // 주차별 계획의 경우 eventTitle과 날짜 범위 필요
     if (planType === 'weekly' && (!eventTitle.trim() || !startDate || !endDate)) {
-      console.log('주차별 계획 유효성 검사 실패:', { eventTitle: eventTitle.trim(), startDate, endDate });
-      toast.error('주차별 계획은 계획 내용과 날짜 범위가 필요합니다.');
+      toast.error('주차별 계획은 제목과 날짜 범위가 필요합니다.');
       return;
     }
     // 일일 학습 계획의 경우 eventDate만 필요
@@ -503,33 +784,57 @@ export default function MonthlyPlanning() {
     if (selectedEvent?.id.startsWith('table-event-')) {
       // 테이블 데이터 업데이트
       updateTableDataFromEvent(eventDate, eventTitle.trim());
-    } else if (selectedEvent?.id.startsWith('weekly-plan-')) {
+    } else if (selectedEvent?.extendedProps?.isWeeklyPlan) {
       // 기존 주차별 계획 그룹 전체 수정
       const planGroup = selectedEvent.extendedProps?.planGroup;
       if (planGroup) {
-        setData(prev => {
-          const currentEvents = Array.isArray(prev.events) ? prev.events : [];
-          return {
-            ...prev,
-            events: currentEvents.map(event => {
-              if (event.extendedProps?.planGroup === planGroup) {
-                // 같은 그룹의 모든 이벤트 업데이트
-                return {
-                  ...event,
-                  title: eventTitle.trim(),
-                  extendedProps: {
-                    ...event.extendedProps,
-                    originalTitle: eventTitle.trim()
-                  }
-                };
-              }
-              return event;
-            })
-          };
-        });
+        try {
+          // 같은 그룹의 모든 이벤트를 찾아서 DB에서 업데이트
+          const currentEvents = Array.isArray(data.events) ? data.events : [];
+          const groupEvents = currentEvents.filter(event => 
+            event.extendedProps?.planGroup === planGroup
+          );
+          
+          // 각 이벤트를 DB에서 업데이트
+          for (const event of groupEvents) {
+            await monthlyPlansApi.update(event.id, {
+              title: eventTitle.trim(),
+              description: eventDescription.trim() || event.description
+            });
+          }
+          
+          // 로컬 상태 업데이트
+          setData(prev => {
+            const currentEvents = Array.isArray(prev.events) ? prev.events : [];
+            return {
+              ...prev,
+              events: currentEvents.map(event => {
+                if (event.extendedProps?.planGroup === planGroup) {
+                  // 같은 그룹의 모든 이벤트 업데이트
+                  return {
+                    ...event,
+                    title: eventTitle.trim(),
+                    description: eventDescription.trim() || event.description,
+                    extendedProps: {
+                      ...event.extendedProps,
+                      originalTitle: eventTitle.trim(),
+                      originalDescription: eventDescription.trim()
+                    }
+                  };
+                }
+                return event;
+              })
+            };
+          });
+          
+          toast.success('주차별 계획이 업데이트되었습니다.');
+        } catch (error) {
+          console.error('주차별 계획 업데이트 실패:', error);
+          toast.error('주차별 계획 업데이트에 실패했습니다.');
+          return;
+        }
       }
     } else if (planType === 'weekly') {
-      console.log('새로운 주차별 계획 생성 시작');
       // 주차별 계획으로 저장 - 날짜 범위의 모든 날에 적용
       if (!startDate || !endDate) {
         toast.error('시작 날짜와 종료 날짜를 선택해주세요.');
@@ -584,7 +889,7 @@ export default function MonthlyPlanning() {
         { bg: '#bfdbfe', border: '#93c5fd' }, // 6주차: 부드러운 파란색
       ];
       
-      for (const [weekStart, dates] of weeklyGroups) {
+      for (const [, dates] of weeklyGroups) {
         // 주차에 맞는 색깔 선택 (배열 범위를 벗어나면 순환)
         const colorIndex = (weekIndex - 1) % weekColors.length;
         const weekColor = weekColors[colorIndex];
@@ -596,15 +901,16 @@ export default function MonthlyPlanning() {
               id: `weekly-plan-${groupId}-${weekIndex}-${dateStr}`,
               title: eventTitle.trim(),
               date: dateStr,
-              description: `${weekIndex}주차 계획 (${formatDateToString(startDate)} ~ ${formatDateToString(endDate)})`,
+              description: eventDescription.trim() || `${weekIndex}주차 계획 (${formatDateToString(startDate)} ~ ${formatDateToString(endDate)})`,
               backgroundColor: weekColor.bg,
               borderColor: weekColor.border,
               extendedProps: {
-                weekIndex: weekIndex,
+                weekIndex,
                 isWeeklyPlan: true,
                 planGroup: groupId,
                 totalWeeks: weeklyGroups.size,
                 originalTitle: eventTitle.trim(),
+                originalDescription: eventDescription.trim(),
                 startDate: formatDateToString(startDate),
                 endDate: formatDateToString(endDate)
               }
@@ -614,44 +920,103 @@ export default function MonthlyPlanning() {
         weekIndex++;
       }
       
-      // 기존 이벤트에 새 이벤트들 추가
-      console.log('생성된 주차별 이벤트들:', events);
-      setData(prev => {
-        const currentEvents = Array.isArray(prev.events) ? prev.events : [];
-        const newData = {
-          ...prev,
-          events: [...currentEvents, ...events]
-        };
-        console.log('저장할 데이터:', newData);
-        return newData;
-      });
+      // 주차별 계획을 DB에 자동 저장
+      try {
+        const savedEvents: MonthlyPlanEvent[] = [];
+        for (const event of events) {
+          const eventData = {
+            title: event.title,
+            date: event.date,
+            description: event.description,
+            backgroundColor: event.backgroundColor,
+            borderColor: event.borderColor
+          };
+          
+          console.log('주차별 계획 생성 요청 데이터:', eventData);
+          const savedEvent = await monthlyPlansApi.create(eventData);
+          console.log('주차별 계획 생성 응답:', savedEvent);
+          savedEvents.push({
+            ...event,
+            id: savedEvent.id
+          });
+        }
+        
+        // 기존 이벤트에 저장된 이벤트들 추가
+        setData(prev => {
+          const currentEvents = Array.isArray(prev.events) ? prev.events : [];
+          return {
+            ...prev,
+            events: [...currentEvents, ...savedEvents]
+          };
+        });
+        
+        toast.success('주차별 계획이 저장되었습니다.');
+      } catch (error) {
+        console.error('주차별 계획 저장 실패:', error);
+        toast.error('주차별 계획 저장에 실패했습니다.');
+        return;
+      }
     } else if (planType === 'daily') {
       // 일일 학습 계획으로 저장
-      const dailyPlan: DailyStudyPlan = {
-        attitude: learningAttitude,
-        subjects: subjectContents.filter(s => s.subject.trim() || s.content.trim()),
-        meta: metaInfo.trim()
-      };
-
-      const eventData: MonthlyPlanEvent = {
-        id: selectedEvent?.id || `daily-plan-${Date.now()}-${Math.random()}`,
-        title: eventTitle.trim() || '일일 학습 계획',
-        date: eventDate,
-        description: '일일 학습 계획',
-        backgroundColor: '#3b82f6',
-        borderColor: '#2563eb',
-        dailyPlan: dailyPlan
-      };
-
-      setData(prev => {
-        const currentEvents = Array.isArray(prev.events) ? prev.events : [];
-        return {
-          ...prev,
-          events: selectedEvent 
-            ? currentEvents.map(e => e.id === selectedEvent.id ? eventData : e)
-            : [...currentEvents, eventData]
+      try {
+        const dailyPlan: DailyStudyPlan = {
+          attitude: learningAttitude,
+          subjects: subjectContents.filter(s => s.subject.trim() || s.content.trim()),
+          meta: metaInfo.trim()
         };
-      });
+
+        const planData = {
+          title: eventTitle.trim() || '일일 학습 계획',
+          date: eventDate,
+          description: '일일 학습 계획',
+          backgroundColor: '#3b82f6',
+          borderColor: '#2563eb',
+          dailyStudyPlan: {
+            subjectContents: subjectContents.filter(s => s.subject.trim() || s.content.trim()),
+            meta: metaInfo.trim(),
+            learningAttitudes: [{
+              attitude: learningAttitude,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString()
+            }]
+          }
+        };
+
+        let savedEvent;
+        if (selectedEvent && !selectedEvent.id.includes('temp')) {
+          // 기존 이벤트 업데이트
+          savedEvent = await monthlyPlansApi.update(selectedEvent.id, planData);
+        } else {
+          // 새 이벤트 생성
+          savedEvent = await monthlyPlansApi.create(planData);
+        }
+
+        const eventData: MonthlyPlanEvent = {
+          id: savedEvent.id,
+          title: savedEvent.title,
+          date: savedEvent.date.split('T')[0],
+          description: savedEvent.description || '',
+          backgroundColor: savedEvent.backgroundColor || '#3b82f6',
+          borderColor: savedEvent.borderColor || '#2563eb',
+          dailyPlan
+        };
+
+        setData(prev => {
+          const currentEvents = Array.isArray(prev.events) ? prev.events : [];
+          return {
+            ...prev,
+            events: selectedEvent 
+              ? currentEvents.map(e => e.id === selectedEvent.id ? eventData : e)
+              : [...currentEvents, eventData]
+          };
+        });
+
+        toast.success('일일 학습 계획이 저장되었습니다.');
+      } catch (error) {
+        console.error('일일 학습 계획 저장 실패:', error);
+        toast.error('일일 학습 계획 저장에 실패했습니다.');
+        return;
+      }
     }
 
     setIsEventModalOpen(false);
@@ -680,35 +1045,108 @@ export default function MonthlyPlanning() {
   /**
    * 이벤트 삭제
    */
-  const handleDeleteEvent = useCallback(() => {
+  const handleDeleteEvent = useCallback(async () => {
     if (!selectedEvent) return;
 
-    // 테이블 이벤트인지 확인
-    if (selectedEvent.id.startsWith('table-event-')) {
-      // 테이블 데이터에서 해당 내용 삭제 (빈 문자열로 설정)
-      updateTableDataFromEvent(selectedEvent.date, '');
-    } else if (selectedEvent.id.startsWith('weekly-plan-')) {
-      // 주차별 계획 그룹 전체 삭제
-      const planGroup = selectedEvent.extendedProps?.planGroup;
-      if (planGroup) {
+    try {
+      // 테이블 이벤트인지 확인
+      if (selectedEvent.id.startsWith('table-event-')) {
+        // 테이블 데이터에서 해당 내용 삭제 (빈 문자열로 설정)
+        updateTableDataFromEvent(selectedEvent.date, '');
+      } else if (selectedEvent.extendedProps?.isWeeklyPlan || selectedEvent.id.startsWith('weekly-plan-') || selectedEvent.description?.includes('주차 계획')) {
+        // 주차별 계획 그룹 전체 삭제 (DB와 로컬 모두)
+        console.log('주차별 계획 삭제 시작:', selectedEvent);
+        const planGroup = selectedEvent.extendedProps?.planGroup;
+        const currentEvents = Array.isArray(data.events) ? data.events : [];
+        let groupEvents: MonthlyPlanEvent[] = [];
+        
+        if (planGroup) {
+          // planGroup이 있는 경우: planGroup으로 찾기
+          groupEvents = currentEvents.filter(e => e.extendedProps?.planGroup === planGroup);
+          console.log('planGroup으로 찾은 그룹 이벤트들:', groupEvents.length, '개');
+        } else if (selectedEvent.id.startsWith('weekly-plan-')) {
+          // planGroup이 없는 경우: ID 패턴으로 그룹 찾기
+          // weekly-plan-{groupId}-{weekIndex}-{date} 형태에서 groupId 추출
+          const idParts = selectedEvent.id.split('-');
+          if (idParts.length >= 5) {
+            const groupId = `${idParts[2]}-${idParts[3]}`; // groupId 부분 추출
+            groupEvents = currentEvents.filter(e => 
+              e.id.startsWith('weekly-plan-') && e.id.includes(groupId)
+            );
+            console.log('ID 패턴으로 찾은 그룹 이벤트들:', groupEvents.length, '개');
+          }
+        } else {
+          // 다른 방법으로도 찾을 수 없다면 개별 삭제
+          groupEvents = [selectedEvent];
+          console.log('개별 삭제로 처리');
+        }
+        
+        if (groupEvents.length > 0) {
+          // 1. 같은 그룹의 모든 이벤트를 찾아서 DB에서 삭제
+          
+          for (const event of groupEvents) {
+            try {
+              await monthlyPlansApi.delete(event.id);
+              console.log(`주차별 계획 삭제 성공: ${event.id} (${event.title})`);
+            } catch (deleteError) {
+              console.error(`주차별 계획 삭제 실패 (${event.id}):`, deleteError);
+              // 개별 삭제 실패는 계속 진행
+            }
+          }
+          
+          // 2. 로컬 상태에서도 삭제
+          const deletedEventIds = groupEvents.map(e => e.id);
+          setData(prev => {
+            const currentEvents = Array.isArray(prev.events) ? prev.events : [];
+            return {
+              ...prev,
+              events: currentEvents.filter(e => !deletedEventIds.includes(e.id))
+            };
+          });
+          
+          toast.success(`연결된 주차별 계획이 모두 삭제되었습니다. (${groupEvents.length}개)`);
+        }
+      } else if (selectedEvent.dailyPlan && !selectedEvent.id.includes('temp')) {
+        // 데이터베이스에서 일일 학습 계획 삭제
+        await monthlyPlansApi.delete(selectedEvent.id);
+        
+        // 로컬 상태에서도 삭제
         setData(prev => {
           const currentEvents = Array.isArray(prev.events) ? prev.events : [];
           return {
             ...prev,
-            events: currentEvents.filter(e => e.extendedProps?.planGroup !== planGroup)
+            events: currentEvents.filter(e => e.id !== selectedEvent.id)
           };
         });
-        toast.success('연결된 주차별 계획이 모두 삭제되었습니다.');
+        
+        toast.success('일일 학습 계획이 삭제되었습니다.');
+      } else {
+        // 기타 계획 삭제 (DB와 로컬 모두)
+        if (!selectedEvent.id.includes('temp') && !selectedEvent.id.startsWith('table-event-')) {
+          // UUID 형식인지 확인하여 DB에 저장된 계획인지 판단
+          const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedEvent.id);
+          
+          if (isUUID) {
+            // DB에서 삭제
+            await monthlyPlansApi.delete(selectedEvent.id);
+            console.log(`기타 계획 삭제 성공: ${selectedEvent.id} (${selectedEvent.title})`);
+          }
+        }
+        
+        // 로컬 상태에서 삭제
+        setData(prev => {
+          const currentEvents = Array.isArray(prev.events) ? prev.events : [];
+          return {
+            ...prev,
+            events: currentEvents.filter(e => e.id !== selectedEvent.id)
+          };
+        });
+        toast.success('계획이 삭제되었습니다.');
       }
-    } else {
-      // 수동 이벤트 삭제
-      setData(prev => {
-        const currentEvents = Array.isArray(prev.events) ? prev.events : [];
-        return {
-          ...prev,
-          events: currentEvents.filter(e => e.id !== selectedEvent.id)
-        };
-      });
+    } catch (error) {
+      console.error('이벤트 삭제 실패:', error);
+      toast.error('삭제에 실패했습니다.');
+      return;
     }
 
     setIsEventModalOpen(false);
@@ -722,53 +1160,207 @@ export default function MonthlyPlanning() {
   /**
    * 전체 데이터 저장
    */
-  const handleSave = useCallback(() => {
-    const dataToSave = {
-      ...data,
-      updatedAt: new Date().toISOString()
-    };
+  const handleSave = useCallback(async () => {
+    try {
+      setIsLoading(true);
 
-    localStorage.setItem('monthly-planning-data', JSON.stringify(dataToSave));
-    toast.success('월간 계획이 저장되었습니다.');
+      // 월간 계획 이벤트 저장 (일일 학습 계획만 저장, 주차별 계획은 로컬에서만 관리)
+      const dailyPlanEvents = data.events.filter(event => event.id.startsWith('daily-plan-'));
+      
+      for (const event of dailyPlanEvents) {
+        const eventData = {
+          title: event.title,
+          date: event.date,
+          description: event.description || '',
+          backgroundColor: event.backgroundColor || '#3b82f6',
+          borderColor: event.borderColor || '#2563eb',
+        };
+
+        if (event.id.startsWith('daily-plan-') && !event.id.includes('temp')) {
+          // 기존 이벤트 업데이트
+          await monthlyPlansApi.update(event.id, eventData);
+        }
+        // 새 이벤트는 별도 로직에서 처리됨
+      }
+
+      // 주간 계획 행 저장
+      for (const weekRow of data.weeklyPlans) {
+        const rowData = {
+          weekLabel: weekRow.weekLabel,
+          startDate: weekRow.startDate || null,
+          endDate: weekRow.endDate || null,
+          monday: weekRow.monday || '',
+          tuesday: weekRow.tuesday || '',
+          wednesday: weekRow.wednesday || '',
+          thursday: weekRow.thursday || '',
+          friday: weekRow.friday || '',
+          saturday: weekRow.saturday || '',
+          sunday: weekRow.sunday || '',
+          mondayCompleted: weekRow.mondayCompleted || false,
+          tuesdayCompleted: weekRow.tuesdayCompleted || false,
+          wednesdayCompleted: weekRow.wednesdayCompleted || false,
+          thursdayCompleted: weekRow.thursdayCompleted || false,
+          fridayCompleted: weekRow.fridayCompleted || false,
+          saturdayCompleted: weekRow.saturdayCompleted || false,
+          sundayCompleted: weekRow.sundayCompleted || false
+        };
+
+        // UUID 형식인지 확인 (UUID는 8-4-4-4-12 패턴)
+        const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(weekRow.id);
+        
+        if (!isUUID) {
+          // UUID가 아니면 새 주간 계획 행 생성
+          const newRow = await weeklyPlanRowsApi.create(rowData);
+          // ID 업데이트
+          setData(prev => ({
+            ...prev,
+            weeklyPlans: prev.weeklyPlans.map(row => 
+              row.id === weekRow.id ? { ...row, id: newRow.id } : row
+            )
+          }));
+        } else {
+          // UUID이면 기존 주간 계획 행 업데이트
+          await weeklyPlanRowsApi.update(weekRow.id, rowData);
+        }
+      }
+
+      toast.success('월간 계획이 저장되었습니다.');
+    } catch (error) {
+      console.error('월간 계획 저장 실패:', error);
+      toast.error('저장에 실패했습니다.');
+    } finally {
+      setIsLoading(false);
+    }
   }, [data]);
 
+  // 자동 저장 함수
+  const autoSave = useCallback(async (type: 'event' | 'weekly', data: any) => {
+    try {
+      if (type === 'event') {
+        // 월간 계획 이벤트 자동 저장
+        if (data.isNew) {
+          const newEvent = await monthlyPlansApi.create(data.eventData);
+          // 로컬 상태 업데이트
+          setData(prev => ({
+            ...prev,
+            events: prev.events.map(event => 
+              event.id === data.tempId ? { ...event, id: newEvent.id } : event
+            )
+          }));
+        } else {
+          await monthlyPlansApi.update(data.id, data.eventData);
+        }
+      } else if (type === 'weekly') {
+        // 주간 계획 행 자동 저장
+        const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.id);
+        
+        if (!isUUID) {
+          const newRow = await weeklyPlanRowsApi.create(data.rowData);
+          setData(prev => ({
+            ...prev,
+            weeklyPlans: prev.weeklyPlans.map(row => 
+              row.id === data.id ? { ...row, id: newRow.id } : row
+            )
+          }));
+        } else {
+          await weeklyPlanRowsApi.update(data.id, data.rowData);
+        }
+      }
+    } catch (error) {
+      console.error('자동 저장 실패:', error);
+      toast.error('자동 저장에 실패했습니다.');
+    }
+  }, []);
+
+  /**
+   * 월간 계획 전체 초기화
+   */
+  const handleReset = useCallback(async () => {
+    const confirmReset = window.confirm(
+      '정말로 모든 월간 계획을 초기화하시겠습니까?\n\n' +
+      '이 작업은 다음 데이터를 모두 삭제합니다:\n' +
+      '• 모든 주차별 계획\n' +
+      '• 모든 일일 학습 계획\n' +
+      '• 추가로 생성한 계획들\n' +
+      '• 주간 계획표 데이터\n\n' +
+      '이 작업은 되돌릴 수 없습니다.'
+    );
+
+    if (!confirmReset) {
+      return;
+    }
+
+    try {
+      // 1. 모든 월간 계획 이벤트 삭제
+      const currentEvents = Array.isArray(data.events) ? data.events : [];
+      for (const event of currentEvents) {
+        try {
+          await monthlyPlansApi.delete(event.id);
+          console.log(`월간 계획 삭제 성공: ${event.id} (${event.title})`);
+        } catch (deleteError) {
+          console.error(`월간 계획 삭제 실패 (${event.id}):`, deleteError);
+          // 개별 삭제 실패는 계속 진행
+        }
+      }
+
+      // 2. 모든 주간 계획 행 삭제
+      const currentWeeklyPlans = Array.isArray(data.weeklyPlans) ? data.weeklyPlans : [];
+      for (const weeklyPlan of currentWeeklyPlans) {
+        try {
+          // UUID 형식인지 확인 후 삭제
+          const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(weeklyPlan.id);
+          if (isUUID) {
+            await weeklyPlanRowsApi.delete(weeklyPlan.id);
+            console.log(`주간 계획 삭제 성공: ${weeklyPlan.id} (${weeklyPlan.weekLabel})`);
+          }
+        } catch (deleteError) {
+          console.error(`주간 계획 삭제 실패 (${weeklyPlan.id}):`, deleteError);
+          // 개별 삭제 실패는 계속 진행
+        }
+      }
+
+      // 3. 로컬 상태 초기화
+      setData(DEFAULT_DATA);
+      
+      // 4. 모달 및 입력 상태 초기화
+      setIsEventModalOpen(false);
+      setIsDetailModalOpen(false);
+      setSelectedEvent(null);
+      setDetailEvent(null);
+      setEventTitle('');
+      setEventDescription('');
+      setEventDate('');
+      setPlanType('weekly');
+      setStartDate(undefined);
+      setEndDate(undefined);
+      setIsCheckMode(false);
+      
+      // 5. 일일 학습 계획 상태 초기화
+      setLearningAttitude({
+        preview: { checked: false, startTime: '', endTime: '' },
+        note: { checked: false, startTime: '', endTime: '' },
+        review: { checked: false, startTime: '', endTime: '' },
+        understand: { checked: false, startTime: '', endTime: '' },
+        remember: { checked: false, startTime: '', endTime: '' },
+        media: { checked: false, startTime: '', endTime: '' }
+      });
+      setSubjectContents([{ id: `subject-${Date.now()}`, subject: '', content: '' }]);
+      setMetaInfo('');
+      
+      toast.success('모든 월간 계획이 초기화되었습니다.');
+      
+    } catch (error) {
+      console.error('월간 계획 초기화 실패:', error);
+      toast.error('월간 계획 초기화에 실패했습니다.');
+    }
+  }, [data.events, data.weeklyPlans]);
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* 페이지 헤더 섹션 */}
-      <div className="text-center mb-8">
-        <Badge variant="outline" className="mb-4">
-          월간 계획 세우기
-        </Badge>
-        <div className="flex items-center justify-center mb-4 space-x-4">
-          <h1 className="text-3xl font-bold text-gray-900">
-            월간 계획 세우기
-          </h1>
-          {/* View/Edit 토글 버튼 */}
-          <Button
-            onClick={() => setIsEditMode(!isEditMode)}
-            variant="outline"
-            size="sm"
-            className="flex items-center space-x-2"
-          >
-            {isEditMode ? (
-              <>
-                <Eye className="h-4 w-4" />
-                <span>View</span>
-              </>
-            ) : (
-              <>
-                <Edit className="h-4 w-4" />
-                <span>Edit</span>
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
+    <div className="mx-auto">{/* 타이틀과 Edit/View 토글 제거, padding 최적화 */}
 
       {/* 활동 목표 및 방법 안내 카드 */}
-      <Card className="mb-8">
-        <CardContent className="space-y-4">
+      <Card className="mb-6">
+        <CardContent className="space-y-3">
           {/* 활동목표 섹션 */}
           <div>
             <h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
@@ -800,33 +1392,54 @@ export default function MonthlyPlanning() {
       </Card>
 
       {/* 월간 달력 계획 */}
-      <Card className="mb-8">
+      <Card className="mb-6">
         <CardHeader>
-          <CardTitle className="flex items-center space-x-3">
-            <div className="p-2 rounded-lg bg-purple-500 text-white">
-              <Calendar className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold">월간 달력 계획</h3>
-              <p className="text-sm text-gray-500 font-normal">
-                {isEditMode ? (
-                  <>
-                    <span className="inline-block w-3 h-3 bg-emerald-300 rounded mr-2" />
-                    <span className="text-emerald-700 font-medium">에메랄드: 주차별 계획</span>
-                    <span className="mx-2">|</span>
-                    <span className="inline-block w-3 h-3 bg-blue-500 rounded mr-2" />
-                    <span className="text-blue-700 font-medium">파란색: 일일 학습 계획</span>
-                    <br />
-                    날짜를 클릭하여 계획을 추가하거나 편집하세요
-                  </>
-                ) : (
-                  '모든 계획이 달력에 표시됩니다'
-                )}
-              </p>
-            </div>
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-purple-500 text-white">
+                <Calendar className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold">월간 달력 계획</h3>
+                <p className="text-sm text-gray-500 font-normal">
+                  {isEditMode ? (
+                    <>
+                      <span className="inline-block w-3 h-3 bg-emerald-300 rounded mr-2" />
+                      <span className="text-emerald-700 font-medium">에메랄드: 주차별 계획</span>
+                      <span className="mx-2">|</span>
+                      <span className="inline-block w-3 h-3 bg-blue-500 rounded mr-2" />
+                      <span className="text-blue-700 font-medium">파란색: 일일 학습 계획</span>
+                      <br />
+                      날짜를 클릭하여 계획을 추가하거나 편집하세요
+                    </>
+                  ) : (
+                    '모든 계획이 달력에 표시됩니다'
+                  )}
+                </p>
+              </div>
+            </CardTitle>
+            {isEditMode && (
+              <div className="flex items-center space-x-2">
+                <Button
+                  onClick={handleReset}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  <span>전체 초기화</span>
+                </Button>
+              </div>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
+          {isLoading ? (
+            <div className="flex justify-center items-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600" />
+              <span className="ml-2 text-gray-600">월간 계획을 불러오는 중...</span>
+            </div>
+          ) : (
           <div className="fullcalendar-container">
             <FullCalendar
               key={`calendar-${data.events.length}-${Date.now()}`}
@@ -904,11 +1517,9 @@ export default function MonthlyPlanning() {
                 // 해당 날짜에 주차별 계획이 있는지 확인
                 const dateStr = arg.date.toISOString().split('T')[0];
                 const events = allEvents();
-                console.log(`${dateStr} 날짜의 모든 이벤트:`, events.filter(e => e.date === dateStr));
                 const weeklyPlanEvent = events.find(event => 
                   event.date === dateStr && event.id.startsWith('weekly-plan-')
                 );
-                console.log(`${dateStr} 날짜의 주차별 계획:`, weeklyPlanEvent);
                 
                 const dayNumber = arg.date.getDate();
                 
@@ -930,16 +1541,12 @@ export default function MonthlyPlanning() {
                   setTimeout(() => {
                     const weeklyPlanElement = arg.el.querySelector('.weekly-plan-prefix');
                     if (weeklyPlanElement) {
-                      console.log('이벤트 리스너 추가됨:', weeklyPlanEvent.id);
                       weeklyPlanElement.addEventListener('click', (e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        console.log('주차별 계획 클릭됨:', weeklyPlanEvent.id);
-                        
+
                         const weeklyEvents = Array.isArray(data.events) ? data.events : [];
                         const event = weeklyEvents.find(e => e.id === weeklyPlanEvent.id);
-                        console.log('찾은 이벤트:', event);
-                        console.log('편집 모드:', isEditMode);
                         
                         if (event) {
                           // 모든 경우에 먼저 상세보기 모달 표시
@@ -953,6 +1560,7 @@ export default function MonthlyPlanning() {
               }}
             />
           </div>
+          )}
         </CardContent>
       </Card>
 
@@ -962,6 +1570,17 @@ export default function MonthlyPlanning() {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center space-x-3">
+              {/* 디버깅 정보 */}
+              {console.log('편집 모달 제목 결정 중:')}
+              {console.log('selectedEvent?.id:', selectedEvent?.id)}
+              {console.log('selectedEvent?.extendedProps:', selectedEvent?.extendedProps)}
+              {console.log('selectedEvent?.description:', selectedEvent?.description)}
+              {console.log('planType:', planType)}
+              {console.log('table-event 체크:', selectedEvent?.id.startsWith('table-event-'))}
+              {console.log('weekly-plan 체크:', selectedEvent?.id.startsWith('weekly-plan-'))}
+              {console.log('isWeeklyPlan 체크:', selectedEvent?.extendedProps?.isWeeklyPlan)}
+              {console.log('주차 계획 description 체크:', selectedEvent?.description?.includes('주차 계획'))}
+              {console.log('planType weekly 체크:', planType === 'weekly')}
               {selectedEvent?.id.startsWith('table-event-') ? (
                 <>
                   <div className="p-2 rounded-lg bg-emerald-400 text-white">
@@ -974,7 +1593,7 @@ export default function MonthlyPlanning() {
                     </p>
                   </div>
                 </>
-              ) : selectedEvent?.id.startsWith('weekly-plan-') ? (
+              ) : (selectedEvent?.id.startsWith('weekly-plan-') || selectedEvent?.extendedProps?.isWeeklyPlan || selectedEvent?.description?.includes('주차 계획')) && planType === 'weekly' ? (
                 <>
                   <div className="p-2 rounded-lg bg-emerald-400 text-white">
                     <Calendar className="h-4 w-4" />
@@ -986,7 +1605,7 @@ export default function MonthlyPlanning() {
                     </p>
                   </div>
                 </>
-              ) : selectedEvent?.id.startsWith('daily-plan-') ? (
+              ) : (selectedEvent?.dailyPlan || selectedEvent?.description === '일일 학습 계획' || selectedEvent?.id.startsWith('daily-plan-')) && planType === 'daily' ? (
                 <>
                   <div className="p-2 rounded-lg bg-blue-500 text-white">
                     <Calendar className="h-4 w-4" />
@@ -1057,52 +1676,66 @@ export default function MonthlyPlanning() {
               </div>
             )}
 
-            {/* 주차별 계획일 때 날짜 범위 설정 */}
-            {planType === 'weekly' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="start-date" className="flex items-center space-x-2 mb-2">
-                      <Calendar className="h-4 w-4 text-emerald-600" />
-                      <span>시작 날짜</span>
-                    </Label>
-                    <DatePicker
-                      value={startDate ? formatDateToString(startDate) : undefined}
-                      onChange={(dateStr) => setStartDate(dateStr ? new Date(dateStr) : undefined)}
-                      placeholder="시작 날짜 선택"
-                    />
+            {/* 날짜 입력 (계획 유형에 따라 다름) */}
+            <div>
+              <Label className="flex items-center space-x-2 mb-2">
+                <Calendar className="h-4 w-4 text-blue-600" />
+                <span>{planType === 'weekly' ? '계획 기간' : '계획 날짜'}</span>
+              </Label>
+              
+              {planType === 'weekly' ? (
+                selectedEvent && selectedEvent.id.startsWith('weekly-plan-') ? (
+                  // 기존 주차별 계획 편집 시 - 기간 정보 표시
+                  <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg">
+                    <div className="text-emerald-700">
+                      <p className="font-medium">
+                        📅 {startDate ? formatDateToString(startDate) : '설정되지 않음'} ~ {endDate ? formatDateToString(endDate) : '설정되지 않음'}
+                      </p>
+                      <p className="text-xs mt-1 text-emerald-600">
+                        ※ 주차별 계획의 날짜 범위는 편집할 수 없습니다.
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <Label htmlFor="end-date" className="flex items-center space-x-2 mb-2">
-                      <Calendar className="h-4 w-4 text-emerald-600" />
-                      <span>종료 날짜</span>
-                    </Label>
-                    <DatePicker
-                      value={endDate ? formatDateToString(endDate) : undefined}
-                      onChange={(dateStr) => setEndDate(dateStr ? new Date(dateStr) : undefined)}
-                      placeholder="종료 날짜 선택"
-                      minDate={startDate ? new Date(startDate.getTime() + 24 * 60 * 60 * 1000) : undefined}
-                    />
+                ) : (
+                  // 새 주차별 계획 생성 시 - 날짜 선택 가능
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <DatePicker
+                        value={startDate ? formatDateToString(startDate) : undefined}
+                        onChange={(dateStr) => setStartDate(dateStr ? new Date(dateStr) : undefined)}
+                        placeholder="시작 날짜 선택"
+                      />
+                      <DatePicker
+                        value={endDate ? formatDateToString(endDate) : undefined}
+                        onChange={(dateStr) => setEndDate(dateStr ? new Date(dateStr) : undefined)}
+                        placeholder="종료 날짜 선택"
+                        minDate={startDate ? new Date(startDate.getTime() + 24 * 60 * 60 * 1000) : undefined}
+                      />
+                    </div>
+                    {/* 날짜 범위 안내 */}
+                    {startDate && endDate && (
+                      <div className="p-3 bg-blue-50 rounded-lg text-sm">
+                        <p className="text-blue-700 font-medium">
+                          📅 {formatDateToString(startDate)} ~ {formatDateToString(endDate)} 기간을 주차별로 나누어 계획이 적용됩니다.
+                        </p>
+                      </div>
+                    )}
                   </div>
-                </div>
-                
-                {/* 날짜 범위 안내 */}
-                {startDate && endDate && (
-                  <div className="p-3 bg-blue-50 rounded-lg text-sm">
-                    <p className="text-blue-700 font-medium">
-                      📅 {formatDateToString(startDate)} ~ {formatDateToString(endDate)} 기간을 주차별로 나누어 계획이 적용됩니다.
-                    </p>
-                    <p className="text-blue-600 text-xs mt-1">
-                      각 주차별 계획이 부드러운 색깔로 구분되어 달력 맨 위에 표시됩니다.
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
+                )
+              ) : (
+                // 일일 계획일 때 단일 날짜 선택
+                <DatePicker
+                  value={eventDate}
+                  onChange={(dateStr) => setEventDate(dateStr || '')}
+                  placeholder="계획 날짜를 선택하세요"
+                />
+              )}
+            </div>
 
             {/* 일일 학습 계획일 때 상세 입력 폼 */}
             {planType === 'daily' && (
               <div className="space-y-6">
+
                 {/* 활동목표 및 활동방법 */}
                 <div className="p-4 bg-blue-50 rounded-lg space-y-3">
                   <div>
@@ -1281,7 +1914,7 @@ export default function MonthlyPlanning() {
 
 
             {/* 주차별 계획 편집 시 완료/미완료 점검 */}
-            {isCheckMode && (selectedEvent?.id.startsWith('table-event-') || selectedEvent?.id.startsWith('weekly-plan-')) && (
+            {planType === 'weekly' && selectedEvent && (
               <div>
                 <Label>완료 상태 점검</Label>
                 <div className="mt-2 p-4 bg-gray-50 rounded-lg">
@@ -1289,74 +1922,103 @@ export default function MonthlyPlanning() {
                     <span className="text-sm font-medium">이 계획을 완료했나요?</span>
                     {(() => {
                       // 기간 계획의 경우 이벤트 자체에 완료 상태 저장
-                      const isCompleted = selectedEvent?.backgroundColor === '#22c55e'; // 완료된 경우 초록색
+                      const isCompleted = selectedEvent?.backgroundColor === '#8b5cf6'; // 완료된 경우 보라색
                       
                       return (
                         <Button
-                          onClick={() => {
+                          onClick={async () => {
                             // 완료 상태 토글 - 그룹 전체에 적용
                             const planGroup = selectedEvent?.extendedProps?.planGroup;
                             
-                            setData(prev => {
-                              const currentEvents = Array.isArray(prev.events) ? prev.events : [];
-                              return {
-                                ...prev,
-                                events: currentEvents.map(event => {
-                                  // 주차별 계획 그룹인 경우 전체 그룹에 적용
-                                  if (planGroup && event.extendedProps?.planGroup === planGroup) {
-                                    return {
-                                      ...event,
-                                      backgroundColor: isCompleted ? '#06b6d4' : '#22c55e',
-                                      borderColor: isCompleted ? '#0891b2' : '#16a34a',
-                                      extendedProps: {
-                                        ...event.extendedProps,
-                                        completed: !isCompleted
-                                      }
-                                    };
-                                  }
-                                  // 개별 이벤트인 경우 해당 이벤트만
-                                  else if (event.id === selectedEvent?.id) {
-                                    return {
-                                      ...event,
-                                      backgroundColor: isCompleted ? '#06b6d4' : '#22c55e',
-                                      borderColor: isCompleted ? '#0891b2' : '#16a34a',
-                                      extendedProps: {
-                                        ...event.extendedProps,
-                                        completed: !isCompleted
-                                      }
-                                    };
-                                  }
-                                  return event;
-                                })
-                              };
-                            });
-                            
-                            // 선택된 이벤트 상태도 업데이트
-                            if (selectedEvent) {
-                              setSelectedEvent({
-                                ...selectedEvent,
-                                backgroundColor: isCompleted ? '#06b6d4' : '#22c55e',
-                                borderColor: isCompleted ? '#0891b2' : '#16a34a'
+                            try {
+                              // DB에서 완료 상태 업데이트
+                              const currentEvents = Array.isArray(data.events) ? data.events : [];
+                              const eventsToUpdate = planGroup 
+                                ? currentEvents.filter(event => event.extendedProps?.planGroup === planGroup)
+                                : currentEvents.filter(event => event.id === selectedEvent?.id);
+                              
+                              // 각 이벤트의 완료 상태를 DB에서 업데이트 (주차별 계획 완료시 보라색으로)
+                              for (const event of eventsToUpdate) {
+                                await monthlyPlansApi.update(event.id, {
+                                  backgroundColor: isCompleted ? '#a7f3d0' : '#8b5cf6',
+                                  borderColor: isCompleted ? '#6ee7b7' : '#7c3aed'
+                                });
+                              }
+                              
+                              // 로컬 상태 업데이트
+                              setData(prev => {
+                                const currentEvents = Array.isArray(prev.events) ? prev.events : [];
+                                return {
+                                  ...prev,
+                                  events: currentEvents.map(event => {
+                                    // 주차별 계획 그룹인 경우 전체 그룹에 적용
+                                    if (planGroup && event.extendedProps?.planGroup === planGroup) {
+                                      return {
+                                        ...event,
+                                        backgroundColor: isCompleted ? '#a7f3d0' : '#8b5cf6',
+                                        borderColor: isCompleted ? '#6ee7b7' : '#7c3aed',
+                                        extendedProps: {
+                                          ...event.extendedProps,
+                                          completed: !isCompleted
+                                        }
+                                      };
+                                    }
+                                    // 개별 이벤트인 경우 해당 이벤트만
+                                    else if (event.id === selectedEvent?.id) {
+                                      return {
+                                        ...event,
+                                        backgroundColor: isCompleted ? '#a7f3d0' : '#8b5cf6',
+                                        borderColor: isCompleted ? '#6ee7b7' : '#7c3aed',
+                                        extendedProps: {
+                                          ...event.extendedProps,
+                                          completed: !isCompleted
+                                        }
+                                      };
+                                    }
+                                    return event;
+                                  })
+                                };
                               });
-                            }
-                            
-                            // 그룹 전체 완료 시 메시지
-                            if (planGroup) {
-                              toast.success(isCompleted ? '연결된 주차별 계획을 미완료로 변경했습니다.' : '연결된 주차별 계획을 모두 완료로 표시했습니다.');
+                              
+                              // 선택된 이벤트 상태도 업데이트
+                              if (selectedEvent) {
+                                setSelectedEvent({
+                                  ...selectedEvent,
+                                  backgroundColor: isCompleted ? '#a7f3d0' : '#8b5cf6',
+                                  borderColor: isCompleted ? '#6ee7b7' : '#7c3aed'
+                                });
+                              }
+                              
+                              // 그룹 전체 완료 시 메시지
+                              if (planGroup) {
+                                toast.success(isCompleted ? '연결된 주차별 계획을 미완료로 변경했습니다.' : '연결된 주차별 계획을 모두 완료로 표시했습니다.');
+                              } else {
+                                toast.success(isCompleted ? '계획을 미완료로 변경했습니다.' : '계획을 완료로 표시했습니다.');
+                              }
+                            } catch (error) {
+                              console.error('완료 상태 업데이트 실패:', error);
+                              toast.error('완료 상태 업데이트에 실패했습니다.');
                             }
                           }}
-                          variant="ghost"
+                          variant={isCompleted ? "default" : "outline"}
                           size="sm"
-                          className={`p-2 ${
+                          className={`px-4 py-2 ${
                             isCompleted 
-                              ? 'text-green-600 hover:text-green-700' 
-                              : 'text-gray-400 hover:text-green-600'
+                              ? 'bg-purple-600 text-white hover:bg-purple-700' 
+                              : 'text-gray-600 hover:text-purple-600 hover:border-purple-600'
                           }`}
                         >
-                          <CheckCircle className={`h-6 w-6 ${isCompleted ? 'fill-current' : ''}`} />
-                          <span className="ml-2 text-sm">
-                            {isCompleted ? '완료됨' : '미완료'}
-                          </span>
+                          {isCompleted ? (
+                            <>
+                              <Check className="h-4 w-4 mr-2" />
+                              완료됨
+                            </>
+                          ) : (
+                            <>
+                              <X className="h-4 w-4 mr-2" />
+                              미완료
+                            </>
+                          )}
                         </Button>
                       );
                     })()}
@@ -1365,17 +2027,32 @@ export default function MonthlyPlanning() {
               </div>
             )}
 
-            {/* 계획 내용 입력 (주차별 계획일 때만) */}
-            {(planType === 'weekly' || selectedEvent?.id.startsWith('weekly-plan-')) && (
-              <div>
-                <Label htmlFor="event-title">계획 내용</Label>
-                <Input
-                  id="event-title"
-                  value={eventTitle}
-                  onChange={(e) => setEventTitle(e.target.value)}
-                  placeholder="주차별 계획 내용을 입력하세요"
-                  className="mt-1"
-                />
+            {/* 주차별 계획 제목과 내용 입력 */}
+            {(planType === 'weekly' || selectedEvent?.extendedProps?.isWeeklyPlan) && (
+              <div className="space-y-4">
+                {/* 계획 제목 */}
+                <div>
+                  <Label htmlFor="event-title">계획 제목</Label>
+                  <Input
+                    id="event-title"
+                    value={eventTitle}
+                    onChange={(e) => setEventTitle(e.target.value)}
+                    placeholder="주차별 계획의 제목을 입력하세요 (예: 중간고사 대비 학습)"
+                    className="mt-1"
+                  />
+                </div>
+                
+                {/* 계획 내용 */}
+                <div>
+                  <Label htmlFor="event-description">계획 내용</Label>
+                  <Textarea
+                    id="event-description"
+                    value={eventDescription}
+                    onChange={(e) => setEventDescription(e.target.value)}
+                    placeholder="구체적인 계획 내용을 입력하세요 (예: 수학 문제집 3단원 완료, 영어 단어 100개 암기 등)"
+                    className="mt-1 min-h-[80px] resize-none"
+                  />
+                </div>
               </div>
             )}
 
@@ -1414,7 +2091,7 @@ export default function MonthlyPlanning() {
                 <Button
                   onClick={handleSaveEvent}
                   className={
-                    selectedEvent?.id.startsWith('table-event-') || selectedEvent?.id.startsWith('weekly-plan-') || planType === 'weekly'
+                    selectedEvent?.id.startsWith('table-event-') || selectedEvent?.extendedProps?.isWeeklyPlan || planType === 'weekly'
                       ? "bg-emerald-500 hover:bg-emerald-600"
                       : "bg-blue-600 hover:bg-blue-700"
                   }
@@ -1478,22 +2155,51 @@ export default function MonthlyPlanning() {
               </p>
             </div>
 
-            {/* 날짜 */}
-            <div>
-              <h3 className="font-semibold text-gray-800 mb-2">날짜</h3>
-              <p className="text-gray-600">{detailEvent?.date}</p>
-            </div>
+            {/* 주차별 계획 내용 */}
+            {(detailEvent?.id.startsWith('weekly-plan-') || detailEvent?.extendedProps?.isWeeklyPlan) && (
+              <div>
+                <h3 className="font-semibold text-gray-800 mb-2">계획 내용</h3>
+                <div className="p-3 bg-gray-50 border rounded-lg">
+                  <p className="text-gray-700 whitespace-pre-wrap">
+                    {detailEvent?.extendedProps?.originalDescription || detailEvent?.description || '내용이 입력되지 않았습니다.'}
+                  </p>
+                </div>
+              </div>
+            )}
+
 
             {/* 주차별 계획 상세 정보 */}
-            {detailEvent?.id.startsWith('weekly-plan-') && (
+            {(detailEvent?.description?.includes('주차 계획') || detailEvent?.extendedProps?.isWeeklyPlan) && (
               <div>
                 <h3 className="font-semibold text-gray-800 mb-2">기간</h3>
-                <p className="text-gray-600">
-                  {detailEvent?.extendedProps?.startDate && detailEvent?.extendedProps?.endDate
-                    ? `${new Date(detailEvent.extendedProps.startDate).toLocaleDateString()} - ${new Date(detailEvent.extendedProps.endDate).toLocaleDateString()}`
-                    : '기간 정보 없음'
-                  }
-                </p>
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
+                  {detailEvent?.extendedProps?.startDate && detailEvent?.extendedProps?.endDate ? (
+                    <div className="text-emerald-700">
+                      <p className="font-medium">
+                        📅 {new Date(detailEvent.extendedProps.startDate).toLocaleDateString('ko-KR', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric'
+                        })}
+                        {' ~ '}
+                        {new Date(detailEvent.extendedProps.endDate).toLocaleDateString('ko-KR', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric'
+                        })}
+                      </p>
+                      <p className="text-sm text-emerald-600 mt-1">
+                        이 계획은 위 기간을 주차별로 나누어 관리됩니다.
+                      </p>
+                    </div>
+                  ) : detailEvent?.description?.includes?.('(') && detailEvent?.description?.includes?.(')')  ? (
+                    <p className="text-emerald-700">
+                      {detailEvent.description.match(/\((.*?)\)/)?.[1] || '기간 정보 없음'}
+                    </p>
+                  ) : (
+                    <p className="text-gray-500">기간 정보 없음</p>
+                  )}
+                </div>
                 <div className="mt-2">
                   <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${
                     detailEvent?.extendedProps?.completed 
@@ -1507,7 +2213,7 @@ export default function MonthlyPlanning() {
             )}
 
             {/* 일일 학습 계획 상세 정보 */}
-            {detailEvent?.id.startsWith('daily-plan-') && detailEvent?.dailyPlan && (
+            {detailEvent?.description === '일일 학습 계획' && detailEvent?.dailyPlan && (
               <div className="space-y-4">
                 {/* 학습 태도별 시간 */}
                 <div>
@@ -1577,42 +2283,109 @@ export default function MonthlyPlanning() {
                 onClick={() => {
                   setIsDetailModalOpen(false);
                   if (detailEvent) {
-                    if (detailEvent.id.startsWith('weekly-plan-')) {
+                    if (detailEvent.extendedProps?.isWeeklyPlan || detailEvent.description?.includes('주차 계획')) {
                       // 주차별 계획 편집
-                      setSelectedEvent(detailEvent);
-                      setEventTitle(detailEvent.extendedProps?.originalTitle || detailEvent.title);
-                      setEventDescription(detailEvent.description || '');
-                      setEventDate(detailEvent.date);
-                      setPlanType('weekly');
-                      setIsCheckMode(true);
                       
-                      const groupStartDate = detailEvent.extendedProps?.startDate;
-                      const groupEndDate = detailEvent.extendedProps?.endDate;
-                      if (groupStartDate) {
-                        setStartDate(new Date(groupStartDate));
-                      }
-                      if (groupEndDate) {
-                        setEndDate(new Date(groupEndDate));
-                      }
-                    } else if (detailEvent.id.startsWith('daily-plan-')) {
+                      // flushSync로 상태를 동기적으로 설정
+                      flushSync(() => {
+                        setSelectedEvent({
+                          ...detailEvent,
+                          extendedProps: detailEvent.extendedProps,
+                          dailyPlan: detailEvent.dailyPlan
+                        });
+                        setEventTitle(detailEvent.extendedProps?.originalTitle || detailEvent.title);
+                        setEventDescription(detailEvent.description || '');
+                        setEventDate(detailEvent.date);
+                        setPlanType('weekly');
+                        setIsCheckMode(false);
+                        
+                        // 시작일과 종료일 설정
+                        let groupStartDate = detailEvent.extendedProps?.startDate;
+                        let groupEndDate = detailEvent.extendedProps?.endDate;
+                        
+                        // extendedProps에 날짜가 없으면 description에서 추출
+                        if (!groupStartDate || !groupEndDate) {
+                          const description = detailEvent.description || '';
+                          // "1주차 계획 (2025-08-13 ~ 2025-08-23)" 형식에서 날짜 추출
+                          const dateMatch = description.match(/\((\d{4}-\d{2}-\d{2})\s*~\s*(\d{4}-\d{2}-\d{2})\)/);
+                          if (dateMatch) {
+                            groupStartDate = dateMatch[1];
+                            groupEndDate = dateMatch[2];
+                          }
+                        }
+                        
+                        if (groupStartDate) {
+                          const startDateObj = new Date(groupStartDate);
+                          setStartDate(startDateObj);
+                        } else {
+                          setStartDate(undefined);
+                        }
+                        if (groupEndDate) {
+                          const endDateObj = new Date(groupEndDate);
+                          setEndDate(endDateObj);
+                        } else {
+                          setEndDate(undefined);
+                        }
+                        
+                        // 일일 학습 계획 상태 초기화
+                        setLearningAttitude({
+                          preview: { checked: false, startTime: '', endTime: '' },
+                          note: { checked: false, startTime: '', endTime: '' },
+                          review: { checked: false, startTime: '', endTime: '' },
+                          understand: { checked: false, startTime: '', endTime: '' },
+                          remember: { checked: false, startTime: '', endTime: '' },
+                          media: { checked: false, startTime: '', endTime: '' }
+                        });
+                        setSubjectContents([]);
+                        setMetaInfo('');
+                      });
+                      
+                      // 편집 모달 열기
+                      setShouldOpenEditModal(true);
+                      return;
+                    } else if (detailEvent.dailyPlan || detailEvent.description === '일일 학습 계획') {
                       // 일일 학습 계획 편집
-                      setSelectedEvent(detailEvent);
-                      setEventTitle('');
-                      setEventDescription('');
-                      setEventDate(detailEvent.date);
-                      setPlanType('daily');
                       
-                      if (detailEvent.dailyPlan) {
-                        console.log('일일 학습 계획 편집 데이터 로드:', detailEvent.dailyPlan);
-                        setLearningAttitude(detailEvent.dailyPlan.attitude);
-                        setSubjectContents(detailEvent.dailyPlan.subjects || []);
-                        setMetaInfo(detailEvent.dailyPlan.meta || '');
-                        console.log('데이터 로드 완료');
-                      } else {
-                        console.log('일일 학습 계획 데이터가 없음:', detailEvent);
-                      }
+                      
+                      // flushSync로 상태를 동기적으로 설정
+                      flushSync(() => {
+                        setSelectedEvent({
+                          ...detailEvent,
+                          extendedProps: detailEvent.extendedProps,
+                          dailyPlan: detailEvent.dailyPlan
+                        });
+                        setEventTitle('');
+                        setEventDescription('');
+                        setEventDate(detailEvent.date);
+                        setPlanType('daily');
+                        
+                        if (detailEvent.dailyPlan) {
+                          setLearningAttitude(detailEvent.dailyPlan.attitude);
+                          setSubjectContents(detailEvent.dailyPlan.subjects || []);
+                          setMetaInfo(detailEvent.dailyPlan.meta || '');
+                        }
+                      });
+                      
+                      // 편집 모달 열기
+                      setShouldOpenEditModal(true);
+                    } else {
+                      
+                      // 기타 계획 편집
+                      flushSync(() => {
+                        setSelectedEvent({
+                          ...detailEvent,
+                          extendedProps: detailEvent.extendedProps,
+                          dailyPlan: detailEvent.dailyPlan
+                        });
+                        setEventTitle(detailEvent.title);
+                        setEventDescription(detailEvent.description || '');
+                        setEventDate(detailEvent.date);
+                        setPlanType('daily');
+                        setIsCheckMode(false);
+                      });
+                      setShouldOpenEditModal(true);
                     }
-                    setIsEventModalOpen(true);
+                    return;
                   }
                 }}
                 className="bg-blue-600 hover:bg-blue-700"
@@ -1624,39 +2397,6 @@ export default function MonthlyPlanning() {
         </DialogContent>
       </Dialog>
 
-      {/* 페이지 하단 네비게이션 버튼들 */}
-      <div className="flex justify-between items-center mt-8">
-        {/* 이전 버튼 */}
-        <Button 
-          onClick={() => router.push('/learning-roadmap')}
-          variant="outline"
-          className="flex items-center space-x-2 px-6 py-3 text-base font-medium"
-        >
-          <ArrowLeft className="h-5 w-5" />
-          <span>학습 로드맵</span>
-        </Button>
-
-        {/* 저장 및 다음 버튼 */}
-        <div className="flex items-center space-x-4">
-          {isEditMode ? (
-            <Button 
-              onClick={handleSave}
-              className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 px-8 py-3 text-base font-medium"
-            >
-              <Save className="h-5 w-5" />
-              <span>월간 계획 저장하기</span>
-            </Button>
-          ) : (
-            <Button 
-              onClick={() => toast.info('다음 단계는 준비 중입니다.')}
-              className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 px-8 py-3 text-base font-medium"
-            >
-              <span>다음 단계</span>
-              <ArrowRight className="h-5 w-5" />
-            </Button>
-          )}
-        </div>
-      </div>
     </div>
   );
 }

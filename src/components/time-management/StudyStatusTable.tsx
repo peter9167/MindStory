@@ -11,7 +11,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from '@/components/ui/select';
-import { Trash2, Save } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import DateRangePicker from '@/components/ui/date-range-picker';
 
@@ -36,7 +36,7 @@ interface StudyStatusTableProps {
   data: StudyStatus[];
   isEditMode: boolean;
   onUpdate: (id: string, updatedItem: Partial<StudyStatus>) => void;
-  onDelete: (id: string) => void;
+  onDelete: (id: string) => Promise<void>;
 }
 
 /**
@@ -156,7 +156,6 @@ export default function StudyStatusTable({
         <tbody>
           {data.map((item) => {
             const displayData = getDisplayData(item);
-            const isEditing = editingData[item.id] !== undefined;
 
             return (
               <tr key={item.id} className="hover:bg-gray-50">
@@ -327,7 +326,7 @@ export default function StudyStatusTable({
         <div className="text-center py-8 text-gray-500">
           <p>등록된 학습 현황이 없습니다.</p>
           {isEditMode && (
-            <p className="text-sm mt-2">우상단의 '과목 추가' 버튼을 클릭하여 새로운 과목을 추가해보세요.</p>
+            <p className="text-sm mt-2">우상단의 &apos;과목 추가&apos; 버튼을 클릭하여 새로운 과목을 추가해보세요.</p>
           )}
         </div>
       )}

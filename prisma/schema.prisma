@@ -27,6 +27,12 @@ model User {
   // 자기유형탐구 관계
   selfTypeExplorations      SelfTypeExploration[]
   careerPersonalityResults  CareerPersonalityResult[]
+  
+  // 시간관리 관계
+  studySubjects    StudySubject[]
+  weeklySchedules  WeeklySchedule[]
+  monthlyPlans     MonthlyPlan[]
+  weeklyPlanRows   WeeklyPlanRow[]
 
   @@unique([oauthProvider, oauthId])
   @@index([email])
@@ -208,4 +214,219 @@ model CareerPersonalityAnalysis {
   careerPersonalityResult CareerPersonalityResult @relation(fields: [careerResultId], references: [id], onDelete: Cascade)
   
   @@map("career_personality_analysis")
+}
+
+//========================================
+// 시간관리 시스템 모델들
+//========================================
+
+// 우선순위 Enum
+enum Priority {
+  HIGH   @map("높음")
+  MEDIUM @map("보통") 
+  LOW    @map("낮음")
+}
+
+// 요일 Enum
+enum DayOfWeek {
+  MONDAY    @map("monday")
+  TUESDAY   @map("tuesday")
+  WEDNESDAY @map("wednesday")
+  THURSDAY  @map("thursday")
+  FRIDAY    @map("friday")
+  SATURDAY  @map("saturday")
+  SUNDAY    @map("sunday")
+}
+
+// 활동 카테고리 Enum
+enum ActivityCategory {
+  STUDY      @map("study")
+  WORK       @map("work")
+  EXERCISE   @map("exercise")
+  MEAL       @map("meal")
+  REST       @map("rest")
+  HOBBY      @map("hobby")
+  SOCIAL     @map("social")
+  SELF_CARE  @map("self-care")
+  OTHER      @map("other")
+}
+
+// 학습 태도 유형 Enum
+enum AttitudeType {
+  PREVIEW     @map("preview")     // 예습
+  NOTE        @map("note")        // 필기
+  REVIEW      @map("review")      // 복습
+  UNDERSTAND  @map("understand")  // 이해
+  REMEMBER    @map("remember")    // 기억
+  MEDIA       @map("media")       // 미디어
+}
+
+// 1. 학습 현황 테이블
+model StudySubject {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  subject         String   @db.VarChar(100)        // 과목명
+  textbook        String   @db.VarChar(200)        // 교재명
+  purpose         String   @db.Text                // 학습 목적
+  priority        Priority @default(MEDIUM)        // 우선순위
+  weeklyHours     Int      @default(0) @map("weekly_hours")  // 주간 평균 시간
+  period          String   @db.VarChar(100)        // 학습 기간
+  rolePerformance String   @db.VarChar(50) @map("role_performance") // 역할 수행 상태
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // 관계
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("study_subjects")
+}
+
+// 2. 주간 일정표 테이블
+model WeeklySchedule {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String   @db.VarChar(100)       // 일정표 이름
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // 관계
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timeSlots TimeSlot[]
+
+  @@index([userId])
+  @@index([userId, isActive])
+  @@map("weekly_schedules")
+}
+
+// 3. 시간 슬롯 테이블
+model TimeSlot {
+  id               String          @id @default(uuid()) @db.Uuid
+  weeklyScheduleId String          @map("weekly_schedule_id") @db.Uuid
+  day              DayOfWeek       // 요일
+  startTime        String          @map("start_time") @db.VarChar(10)  // "09:00"
+  endTime          String          @map("end_time") @db.VarChar(10)    // "10:00"
+  activity         String          @db.VarChar(100)  // 활동명
+  category         ActivityCategory @default(STUDY)   // 활동 카테고리
+  color            String?         @db.VarChar(10)   // 색상 (#3b82f6)
+  description      String?         @db.Text          // 설명
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // 관계
+  weeklySchedule WeeklySchedule @relation(fields: [weeklyScheduleId], references: [id], onDelete: Cascade)
+
+  @@index([weeklyScheduleId])
+  @@index([weeklyScheduleId, day])
+  @@map("time_slots")
+}
+
+// 4. 월간 계획 테이블
+model MonthlyPlan {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  title           String   @db.VarChar(200)
+  date            DateTime @db.Date          // 계획 날짜
+  description     String?  @db.Text
+  backgroundColor String?  @map("background_color") @db.VarChar(10)
+  borderColor     String?  @map("border_color") @db.VarChar(10)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // 관계
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyStudyPlan  DailyStudyPlan?
+
+  @@index([userId])
+  @@index([userId, date])
+  @@map("monthly_plans")
+}
+
+// 5. 일일 학습 계획 테이블
+model DailyStudyPlan {
+  id             String   @id @default(uuid()) @db.Uuid
+  monthlyPlanId  String   @unique @map("monthly_plan_id") @db.Uuid
+  meta           String?  @db.Text  // Meta 정보
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // 관계
+  monthlyPlan       MonthlyPlan       @relation(fields: [monthlyPlanId], references: [id], onDelete: Cascade)
+  learningAttitudes LearningAttitude[]
+  subjectContents   SubjectContent[]
+
+  @@map("daily_study_plans")
+}
+
+// 6. 학습 태도 테이블
+model LearningAttitude {
+  id                String   @id @default(uuid()) @db.Uuid
+  dailyStudyPlanId  String   @map("daily_study_plan_id") @db.Uuid
+  type              AttitudeType  // 학습 태도 유형
+  isChecked         Boolean  @default(false) @map("is_checked")
+  startTime         String?  @map("start_time") @db.VarChar(10)
+  endTime           String?  @map("end_time") @db.VarChar(10)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // 관계
+  dailyStudyPlan DailyStudyPlan @relation(fields: [dailyStudyPlanId], references: [id], onDelete: Cascade)
+
+  @@index([dailyStudyPlanId])
+  @@unique([dailyStudyPlanId, type]) // 일일 계획당 학습 태도 유형은 하나씩만
+  @@map("learning_attitudes")
+}
+
+// 7. 과목별 학습 내용 테이블
+model SubjectContent {
+  id               String   @id @default(uuid()) @db.Uuid
+  dailyStudyPlanId String   @map("daily_study_plan_id") @db.Uuid
+  subject          String   @db.VarChar(100)  // 과목명
+  content          String   @db.Text          // 학습 내용
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // 관계
+  dailyStudyPlan DailyStudyPlan @relation(fields: [dailyStudyPlanId], references: [id], onDelete: Cascade)
+
+  @@index([dailyStudyPlanId])
+  @@map("subject_contents")
+}
+
+// 8. 주간 계획 테이블 뷰
+model WeeklyPlanRow {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  weekLabel    String   @map("week_label") @db.VarChar(20)  // "1주차", "2주차"
+  startDate    DateTime? @map("start_date") @db.Date
+  endDate      DateTime? @map("end_date") @db.Date
+  monday       String   @default("") @db.Text
+  tuesday      String   @default("") @db.Text
+  wednesday    String   @default("") @db.Text
+  thursday     String   @default("") @db.Text
+  friday       String   @default("") @db.Text
+  saturday     String   @default("") @db.Text
+  sunday       String   @default("") @db.Text
+  
+  // 완료 상태
+  mondayCompleted    Boolean @default(false) @map("monday_completed")
+  tuesdayCompleted   Boolean @default(false) @map("tuesday_completed")
+  wednesdayCompleted Boolean @default(false) @map("wednesday_completed")
+  thursdayCompleted  Boolean @default(false) @map("thursday_completed")
+  fridayCompleted    Boolean @default(false) @map("friday_completed")
+  saturdayCompleted  Boolean @default(false) @map("saturday_completed")
+  sundayCompleted    Boolean @default(false) @map("sunday_completed")
+  
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // 관계
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, weekLabel])
+  @@map("weekly_plan_rows")
 }

@@ -1,0 +1,268 @@
+'use client';
+
+// React 훅과 UI 컴포넌트 import
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Plus } from 'lucide-react';
+import { toast } from 'sonner';
+import StudyStatusTable from '../StudyStatusTable';
+import { studySubjectsApi, convertStudySubjectToFrontend, convertStudySubjectFromFrontend } from '@/lib/api/time-management';
+import { useAutoSave } from '@/hooks/useAutoSave';
+import AutoSaveIndicator from '../AutoSaveIndicator';
+
+/**
+ * 학습 현황 데이터 구조
+ * @interface StudyStatus
+ * @property {string} id - 고유 식별자
+ * @property {string} subject - 과목명
+ * @property {string} textbook - 교재명
+ * @property {string} purpose - 학습 목적
+ * @property {string} priority - 우선순위 (높음, 보통, 낮음)
+ * @property {number} weeklyHours - 주간 평균 시간 (시간)
+ * @property {string} period - 학습 기간
+ * @property {string} rolePerformance - 역할 수행 상태
+ */
+interface StudyStatus {
+  id: string;
+  subject: string;
+  textbook: string;
+  purpose: string;
+  priority: '높음' | '보통' | '낮음';
+  weeklyHours: number;
+  period: string;
+  rolePerformance: string;
+}
+
+interface StudyStatusSectionProps {
+  isEditMode: boolean;
+  onDataChange: (data: StudyStatus[]) => void;
+}
+
+/**
+ * 시간관리 학습 현황 섹션 컴포넌트
+ * 
+ * 기능:
+ * - 개인 학습자의 공부 현황을 체계적으로 관리
+ * - 과목별 학습 계획과 우선순위 설정
+ * - 주간 학습 시간 추적 및 관리
+ * - 학습 기간과 역할 수행 상태 모니터링
+ * 
+ * 주요 상태:
+ * - studyData: 학습 현황 데이터 배열
+ * - isEditMode: 편집/보기 모드 전환
+ * 
+ * 특징:
+ * - 반응형 테이블 인터페이스
+ * - 우선순위별 시각적 구분
+ * - 직관적인 데이터 입력 및 관리
+ */
+export default function StudyStatusSection({ 
+  isEditMode, 
+  onDataChange 
+}: StudyStatusSectionProps) {
+  // 학습 현황 데이터를 관리하는 메인 상태
+  const [studyData, setStudyData] = useState<StudyStatus[]>([]);
+  
+  // 로딩 상태 관리
+  const [isLoading, setIsLoading] = useState(true);
+
+  // 컴포넌트 마운트시 데이터 로드
+  useEffect(() => {
+    loadStudyData();
+  }, []);
+
+  // 자동 저장 훅
+  const autoSaveStatus = useAutoSave({
+    data: studyData,
+    saveFunction: async (data: StudyStatus[]) => {
+      // 빈 필드가 있는 항목은 저장하지 않음 (경고도 표시하지 않음)
+      const validItems = data.filter(item => 
+        item.subject?.trim() && 
+        item.textbook?.trim() && 
+        item.purpose?.trim() && 
+        item.period?.trim()
+      );
+      
+      if (validItems.length === 0) {
+        return; // 저장할 유효한 데이터가 없으면 조용히 리턴
+      }
+
+      // 새로 추가된 항목들 (임시 ID를 가진 것들)과 기존 항목들 분리
+      const newItems = validItems.filter(item => item.id.startsWith('temp-'));
+      const existingItems = validItems.filter(item => !item.id.startsWith('temp-'));
+      
+      // 새로운 항목들 생성
+      for (const item of newItems) {
+        const apiData = convertStudySubjectFromFrontend(item);
+        const createdItem = await studySubjectsApi.create(apiData);
+        // 임시 ID를 실제 ID로 업데이트
+        const itemIndex = data.findIndex(d => d.id === item.id);
+        if (itemIndex !== -1) {
+          const updatedItem = convertStudySubjectToFrontend(createdItem);
+          setStudyData(prev => prev.map((prevItem, index) => 
+            index === itemIndex ? updatedItem : prevItem
+          ));
+        }
+      }
+
+      // 기존 항목들 업데이트
+      for (const item of existingItems) {
+        const apiData = convertStudySubjectFromFrontend(item);
+        await studySubjectsApi.update(item.id, apiData);
+      }
+    },
+    enabled: isEditMode && !isLoading
+  });
+
+  // 데이터 변경 시 부모에게 알림 (초기 로딩 제외)
+  useEffect(() => {
+    if (!isLoading && studyData.length >= 0) {
+      onDataChange(studyData);
+    }
+  }, [studyData, isLoading]); // onDataChange 제거하여 의존성 순환 방지
+
+  /**
+   * 학습 현황 데이터 로드
+   */
+  const loadStudyData = async () => {
+    try {
+      setIsLoading(true);
+      const subjects = await studySubjectsApi.getAll();
+      const frontendData = subjects.map(convertStudySubjectToFrontend);
+      setStudyData(frontendData);
+    } catch (error) {
+      console.error('학습 현황 로드 실패:', error);
+      toast.error('학습 현황을 불러오는데 실패했습니다.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+
+  /**
+   * 새로운 학습 항목 추가
+   */
+  const handleAddStudyItem = () => {
+    const newItem: StudyStatus = {
+      id: `temp-${Date.now()}`, // 임시 ID
+      subject: '',
+      textbook: '',
+      purpose: '',
+      priority: '보통',
+      weeklyHours: 0,
+      period: '',
+      rolePerformance: '계획 중'
+    };
+    setStudyData(prev => [...prev, newItem]);
+  };
+
+  /**
+   * 학습 항목 수정
+   */
+  const handleUpdateStudyItem = (id: string, updatedItem: Partial<StudyStatus>) => {
+    setStudyData(prev => 
+      prev.map(item => 
+        item.id === id ? { ...item, ...updatedItem } : item
+      )
+    );
+  };
+
+  /**
+   * 학습 항목 삭제
+   */
+  const handleDeleteStudyItem = async (id: string) => {
+    try {
+      // 임시 ID인 경우 (아직 저장되지 않은 항목)
+      if (id.startsWith('temp-')) {
+        setStudyData(prev => prev.filter(item => item.id !== id));
+        return;
+      }
+
+      // 실제 삭제 API 호출
+      await studySubjectsApi.delete(id);
+      setStudyData(prev => prev.filter(item => item.id !== id));
+      toast.success('학습 현황이 삭제되었습니다.');
+    } catch (error) {
+      console.error('학습 항목 삭제 실패:', error);
+      toast.error('삭제에 실패했습니다.');
+    }
+  };
+
+
+  return (
+    <div className="space-y-6">
+      {/* 활동 목표 및 방법 안내 카드 */}
+      <Card>
+        <CardContent className="pt-6 space-y-4">
+          {/* 활동목표 섹션 */}
+          <div>
+            <h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
+            <div className="bg-green-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-700 leading-relaxed">
+                ① 각 과목별 학습 계획을 체계적으로 수립하고 우선순위를 설정하여 효율적인 시간 배분을 실현할 수 있다.
+              </p>
+              <p className="text-sm text-gray-700 leading-relaxed mt-2">
+                ② 주간 학습 시간을 모니터링하고 학습 목적에 맞는 역할 수행 상태를 지속적으로 점검할 수 있다.
+              </p>
+            </div>
+          </div>
+          
+          {/* 활동방법 섹션 */}
+          <div>
+            <h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
+            <div className="bg-blue-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-700">
+                각 과목의 교재, 학습 목적, 우선순위, 주간 학습 시간, 기간, 역할 수행 상태를 입력하고 정기적으로 업데이트하여 학습 진행 상황을 관리한다.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 학습 현황 테이블 */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <CardTitle className="text-xl font-semibold text-gray-800">
+                학습 현황 관리
+              </CardTitle>
+              <AutoSaveIndicator
+                isSaving={autoSaveStatus.isSaving}
+                lastSaved={autoSaveStatus.lastSaved}
+                hasUnsavedChanges={autoSaveStatus.hasUnsavedChanges}
+              />
+            </div>
+            {isEditMode && (
+              <Button
+                onClick={handleAddStudyItem}
+                className="flex items-center space-x-2 bg-green-600 hover:bg-green-700"
+                size="sm"
+              >
+                <Plus className="h-4 w-4" />
+                <span>과목 추가</span>
+              </Button>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="flex justify-center items-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+              <span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
+            </div>
+          ) : (
+            <StudyStatusTable
+              data={studyData}
+              isEditMode={isEditMode}
+              onUpdate={handleUpdateStudyItem}
+              onDelete={handleDeleteStudyItem}
+            />
+          )}
+        </CardContent>
+      </Card>
+
+    </div>
+  );
+}

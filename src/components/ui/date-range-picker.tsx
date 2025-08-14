@@ -67,8 +67,8 @@ export default function DateRangePicker({
         const parseDate = (dateStr: string) => {
           if (dateStr.includes('.')) {
             const parts = dateStr.split('.');
-            const year = parseInt(parts[0]);
-            const month = parseInt(parts[1]) - 1; // JavaScript는 0부터 시작
+            const year = parseInt(parts[0] || '');
+            const month = parseInt(parts[1] || '') - 1; // JavaScript는 0부터 시작
             const day = parts[2] ? parseInt(parts[2]) : 1; // 일수가 없으면 1일로 설정
             return new Date(year, month, day);
           }
