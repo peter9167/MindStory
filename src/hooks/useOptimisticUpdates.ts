@@ -83,6 +83,7 @@ export function useBatchSave() {
     setIsAutoSaving(true);
     try {
       const dataToSave = Object.fromEntries(pendingChanges);
+      console.log('[useBatchSave] 저장할 데이터:', { sessionId, ...dataToSave });
       await batchSaveFn({ sessionId, ...dataToSave });
       clearChanges();
     } catch (error) {

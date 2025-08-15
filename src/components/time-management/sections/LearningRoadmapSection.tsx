@@ -7,11 +7,19 @@ import EmbeddedLearningRoadmap, { LearningRoadmapData } from './EmbeddedLearning
 interface LearningRoadmapSectionProps {
   isEditMode: boolean;
   onDataChange: (data: LearningRoadmapData) => void;
+  sessionId: string;
+  onManualSave?: () => Promise<void>;
+  hasPendingChanges?: boolean;
+  isAutoSaving?: boolean;
 }
 
 export default function LearningRoadmapSection({ 
   isEditMode, 
-  onDataChange 
+  onDataChange,
+  sessionId,
+  onManualSave,
+  hasPendingChanges = false,
+  isAutoSaving = false
 }: LearningRoadmapSectionProps) {
   return (
     <div className="space-y-6">
@@ -47,6 +55,10 @@ export default function LearningRoadmapSection({
       <EmbeddedLearningRoadmap 
         isEditMode={isEditMode} 
         onDataChange={onDataChange}
+        sessionId={sessionId}
+        onManualSave={onManualSave}
+        hasPendingChanges={hasPendingChanges}
+        isAutoSaving={isAutoSaving}
       />
     </div>
   );

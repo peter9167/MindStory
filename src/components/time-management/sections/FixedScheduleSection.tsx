@@ -9,7 +9,9 @@ import {
   Calendar,
   Clock,
   Plus,
-  RotateCcw
+  RotateCcw,
+  Save,
+  CheckCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
 import FixedScheduleTable from '../../schedule/FixedScheduleTable';
@@ -30,11 +32,19 @@ interface FixedScheduleData {
 interface FixedScheduleSectionProps {
   isEditMode: boolean;
   onDataChange: (data: FixedScheduleData) => void;
+  sessionId: string;
+  onManualSave?: () => Promise<void>;
+  hasPendingChanges?: boolean;
+  isAutoSaving?: boolean;
 }
 
 export default function FixedScheduleSection({ 
   isEditMode, 
-  onDataChange 
+  onDataChange,
+  sessionId,
+  onManualSave,
+  hasPendingChanges = false,
+  isAutoSaving = false
 }: FixedScheduleSectionProps) {
   // 기간 설정 상태
   const [startDate, setStartDate] = useState('');
@@ -52,6 +62,7 @@ export default function FixedScheduleSection({
 
   // 로딩 상태
   const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   // 현재 저장된 WeeklySchedule ID
   const [currentScheduleId, setCurrentScheduleId] = useState<string | null>(null);
@@ -116,6 +127,7 @@ export default function FixedScheduleSection({
           startDate: new Date(data.startDate),
           endDate: new Date(data.endDate),
           isActive: true,
+          sessionId: sessionId,
           timeSlots
         };
         
@@ -133,7 +145,7 @@ export default function FixedScheduleSection({
       
       if (hasDataToSave) {
         try {
-          const existingPlanRows = await weeklyPlanRowsApi.getAll();
+          const existingPlanRows = await weeklyPlanRowsApi.getAll(sessionId);
           const fixedScheduleRows = existingPlanRows.filter(row => 
             row.weekLabel.startsWith('FIX_') || row.weekLabel === 'NET_TIME'
           );
@@ -162,6 +174,7 @@ export default function FixedScheduleSection({
           if (hasAnyCheck) {
             try {
               await weeklyPlanRowsApi.create({
+                sessionId: sessionId,
                 weekLabel: `FIX_${row.timeSlot.replace(/[:\-\s]/g, '_')}`,
                 monday: row.mondayChecked ? 'CHECKED' : '',
                 tuesday: row.tuesdayChecked ? 'CHECKED' : '',
@@ -182,6 +195,7 @@ export default function FixedScheduleSection({
         if (netTimeRow) {
           try {
             await weeklyPlanRowsApi.create({
+              sessionId: sessionId,
               weekLabel: 'NET_TIME',
               monday: String(netTimeRow.monday || 0),
               tuesday: String(netTimeRow.tuesday || 0),
@@ -199,6 +213,24 @@ export default function FixedScheduleSection({
     },
     enabled: isEditMode && !isLoading && Object.keys(dateErrors).length === 0 && (scheduleName.trim() || startDate.trim() || endDate.trim() || scheduleData.some(row => !row.isFixed))
   });
+
+  /**
+   * 수동 저장 함수
+   */
+  const handleManualSave = async () => {
+    if (!onManualSave) return;
+    
+    setIsSaving(true);
+    try {
+      await onManualSave();
+      toast.success('고정 시간표가 저장되었습니다!');
+    } catch (error) {
+      console.error('수동 저장 실패:', error);
+      toast.error('저장에 실패했습니다.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   /**
    * 시간 슬롯들을 시간 순서대로 정렬하는 헬퍼 함수
@@ -264,10 +296,10 @@ export default function FixedScheduleSection({
   const initializeScheduleData = useCallback(async () => {
     setIsLoading(true);
     try {
-      console.log('주간 스케줄 데이터 로드 시작...');
-      // 저장된 주간 스케줄 조회
-      const weeklySchedules = await weeklySchedulesApi.getAll();
-      console.log('주간 스케줄 데이터:', weeklySchedules);
+      console.log('[FixedScheduleSection] 데이터 로드 시작 - sessionId:', sessionId);
+      // 저장된 주간 스케줄 조회 (세션별)
+      const weeklySchedules = await weeklySchedulesApi.getAll(false, sessionId);
+      console.log('[FixedScheduleSection] 주간 스케줄 데이터:', weeklySchedules);
       
       if (weeklySchedules.length > 0) {
         // 가장 최근 활성화된 스케줄 사용
@@ -339,7 +371,7 @@ export default function FixedScheduleSection({
           
           // WeeklyPlanRow 데이터에서 체크박스 상태와 순공시간 로드
           try {
-            const weeklyPlanRows = await weeklyPlanRowsApi.getAll();
+            const weeklyPlanRows = await weeklyPlanRowsApi.getAll(sessionId);
             const fixedScheduleRows = weeklyPlanRows.filter(row => 
               row.weekLabel.startsWith('FIX_') || row.weekLabel === 'NET_TIME'
             );
@@ -398,9 +430,10 @@ export default function FixedScheduleSection({
           }
         }
       } else {
+        console.log('[FixedScheduleSection] 주간 스케줄이 없음 - 새 세션이거나 데이터가 없음');
         // WeeklySchedule이 없어도 WeeklyPlanRow에서 체크박스 상태와 순공시간 로드
         try {
-          const weeklyPlanRows = await weeklyPlanRowsApi.getAll();
+          const weeklyPlanRows = await weeklyPlanRowsApi.getAll(sessionId);
           const fixedScheduleRows = weeklyPlanRows.filter(row => 
             row.weekLabel.startsWith('FIX_') || row.weekLabel === 'NET_TIME'
           );
@@ -695,15 +728,43 @@ export default function FixedScheduleSection({
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
+            <CardTitle className="text-xl font-semibold text-gray-800">
+              고정 시간표 설정
+            </CardTitle>
+            
             <div className="flex items-center space-x-3">
-              <CardTitle className="text-xl font-semibold text-gray-800">
-                고정 시간표 설정
-              </CardTitle>
-              <AutoSaveIndicator
-                isSaving={autoSaveStatus.isSaving}
-                lastSaved={autoSaveStatus.lastSaved}
-                hasUnsavedChanges={autoSaveStatus.hasUnsavedChanges}
-              />
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>
@@ -740,6 +801,7 @@ export default function FixedScheduleSection({
                     onChange={setStartDate}
                     placeholder="시작일 선택"
                     className={dateErrors.startDate ? 'border-red-500' : ''}
+                    minDate={new Date()} // 오늘 이후만 선택 가능
                   />
                   {dateErrors.startDate && (
                     <p className="text-red-500 text-xs mt-1">{dateErrors.startDate}</p>
@@ -763,6 +825,7 @@ export default function FixedScheduleSection({
                     onChange={setEndDate}
                     placeholder="종료일 선택"
                     className={dateErrors.endDate ? 'border-red-500' : ''}
+                    minDate={startDate ? new Date(new Date(startDate).getTime() + 24 * 60 * 60 * 1000) : new Date()} // 시작일 다음날부터 선택 가능
                   />
                   {dateErrors.endDate && (
                     <p className="text-red-500 text-xs mt-1">{dateErrors.endDate}</p>
@@ -788,12 +851,40 @@ export default function FixedScheduleSection({
                 주간 시간표
               </CardTitle>
             </div>
-            <div className="flex items-center space-x-4">
-              <AutoSaveIndicator
-                isSaving={autoSaveStatus.isSaving}
-                lastSaved={autoSaveStatus.lastSaved}
-                hasUnsavedChanges={autoSaveStatus.hasUnsavedChanges}
-              />
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
+              
               {isEditMode && (
                 <div className="flex items-center space-x-2">
                   <Button
@@ -804,7 +895,8 @@ export default function FixedScheduleSection({
                     <Plus className="h-4 w-4" />
                     <span>시간 추가</span>
                   </Button>
-                  <Button
+                  {/* 임시 주석 처리 */}
+                  {/* <Button
                     onClick={handleFillTestData}
                     variant="outline"
                     size="sm"
@@ -812,7 +904,7 @@ export default function FixedScheduleSection({
                   >
                     <Clock className="h-4 w-4" />
                     <span>중2 데이터로 채우기</span>
-                  </Button>
+                  </Button> */}
                   <Button
                     onClick={handleResetSchedule}
                     variant="outline"

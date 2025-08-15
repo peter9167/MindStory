@@ -28,6 +28,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPla
     // 세션별 필터링 추가
     if (sessionId) {
       whereClause.sessionId = sessionId;
+    } else {
+      // sessionId가 제공되지 않으면 sessionId가 null인 데이터만 (기존 데이터)
+      whereClause.sessionId = null;
     }
 
     if (year && month) {

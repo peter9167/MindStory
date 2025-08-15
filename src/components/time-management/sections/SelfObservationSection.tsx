@@ -10,7 +10,9 @@ import {
   Search,
   BarChart3,
   RotateCcw,
-  Plus
+  Plus,
+  Save,
+  CheckCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
 import SelfObservationTable from '../../self-observation/SelfObservationTable';
@@ -45,11 +47,19 @@ interface SelfObservationData {
 interface SelfObservationSectionProps {
   isEditMode: boolean;
   onDataChange: (data: SelfObservationData) => void;
+  sessionId: string;
+  onManualSave?: () => Promise<void>;
+  hasPendingChanges?: boolean;
+  isAutoSaving?: boolean;
 }
 
 export default function SelfObservationSection({ 
   isEditMode, 
-  onDataChange 
+  onDataChange,
+  sessionId,
+  onManualSave,
+  hasPendingChanges = false,
+  isAutoSaving = false
 }: SelfObservationSectionProps) {
   // 기본 정보 상태
   const [observationName, setObservationName] = useState('');
@@ -60,6 +70,7 @@ export default function SelfObservationSection({
   
   // 로딩 상태
   const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   // 전체 데이터 결합
   const allData = {
@@ -78,7 +89,7 @@ export default function SelfObservationSection({
 
       // 1. 기존 자기관찰 데이터 모두 삭제
       try {
-        const existingRows = await weeklyPlanRowsApi.getAll();
+        const existingRows = await weeklyPlanRowsApi.getAll(sessionId);
         const selfObsRows = existingRows.filter(row => 
           row.weekLabel.startsWith('SO_') || row.weekLabel.startsWith('SELF_OBS_')
         );
@@ -120,6 +131,7 @@ export default function SelfObservationSection({
       // 2. 기본 정보 저장
       try {
         await weeklyPlanRowsApi.create({
+          sessionId: sessionId,
           weekLabel: 'SELF_OBS_BASIC',
           monday: data.observationName,
           tuesday: data.observationDate,
@@ -146,6 +158,7 @@ export default function SelfObservationSection({
           const weekLabel = `SO_${shortId}`; // SO_ (3) + 8자리 = 11자리 (20자 제한 내)
           
           await weeklyPlanRowsApi.create({
+            sessionId: sessionId,
             weekLabel: weekLabel,
             monday: row.category || '',
             tuesday: row.time || '',
@@ -160,6 +173,24 @@ export default function SelfObservationSection({
     },
     enabled: isEditMode && !isLoading
   });
+
+  /**
+   * 수동 저장 함수
+   */
+  const handleManualSave = async () => {
+    if (!onManualSave) return;
+    
+    setIsSaving(true);
+    try {
+      await onManualSave();
+      toast.success('자기 관찰 분석이 저장되었습니다!');
+    } catch (error) {
+      console.error('수동 저장 실패:', error);
+      toast.error('저장에 실패했습니다.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   // 컴포넌트 마운트 시 데이터 로드
   useEffect(() => {
@@ -177,7 +208,7 @@ export default function SelfObservationSection({
   const loadObservationData = async () => {
     try {
       setIsLoading(true);
-      const planRows = await weeklyPlanRowsApi.getAll();
+      const planRows = await weeklyPlanRowsApi.getAll(sessionId);
       // SO_ (새 형식) 또는 SELF_OBS_ (기존 형식) 모두 지원
       const observationRows = planRows.filter(row => 
         row.weekLabel.startsWith('SO_') || row.weekLabel.startsWith('SELF_OBS_')
@@ -415,6 +446,7 @@ export default function SelfObservationSection({
 
       // 2. 기본 정보 저장
       await weeklyPlanRowsApi.create({
+        sessionId: sessionId,
         weekLabel: 'SELF_OBS_BASIC',
         monday: observationName,
         tuesday: observationDate,
@@ -441,6 +473,7 @@ export default function SelfObservationSection({
           const weekLabel = `SO_${shortId}`;
           
           await weeklyPlanRowsApi.create({
+            sessionId: sessionId,
             weekLabel: weekLabel,
             monday: row.category || '',
             tuesday: row.time || '',
@@ -470,7 +503,7 @@ export default function SelfObservationSection({
   const handleResetData = async () => {
     if (window.confirm('모든 관찰 데이터를 삭제하시겠습니까?')) {
       try {
-        const existingRows = await weeklyPlanRowsApi.getAll();
+        const existingRows = await weeklyPlanRowsApi.getAll(sessionId);
         const selfObsRows = existingRows.filter(row => 
           row.weekLabel.startsWith('SO_') || row.weekLabel.startsWith('SELF_OBS_')
         );
@@ -525,26 +558,56 @@ export default function SelfObservationSection({
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
+            <CardTitle className="text-xl font-semibold text-gray-800">
+              자기 관찰 기본 정보
+            </CardTitle>
+            
             <div className="flex items-center space-x-3">
-              <CardTitle className="text-xl font-semibold text-gray-800">
-                자기 관찰 기본 정보
-              </CardTitle>
-              <AutoSaveIndicator
-                isSaving={autoSaveStatus.isSaving}
-                lastSaved={autoSaveStatus.lastSaved}
-                hasUnsavedChanges={autoSaveStatus.hasUnsavedChanges}
-              />
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
+              
+              {/* 임시 주석 처리 */}
+              {/* {isEditMode && (
+                <Button
+                  onClick={handleFillTestData}
+                  variant="outline"
+                  size="sm"
+                  className="bg-orange-50 hover:bg-orange-100 text-orange-600 border-orange-200"
+                >
+                  중2 데이터로 채우기
+                </Button>
+              )} */}
             </div>
-            {isEditMode && (
-              <Button
-                onClick={handleFillTestData}
-                variant="outline"
-                size="sm"
-                className="bg-orange-50 hover:bg-orange-100 text-orange-600 border-orange-200"
-              >
-                중2 데이터로 채우기
-              </Button>
-            )}
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -598,27 +661,62 @@ export default function SelfObservationSection({
                 시간대별 자기 관찰 기록
               </CardTitle>
             </div>
-            {isEditMode && (
-              <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
                 <Button
-                  onClick={handleAddRow}
-                  className="flex items-center space-x-2 bg-orange-600 hover:bg-orange-700"
-                  size="sm"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>행 추가</span>
-                </Button>
-                <Button
-                  onClick={handleResetData}
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"
                 >
-                  <RotateCcw className="h-4 w-4" />
-                  <span>초기화</span>
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
                 </Button>
-              </div>
-            )}
+              )}
+              
+              {isEditMode && (
+                <div className="flex items-center space-x-2">
+                  <Button
+                    onClick={handleAddRow}
+                    className="flex items-center space-x-2 bg-orange-600 hover:bg-orange-700"
+                    size="sm"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>행 추가</span>
+                  </Button>
+                  <Button
+                    onClick={handleResetData}
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center space-x-2"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    <span>초기화</span>
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>

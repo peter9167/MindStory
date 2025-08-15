@@ -124,8 +124,8 @@ export default function StudyStatusTable({
 
   return (
     <div className="space-y-4">
-      {/* 테스트 데이터 채우기 버튼 */}
-      {onFillTestData && (
+      {/* 테스트 데이터 채우기 버튼 - 임시 주석 처리 */}
+      {/* {onFillTestData && (
         <div className="flex justify-end">
           <Button 
             onClick={onFillTestData}
@@ -136,7 +136,7 @@ export default function StudyStatusTable({
             중2 테스트 데이터로 채우기
           </Button>
         </div>
-      )}
+      )} */}
       
       <div className="overflow-x-auto">
         <table className="w-full border-collapse border border-gray-200" style={{ minWidth: '900px' }}>

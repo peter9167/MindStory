@@ -11,7 +11,9 @@ import {
   Calendar,
   Plus,
   Target,
-  Trash2
+  Trash2,
+  Save,
+  CheckCircle
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
@@ -87,6 +89,10 @@ interface ProjectPlanningData {
 interface ProjectPlanningSectionProps {
   isEditMode: boolean;
   onDataChange: (data: ProjectPlanningData) => void;
+  sessionId: string;
+  onManualSave?: () => Promise<void>;
+  hasPendingChanges?: boolean;
+  isAutoSaving?: boolean;
 }
 
 /**
@@ -109,7 +115,11 @@ interface ProjectPlanningSectionProps {
  */
 export default function ProjectPlanningSection({ 
   isEditMode, 
-  onDataChange 
+  onDataChange,
+  sessionId,
+  onManualSave,
+  hasPendingChanges = false,
+  isAutoSaving = false
 }: ProjectPlanningSectionProps) {
   // 프로젝트 기본 정보 상태
   const [projectPlan, setProjectPlan] = useState<ProjectPlan>({
@@ -130,6 +140,7 @@ export default function ProjectPlanningSection({
 
   // 로딩 상태
   const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   // 전체 데이터 결합
   const allData = {
@@ -147,7 +158,8 @@ export default function ProjectPlanningSection({
         ...data.projectPlan,
         projectGoals: data.projectGoals,
         studyPlans: data.studyPlans,
-        otherPlans: data.otherPlans
+        otherPlans: data.otherPlans,
+        sessionId: sessionId
       };
       await projectPlansApi.save(saveData);
     },
@@ -172,7 +184,9 @@ export default function ProjectPlanningSection({
   const loadProjectPlan = async () => {
     try {
       setIsLoading(true);
-      const data = await projectPlansApi.get();
+      console.log('[ProjectPlanningSection] 데이터 로드 시작 - sessionId:', sessionId);
+      const data = await projectPlansApi.get(sessionId);
+      console.log('[ProjectPlanningSection] API 응답 데이터:', data);
       
       if (data) {
         setProjectPlan({
@@ -184,12 +198,38 @@ export default function ProjectPlanningSection({
         setProjectGoals(data.projectGoals || []);
         setStudyPlans(data.studyPlans || []);
         setOtherPlans(data.otherPlans || []);
+        console.log('[ProjectPlanningSection] 상태 업데이트 완료:', {
+          projectName: data.projectName,
+          projectGoals: data.projectGoals?.length || 0,
+          studyPlans: data.studyPlans?.length || 0,
+          otherPlans: data.otherPlans?.length || 0
+        });
+      } else {
+        console.log('[ProjectPlanningSection] 빈 데이터 - 새 세션이거나 데이터가 없음');
       }
     } catch (error) {
       console.error('프로젝트 계획 로드 실패:', error);
       toast.error('프로젝트 계획을 불러오는데 실패했습니다.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  /**
+   * 수동 저장 함수
+   */
+  const handleManualSave = async () => {
+    if (!onManualSave) return;
+    
+    setIsSaving(true);
+    try {
+      await onManualSave();
+      toast.success('프로젝트 계획이 저장되었습니다!');
+    } catch (error) {
+      console.error('수동 저장 실패:', error);
+      toast.error('저장에 실패했습니다.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -444,13 +484,43 @@ export default function ProjectPlanningSection({
                 <p className="text-sm text-gray-500 font-normal">프로젝트의 핵심 정보를 설정합니다</p>
               </div>
             </CardTitle>
-            <div className="flex items-center space-x-4">
-              <AutoSaveIndicator
-                isSaving={autoSaveStatus.isSaving}
-                lastSaved={autoSaveStatus.lastSaved}
-                hasUnsavedChanges={autoSaveStatus.hasUnsavedChanges}
-              />
-              {isEditMode && (
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+              
+
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
+              
+              {/* 임시 주석 처리 */}
+              {/* {isEditMode && (
                 <Button
                   onClick={handleFillTestData}
                   variant="outline"
@@ -459,7 +529,7 @@ export default function ProjectPlanningSection({
                 >
                   중2 데이터로 채우기
                 </Button>
-              )}
+              )} */}
             </div>
           </div>
         </CardHeader>
@@ -633,33 +703,63 @@ export default function ProjectPlanningSection({
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <CardTitle className="flex items-center space-x-3">
-                <div className="p-2 rounded-lg bg-blue-500 text-white">
-                  <BookOpen className="h-5 w-5" />
+            <CardTitle className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-blue-500 text-white">
+                <BookOpen className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold">학습 계획</h3>
+                <p className="text-sm text-gray-500 font-normal">구체적인 학습 내용과 자원을 계획합니다</p>
+              </div>
+            </CardTitle>
+            
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
                 </div>
-                <div>
-                  <h3 className="text-lg font-semibold">학습 계획</h3>
-                  <p className="text-sm text-gray-500 font-normal">구체적인 학습 내용과 자원을 계획합니다</p>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
                 </div>
-              </CardTitle>
-              <AutoSaveIndicator
-                isSaving={autoSaveStatus.isSaving}
-                lastSaved={autoSaveStatus.lastSaved}
-                hasUnsavedChanges={autoSaveStatus.hasUnsavedChanges}
-              />
+              )}
+              
+
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
+              
+              {/* 학습 계획 추가 버튼 */}
+              {isEditMode && (
+                <Button
+                  onClick={handleAddStudyPlan}
+                  className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700"
+                  size="sm"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>학습 계획 추가</span>
+                </Button>
+              )}
             </div>
-            {/* 학습 계획 추가 버튼 */}
-            {isEditMode && (
-              <Button
-                onClick={handleAddStudyPlan}
-                className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700"
-                size="sm"
-              >
-                <Plus className="h-4 w-4" />
-                <span>학습 계획 추가</span>
-              </Button>
-            )}
           </div>
         </CardHeader>
         <CardContent>
@@ -676,33 +776,63 @@ export default function ProjectPlanningSection({
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <CardTitle className="flex items-center space-x-3">
-                <div className="p-2 rounded-lg bg-pink-500 text-white">
-                  <Calendar className="h-5 w-5" />
+            <CardTitle className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-pink-500 text-white">
+                <Calendar className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold">그밖에 계획</h3>
+                <p className="text-sm text-gray-500 font-normal">공부 외의 다른 계획들을 관리합니다</p>
+              </div>
+            </CardTitle>
+            
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
                 </div>
-                <div>
-                  <h3 className="text-lg font-semibold">그밖에 계획</h3>
-                  <p className="text-sm text-gray-500 font-normal">공부 외의 다른 계획들을 관리합니다</p>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
                 </div>
-              </CardTitle>
-              <AutoSaveIndicator
-                isSaving={autoSaveStatus.isSaving}
-                lastSaved={autoSaveStatus.lastSaved}
-                hasUnsavedChanges={autoSaveStatus.hasUnsavedChanges}
-              />
+              )}
+              
+
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
+              
+              {/* 기타 계획 추가 버튼 */}
+              {isEditMode && (
+                <Button
+                  onClick={handleAddOtherPlan}
+                  className="flex items-center space-x-2 bg-pink-600 hover:bg-pink-700"
+                  size="sm"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>기타 계획 추가</span>
+                </Button>
+              )}
             </div>
-            {/* 기타 계획 추가 버튼 */}
-            {isEditMode && (
-              <Button
-                onClick={handleAddOtherPlan}
-                className="flex items-center space-x-2 bg-pink-600 hover:bg-pink-700"
-                size="sm"
-              >
-                <Plus className="h-4 w-4" />
-                <span>기타 계획 추가</span>
-              </Button>
-            )}
           </div>
         </CardHeader>
         <CardContent>

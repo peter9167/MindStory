@@ -42,10 +42,8 @@ export default function StudyPlanTable({
    * 항목 삭제 처리
    */
   const handleDelete = (id: string) => {
-    if (window.confirm('이 학습 계획을 삭제하시겠습니까?')) {
-      onDelete(id);
-      toast.success('학습 계획이 삭제되었습니다.');
-    }
+    onDelete(id);
+    toast.success('학습 계획이 삭제되었습니다.');
   };
 
   return (

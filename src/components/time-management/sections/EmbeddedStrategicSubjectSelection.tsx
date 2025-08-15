@@ -18,7 +18,9 @@ import {
   BookOpen,
   Plus,
   Trash2,
-  RotateCcw
+  RotateCcw,
+  Save,
+  CheckCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { weeklyPlanRowsApi } from '@/lib/api/time-management';
@@ -176,11 +178,19 @@ const createDefaultOtherSubject = (): OtherSubject => ({
 interface EmbeddedStrategicSubjectSelectionProps {
   isEditMode: boolean;
   onDataChange: (data: StrategicSubjectData) => void;
+  sessionId: string;
+  onManualSave?: () => Promise<void>;
+  hasPendingChanges?: boolean;
+  isAutoSaving?: boolean;
 }
 
 export default function EmbeddedStrategicSubjectSelection({ 
   isEditMode, 
-  onDataChange 
+  onDataChange,
+  sessionId,
+  onManualSave,
+  hasPendingChanges = false,
+  isAutoSaving = false
 }: EmbeddedStrategicSubjectSelectionProps) {
   // 전체 데이터 상태
   const [data, setData] = useState<StrategicSubjectData>({
@@ -191,6 +201,9 @@ export default function EmbeddedStrategicSubjectSelection({
     totalScore: '',
     examScopes: [createDefaultExamScope()] // 기본 1개 행으로 시작
   });
+
+  // 로딩 상태
+  const [isSaving, setIsSaving] = useState(false);
 
   // 자동 저장 훅
   const autoSaveStatus = useAutoSave({
@@ -214,7 +227,7 @@ export default function EmbeddedStrategicSubjectSelection({
 
   const loadStrategicSubjectData = async () => {
     try {
-      const planRows = await weeklyPlanRowsApi.getAll();
+      const planRows = await weeklyPlanRowsApi.getAll(sessionId);
       // STRATEGY_ 프리픽스로 저장된 데이터 찾기
       const strategyRows = planRows.filter(row => row.weekLabel.startsWith('STRATEGY_'));
       
@@ -303,6 +316,24 @@ export default function EmbeddedStrategicSubjectSelection({
       }
     } catch (error) {
       console.error('전략과목 데이터 로드 실패:', error);
+    }
+  };
+
+  /**
+   * 수동 저장 함수
+   */
+  const handleManualSave = async () => {
+    if (!onManualSave) return;
+    
+    setIsSaving(true);
+    try {
+      await onManualSave();
+      toast.success('전략과목 선정이 저장되었습니다!');
+    } catch (error) {
+      console.error('수동 저장 실패:', error);
+      toast.error('저장에 실패했습니다.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -661,7 +692,7 @@ export default function EmbeddedStrategicSubjectSelection({
       }
       
       // 1. 기존 전략과목 데이터 삭제
-      const existingRows = await weeklyPlanRowsApi.getAll();
+      const existingRows = await weeklyPlanRowsApi.getAll(sessionId);
       const strategyRows = existingRows.filter(row => row.weekLabel.startsWith('STRATEGY_'));
       
       for (const row of strategyRows) {
@@ -679,6 +710,7 @@ export default function EmbeddedStrategicSubjectSelection({
       };
       
       await weeklyPlanRowsApi.create({
+        sessionId: sessionId,
         weekLabel: 'STRATEGY_BASIC',
         monday: JSON.stringify(basicData),
         tuesday: '',
@@ -704,6 +736,7 @@ export default function EmbeddedStrategicSubjectSelection({
 
       if (cleanedGrades.rows.length > 0) {
         await weeklyPlanRowsApi.create({
+          sessionId: sessionId,
           weekLabel: 'STRATEGY_GRADES',
           monday: JSON.stringify(cleanedGrades),
           tuesday: '',
@@ -724,6 +757,7 @@ export default function EmbeddedStrategicSubjectSelection({
 
       if (cleanedStrategicSubjects.length > 0) {
         await weeklyPlanRowsApi.create({
+          sessionId: sessionId,
           weekLabel: 'STRATEGY_SUBJECTS',
           monday: JSON.stringify(cleanedStrategicSubjects),
           tuesday: '',
@@ -755,6 +789,7 @@ export default function EmbeddedStrategicSubjectSelection({
           console.log(`기타 과목 데이터 크기: ${jsonData.length} bytes`);
           
           await weeklyPlanRowsApi.create({
+            sessionId: sessionId,
             weekLabel: 'STRATEGY_OTHERS',
             monday: jsonData,
             tuesday: '',
@@ -778,6 +813,7 @@ export default function EmbeddedStrategicSubjectSelection({
             }));
             
             await weeklyPlanRowsApi.create({
+              sessionId: sessionId,
               weekLabel: 'STRATEGY_OTHERS',
               monday: JSON.stringify(compressedData),
               tuesday: '',
@@ -801,6 +837,7 @@ export default function EmbeddedStrategicSubjectSelection({
 
       if (cleanedExamScopes.length > 0) {
         await weeklyPlanRowsApi.create({
+          sessionId: sessionId,
           weekLabel: 'STRATEGY_EXAMS',
           monday: JSON.stringify(cleanedExamScopes),
           tuesday: '',
@@ -850,7 +887,7 @@ export default function EmbeddedStrategicSubjectSelection({
     
     try {
       // 1. DB에서 전략과목 데이터 삭제
-      const existingRows = await weeklyPlanRowsApi.getAll();
+      const existingRows = await weeklyPlanRowsApi.getAll(sessionId);
       const strategyRows = existingRows.filter(row => row.weekLabel.startsWith('STRATEGY_'));
       
       for (const row of strategyRows) {
@@ -889,27 +926,63 @@ export default function EmbeddedStrategicSubjectSelection({
                 <p className="text-sm text-gray-500 font-normal">학기별 성적을 입력해주세요</p>
               </div>
             </CardTitle>
-            {isEditMode && (
-              <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+              
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
                 <Button
-                  onClick={handleFillTestData}
-                  variant="outline"
-                  size="sm"
-                  className="bg-purple-50 hover:bg-purple-100 text-purple-600 border-purple-200"
-                >
-                  중2 데이터로 채우기
-                </Button>
-                <Button
-                  onClick={handleAddGradeRow}
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"
                 >
-                  <Plus className="h-4 w-4" />
-                  <span>시험 추가</span>
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
                 </Button>
-              </div>
-            )}
+              )}
+              
+              {isEditMode && (
+                <div className="flex items-center space-x-2">
+                  {/* 임시 주석 처리 */}
+                  {/* <Button
+                    onClick={handleFillTestData}
+                    variant="outline"
+                    size="sm"
+                    className="bg-purple-50 hover:bg-purple-100 text-purple-600 border-purple-200"
+                  >
+                    중2 데이터로 채우기
+                  </Button> */}
+                  <Button
+                    onClick={handleAddGradeRow}
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center space-x-2"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>시험 추가</span>
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -1134,17 +1207,52 @@ export default function EmbeddedStrategicSubjectSelection({
                 <p className="text-sm text-gray-500 font-normal">우선순위별로 전략과목을 선정해주세요</p>
               </div>
             </CardTitle>
-            {isEditMode && (
-              <Button
-                onClick={handleAddStrategicSubject}
-                variant="outline"
-                size="sm"
-                className="flex items-center space-x-2"
-              >
-                <Plus className="h-4 w-4" />
-                <span>과목 추가</span>
-              </Button>
-            )}
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+              
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
+              
+              {isEditMode && (
+                <Button
+                  onClick={handleAddStrategicSubject}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>과목 추가</span>
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -1348,17 +1456,52 @@ export default function EmbeddedStrategicSubjectSelection({
                 <p className="text-sm text-gray-500 font-normal">전략과목 외의 다른 과목들을 입력해주세요</p>
               </div>
             </CardTitle>
-            {isEditMode && (
-              <Button
-                onClick={handleAddOtherSubject}
-                variant="outline"
-                size="sm"
-                className="flex items-center space-x-2"
-              >
-                <Plus className="h-4 w-4" />
-                <span>과목 추가</span>
-              </Button>
-            )}
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+              
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
+              
+              {isEditMode && (
+                <Button
+                  onClick={handleAddOtherSubject}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>과목 추가</span>
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -1484,17 +1627,52 @@ export default function EmbeddedStrategicSubjectSelection({
                 <p className="text-sm text-gray-500 font-normal">과목별 예상 시험 범위를 입력해주세요</p>
               </div>
             </CardTitle>
-            {isEditMode && (
-              <Button
-                onClick={handleAddExamScope}
-                variant="outline"
-                size="sm"
-                className="flex items-center space-x-2"
-              >
-                <Plus className="h-4 w-4" />
-                <span>과목 추가</span>
-              </Button>
-            )}
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+              
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
+              
+              {isEditMode && (
+                <Button
+                  onClick={handleAddExamScope}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>과목 추가</span>
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>

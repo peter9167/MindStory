@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # Next.js Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mindstory-app
+    ports:
+      - "2388:3000"  # 외부:내부 포트 매핑
+    env_file:
+      - .env.${ENVIRONMENT:-production}
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-mindstory}:${POSTGRES_PASSWORD:-mindstory123}@postgres:5432/${POSTGRES_DB:-mindstory_db}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal
+    restart: unless-stopped
+    volumes:
+      - app_data:/app/data
+
+  # PostgreSQL Database (외부 접근 차단)
+  postgres:
+    image: postgres:15-alpine
+    container_name: mindstory-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mindstory}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mindstory123}
+      POSTGRES_DB: ${POSTGRES_DB:-mindstory_db}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+    # 포트를 외부에 노출하지 않음 (보안)
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d
+    networks:
+      - internal
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mindstory -d mindstory_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  internal:
+    driver: bridge
+    internal: false  # 인터넷 접근 허용 (패키지 설치 등을 위해)
+
+volumes:
+  postgres_data:
+    driver: local
+  app_data:
+    driver: local

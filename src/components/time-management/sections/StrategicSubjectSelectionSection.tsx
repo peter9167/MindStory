@@ -50,11 +50,19 @@ interface StrategicSubjectData {
 interface StrategicSubjectSelectionSectionProps {
   isEditMode: boolean;
   onDataChange: (data: StrategicSubjectData) => void;
+  sessionId: string;
+  onManualSave?: () => Promise<void>;
+  hasPendingChanges?: boolean;
+  isAutoSaving?: boolean;
 }
 
 export default function StrategicSubjectSelectionSection({ 
   isEditMode, 
-  onDataChange 
+  onDataChange,
+  sessionId,
+  onManualSave,
+  hasPendingChanges = false,
+  isAutoSaving = false
 }: StrategicSubjectSelectionSectionProps) {
   return (
     <div className="space-y-6">
@@ -90,6 +98,10 @@ export default function StrategicSubjectSelectionSection({
       <EmbeddedStrategicSubjectSelection 
         isEditMode={isEditMode} 
         onDataChange={onDataChange}
+        sessionId={sessionId}
+        onManualSave={onManualSave}
+        hasPendingChanges={hasPendingChanges}
+        isAutoSaving={isAutoSaving}
       />
     </div>
   );

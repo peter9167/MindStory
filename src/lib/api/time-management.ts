@@ -346,16 +346,17 @@ export const weeklyPlanRowsApi = {
 //===========================================
 
 export const projectPlansApi = {
-  // 프로젝트 계획 조회
-  async get(): Promise<any | null> {
-    const response = await apiRequest<{ success: boolean; data?: any; message?: string }>('/project-plans');
+  // 프로젝트 계획 조회 (세션별)
+  async get(sessionId?: string): Promise<any | null> {
+    const endpoint = sessionId ? `/project-plans?sessionId=${sessionId}` : '/project-plans';
+    const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint);
     if (!response.success) {
       throw new Error(response.message || '프로젝트 계획을 불러오는데 실패했습니다.');
     }
     return response.data;
   },
 
-  // 프로젝트 계획 저장
+  // 프로젝트 계획 저장 (세션별)
   async save(data: {
     projectName: string;
     projectGoal?: string;
@@ -363,6 +364,7 @@ export const projectPlansApi = {
     projectGoals: any[];
     studyPlans: any[];
     otherPlans: any[];
+    sessionId?: string;
   }): Promise<any> {
     const response = await apiRequest<{ success: boolean; data?: any; message?: string }>('/project-plans', {
       method: 'POST',
@@ -436,7 +438,8 @@ export const aiApi = {
 
 export const batchApi = {
   // 세션의 모든 데이터를 한 번에 저장
-  async saveAll(sessionId: string, data: {
+  async saveAll(data: {
+    sessionId: string;
     studySubjects?: any[];
     weeklySchedules?: any[];
     monthlyPlans?: any[];
@@ -445,9 +448,31 @@ export const batchApi = {
     strategicSubjects?: any;
     selfObservation?: any;
   }): Promise<any> {
+    console.log('[batchApi.saveAll] 저장 요청 데이터:', data);
+    
+    // 프론트엔드 데이터를 DB 형식으로 변환
+    const transformedData = { ...data };
+    if (data.studySubjects) {
+      transformedData.studySubjects = data.studySubjects.map((item: any) => {
+        // ID가 temp-로 시작하는 경우 임시 ID이므로 제거
+        const dbItem = item.id?.startsWith('temp-') ? 
+          { ...item, id: undefined } : item;
+        
+        // 우선순위 변환
+        if (dbItem.priority) {
+          dbItem.priority = dbItem.priority === '높음' ? 'HIGH' : 
+                           dbItem.priority === '보통' ? 'MEDIUM' : 'LOW';
+        }
+        
+        return dbItem;
+      });
+    }
+    
+    console.log('[batchApi.saveAll] 변환된 데이터:', transformedData);
+    
     const response = await apiRequest<{ success: boolean; data?: any; message?: string }>('/batch-save', {
       method: 'POST',
-      body: JSON.stringify({ sessionId, ...data }),
+      body: JSON.stringify(transformedData),
     });
     if (!response.success || !response.data) {
       throw new Error(response.message || '배치 저장에 실패했습니다.');

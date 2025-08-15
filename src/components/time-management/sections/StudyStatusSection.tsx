@@ -4,12 +4,12 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { Plus, Save, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import StudyStatusTable from '../StudyStatusTable';
 import { studySubjectsApi, convertStudySubjectToFrontend, convertStudySubjectFromFrontend } from '@/lib/api/time-management';
-import { useAutoSave } from '@/hooks/useAutoSave';
-import AutoSaveIndicator from '../AutoSaveIndicator';
+// import { useAutoSave } from '@/hooks/useAutoSave'; // 배치 저장으로 대체
+// import AutoSaveIndicator from '../AutoSaveIndicator'; // 배치 저장으로 대체
 
 /**
  * 학습 현황 데이터 구조
@@ -37,6 +37,11 @@ interface StudyStatus {
 interface StudyStatusSectionProps {
   isEditMode: boolean;
   onDataChange: (data: StudyStatus[]) => void;
+  sessionId?: string;
+  initialData?: StudyStatus[];
+  onManualSave?: () => Promise<void>;
+  hasPendingChanges?: boolean;
+  isAutoSaving?: boolean;
 }
 
 /**
@@ -59,61 +64,37 @@ interface StudyStatusSectionProps {
  */
 export default function StudyStatusSection({ 
   isEditMode, 
-  onDataChange 
+  onDataChange,
+  sessionId,
+  initialData,
+  onManualSave,
+  hasPendingChanges = false,
+  isAutoSaving = false
 }: StudyStatusSectionProps) {
   // 학습 현황 데이터를 관리하는 메인 상태
-  const [studyData, setStudyData] = useState<StudyStatus[]>([]);
+  const [studyData, setStudyData] = useState<StudyStatus[]>(initialData || []);
   
   // 로딩 상태 관리
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(initialData === undefined);
+  const [isSaving, setIsSaving] = useState(false);
 
-  // 컴포넌트 마운트시 데이터 로드
+  // initialData가 변경되면 상태 업데이트
   useEffect(() => {
-    loadStudyData();
-  }, []);
+    if (initialData !== undefined) {
+      setStudyData(initialData);
+      setIsLoading(false);
+    }
+  }, [initialData]);
 
-  // 자동 저장 훅
-  const autoSaveStatus = useAutoSave({
-    data: studyData,
-    saveFunction: async (data: StudyStatus[]) => {
-      // 빈 필드가 있는 항목은 저장하지 않음 (경고도 표시하지 않음)
-      const validItems = data.filter(item => 
-        item.subject?.trim() && 
-        item.textbook?.trim() && 
-        item.purpose?.trim() && 
-        item.period?.trim()
-      );
-      
-      if (validItems.length === 0) {
-        return; // 저장할 유효한 데이터가 없으면 조용히 리턴
-      }
+  // 컴포넌트 마운트시 데이터 로드 (initialData가 undefined인 경우만)
+  useEffect(() => {
+    if (initialData === undefined) {
+      loadStudyData();
+    }
+  }, [initialData]);
 
-      // 새로 추가된 항목들 (임시 ID를 가진 것들)과 기존 항목들 분리
-      const newItems = validItems.filter(item => item.id.startsWith('temp-'));
-      const existingItems = validItems.filter(item => !item.id.startsWith('temp-'));
-      
-      // 새로운 항목들 생성
-      for (const item of newItems) {
-        const apiData = convertStudySubjectFromFrontend(item);
-        const createdItem = await studySubjectsApi.create(apiData);
-        // 임시 ID를 실제 ID로 업데이트
-        const itemIndex = data.findIndex(d => d.id === item.id);
-        if (itemIndex !== -1) {
-          const updatedItem = convertStudySubjectToFrontend(createdItem);
-          setStudyData(prev => prev.map((prevItem, index) => 
-            index === itemIndex ? updatedItem : prevItem
-          ));
-        }
-      }
-
-      // 기존 항목들 업데이트
-      for (const item of existingItems) {
-        const apiData = convertStudySubjectFromFrontend(item);
-        await studySubjectsApi.update(item.id, apiData);
-      }
-    },
-    enabled: isEditMode && !isLoading
-  });
+  // 배치 저장 방식 사용 - 기존 자동 저장 비활성화
+  // const autoSaveStatus = useAutoSave({ ... }); // 주석 처리
 
   // 데이터 변경 시 부모에게 알림 (초기 로딩 제외)
   useEffect(() => {
@@ -123,12 +104,12 @@ export default function StudyStatusSection({
   }, [studyData, isLoading]); // onDataChange 제거하여 의존성 순환 방지
 
   /**
-   * 학습 현황 데이터 로드
+   * 학습 현황 데이터 로드 (배치 로드가 실패했을 때만 사용)
    */
   const loadStudyData = async () => {
     try {
       setIsLoading(true);
-      const subjects = await studySubjectsApi.getAll();
+      const subjects = await studySubjectsApi.getAll(sessionId);
       const frontendData = subjects.map(convertStudySubjectToFrontend);
       setStudyData(frontendData);
     } catch (error) {
@@ -250,6 +231,24 @@ export default function StudyStatusSection({
     toast.success('중학생 2학년 테스트 데이터가 입력되었습니다.');
   };
 
+  /**
+   * 수동 저장 함수
+   */
+  const handleManualSave = async () => {
+    if (!onManualSave) return;
+    
+    setIsSaving(true);
+    try {
+      await onManualSave();
+      toast.success('학습 현황이 저장되었습니다!');
+    } catch (error) {
+      console.error('수동 저장 실패:', error);
+      toast.error('저장에 실패했습니다.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
 
   return (
     <div className="space-y-6">
@@ -289,22 +288,55 @@ export default function StudyStatusSection({
               <CardTitle className="text-xl font-semibold text-gray-800">
                 학습 현황 관리
               </CardTitle>
-              <AutoSaveIndicator
-                isSaving={autoSaveStatus.isSaving}
-                lastSaved={autoSaveStatus.lastSaved}
-                hasUnsavedChanges={autoSaveStatus.hasUnsavedChanges}
-              />
+              
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+              
             </div>
-            {isEditMode && (
-              <Button
-                onClick={handleAddStudyItem}
-                className="flex items-center space-x-2 bg-green-600 hover:bg-green-700"
-                size="sm"
-              >
-                <Plus className="h-4 w-4" />
-                <span>과목 추가</span>
-              </Button>
-            )}
+            
+            <div className="flex items-center space-x-2">
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
+              
+              {/* 과목 추가 버튼 */}
+              {isEditMode && (
+                <Button
+                  onClick={handleAddStudyItem}
+                  className="flex items-center space-x-2 bg-green-600 hover:bg-green-700"
+                  size="sm"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>과목 추가</span>
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>

@@ -5,7 +5,6 @@ import MonthlyPlanning from '../../self-observation/MonthlyPlanning';
 import { useAutoSave } from '@/hooks/useAutoSave';
 
 interface MonthlyPlanningData {
-  planName: string;
   selectedMonth: string;
   events: any[];
   dailyPlans: any[];
@@ -14,20 +13,27 @@ interface MonthlyPlanningData {
 interface MonthlyPlanningSectionProps {
   isEditMode: boolean;
   onDataChange: (data: MonthlyPlanningData) => void;
+  sessionId: string;
   sessionData?: {
     studySubjects?: any[];
     strategicSubjects?: any[];
     learningRoadmap?: any;
   };
+  onManualSave?: () => Promise<void>;
+  hasPendingChanges?: boolean;
+  isAutoSaving?: boolean;
 }
 
 export default function MonthlyPlanningSection({ 
   isEditMode, 
   onDataChange,
-  sessionData
+  sessionId,
+  sessionData,
+  onManualSave,
+  hasPendingChanges = false,
+  isAutoSaving = false
 }: MonthlyPlanningSectionProps) {
   const [planningData, setPlanningData] = useState<MonthlyPlanningData>({
-    planName: '나의 월간 계획',
     selectedMonth: '',
     events: [],
     dailyPlans: []
@@ -50,7 +56,6 @@ export default function MonthlyPlanningSection({
   // MonthlyPlanning 컴포넌트에서 데이터 변경 시 처리
   const handleMonthlyPlanningDataChange = useCallback((data: any) => {
     const newData = {
-      planName: data.planName || '나의 월간 계획',
       selectedMonth: data.selectedMonth || '',
       events: data.events || [],
       dailyPlans: data.dailyPlans || []
@@ -83,6 +88,10 @@ export default function MonthlyPlanningSection({
         <MonthlyPlanning 
           onDataChange={handleMonthlyPlanningDataChange}
           sessionData={sessionData}
+          sessionId={sessionId}
+          onManualSave={onManualSave}
+          hasPendingChanges={hasPendingChanges}
+          isAutoSaving={isAutoSaving}
         />
       )}
     </div>

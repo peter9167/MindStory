@@ -46,7 +46,8 @@ export default function SectionWrapper({
   completionTip,
   className = ""
 }: SectionWrapperProps) {
-  const [isExpanded, setIsExpanded] = useState(!section.isLocked);
+  // 완료된 섹션은 기본적으로 접혀있고, 활성/미완료 섹션은 펼쳐져 있음
+  const [isExpanded, setIsExpanded] = useState(!section.isLocked && !section.isCompleted);
 
   const handleToggleExpand = () => {
     if (!section.isLocked) {

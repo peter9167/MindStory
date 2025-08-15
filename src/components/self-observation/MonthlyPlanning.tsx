@@ -8,7 +8,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { 
   Calendar,
   RotateCcw,
-  Sparkles
+  Sparkles,
+  Save,
+  CheckCircle
 } from 'lucide-react';
 import TimeSelectionModal from './components/TimeSelectionModal';
 import EventEditModal from './components/EventEditModal';
@@ -132,7 +134,23 @@ const DEFAULT_DATA: MonthlyPlanningData = {
   ]
 };
 
-export default function MonthlyPlanning() {
+interface MonthlyPlanningProps {
+  onDataChange?: (data: any) => void;
+  sessionData?: any;
+  sessionId?: string;
+  onManualSave?: () => Promise<void>;
+  hasPendingChanges?: boolean;
+  isAutoSaving?: boolean;
+}
+
+export default function MonthlyPlanning({ 
+  onDataChange,
+  sessionData,
+  sessionId,
+  onManualSave,
+  hasPendingChanges = false,
+  isAutoSaving = false
+}: MonthlyPlanningProps = {}) {
   // 항상 Edit 모드로 고정 (unified-time-management에서는 상위에서 Edit/View 관리)
   const isEditMode = true;
   
@@ -141,6 +159,9 @@ export default function MonthlyPlanning() {
   
   // 로딩 상태
   const [isLoading, setIsLoading] = useState(true);
+  
+  // 수동 저장 상태
+  const [isSaving, setIsSaving] = useState(false);
   
   // 이벤트 편집 모달 상태
   const [selectedEvent, setSelectedEvent] = useState<MonthlyPlanEvent | null>(null);
@@ -226,6 +247,18 @@ export default function MonthlyPlanning() {
     loadDataFromAPI();
   }, []);
 
+  // 데이터 변경 시 부모 컴포넌트에게 알림
+  useEffect(() => {
+    if (onDataChange && !isLoading) {
+      const dataToSend = {
+        selectedMonth: '', // 현재 사용하지 않음
+        events: data.events || [],
+        dailyPlans: data.weeklyPlans || []
+      };
+      onDataChange(dataToSend);
+    }
+  }, [data, onDataChange, isLoading]);
+
   /**
    * API에서 데이터 로드
    */
@@ -235,8 +268,8 @@ export default function MonthlyPlanning() {
       
       // 월간 계획과 주간 계획 행을 병렬로 로드
       const [monthlyPlans, weeklyPlanRows] = await Promise.all([
-        monthlyPlansApi.getAll(),
-        weeklyPlanRowsApi.getAll()
+        monthlyPlansApi.getAll({ sessionId }),
+        weeklyPlanRowsApi.getAll(sessionId)
       ]);
 
 
@@ -380,6 +413,24 @@ export default function MonthlyPlanning() {
       setData(DEFAULT_DATA);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  /**
+   * 수동 저장 함수
+   */
+  const handleManualSave = async () => {
+    if (!onManualSave) return;
+    
+    setIsSaving(true);
+    try {
+      await onManualSave();
+      toast.success('월간 계획이 저장되었습니다!');
+    } catch (error) {
+      console.error('수동 저장 실패:', error);
+      toast.error('저장에 실패했습니다.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -1580,28 +1631,63 @@ export default function MonthlyPlanning() {
                 </p>
               </div>
             </CardTitle>
-            {isEditMode && (
-              <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+              
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
                 <Button
-                  onClick={handleGenerateWithAI}
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
                   variant="outline"
                   size="sm"
-                  className="flex items-center space-x-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:from-purple-600 hover:to-pink-600 border-0"
+                  className="flex items-center space-x-2"
                 >
-                  <Sparkles className="h-4 w-4" />
-                  <span>AI로 계획 생성</span>
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
                 </Button>
-                <Button
-                  onClick={handleReset}
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center space-x-2 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  <span>전체 초기화</span>
-                </Button>
-              </div>
-            )}
+              )}
+              
+              {isEditMode && (
+                <div className="flex items-center space-x-2">
+                  <Button
+                    onClick={handleGenerateWithAI}
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center space-x-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:from-purple-600 hover:to-pink-600 border-0"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    <span>AI로 계획 생성</span>
+                  </Button>
+                  <Button
+                    onClick={handleReset}
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center space-x-2 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    <span>전체 초기화</span>
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>

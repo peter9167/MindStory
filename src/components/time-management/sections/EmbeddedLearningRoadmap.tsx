@@ -21,7 +21,9 @@ import {
   Trash2,
   RotateCcw,
   Sparkles,
-  Loader2
+  Loader2,
+  Save,
+  CheckCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { weeklyPlanRowsApi, studySubjectsApi, weeklySchedulesApi } from '@/lib/api/time-management';
@@ -122,11 +124,19 @@ const DEFAULT_DATA: LearningRoadmapData = {
 interface EmbeddedLearningRoadmapProps {
   isEditMode: boolean;
   onDataChange: (data: LearningRoadmapData) => void;
+  sessionId: string;
+  onManualSave?: () => Promise<void>;
+  hasPendingChanges?: boolean;
+  isAutoSaving?: boolean;
 }
 
 export default function EmbeddedLearningRoadmap({ 
   isEditMode, 
-  onDataChange 
+  onDataChange,
+  sessionId,
+  onManualSave,
+  hasPendingChanges = false,
+  isAutoSaving = false
 }: EmbeddedLearningRoadmapProps) {
   // 전체 데이터 상태
   const [data, setData] = useState<LearningRoadmapData>(DEFAULT_DATA);
@@ -134,6 +144,8 @@ export default function EmbeddedLearningRoadmap({
   // AI 생성 상태
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   
+  // 로딩 상태
+  const [isSaving, setIsSaving] = useState(false);
 
   // 자동 저장 훅
   const autoSaveStatus = useAutoSave({
@@ -156,7 +168,7 @@ export default function EmbeddedLearningRoadmap({
 
   const loadLearningRoadmapData = async () => {
     try {
-      const planRows = await weeklyPlanRowsApi.getAll();
+      const planRows = await weeklyPlanRowsApi.getAll(sessionId);
       // ROADMAP_ 프리픽스로 저장된 데이터 찾기
       const roadmapRows = planRows.filter(row => row.weekLabel.startsWith('ROADMAP_'));
       
@@ -210,6 +222,24 @@ export default function EmbeddedLearningRoadmap({
   };
 
   /**
+   * 수동 저장 함수
+   */
+  const handleManualSave = async () => {
+    if (!onManualSave) return;
+    
+    setIsSaving(true);
+    try {
+      await onManualSave();
+      toast.success('학습 로드맵이 저장되었습니다!');
+    } catch (error) {
+      console.error('수동 저장 실패:', error);
+      toast.error('저장에 실패했습니다.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  /**
    * 기존의 학습 현황 관리와 고정 시간표 데이터를 분석하여 학습 로드맵을 자동으로 생성
    */
   const generateLearningRoadmapFromExistingData = async () => {
@@ -219,12 +249,12 @@ export default function EmbeddedLearningRoadmap({
       const generatedData: LearningRoadmapData = { ...DEFAULT_DATA };
       
       // 1. 학습 현황 관리 데이터 분석
-      const studySubjects = await studySubjectsApi.getAll();
+      const studySubjects = await studySubjectsApi.getAll(sessionId);
       console.log('학습 현황 관리 데이터:', studySubjects);
       
       // 2. 고정 시간표 관리 데이터 분석
-      const weeklySchedules = await weeklySchedulesApi.getAll();
-      const planRows = await weeklyPlanRowsApi.getAll();
+      const weeklySchedules = await weeklySchedulesApi.getAll(false, sessionId);
+      const planRows = await weeklyPlanRowsApi.getAll(sessionId);
       
       // 활성화된 스케줄 찾기
       const activeSchedule = weeklySchedules.find(s => s.isActive) || weeklySchedules[0];
@@ -413,7 +443,7 @@ export default function EmbeddedLearningRoadmap({
   const handleSave = useCallback(async () => {
     try {
       // 1. 기존 로드맵 데이터 삭제
-      const existingRows = await weeklyPlanRowsApi.getAll();
+      const existingRows = await weeklyPlanRowsApi.getAll(sessionId);
       const roadmapRows = existingRows.filter(row => row.weekLabel.startsWith('ROADMAP_'));
       
       for (const row of roadmapRows) {
@@ -434,6 +464,7 @@ export default function EmbeddedLearningRoadmap({
 
       if (cleanedPeriods.length > 0) {
         await weeklyPlanRowsApi.create({
+          sessionId: sessionId,
           weekLabel: 'ROADMAP_PERIODS',
           monday: JSON.stringify(cleanedPeriods),
           tuesday: '',
@@ -453,6 +484,7 @@ export default function EmbeddedLearningRoadmap({
 
       if (cleanedSubjects.length > 0) {
         await weeklyPlanRowsApi.create({
+          sessionId: sessionId,
           weekLabel: 'ROADMAP_SUBJECTS',
           monday: JSON.stringify(cleanedSubjects),
           tuesday: '',
@@ -472,6 +504,7 @@ export default function EmbeddedLearningRoadmap({
 
       if (cleanedPlans.length > 0) {
         await weeklyPlanRowsApi.create({
+          sessionId: sessionId,
           weekLabel: 'ROADMAP_PLANS',
           monday: JSON.stringify(cleanedPlans),
           tuesday: '',
@@ -500,7 +533,7 @@ export default function EmbeddedLearningRoadmap({
     
     try {
       // 1. DB에서 로드맵 데이터 삭제
-      const existingRows = await weeklyPlanRowsApi.getAll();
+      const existingRows = await weeklyPlanRowsApi.getAll(sessionId);
       const roadmapRows = existingRows.filter(row => row.weekLabel.startsWith('ROADMAP_'));
       
       for (const row of roadmapRows) {
@@ -648,22 +681,52 @@ export default function EmbeddedLearningRoadmap({
                 <p className="text-sm text-gray-500 font-normal">주중/주말 시간대별 학습 가능 시간을 입력해주세요</p>
               </div>
             </CardTitle>
-            <AutoSaveIndicator
-              isSaving={autoSaveStatus.isSaving}
-              lastSaved={autoSaveStatus.lastSaved}
-              hasUnsavedChanges={autoSaveStatus.hasUnsavedChanges}
-            />
-            {isEditMode && (
-              <Button
-                onClick={() => handleAddStudyPeriod()}
-                variant="outline"
-                size="sm"
-                className="flex items-center space-x-2"
-              >
-                <Plus className="h-4 w-4" />
-                <span>시간 추가</span>
-              </Button>
-            )}
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+              
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
+              
+              {isEditMode && (
+                <Button
+                  onClick={() => handleAddStudyPeriod()}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>시간 추가</span>
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -809,17 +872,52 @@ export default function EmbeddedLearningRoadmap({
                 <p className="text-sm text-gray-500 font-normal">과목별 학습 내용과 목표를 설정해주세요</p>
               </div>
             </CardTitle>
-            {isEditMode && (
-              <Button
-                onClick={handleAddSubjectStudy}
-                variant="outline"
-                size="sm"
-                className="flex items-center space-x-2"
-              >
-                <Plus className="h-4 w-4" />
-                <span>과목 추가</span>
-              </Button>
-            )}
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+              
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
+              
+              {isEditMode && (
+                <Button
+                  onClick={handleAddSubjectStudy}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>과목 추가</span>
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -984,17 +1082,52 @@ export default function EmbeddedLearningRoadmap({
                 <p className="text-sm text-gray-500 font-normal">학습 외 계획과 메타인지 전략을 수립해주세요</p>
               </div>
             </CardTitle>
-            {isEditMode && (
-              <Button
-                onClick={handleAddStudyPlan}
-                variant="outline"
-                size="sm"
-                className="flex items-center space-x-2"
-              >
-                <Plus className="h-4 w-4" />
-                <span>계획 추가</span>
-              </Button>
-            )}
+            <div className="flex items-center space-x-3">
+              {/* 저장 상태 표시 */}
+              {hasPendingChanges && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
+                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
+                  <span>저장 대기 중</span>
+                </div>
+              )}
+              
+              {isAutoSaving && (
+                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
+                  <span>자동 저장 중...</span>
+                </div>
+              )}
+              
+              {/* 수동 저장 버튼 - 항상 표시 */}
+              {isEditMode && onManualSave && (
+                <Button
+                  onClick={handleManualSave}
+                  disabled={isSaving || isAutoSaving}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  {isSaving ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                </Button>
+              )}
+              
+              {isEditMode && (
+                <Button
+                  onClick={handleAddStudyPlan}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>계획 추가</span>
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>

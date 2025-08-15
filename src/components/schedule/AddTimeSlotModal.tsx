@@ -12,7 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Clock, Save, X } from 'lucide-react';
-import TimeSelectorButton from '@/components/ui/time-selector-button';
+import TimeSelectionModal from '@/components/self-observation/components/TimeSelectionModal';
 
 interface AddTimeSlotModalProps {
   isOpen: boolean;
@@ -28,6 +28,8 @@ export default function AddTimeSlotModal({
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:00');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isStartTimeModalOpen, setIsStartTimeModalOpen] = useState(false);
+  const [isEndTimeModalOpen, setIsEndTimeModalOpen] = useState(false);
 
   const validateTimes = () => {
     const newErrors: Record<string, string> = {};
@@ -72,21 +74,25 @@ export default function AddTimeSlotModal({
     onClose();
   };
 
-  const handleStartTimeChange = (value: string) => {
-    setStartTime(value);
+
+  const handleStartTimeSelect = (time: string) => {
+    setStartTime(time);
     if (errors.startTime) {
       setErrors(prev => ({ ...prev, startTime: '' }));
     }
+    setIsStartTimeModalOpen(false);
   };
 
-  const handleEndTimeChange = (value: string) => {
-    setEndTime(value);
+  const handleEndTimeSelect = (time: string) => {
+    setEndTime(time);
     if (errors.endTime) {
       setErrors(prev => ({ ...prev, endTime: '' }));
     }
+    setIsEndTimeModalOpen(false);
   };
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[400px]">
         <DialogHeader>
@@ -99,12 +105,14 @@ export default function AddTimeSlotModal({
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <Label htmlFor="start-time">시작 시간 *</Label>
-            <TimeSelectorButton
-              value={startTime}
-              onChange={handleStartTimeChange}
-              placeholder="시간 선택"
-              error={!!errors.startTime}
-            />
+            <Button
+              variant="outline"
+              onClick={() => setIsStartTimeModalOpen(true)}
+              className={`w-full justify-start text-left font-normal ${errors.startTime ? 'border-red-500' : ''}`}
+            >
+              <Clock className="h-4 w-4 mr-2" />
+              <span>{startTime || '시간 선택'}</span>
+            </Button>
             {errors.startTime && (
               <p className="text-sm text-destructive">{errors.startTime}</p>
             )}
@@ -112,12 +120,14 @@ export default function AddTimeSlotModal({
 
           <div className="space-y-2">
             <Label htmlFor="end-time">종료 시간 *</Label>
-            <TimeSelectorButton
-              value={endTime}
-              onChange={handleEndTimeChange}
-              placeholder="시간 선택"
-              error={!!errors.endTime}
-            />
+            <Button
+              variant="outline"
+              onClick={() => setIsEndTimeModalOpen(true)}
+              className={`w-full justify-start text-left font-normal ${errors.endTime ? 'border-red-500' : ''}`}
+            >
+              <Clock className="h-4 w-4 mr-2" />
+              <span>{endTime || '시간 선택'}</span>
+            </Button>
             {errors.endTime && (
               <p className="text-sm text-destructive">{errors.endTime}</p>
             )}
@@ -137,5 +147,22 @@ export default function AddTimeSlotModal({
 
       </DialogContent>
     </Dialog>
+
+    {/* 시작 시간 선택 모달 */}
+    <TimeSelectionModal
+      isOpen={isStartTimeModalOpen}
+      onClose={() => setIsStartTimeModalOpen(false)}
+      onTimeSelect={handleStartTimeSelect}
+      title="시작 시간 선택"
+    />
+
+    {/* 종료 시간 선택 모달 */}
+    <TimeSelectionModal
+      isOpen={isEndTimeModalOpen}
+      onClose={() => setIsEndTimeModalOpen(false)}
+      onTimeSelect={handleEndTimeSelect}
+      title="종료 시간 선택"
+    />
+    </>
   );
 }

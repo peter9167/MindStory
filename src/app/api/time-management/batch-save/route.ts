@@ -31,7 +31,9 @@ export async function POST(request: NextRequest) {
       studySubjectsCount: studySubjects.length,
       weeklySchedulesCount: weeklySchedules.length,
       monthlyPlansCount: monthlyPlans.length,
-      weeklyPlanRowsCount: weeklyPlanRows.length
+      weeklyPlanRowsCount: weeklyPlanRows.length,
+      studySubjectsData: studySubjects.slice(0, 2), // 처음 2개만 로그
+      userId: authResult.user!.id
     });
 
     // 트랜잭션으로 모든 데이터를 한 번에 처리

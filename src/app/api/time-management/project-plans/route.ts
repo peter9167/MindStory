@@ -14,11 +14,22 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // URL에서 sessionId 추출
+    const { searchParams } = new URL(request.url);
+    const sessionId = searchParams.get('sessionId');
+
+    const whereClause: any = {
+      userId: authResult.user.id,
+      weekLabel: 'PROJECT_PLAN',
+    };
+
+    // sessionId가 제공된 경우 세션별 조회
+    if (sessionId) {
+      whereClause.sessionId = sessionId;
+    }
+
     const projectPlan = await prisma.weeklyPlanRow.findFirst({
-      where: {
-        userId: authResult.user.id,
-        weekLabel: 'PROJECT_PLAN',
-      },
+      where: whereClause,
       orderBy: {
         updatedAt: 'desc',
       },
@@ -78,22 +89,30 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { projectName, projectGoal, strategy, projectGoals, studyPlans, otherPlans } = body;
+    const { projectName, projectGoal, strategy, projectGoals, studyPlans, otherPlans, sessionId } = body;
 
     // 입력 검증 (자동 저장을 위해 완화)
     // 프로젝트명이나 전략이 비어있어도 저장 가능하도록 수정
 
     // 기존 프로젝트 계획이 있는지 확인
+    const whereClause: any = {
+      userId: authResult.user.id,
+      weekLabel: 'PROJECT_PLAN',
+    };
+
+    // sessionId가 제공된 경우 세션별 조회
+    if (sessionId) {
+      whereClause.sessionId = sessionId;
+    }
+
     const existingPlan = await prisma.weeklyPlanRow.findFirst({
-      where: {
-        userId: authResult.user.id,
-        weekLabel: 'PROJECT_PLAN',
-      },
+      where: whereClause,
     });
 
     const planData = {
       userId: authResult.user.id,
       weekLabel: 'PROJECT_PLAN',
+      sessionId: sessionId || null, // 세션 ID 추가
       monday: projectName?.trim() || '',
       tuesday: projectGoal?.trim() || '',
       wednesday: strategy?.trim() || '',

@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { BookOpen, ArrowLeft } from 'lucide-react';
+import { BookOpen, ArrowLeft, Save, CheckCircle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,8 @@ import SelfObservationSection from './sections/SelfObservationSection';
 import StrategicSubjectSelectionSection from './sections/StrategicSubjectSelectionSection';
 import LearningRoadmapSection from './sections/LearningRoadmapSection';
 import MonthlyPlanningSection from './sections/MonthlyPlanningSection';
-import { timeManagementSessionsApi, TimeManagementSessionData } from '@/lib/api/time-management';
+import { timeManagementSessionsApi, TimeManagementSessionData, batchApi, convertStudySubjectToFrontend } from '@/lib/api/time-management';
+import { useBatchSave } from '@/hooks/useOptimisticUpdates';
 
 interface SessionBasedTimeManagementProps {
   sessionId: string;
@@ -40,9 +41,21 @@ interface SessionProgressState {
 export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTimeManagementProps) {
   const router = useRouter();
   
+  // 배치 저장 훅 사용
+  const {
+    pendingChanges,
+    addChange,
+    saveAll,
+    isAutoSaving,
+    hasPendingChanges,
+    clearChanges
+  } = useBatchSave();
+  
   // 세션 데이터 상태
   const [sessionData, setSessionData] = useState<TimeManagementSessionData | null>(null);
   const [isSessionLoading, setIsSessionLoading] = useState(true);
+  const [lastSaveTime, setLastSaveTime] = useState<Date | null>(null);
+  const [manualSaving, setManualSaving] = useState(false);
   
   // 섹션 진행 상태
   const [sections, setSections] = useState<SessionProgressState>({
@@ -85,7 +98,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     monthlyPlanning: null
   });
 
-  // 세션 데이터 로드
+  // 세션 데이터 로드 (배치 방식)
   useEffect(() => {
     loadSessionData();
   }, [sessionId]);
@@ -93,8 +106,50 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
   const loadSessionData = async () => {
     try {
       setIsSessionLoading(true);
-      const session = await timeManagementSessionsApi.get(sessionId);
+      
+      // 배치로 세션 정보와 모든 관련 데이터를 한 번에 로드
+      const [session, batchData] = await Promise.all([
+        timeManagementSessionsApi.get(sessionId),
+        batchApi.loadAll(sessionId).catch((error) => {
+          console.warn(`[배치 로드] 실패 (세션: ${sessionId}):`, error);
+          return {
+            session: null,
+            studySubjects: [],
+            weeklySchedules: [],
+            monthlyPlans: [],
+            weeklyPlanRows: [],
+            summary: {
+              studySubjectsCount: 0,
+              weeklySchedulesCount: 0,
+              monthlyPlansCount: 0,
+              weeklyPlanRowsCount: 0,
+              totalItems: 0
+            }
+          };
+        })
+      ]);
+      
       setSessionData(session);
+      
+      // 배치 로드된 데이터를 섹션 데이터로 설정
+      if (batchData.summary.totalItems > 0) {
+        setSectionData(prev => ({
+          ...prev,
+          timeManagement: batchData.studySubjects,
+          fixedSchedule: batchData.weeklySchedules[0] || null,
+          monthlyPlanning: {
+            events: batchData.monthlyPlans,
+            weeklyPlans: batchData.weeklyPlanRows
+          }
+        }));
+        
+        console.log('[배치 로드] 데이터 복원 완료:', {
+          studySubjects: batchData.studySubjects.length,
+          weeklySchedules: batchData.weeklySchedules.length,
+          monthlyPlans: batchData.monthlyPlans.length,
+          weeklyPlanRows: batchData.weeklyPlanRows.length
+        });
+      }
       
       // 세션 데이터로부터 섹션 상태 복원
       const sectionOrder = ['timeManagement', 'projectPlanning', 'fixedSchedule', 'selfObservation', 'strategicSubjects', 'learningRoadmap', 'monthlyPlanning'];
@@ -158,6 +213,46 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     }
   };
 
+  // 자동 저장 기능 (5초마다)
+  useEffect(() => {
+    if (!hasPendingChanges || !sessionData) return;
+
+    const autoSaveInterval = setInterval(async () => {
+      try {
+        console.log('[자동 저장] 시작:', Object.keys(pendingChanges));
+        await saveAll(sessionId, batchApi.saveAll);
+        setLastSaveTime(new Date());
+        // 자동 저장 성공 시에는 토스트 메시지 표시하지 않음
+      } catch (error) {
+        console.error('[자동 저장] 실패:', error);
+        toast.error('자동 저장에 실패했습니다.', { 
+          duration: 3000,
+          position: 'bottom-right'
+        });
+      }
+    }, 10000); // 10초마다 자동 저장
+
+    return () => clearInterval(autoSaveInterval);
+  }, [hasPendingChanges, sessionId, saveAll, pendingChanges]);
+
+  // 수동 저장 함수
+  const handleManualSave = async () => {
+    if (!hasPendingChanges || !sessionData) return;
+
+    setManualSaving(true);
+    try {
+      console.log('[수동 저장] 시작:', Object.keys(pendingChanges));
+      await saveAll(sessionId, batchApi.saveAll);
+      setLastSaveTime(new Date());
+      toast.success('모든 변경사항이 저장되었습니다!');
+    } catch (error) {
+      console.error('[수동 저장] 실패:', error);
+      toast.error('저장에 실패했습니다.');
+    } finally {
+      setManualSaving(false);
+    }
+  };
+
   // 섹션별 편집 모드 토글
   const toggleEditMode = (sectionName: keyof typeof editModes) => {
     setEditModes(prev => ({
@@ -166,18 +261,62 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     }));
   };
 
-  // 섹션 데이터 변경 핸들러
+  // 섹션 데이터 변경 핸들러 (배치 저장 방식)
   const handleSectionDataChange = useCallback((sectionName: keyof typeof sectionData, data: any) => {
     setSectionData(prev => {
       if (JSON.stringify(prev[sectionName]) === JSON.stringify(data)) {
         return prev;
       }
-      return {
+      
+      const newData = {
         ...prev,
         [sectionName]: data
       };
+      
+      // 변경된 데이터를 배치 저장 큐에 추가
+      const batchKey = getBatchKeyForSection(sectionName, data);
+      if (batchKey) {
+        addChange(batchKey, data);
+      }
+      
+      return newData;
     });
-  }, []);
+  }, [addChange]);
+
+  // 섹션별 배치 저장 키 매핑
+  const getBatchKeyForSection = (sectionName: keyof typeof sectionData, data: any): string | null => {
+    switch (sectionName) {
+      case 'timeManagement':
+        // 학습 현황 데이터
+        return 'studySubjects';
+      case 'fixedSchedule':
+        // 주간 일정표 데이터
+        return 'weeklySchedules';
+      case 'monthlyPlanning':
+        // 월간 계획 데이터 (이벤트와 주간 계획 분리)
+        if (data?.events) {
+          addChange('monthlyPlans', data.events);
+        }
+        if (data?.weeklyPlans) {
+          addChange('weeklyPlanRows', data.weeklyPlans);
+        }
+        return null; // 이미 위에서 처리했으므로 null 반환
+      case 'projectPlanning':
+        // 프로젝트 계획은 별도 저장 로직 유지 (추후 배치에 추가 가능)
+        return null;
+      case 'selfObservation':
+        // 자기 관찰은 별도 저장 로직 유지 (추후 배치에 추가 가능)
+        return null;
+      case 'strategicSubjects':
+        // 전략 과목은 별도 저장 로직 유지 (추후 배치에 추가 가능)
+        return null;
+      case 'learningRoadmap':
+        // 학습 로드맵은 별도 저장 로직 유지 (추후 배치에 추가 가능)
+        return null;
+      default:
+        return null;
+    }
+  };
 
   // 섹션 완료 핸들러
   const handleSectionComplete = async (sectionName: keyof SessionProgressState) => {
@@ -238,16 +377,12 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
         console.log('월간 계획 완료 조건 체크:', {
           currentData,
           hasData: !!currentData,
-          planName: currentData?.planName,
-          selectedMonth: currentData?.selectedMonth,
           events: currentData?.events,
           eventsLength: currentData?.events?.length || 0,
           hasEventsWithTitle: currentData?.events?.some((event: any) => event.title?.trim())
         });
         
         canComplete = !!(currentData && 
-          currentData.planName?.trim() && 
-          currentData.selectedMonth?.trim() && 
           currentData.events && 
           currentData.events.length > 0 &&
           currentData.events.some((event: any) => event.title?.trim()));
@@ -384,6 +519,48 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               시간관리 세션
             </Badge>
           </div>
+          
+          {/* 배치 저장 상태 표시 */}
+          <div className="flex items-center justify-center mb-4 space-x-4">
+            {hasPendingChanges && (
+              <div className="flex items-center gap-2 px-3 py-1 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <Clock className="h-4 w-4 text-yellow-600" />
+                <span className="text-sm text-yellow-700">저장되지 않은 변경사항</span>
+              </div>
+            )}
+            
+            {(isAutoSaving || manualSaving) && (
+              <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600" />
+                <span className="text-sm text-blue-700">저장 중...</span>
+              </div>
+            )}
+            
+            {lastSaveTime && !hasPendingChanges && (
+              <div className="flex items-center gap-2 px-3 py-1 bg-green-50 border border-green-200 rounded-lg">
+                <CheckCircle className="h-4 w-4 text-green-600" />
+                <span className="text-sm text-green-700">
+                  마지막 저장: {lastSaveTime.toLocaleTimeString()}
+                </span>
+              </div>
+            )}
+            
+            {hasPendingChanges && (
+              <Button
+                onClick={handleManualSave}
+                disabled={manualSaving || isAutoSaving}
+                size="sm"
+                variant="outline"
+              >
+                {manualSaving ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2" />
+                ) : (
+                  <Save className="h-4 w-4 mr-2" />
+                )}
+                수동 저장
+              </Button>
+            )}
+          </div>
           <h1 className="text-4xl font-bold text-gray-900 mb-2">
             {sessionData.sessionName}
           </h1>
@@ -418,6 +595,13 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             <StudyStatusSection
               isEditMode={editModes.timeManagement}
               onDataChange={(data) => handleSectionDataChange('timeManagement', data)}
+              sessionId={sessionId}
+              initialData={Array.isArray(sectionData.timeManagement) ? 
+                sectionData.timeManagement.map(convertStudySubjectToFrontend) : 
+                []}
+              onManualSave={handleManualSave}
+              hasPendingChanges={hasPendingChanges && ('studySubjects' in pendingChanges)}
+              isAutoSaving={isAutoSaving}
             />
           </SectionWrapper>
 
@@ -435,6 +619,10 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             <ProjectPlanningSection
               isEditMode={editModes.projectPlanning}
               onDataChange={(data) => handleSectionDataChange('projectPlanning', data)}
+              sessionId={sessionId}
+              onManualSave={handleManualSave}
+              hasPendingChanges={hasPendingChanges && ('projectPlanning' in pendingChanges)}
+              isAutoSaving={isAutoSaving}
             />
           </SectionWrapper>
 
@@ -452,6 +640,10 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             <FixedScheduleSection
               isEditMode={editModes.fixedSchedule}
               onDataChange={(data) => handleSectionDataChange('fixedSchedule', data)}
+              sessionId={sessionId}
+              onManualSave={handleManualSave}
+              hasPendingChanges={hasPendingChanges && ('weeklySchedules' in pendingChanges)}
+              isAutoSaving={isAutoSaving}
             />
           </SectionWrapper>
 
@@ -469,6 +661,10 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             <SelfObservationSection
               isEditMode={editModes.selfObservation}
               onDataChange={(data) => handleSectionDataChange('selfObservation', data)}
+              sessionId={sessionId}
+              onManualSave={handleManualSave}
+              hasPendingChanges={hasPendingChanges && ('selfObservation' in pendingChanges)}
+              isAutoSaving={isAutoSaving}
             />
           </SectionWrapper>
 
@@ -486,6 +682,10 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             <StrategicSubjectSelectionSection
               isEditMode={editModes.strategicSubjects}
               onDataChange={(data) => handleSectionDataChange('strategicSubjects', data)}
+              sessionId={sessionId}
+              onManualSave={handleManualSave}
+              hasPendingChanges={hasPendingChanges && ('strategicSubjects' in pendingChanges)}
+              isAutoSaving={isAutoSaving}
             />
           </SectionWrapper>
 
@@ -503,6 +703,10 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             <LearningRoadmapSection
               isEditMode={editModes.learningRoadmap}
               onDataChange={(data) => handleSectionDataChange('learningRoadmap', data)}
+              sessionId={sessionId}
+              onManualSave={handleManualSave}
+              hasPendingChanges={hasPendingChanges && ('learningRoadmap' in pendingChanges)}
+              isAutoSaving={isAutoSaving}
             />
           </SectionWrapper>
 
@@ -515,16 +719,20 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             isEditMode={editModes.monthlyPlanning}
             onToggleEditMode={() => toggleEditMode('monthlyPlanning')}
             onComplete={() => handleSectionComplete('monthlyPlanning')}
-            completionTip="월간 계획명을 설정하고 달력에 중요한 일정과 목표를 등록해주세요."
+            completionTip="달력에 중요한 일정과 목표를 등록해주세요."
           >
             <MonthlyPlanningSection
               isEditMode={editModes.monthlyPlanning}
               onDataChange={(data) => handleSectionDataChange('monthlyPlanning', data)}
+              sessionId={sessionId}
               sessionData={{
                 studySubjects: sectionData.timeManagement?.studySubjects || [],
                 strategicSubjects: sectionData.strategicSubjects?.subjects || [],
                 learningRoadmap: sectionData.learningRoadmap || {}
               }}
+              onManualSave={handleManualSave}
+              hasPendingChanges={hasPendingChanges && ('monthlyPlans' in pendingChanges || 'weeklyPlanRows' in pendingChanges)}
+              isAutoSaving={isAutoSaving}
             />
           </SectionWrapper>
         </div>

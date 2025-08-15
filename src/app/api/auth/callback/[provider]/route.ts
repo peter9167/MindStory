@@ -20,15 +20,17 @@ export async function GET(
 
     // 필수 파라미터 검증
     if (!code || !state) {
+      const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:2388'
       return NextResponse.redirect(
-        new URL('/login?error=missing_parameters', request.url)
+        new URL('/login?error=missing_parameters', baseUrl)
       )
     }
 
     // 지원하는 OAuth 제공자 확인
     if (!['google', 'kakao', 'naver'].includes(provider)) {
+      const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:2388'
       return NextResponse.redirect(
-        new URL('/login?error=invalid_provider', request.url)
+        new URL('/login?error=invalid_provider', baseUrl)
       )
     }
 
@@ -41,8 +43,9 @@ export async function GET(
     
     if (!storedState || storedState !== state) {
       console.log(`[OAuth Error] State mismatch - stored: ${storedState}, received: ${state}`)
+      const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:2388'
       return NextResponse.redirect(
-        new URL('/login?error=invalid_state', request.url)
+        new URL('/login?error=invalid_state', baseUrl)
       )
     }
 
@@ -53,8 +56,9 @@ export async function GET(
     const oauthUserInfo = await getOAuthUserInfo(provider, accessToken)
 
     if (!oauthUserInfo.email) {
+      const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:2388'
       return NextResponse.redirect(
-        new URL('/login?error=no_email', request.url)
+        new URL('/login?error=no_email', baseUrl)
       )
     }
 
@@ -108,9 +112,10 @@ export async function GET(
     })
 
     // 6. 쿠키 설정 및 리다이렉트
+    const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:2388'
     const redirectUrl = user.profileCompleted 
-      ? new URL('/', request.url) 
-      : new URL('/signup/complete', request.url)
+      ? new URL('/', baseUrl) 
+      : new URL('/signup/complete', baseUrl)
 
     const response = NextResponse.redirect(redirectUrl)
 
@@ -137,8 +142,9 @@ export async function GET(
 
   } catch (error) {
     console.error('OAuth 콜백 처리 실패:', error)
+    const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:2388'
     return NextResponse.redirect(
-      new URL('/login?error=auth_failed', request.url)
+      new URL('/login?error=auth_failed', baseUrl)
     )
   }
 }

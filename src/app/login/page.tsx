@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+
+export const dynamic = 'force-dynamic';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -10,12 +12,17 @@ import { Brain, Chrome, MessageCircle, AlertCircle } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
   const [loadingProvider, setLoadingProvider] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   
-  // URL에서 에러 메시지 확인
-  const error = searchParams.get('error');
+  // Client-side에서만 URL 파라미터 확인
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      setError(params.get('error'));
+    }
+  }, []);
   
   const errorMessages = {
     missing_parameters: '로그인 과정에서 필요한 정보가 누락되었습니다.',
@@ -145,8 +152,8 @@ export default function LoginPage() {
               )}
             </Button>
 
-            {/* Naver 로그인 */}
-            <Button
+            {/* Naver 로그인 - 임시 비활성화 */}
+            {/* <Button
               type="button"
               size="lg"
               className="w-full h-12 text-sm font-medium bg-green-500 hover:bg-green-600 text-white border-0"
@@ -166,7 +173,7 @@ export default function LoginPage() {
                   <span>네이버로 계속하기</span>
                 </div>
               )}
-            </Button>
+            </Button> */}
 
             {/* 구분선 */}
             <div className="relative my-6">

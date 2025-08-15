@@ -50,9 +50,6 @@ next-env.d.ts
 /postgres_data
 /pgadmin_data
 
-# docker compose with sensitive data
-docker-compose.yml
-
 # prisma
 /generated/prisma
 
