@@ -235,8 +235,8 @@
 }
 
 .fullcalendar-container .fc-event {
-  background-color: rgb(139 92 246);
-  border: 1px solid rgb(124 58 237);
+  background-color: rgb(59 130 246);
+  border: 1px solid rgb(37 99 235);
   color: white;
   border-radius: 0.25rem;
   font-size: 0.75rem;
@@ -244,8 +244,44 @@
   margin: 0.125rem;
 }
 
+/* 주차별 계획 이벤트 강제 색상 적용 */
+.fullcalendar-container .fc-event.weekly-plan-event {
+  background-color: rgb(16 185 129) !important;
+  background: rgb(16 185 129) !important;
+  border-color: rgb(5 150 105) !important;
+  border: 1px solid rgb(5 150 105) !important;
+}
+
+/* 더 구체적인 선택자로 강제 적용 */
+.fullcalendar-container .fc-daygrid-event.weekly-plan-event {
+  background-color: rgb(16 185 129) !important;
+  background: rgb(16 185 129) !important;
+  border-color: rgb(5 150 105) !important;
+  border-left-color: rgb(5 150 105) !important;
+}
+
+/* 모든 주차별 계획 관련 요소에 강제 적용 */
+.fullcalendar-container [class*="weekly-plan"] {
+  background-color: rgb(16 185 129) !important;
+  background: rgb(16 185 129) !important;
+  border-color: rgb(5 150 105) !important;
+}
+
+/* JavaScript로 강제 적용된 에메랄드 색상 클래스 */
+.fullcalendar-container .force-emerald-color {
+  background-color: rgb(16 185 129) !important;
+  background: rgb(16 185 129) !important;
+  border-color: rgb(5 150 105) !important;
+  border-left-color: rgb(5 150 105) !important;
+}
+
+.fullcalendar-container .force-emerald-color:hover {
+  background-color: rgb(5 150 105) !important;
+  background: rgb(5 150 105) !important;
+}
+
 .fullcalendar-container .fc-event:hover {
-  background-color: rgb(124 58 237);
+  background-color: rgb(29 78 216);
   cursor: pointer;
 }
 
@@ -313,12 +349,16 @@
   margin-bottom: 2px !important;
   font-weight: 600 !important;
   border-radius: 4px !important;
+  background-color: rgb(16 185 129) !important;
+  border-color: rgb(5 150 105) !important;
+  background: rgb(16 185 129) !important;
 }
 
 .fullcalendar-container .weekly-plan-event:hover {
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15) !important;
   transform: translateY(-1px) !important;
   transition: all 0.2s ease !important;
+  background-color: rgb(5 150 105) !important;
 }
 
 /* 주차별 계획을 다른 이벤트보다 위에 배치하기 위한 CSS */
@@ -402,12 +442,12 @@
 
 /* 완료된 주차별 계획 스타일 */
 .fullcalendar-container .weekly-plan-event.completed {
-  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%) !important;
-  border-color: #16a34a !important;
+  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+  border-color: #047857 !important;
 }
 
 .fullcalendar-container .weekly-plan-event.completed:hover {
-  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
 }
 
 /* 주차별 계획 이벤트 숨기기 (날짜에 표시하므로) */
@@ -504,8 +544,8 @@
 }
 
 .weekly-plan-prefix.completed {
-  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%) !important;
-  border: 1px solid #7c3aed !important;
+  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+  border: 1px solid #047857 !important;
 }
 
 .day-number {

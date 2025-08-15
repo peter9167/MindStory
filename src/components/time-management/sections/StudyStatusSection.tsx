@@ -189,6 +189,67 @@ export default function StudyStatusSection({
     }
   };
 
+  /**
+   * 중학생 2학년 테스트 데이터로 채우기
+   */
+  const handleFillTestData = () => {
+    const testData: StudyStatus[] = [
+      {
+        id: `temp-${Date.now()}-1`,
+        subject: '수학',
+        textbook: '개념원리 중학수학 2-2',
+        purpose: '함수와 기하 개념 완전 이해',
+        priority: '높음',
+        weeklyHours: 8,
+        period: '2학기 전체 (2024.09-2025.02)',
+        rolePerformance: '진행 중'
+      },
+      {
+        id: `temp-${Date.now()}-2`,
+        subject: '영어',
+        textbook: '중학 영문법 완전정복, 동아 교과서',
+        purpose: '문법 기초 완성 및 어휘 확장',
+        priority: '높음',
+        weeklyHours: 6,
+        period: '연간 (2024.03-2025.02)',
+        rolePerformance: '진행 중'
+      },
+      {
+        id: `temp-${Date.now()}-3`,
+        subject: '국어',
+        textbook: '비상 교과서, 독해력 완성',
+        purpose: '문학 작품 분석력 및 비문학 독해력 향상',
+        priority: '보통',
+        weeklyHours: 5,
+        period: '연간 (2024.03-2025.02)',
+        rolePerformance: '진행 중'
+      },
+      {
+        id: `temp-${Date.now()}-4`,
+        subject: '과학',
+        textbook: '천재 과학 2, 개념완성',
+        purpose: '물리/화학 기초 개념 정립',
+        priority: '보통',
+        weeklyHours: 4,
+        period: '2학기 (2024.09-2025.02)',
+        rolePerformance: '진행 중'
+      },
+      {
+        id: `temp-${Date.now()}-5`,
+        subject: '사회',
+        textbook: '미래엔 사회 2, 자습서',
+        purpose: '한국사 및 지리 기본 개념 학습',
+        priority: '낮음',
+        weeklyHours: 3,
+        period: '연간 (2024.03-2025.02)',
+        rolePerformance: '진행 중'
+      }
+    ];
+
+    setStudyData(testData);
+    toast.success('중학생 2학년 테스트 데이터가 입력되었습니다.');
+  };
+
 
   return (
     <div className="space-y-6">
@@ -258,6 +319,7 @@ export default function StudyStatusSection({
               isEditMode={isEditMode}
               onUpdate={handleUpdateStudyItem}
               onDelete={handleDeleteStudyItem}
+              onFillTestData={isEditMode ? handleFillTestData : undefined}
             />
           )}
         </CardContent>

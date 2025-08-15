@@ -1,12 +1,20 @@
+import Image from 'next/image';
+
 export default function Footer() {
   return (
     <footer className="bg-gray-800 text-white">
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div>
-            <div className="flex items-center space-x-2 mb-4">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">M</span>
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="relative w-8 h-8">
+                <Image
+                  src="/logo.jpeg"
+                  alt="MindStory Logo"
+                  width={32}
+                  height={32}
+                  className="rounded-lg object-cover"
+                />
               </div>
               <span className="text-xl font-bold text-white">
                 MindStory
@@ -21,10 +29,7 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold mb-4 text-white">프로그램</h4>
             <ul className="space-y-2 text-gray-400">
-              <li><a href="/onboarding" className="hover:text-white transition-colors">플랫폼 안내</a></li>
-              <li><a href="/self-improvement" className="hover:text-white transition-colors">자기역량강화</a></li>
-              <li><a href="/ai-learning" className="hover:text-white transition-colors">AI학습캠프</a></li>
-              <li><a href="/ai-clinic" className="hover:text-white transition-colors">AI클리닉</a></li>
+              <li><a href="/time-management" className="hover:text-white transition-colors">시간관리</a></li>
             </ul>
           </div>
           

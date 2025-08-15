@@ -11,7 +11,8 @@ import {
   Settings, 
   BookOpen, 
   Target,
-  ChevronRight
+  ChevronRight,
+  Clock
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -117,7 +118,7 @@ export default function MyPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="max-w-md">
+              <div className="space-y-3">
                 <Link href="/self-improvement" className="block">
                   <div className="p-4 border rounded-lg hover:bg-gray-50 transition-colors group">
                     <div className="flex items-center justify-between">
@@ -128,6 +129,23 @@ export default function MyPage() {
                         <div>
                           <h3 className="font-medium text-gray-900">자기역량강화</h3>
                           <p className="text-sm text-gray-600">자기유형 탐구와 성장</p>
+                        </div>
+                      </div>
+                      <ChevronRight className="h-5 w-5 text-gray-400 group-hover:text-gray-600" />
+                    </div>
+                  </div>
+                </Link>
+
+                <Link href="/time-management" className="block">
+                  <div className="p-4 border rounded-lg hover:bg-gray-50 transition-colors group">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                          <Clock className="h-5 w-5 text-green-600" />
+                        </div>
+                        <div>
+                          <h3 className="font-medium text-gray-900">시간관리 세션</h3>
+                          <p className="text-sm text-gray-600">체계적인 시간관리와 계획 수립</p>
                         </div>
                       </div>
                       <ChevronRight className="h-5 w-5 text-gray-400 group-hover:text-gray-600" />

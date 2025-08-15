@@ -17,8 +17,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MindStory - AI 기반 개인맞춤 교육 플랫폼",
-  description: "AI와 함께하는 체계적인 자기계발. 심리검사, 학습전략, 메타인지 개발을 통한 개인맞춤형 교육을 제공합니다.",
+  title: "MindStory - AI 기반 시간관리 플랫폼",
+  description: "AI가 분석하는 개인맞춤형 시간관리 시스템. 학습 현황 분석, 고정 시간표 관리, 월간 계획 수립을 통한 효율적인 학습 스케줄링을 제공합니다.",
+  icons: {
+    icon: '/logo.jpeg',
+    shortcut: '/logo.jpeg',
+    apple: '/logo.jpeg',
+  },
 };
 
 export default function RootLayout({

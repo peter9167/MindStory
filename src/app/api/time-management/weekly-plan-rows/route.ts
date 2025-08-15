@@ -21,10 +21,17 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const url = new URL(request.url);
+    const sessionId = url.searchParams.get('sessionId');
+
+    // WHERE 조건 구성 - sessionId가 있으면 해당 세션의 데이터만, 없으면 전체
+    const whereClause: any = { userId };
+    if (sessionId) {
+      whereClause.sessionId = sessionId;
+    }
+
     const weeklyPlanRows = await prisma.weeklyPlanRow.findMany({
-      where: {
-        userId: userId,
-      },
+      where: whereClause,
       orderBy: {
         createdAt: 'desc',
       },
@@ -79,7 +86,7 @@ export async function POST(request: NextRequest) {
     }
 
     console.log('Prisma 생성 시도 - 데이터:', {
-      userId: userId,
+      userId,
       weekLabel: body.weekLabel,
       startDate: body.startDate ? new Date(body.startDate) : null,
       endDate: body.endDate ? new Date(body.endDate) : null,
@@ -94,7 +101,8 @@ export async function POST(request: NextRequest) {
 
     const weeklyPlanRow = await prisma.weeklyPlanRow.create({
       data: {
-        userId: userId,
+        userId,
+        sessionId: body.sessionId || null,
         weekLabel: body.weekLabel,
         startDate: body.startDate ? new Date(body.startDate) : null,
         endDate: body.endDate ? new Date(body.endDate) : null,

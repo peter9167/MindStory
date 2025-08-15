@@ -3,28 +3,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 const categories = [
   {
-    id: 'self-improvement',
-    title: '자기역량 강화',
-    description: '심리검사 기반 개인 맞춤 성장 프로그램',
-    icon: '🧠',
-    href: '/self-improvement',
-    features: ['심리검사 분석', '자기유형 탐구', '행동 개선']
-  },
-  {
-    id: 'ai-learning',
-    title: 'AI 학습 캠프',
-    description: 'AI 기반 학습전략과 효율적 시간관리',
-    icon: '🤖',
-    href: '/ai-learning',
-    features: ['학습전략 설계', '시간관리 최적화', '집중력 강화']
-  },
-  {
-    id: 'ai-clinic',
-    title: 'AI 학습 클리닉',
-    description: '1:1 맞춤 진단과 전문적 학습 코칭',
-    icon: '⚕️',
-    href: '/ai-clinic',
-    features: ['개별 진단', '맞춤 전략', '메타인지 개발']
+    id: 'time-management',
+    title: 'AI 시간관리',
+    description: 'AI 기반 개인맞춤형 시간관리 시스템',
+    icon: '🕐',
+    href: '/time-management',
+    features: ['학습 현황 분석', '고정 시간표 관리', '월간 계획 수립', 'AI 자동 스케줄링']
   }
 ];
 
@@ -34,14 +18,14 @@ export default function MainCategories() {
       <div className="container mx-auto px-4">
         <div className="text-center mb-16">
           <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
-            교육 프로그램
+            AI 기반 시간관리 시스템
           </h2>
           <p className="text-xl md:text-2xl text-gray-600 max-w-4xl mx-auto leading-relaxed">
-            개인의 특성과 목표에 맞는 최적의 학습 경로를 선택하세요
+            인공지능이 분석하는 개인맞춤형 학습 스케줄링
           </p>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+        <div className="flex justify-center max-w-lg mx-auto">
           {categories.map((category) => (
             <Link key={category.id} href={category.href} className="block">
               <Card className="h-full hover:shadow-md transition-shadow duration-200 border border-gray-200 hover:border-blue-300">

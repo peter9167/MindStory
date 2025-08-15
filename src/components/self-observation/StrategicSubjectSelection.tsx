@@ -165,7 +165,19 @@ const createDefaultExamScope = (): ExamScope => ({
   resources: ''
 });
 
-export default function StrategicSubjectSelection() {
+interface StrategicSubjectSelectionProps {
+  onDataChange?: (data: StrategicSubjectData) => void;
+  hideHeader?: boolean;
+  hideNavigation?: boolean;
+  isEmbedded?: boolean;
+}
+
+export default function StrategicSubjectSelection({ 
+  onDataChange, 
+  hideHeader = false, 
+  hideNavigation = false, 
+  isEmbedded = false 
+}: StrategicSubjectSelectionProps = {}) {
   const router = useRouter();
   
   // Edit/View 모드 상태 관리
@@ -185,6 +197,13 @@ export default function StrategicSubjectSelection() {
   useEffect(() => {
     loadStrategicSubjectData();
   }, []);
+
+  // 데이터 변경 시 부모에게 알림
+  useEffect(() => {
+    if (onDataChange) {
+      onDataChange(data);
+    }
+  }, [data, onDataChange]);
 
   const loadStrategicSubjectData = async () => {
     try {
@@ -567,84 +586,53 @@ export default function StrategicSubjectSelection() {
   }, []);
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* 페이지 헤더 섹션 */}
-      <div className="text-center mb-8">
-        <Badge variant="outline" className="mb-4">
-          전략과목 선정
-        </Badge>
-        <div className="flex items-center justify-center mb-4 space-x-4">
-          <h1 className="text-3xl font-bold text-gray-900">
+    <div className={isEmbedded ? "" : "container mx-auto px-4 py-8"}>
+      {/* 페이지 헤더 섹션 - hideHeader가 true이면 숨김 */}
+      {!hideHeader && (
+        <div className="text-center mb-8">
+          <Badge variant="outline" className="mb-4">
             전략과목 선정
-          </h1>
-          <div className="flex items-center space-x-2">
-            {/* View/Edit 토글 버튼 */}
-            <Button
-              onClick={() => setIsEditMode(!isEditMode)}
-              variant="outline"
-              size="sm"
-              className="flex items-center space-x-2"
-            >
-              {isEditMode ? (
-                <>
-                  <Eye className="h-4 w-4" />
-                  <span>View</span>
-                </>
-              ) : (
-                <>
-                  <Edit className="h-4 w-4" />
-                  <span>Edit</span>
-                </>
-              )}
-            </Button>
-            {/* 초기화 버튼 */}
-            {isEditMode && (
+          </Badge>
+          <div className="flex items-center justify-center mb-4 space-x-4">
+            <h1 className="text-3xl font-bold text-gray-900">
+              전략과목 선정
+            </h1>
+            <div className="flex items-center space-x-2">
+              {/* View/Edit 토글 버튼 */}
               <Button
-                onClick={handleReset}
+                onClick={() => setIsEditMode(!isEditMode)}
                 variant="outline"
                 size="sm"
-                className="flex items-center space-x-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                className="flex items-center space-x-2"
               >
-                <RotateCcw className="h-4 w-4" />
-                <span>초기화</span>
+                {isEditMode ? (
+                  <>
+                    <Eye className="h-4 w-4" />
+                    <span>View</span>
+                  </>
+                ) : (
+                  <>
+                    <Edit className="h-4 w-4" />
+                    <span>Edit</span>
+                  </>
+                )}
               </Button>
-            )}
+              {/* 초기화 버튼 */}
+              {isEditMode && (
+                <Button
+                  onClick={handleReset}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  <span>초기화</span>
+                </Button>
+              )}
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* 활동 목표 및 방법 안내 카드 */}
-      <Card className="mb-8">
-        <CardContent className="space-y-4">
-          {/* 활동목표 섹션 */}
-          <div>
-            <h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-            <div className="bg-purple-50 p-4 rounded-lg">
-              <p className="text-sm text-gray-700 leading-relaxed">
-                ① 자주해야 할 과목에 대한 우선순위를 정할 수 있다.
-              </p>
-              <p className="text-sm text-gray-700 leading-relaxed mt-2">
-                ② 과목별 목표와 도움받을 수 있는 자원을 찾을 수 있다.
-              </p>
-            </div>
-          </div>
-          {/* 활동방법 섹션 */}
-          <div>
-            <h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-            <div className="bg-pink-50 p-4 rounded-lg">
-              <p className="text-sm text-gray-700">
-                ① 이번 시험에 가장 집중해야 할 과목을 전략 과목으로 정하고 목표와 구체적 방법을 모색한다.
-              </p>
-              <p className="text-sm text-gray-700 mt-2">
-                ② 평소 가장 취약한 과목과 스스로 잘 고 과목을 정리해 본다.
-              </p>
-              <p className="text-sm text-gray-700 mt-2">
-                ③ 예상 시험 범위와 및 전력을 수립한다. ④ 활동 후 소감을 적는다.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      )}
 
       {/* 현재 내신 성적 */}
       <Card className="mb-8">
@@ -1266,39 +1254,41 @@ export default function StrategicSubjectSelection() {
         </CardContent>
       </Card>
 
-      {/* 페이지 하단 네비게이션 버튼들 */}
-      <div className="flex justify-between items-center mt-8">
-        {/* 이전 버튼 */}
-        <Button 
-          onClick={() => router.push('/self-observation')}
-          variant="outline"
-          className="flex items-center space-x-2 px-6 py-3 text-base font-medium"
-        >
-          <ArrowLeft className="h-5 w-5" />
-          <span>자기 관찰 분석</span>
-        </Button>
+      {/* 페이지 하단 네비게이션 버튼들 - hideNavigation이 true이면 숨김 */}
+      {!hideNavigation && (
+        <div className="flex justify-between items-center mt-8">
+          {/* 이전 버튼 */}
+          <Button 
+            onClick={() => router.push('/self-observation')}
+            variant="outline"
+            className="flex items-center space-x-2 px-6 py-3 text-base font-medium"
+          >
+            <ArrowLeft className="h-5 w-5" />
+            <span>자기 관찰 분석</span>
+          </Button>
 
-        {/* 저장 및 다음 버튼 */}
-        <div className="flex items-center space-x-4">
-          {isEditMode ? (
-            <Button 
-              onClick={handleSave}
-              className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 px-8 py-3 text-base font-medium"
-            >
-              <Save className="h-5 w-5" />
-              <span>전략과목 선정 저장하기</span>
-            </Button>
-          ) : (
-            <Button 
-              onClick={() => router.push('/learning-roadmap')}
-              className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 px-8 py-3 text-base font-medium"
-            >
-              <span>다음 단계</span>
-              <ArrowRight className="h-5 w-5" />
-            </Button>
-          )}
+          {/* 저장 및 다음 버튼 */}
+          <div className="flex items-center space-x-4">
+            {isEditMode ? (
+              <Button 
+                onClick={handleSave}
+                className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 px-8 py-3 text-base font-medium"
+              >
+                <Save className="h-5 w-5" />
+                <span>전략과목 선정 저장하기</span>
+              </Button>
+            ) : (
+              <Button 
+                onClick={() => router.push('/learning-roadmap')}
+                className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 px-8 py-3 text-base font-medium"
+              >
+                <span>다음 단계</span>
+                <ArrowRight className="h-5 w-5" />
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

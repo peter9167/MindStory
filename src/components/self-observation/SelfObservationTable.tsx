@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/table';
 import { Trash2, Plus, Clock } from 'lucide-react';
 import { ObservationRow, DEFAULT_CATEGORIES } from './SelfObservationManager';
-import TimeSelectionModal from './TimeSelectionModal';
+import TimeRangeSelectorButton from '@/components/ui/time-range-selector-button';
 
 // 만족도에 따른 저해 요인 제안
 const OBSTACLE_SUGGESTIONS = {
@@ -67,10 +67,6 @@ export default function SelfObservationTable({
   onDelete,
   onAddTimeSlot
 }: SelfObservationTableProps) {
-  // 시간 선택 모달 상태
-  const [isTimeModalOpen, setIsTimeModalOpen] = useState(false);
-  const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
-  const [currentTime, setCurrentTime] = useState<string>('');
 
   /**
    * 시간 문자열을 분단위로 변환하여 정렬용 숫자 반환
@@ -109,25 +105,6 @@ export default function SelfObservationTable({
     onUpdate(id, { [field]: value });
   }, [onUpdate]);
 
-  /**
-   * 시간 선택 모달 열기
-   */
-  const handleOpenTimeModal = useCallback((rowId: string, time: string) => {
-    setSelectedRowId(rowId);
-    setCurrentTime(time);
-    setIsTimeModalOpen(true);
-  }, []);
-
-  /**
-   * 시간 선택 저장
-   */
-  const handleSaveTime = useCallback((time: string) => {
-    if (selectedRowId) {
-      handleCellUpdate(selectedRowId, 'time', time);
-    }
-    setIsTimeModalOpen(false);
-    setSelectedRowId(null);
-  }, [selectedRowId, handleCellUpdate]);
 
   /**
    * 만족도 영어 값을 한국어로 변환
@@ -180,10 +157,10 @@ export default function SelfObservationTable({
                 <TableCell className="text-center">
                   {row.interruption ? getSatisfactionText(row.interruption) : '-'}
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-center">
                   {row.category || '-'}
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-center">
                   {row.method || '-'}
                 </TableCell>
               </TableRow>
@@ -239,7 +216,7 @@ export default function SelfObservationTable({
                   </Select>
                   {row.content === 'custom' && (
                     <Input
-                      className="mt-2"
+                      className="mt-2 text-center"
                       placeholder="활동 내용 입력"
                       value={row.content}
                       onChange={(e) => handleCellUpdate(row.id, 'content', e.target.value)}
@@ -249,15 +226,14 @@ export default function SelfObservationTable({
 
                 {/* 시간 */}
                 <TableCell>
-                  <Button
-                    variant="outline"
+                  <TimeRangeSelectorButton
+                    value={row.time}
+                    onChange={(timeRange) => handleCellUpdate(row.id, 'time', timeRange)}
+                    placeholder="시간 선택"
                     size="sm"
-                    onClick={() => handleOpenTimeModal(row.id, row.time)}
-                    className="w-full flex items-center justify-center space-x-2"
-                  >
-                    <Clock className="h-4 w-4" />
-                    <span>{row.time || '시간 선택'}</span>
-                  </Button>
+                    title="관찰 시간대 선택"
+                    description="해당 활동의 시간대를 선택해주세요"
+                  />
                 </TableCell>
 
                 {/* 만족도 */}
@@ -285,7 +261,7 @@ export default function SelfObservationTable({
                     placeholder={getObstaclePlaceholder(row.interruption)}
                     value={row.category}
                     onChange={(e) => handleCellUpdate(row.id, 'category', e.target.value)}
-                    className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal"
+                    className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal text-center"
                   />
                 </TableCell>
 
@@ -295,7 +271,7 @@ export default function SelfObservationTable({
                     placeholder="개선 방법을 입력하세요"
                     value={row.method}
                     onChange={(e) => handleCellUpdate(row.id, 'method', e.target.value)}
-                    className="min-h-[60px] resize-none"
+                    className="min-h-[60px] resize-none text-center"
                   />
                 </TableCell>
 
@@ -330,13 +306,6 @@ export default function SelfObservationTable({
         </Button>
       </div>
 
-      {/* 시간 선택 모달 */}
-      <TimeSelectionModal
-        isOpen={isTimeModalOpen}
-        onClose={() => setIsTimeModalOpen(false)}
-        onSave={handleSaveTime}
-        currentTime={currentTime}
-      />
     </div>
   );
 }

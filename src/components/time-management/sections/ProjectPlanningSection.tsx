@@ -291,6 +291,117 @@ export default function ProjectPlanningSection({
     setOtherPlans(prev => prev.filter(plan => plan.id !== id));
   };
 
+  /**
+   * 중학생 2학년 테스트 데이터로 채우기
+   */
+  const handleFillTestData = () => {
+    // 프로젝트 기본 정보
+    setProjectPlan({
+      id: '1',
+      projectName: '중2 2학기 성적 향상 프로젝트',
+      projectGoal: '수학, 영어 내신 3등급 → 2등급 달성 및 전 과목 균형 잡힌 학습',
+      strategy: '취약 과목 집중 공략과 체계적인 시간 관리를 통해 효율적 학습 실현'
+    });
+
+    // 프로젝트 목표
+    const testProjectGoals: ProjectGoalItem[] = [
+      {
+        id: `goal-${Date.now()}-1`,
+        category: '학업성취',
+        goal: '수학 중간/기말고사 80점 이상 달성',
+        confirmed: true
+      },
+      {
+        id: `goal-${Date.now()}-2`,
+        category: '학업성취', 
+        goal: '영어 듣기/말하기/읽기/쓰기 균형 발전',
+        confirmed: true
+      },
+      {
+        id: `goal-${Date.now()}-3`,
+        category: '학습습관',
+        goal: '매일 2시간 30분 자기주도학습 시간 확보',
+        confirmed: true
+      },
+      {
+        id: `goal-${Date.now()}-4`,
+        category: '시간관리',
+        goal: '학원과 자율학습의 효율적 시간 배분',
+        confirmed: false
+      }
+    ];
+
+    // 학습 계획
+    const testStudyPlans: StudyPlan[] = [
+      {
+        id: `study-${Date.now()}-1`,
+        subject: '수학',
+        learningContent: '함수와 그래프 완전 정복, 기하 영역 심화 학습',
+        resources: '개념원리 교재, 수학의 정석, 온라인 강의, 수학학원',
+        expectedHours: 8,
+        confirmed: true
+      },
+      {
+        id: `study-${Date.now()}-2`,
+        subject: '영어',
+        learningContent: '중학 문법 완성, 어휘력 1500단어 확장, 독해력 강화',
+        resources: '영문법 완전정복, 워드마스터, 영어학원, 영어 원서',
+        expectedHours: 6,
+        confirmed: true
+      },
+      {
+        id: `study-${Date.now()}-3`,
+        subject: '국어',
+        learningContent: '문학 작품 분석 능력 향상, 비문학 독해 스킬 개발',
+        resources: '교과서, 독해력 완성, 문학 작품집, 인터넷 자료',
+        expectedHours: 5,
+        confirmed: true
+      },
+      {
+        id: `study-${Date.now()}-4`,
+        subject: '과학',
+        learningContent: '물리/화학 기본 개념 정립, 실험 원리 이해',
+        resources: '천재 과학 교재, 개념완성, 실험 동영상, 과학관',
+        expectedHours: 4,
+        confirmed: false
+      }
+    ];
+
+    // 기타 계획
+    const testOtherPlans: OtherPlan[] = [
+      {
+        id: `other-${Date.now()}-1`,
+        planContent: '독서 습관 형성 - 매월 2권 이상 도서 읽기',
+        expectedPeriod: '매월 지속',
+        confirmed: true
+      },
+      {
+        id: `other-${Date.now()}-2`,
+        planContent: '체력 관리 - 주 3회 운동 (축구부 활동)',
+        expectedPeriod: '매주 화/목/토',
+        confirmed: true
+      },
+      {
+        id: `other-${Date.now()}-3`,
+        planContent: '진로 탐색 - 이공계 진로 정보 수집 및 체험',
+        expectedPeriod: '방학 중',
+        confirmed: false
+      },
+      {
+        id: `other-${Date.now()}-4`,
+        planContent: '친구들과의 스터디 그룹 운영',
+        expectedPeriod: '매주 일요일',
+        confirmed: false
+      }
+    ];
+
+    setProjectGoals(testProjectGoals);
+    setStudyPlans(testStudyPlans);
+    setOtherPlans(testOtherPlans);
+
+    toast.success('중학생 2학년 프로젝트 계획 테스트 데이터가 입력되었습니다.');
+  };
+
   return (
     <div className="space-y-6">
       {/* 활동 목표 및 방법 안내 카드 */}
@@ -333,11 +444,23 @@ export default function ProjectPlanningSection({
                 <p className="text-sm text-gray-500 font-normal">프로젝트의 핵심 정보를 설정합니다</p>
               </div>
             </CardTitle>
-            <AutoSaveIndicator
-              isSaving={autoSaveStatus.isSaving}
-              lastSaved={autoSaveStatus.lastSaved}
-              hasUnsavedChanges={autoSaveStatus.hasUnsavedChanges}
-            />
+            <div className="flex items-center space-x-4">
+              <AutoSaveIndicator
+                isSaving={autoSaveStatus.isSaving}
+                lastSaved={autoSaveStatus.lastSaved}
+                hasUnsavedChanges={autoSaveStatus.hasUnsavedChanges}
+              />
+              {isEditMode && (
+                <Button
+                  onClick={handleFillTestData}
+                  variant="outline"
+                  size="sm"
+                  className="bg-purple-50 hover:bg-purple-100 text-purple-600 border-purple-200"
+                >
+                  중2 데이터로 채우기
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-6">

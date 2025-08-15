@@ -20,9 +20,15 @@ export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPla
     const month = url.searchParams.get('month');
     const dateFrom = url.searchParams.get('dateFrom');
     const dateTo = url.searchParams.get('dateTo');
+    const sessionId = url.searchParams.get('sessionId');
 
     // WHERE 조건 구성
     const whereClause: any = { userId: authResult.user.id };
+    
+    // 세션별 필터링 추가
+    if (sessionId) {
+      whereClause.sessionId = sessionId;
+    }
 
     if (year && month) {
       // 특정 년월의 계획들 조회
@@ -88,7 +94,8 @@ export async function POST(request: NextRequest) {
       description, 
       backgroundColor, 
       borderColor,
-      dailyStudyPlan 
+      dailyStudyPlan,
+      sessionId
     } = body;
 
     // 입력 검증
@@ -114,6 +121,7 @@ export async function POST(request: NextRequest) {
       const plan = await prisma.monthlyPlan.create({
         data: {
           userId: authResult.user!.id,
+          sessionId: sessionId || null,
           title: title.trim(),
           date: planDate,
           description: description?.trim(),

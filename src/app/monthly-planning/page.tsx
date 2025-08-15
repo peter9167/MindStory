@@ -1,24 +1,24 @@
-// 월간 계획 세우기 메인 페이지
-import { MonthlyPlanning } from '@/components/self-observation';
+'use client';
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 /**
- * 월간 계획 세우기 페이지 컴포넌트
- * 
- * 목적:
- * - 월간 학습 계획 수립 및 관리
- * - 주간별 계획 세분화 및 체계적 관리
- * - 월별 목표 설정 및 진도 추적
- * 
- * 구조:
- * - 단순한 래퍼(wrapper) 페이지로 실제 기능은 MonthlyPlanning 컴포넌트에서 구현
- * - 전체 페이지 배경에 그라데이션을 적용하여 시각적 통일성 제공
+ * 개별 월간 계획 페이지 → 통합 시간관리로 리다이렉트
  */
-export default function MonthlyPlanningPage() {
+export default function MonthlyPlanningRedirectPage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace('/unified-time-management');
+  }, [router]);
+
   return (
-    // 전체 페이지 컨테이너 - 최소 화면 높이와 퍼플-핑크 그라데이션 배경
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-100">
-      {/* 월간 계획 세우기 메인 컴포넌트 렌더링 */}
-      <MonthlyPlanning />
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4" />
+        <p className="text-gray-600">통합 시간관리 페이지로 이동 중...</p>
+      </div>
     </div>
   );
 }

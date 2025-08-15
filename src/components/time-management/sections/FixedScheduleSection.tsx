@@ -39,7 +39,7 @@ export default function FixedScheduleSection({
   // 기간 설정 상태
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [scheduleName, setScheduleName] = useState('나의 고정 시간 관리');
+  const [scheduleName, setScheduleName] = useState('');
 
   // 시간표 데이터 상태
   const [scheduleData, setScheduleData] = useState<TimeScheduleRow[]>([]);
@@ -69,6 +69,18 @@ export default function FixedScheduleSection({
     data: allData,
     saveFunction: async (data: FixedScheduleData) => {
       console.log('고정 시간표 자동 저장 시작:', data);
+      
+      // 날짜 유효성 검사
+      if (data.startDate && data.endDate) {
+        const startDate = new Date(data.startDate);
+        const endDate = new Date(data.endDate);
+        
+        if (startDate > endDate) {
+          console.warn('시작일이 종료일보다 뒤에 있어 자동 저장을 건너뜁니다.');
+          return;
+        }
+      }
+      
       // 1. WeeklySchedule 저장 (스케줄 기본 정보가 있는 경우)
       if (data.scheduleName && data.startDate && data.endDate) {
         // TimeScheduleRow를 TimeSlot 형식으로 변환
@@ -112,65 +124,80 @@ export default function FixedScheduleSection({
       }
 
       // 2. WeeklyPlanRow 저장 (체크박스 상태와 순공시간)
-      // 기존 고정시간 관련 데이터 삭제
-      try {
-        const existingPlanRows = await weeklyPlanRowsApi.getAll();
-        const fixedScheduleRows = existingPlanRows.filter(row => 
-          row.weekLabel.startsWith('FIX_') || row.weekLabel === 'NET_TIME'
-        );
-        
-        for (const row of fixedScheduleRows) {
-          await weeklyPlanRowsApi.delete(row.id);
+      // 기존 고정시간 관련 데이터 삭제 (저장할 데이터가 있는 경우에만)
+      const hasDataToSave = data.scheduleName.trim() || data.startDate.trim() || data.endDate.trim() || 
+                            data.scheduleRows.some(row => !row.isFixed && (
+                              row.mondayChecked || row.tuesdayChecked || row.wednesdayChecked || 
+                              row.thursdayChecked || row.fridayChecked || row.saturdayChecked || row.sundayChecked
+                            ));
+      
+      if (hasDataToSave) {
+        try {
+          const existingPlanRows = await weeklyPlanRowsApi.getAll();
+          const fixedScheduleRows = existingPlanRows.filter(row => 
+            row.weekLabel.startsWith('FIX_') || row.weekLabel === 'NET_TIME'
+          );
+          
+          for (const row of fixedScheduleRows) {
+            try {
+              await weeklyPlanRowsApi.delete(row.id);
+            } catch (deleteError) {
+              // 개별 삭제 에러는 무시 (이미 삭제된 경우 등)
+              console.warn(`행 삭제 실패 (ID: ${row.id}):`, deleteError);
+            }
+          }
+        } catch (error) {
+          console.warn('기존 데이터 조회/삭제 중 에러 (계속 진행):', error);
         }
-      } catch (error) {
-        console.log('기존 데이터 삭제 중 에러 (무시):', error);
       }
 
-      // 체크박스 상태 저장 (체크 해제도 반영)
-      const timeSlotRows = data.scheduleRows.filter(row => !row.isFixed);
-      for (const row of timeSlotRows) {
-        const hasAnyCheck = row.mondayChecked || row.tuesdayChecked || row.wednesdayChecked || 
-                           row.thursdayChecked || row.fridayChecked || row.saturdayChecked || row.sundayChecked;
-        
-        // 체크박스가 하나라도 체크되어 있으면 저장, 모두 해제되어 있으면 저장하지 않음
-        if (hasAnyCheck) {
+      // 체크박스 상태 저장 (데이터가 있는 경우에만)
+      if (hasDataToSave) {
+        const timeSlotRows = data.scheduleRows.filter(row => !row.isFixed);
+        for (const row of timeSlotRows) {
+          const hasAnyCheck = row.mondayChecked || row.tuesdayChecked || row.wednesdayChecked || 
+                             row.thursdayChecked || row.fridayChecked || row.saturdayChecked || row.sundayChecked;
+          
+          // 체크박스가 하나라도 체크되어 있으면 저장, 모두 해제되어 있으면 저장하지 않음
+          if (hasAnyCheck) {
+            try {
+              await weeklyPlanRowsApi.create({
+                weekLabel: `FIX_${row.timeSlot.replace(/[:\-\s]/g, '_')}`,
+                monday: row.mondayChecked ? 'CHECKED' : '',
+                tuesday: row.tuesdayChecked ? 'CHECKED' : '',
+                wednesday: row.wednesdayChecked ? 'CHECKED' : '',
+                thursday: row.thursdayChecked ? 'CHECKED' : '',
+                friday: row.fridayChecked ? 'CHECKED' : '',
+                saturday: row.saturdayChecked ? 'CHECKED' : '',
+                sunday: row.sundayChecked ? 'CHECKED' : '',
+              });
+            } catch (error) {
+              console.log(`시간 슬롯 ${row.timeSlot} 체크 상태 저장 실패 (무시):`, error);
+            }
+          }
+        }
+
+        // 순공시간 데이터 저장
+        const netTimeRow = data.scheduleRows.find(row => row.id === 'net-time');
+        if (netTimeRow) {
           try {
             await weeklyPlanRowsApi.create({
-              weekLabel: `FIX_${row.timeSlot.replace(/[:\-\s]/g, '_')}`,
-              monday: row.mondayChecked ? 'CHECKED' : '',
-              tuesday: row.tuesdayChecked ? 'CHECKED' : '',
-              wednesday: row.wednesdayChecked ? 'CHECKED' : '',
-              thursday: row.thursdayChecked ? 'CHECKED' : '',
-              friday: row.fridayChecked ? 'CHECKED' : '',
-              saturday: row.saturdayChecked ? 'CHECKED' : '',
-              sunday: row.sundayChecked ? 'CHECKED' : '',
+              weekLabel: 'NET_TIME',
+              monday: String(netTimeRow.monday || 0),
+              tuesday: String(netTimeRow.tuesday || 0),
+              wednesday: String(netTimeRow.wednesday || 0),
+              thursday: String(netTimeRow.thursday || 0),
+              friday: String(netTimeRow.friday || 0),
+              saturday: String(netTimeRow.saturday || 0),
+              sunday: String(netTimeRow.sunday || 0),
             });
           } catch (error) {
-            console.log(`시간 슬롯 ${row.timeSlot} 체크 상태 저장 실패 (무시):`, error);
+            console.log('순공시간 저장 실패 (무시):', error);
           }
         }
       }
-
-      // 순공시간 데이터 저장
-      const netTimeRow = data.scheduleRows.find(row => row.id === 'net-time');
-      if (netTimeRow) {
-        try {
-          await weeklyPlanRowsApi.create({
-            weekLabel: 'NET_TIME',
-            monday: String(netTimeRow.monday || 0),
-            tuesday: String(netTimeRow.tuesday || 0),
-            wednesday: String(netTimeRow.wednesday || 0),
-            thursday: String(netTimeRow.thursday || 0),
-            friday: String(netTimeRow.friday || 0),
-            saturday: String(netTimeRow.saturday || 0),
-            sunday: String(netTimeRow.sunday || 0),
-          });
-        } catch (error) {
-          console.log('순공시간 저장 실패 (무시):', error);
-        }
-      }
     },
-    enabled: isEditMode && !isLoading && (scheduleName.trim() || startDate.trim() || endDate.trim() || scheduleData.some(row => !row.isFixed))
+    enabled: isEditMode && !isLoading && Object.keys(dateErrors).length === 0 && (scheduleName.trim() || startDate.trim() || endDate.trim() || scheduleData.some(row => !row.isFixed))
   });
 
   /**
@@ -195,10 +222,37 @@ export default function FixedScheduleSection({
     return [...sortedTimeSlots, ...fixedRows];
   }, [sortTimeSlots]);
 
+  /**
+   * 날짜 유효성 검사
+   */
+  const validateDates = useCallback(() => {
+    const errors: { startDate?: string; endDate?: string } = {};
+    
+    if (!startDate) {
+      errors.startDate = '시작일을 선택해주세요';
+    }
+    
+    if (!endDate) {
+      errors.endDate = '종료일을 선택해주세요';
+    }
+    
+    if (startDate && endDate && new Date(startDate) >= new Date(endDate)) {
+      errors.endDate = '종료일은 시작일보다 늦어야 합니다';
+    }
+    
+    setDateErrors(errors);
+    return Object.keys(errors).length === 0;
+  }, [startDate, endDate]);
+
   // 컴포넌트 마운트시 데이터 로드
   useEffect(() => {
     initializeScheduleData();
   }, []);
+
+  // 날짜 변경 시 유효성 검사
+  useEffect(() => {
+    validateDates();
+  }, [validateDates]);
 
   // 데이터 변경 시 부모에게 알림 (초기 로딩 제외)
   useEffect(() => {
@@ -397,28 +451,6 @@ export default function FixedScheduleSection({
   }, [sortScheduleData]);
 
   /**
-   * 날짜 유효성 검사
-   */
-  const validateDates = useCallback(() => {
-    const errors: { startDate?: string; endDate?: string } = {};
-    
-    if (!startDate) {
-      errors.startDate = '시작일을 선택해주세요';
-    }
-    
-    if (!endDate) {
-      errors.endDate = '종료일을 선택해주세요';
-    }
-    
-    if (startDate && endDate && new Date(startDate) >= new Date(endDate)) {
-      errors.endDate = '종료일은 시작일보다 늦어야 합니다';
-    }
-    
-    setDateErrors(errors);
-    return Object.keys(errors).length === 0;
-  }, [startDate, endDate]);
-
-  /**
    * 새로운 시간 슬롯 추가
    */
   const handleAddTimeSlot = (timeSlot: string) => {
@@ -491,6 +523,144 @@ export default function FixedScheduleSection({
     }
   };
 
+  /**
+   * 중학생 2학년 테스트 데이터로 채우기
+   */
+  const handleFillTestData = () => {
+    const today = new Date();
+    const nextMonth = new Date(today);
+    nextMonth.setMonth(today.getMonth() + 1);
+    
+    // 기본 정보 설정
+    setScheduleName('중2 학생 고정 스케줄');
+    setStartDate(today.toISOString().split('T')[0]);
+    setEndDate(nextMonth.toISOString().split('T')[0]);
+
+    // 중학생 2학년 스케줄 데이터
+    const testScheduleData: TimeScheduleRow[] = [
+      // 평일 스케줄 (월-금)
+      {
+        id: 'time-07:00-08:00',
+        timeSlot: '07:00-08:00',
+        isFixed: false,
+        monday: '아침식사 및 등교준비',
+        tuesday: '아침식사 및 등교준비',
+        wednesday: '아침식사 및 등교준비',
+        thursday: '아침식사 및 등교준비',
+        friday: '아침식사 및 등교준비',
+        saturday: '여유로운 아침',
+        sunday: '여유로운 아침',
+        mondayChecked: true,
+        tuesdayChecked: true,
+        wednesdayChecked: true,
+        thursdayChecked: true,
+        fridayChecked: true,
+        saturdayChecked: false,
+        sundayChecked: false
+      },
+      {
+        id: 'time-08:10-15:30',
+        timeSlot: '08:10-15:30',
+        isFixed: false,
+        monday: '학교 수업',
+        tuesday: '학교 수업',
+        wednesday: '학교 수업',
+        thursday: '학교 수업',
+        friday: '학교 수업',
+        saturday: '자유시간',
+        sunday: '가족시간',
+        mondayChecked: true,
+        tuesdayChecked: true,
+        wednesdayChecked: true,
+        thursdayChecked: true,
+        fridayChecked: true,
+        saturdayChecked: false,
+        sundayChecked: false
+      },
+      {
+        id: 'time-16:00-17:30',
+        timeSlot: '16:00-17:30',
+        isFixed: false,
+        monday: '수학학원',
+        tuesday: '영어학원',
+        wednesday: '수학학원',
+        thursday: '영어학원',
+        friday: '수학학원',
+        saturday: '국어/과학 학원',
+        sunday: '휴식',
+        mondayChecked: true,
+        tuesdayChecked: true,
+        wednesdayChecked: true,
+        thursdayChecked: true,
+        fridayChecked: true,
+        saturdayChecked: true,
+        sundayChecked: false
+      },
+      {
+        id: 'time-18:00-19:00',
+        timeSlot: '18:00-19:00',
+        isFixed: false,
+        monday: '저녁식사',
+        tuesday: '저녁식사',
+        wednesday: '저녁식사',
+        thursday: '저녁식사',
+        friday: '저녁식사',
+        saturday: '저녁식사',
+        sunday: '저녁식사',
+        mondayChecked: true,
+        tuesdayChecked: true,
+        wednesdayChecked: true,
+        thursdayChecked: true,
+        fridayChecked: true,
+        saturdayChecked: true,
+        sundayChecked: true
+      },
+      {
+        id: 'time-19:00-21:30',
+        timeSlot: '19:00-21:30',
+        isFixed: false,
+        monday: '자기주도학습',
+        tuesday: '자기주도학습',
+        wednesday: '자기주도학습',
+        thursday: '자기주도학습',
+        friday: '자기주도학습',
+        saturday: '자기주도학습',
+        sunday: '주간복습/예습',
+        mondayChecked: true,
+        tuesdayChecked: true,
+        wednesdayChecked: true,
+        thursdayChecked: true,
+        fridayChecked: true,
+        saturdayChecked: true,
+        sundayChecked: true
+      },
+      {
+        id: 'time-22:00-22:30',
+        timeSlot: '22:00-22:30',
+        isFixed: false,
+        monday: '휴식/개인시간',
+        tuesday: '휴식/개인시간',
+        wednesday: '휴식/개인시간',
+        thursday: '휴식/개인시간',
+        friday: '휴식/개인시간',
+        saturday: '여가시간',
+        sunday: '여가시간',
+        mondayChecked: true,
+        tuesdayChecked: true,
+        wednesdayChecked: true,
+        thursdayChecked: true,
+        fridayChecked: true,
+        saturdayChecked: true,
+        sundayChecked: true
+      },
+      // 고정 행들도 포함
+      ...FIXED_ROWS
+    ];
+
+    setScheduleData(testScheduleData);
+    toast.success('중학생 2학년 테스트 스케줄이 입력되었습니다.');
+  };
+
   return (
     <div className="space-y-6">
       {/* 활동 목표 및 방법 안내 카드 */}
@@ -547,7 +717,7 @@ export default function FixedScheduleSection({
               <Input
                 value={scheduleName}
                 onChange={(e) => setScheduleName(e.target.value)}
-                placeholder="스케줄 이름을 입력해주세요"
+                placeholder="나의 고정 시간 관리"
                 className="w-full"
               />
             ) : (
@@ -633,6 +803,15 @@ export default function FixedScheduleSection({
                   >
                     <Plus className="h-4 w-4" />
                     <span>시간 추가</span>
+                  </Button>
+                  <Button
+                    onClick={handleFillTestData}
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center space-x-2 bg-green-50 hover:bg-green-100 text-green-600 border-green-200"
+                  >
+                    <Clock className="h-4 w-4" />
+                    <span>중2 데이터로 채우기</span>
                   </Button>
                   <Button
                     onClick={handleResetSchedule}

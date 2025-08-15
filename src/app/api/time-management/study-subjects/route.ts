@@ -15,10 +15,17 @@ export async function GET(request: NextRequest): Promise<NextResponse<StudySubje
       );
     }
 
+    const url = new URL(request.url);
+    const sessionId = url.searchParams.get('sessionId');
+
+    // WHERE 조건 구성 - sessionId가 있으면 해당 세션의 데이터만, 없으면 전체
+    const whereClause: any = { userId: authResult.user.id };
+    if (sessionId) {
+      whereClause.sessionId = sessionId;
+    }
+
     const studySubjects = await prisma.studySubject.findMany({
-      where: {
-        userId: authResult.user.id,
-      },
+      where: whereClause,
       orderBy: {
         createdAt: 'desc',
       },
@@ -51,7 +58,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { subject, textbook, purpose, priority, weeklyHours, period, rolePerformance } = body;
+    const { subject, textbook, purpose, priority, weeklyHours, period, rolePerformance, sessionId } = body;
 
     // 입력 검증
     if (!subject || !textbook || !purpose || !period || !rolePerformance) {
@@ -80,6 +87,7 @@ export async function POST(request: NextRequest) {
     const studySubject = await prisma.studySubject.create({
       data: {
         userId: authResult.user.id,
+        sessionId: sessionId || null,
         subject: subject.trim(),
         textbook: textbook.trim(),
         purpose: purpose.trim(),

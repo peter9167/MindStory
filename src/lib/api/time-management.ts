@@ -126,8 +126,14 @@ async function apiRequest<T>(
 
 export const studySubjectsApi = {
   // 학습 현황 목록 조회
-  async getAll(): Promise<StudySubject[]> {
-    const response = await apiRequest<StudySubjectListResponse>('/study-subjects-simple');
+  async getAll(sessionId?: string): Promise<StudySubject[]> {
+    const params = new URLSearchParams();
+    if (sessionId) {
+      params.append('sessionId', sessionId);
+    }
+    
+    const endpoint = `/study-subjects-simple${params.toString() ? `?${params.toString()}` : ''}`;
+    const response = await apiRequest<StudySubjectListResponse>(endpoint);
     if (!response.success || !response.data) {
       throw new Error(response.message || '학습 현황을 불러오는데 실패했습니다.');
     }
@@ -144,7 +150,7 @@ export const studySubjectsApi = {
   },
 
   // 새 학습 현황 추가
-  async create(data: Omit<StudySubjectCreateInput, 'userId' | 'user'>): Promise<StudySubject> {
+  async create(data: Omit<StudySubjectCreateInput, 'userId' | 'user'> & { sessionId?: string }): Promise<StudySubject> {
     const response = await apiRequest<StudySubjectResponse>('/study-subjects-simple', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -184,10 +190,13 @@ export const studySubjectsApi = {
 
 export const weeklySchedulesApi = {
   // 주간 일정표 목록 조회
-  async getAll(includeInactive = false): Promise<WeeklySchedule[]> {
+  async getAll(includeInactive = false, sessionId?: string): Promise<WeeklySchedule[]> {
     const params = new URLSearchParams();
     if (includeInactive) {
       params.append('includeInactive', 'true');
+    }
+    if (sessionId) {
+      params.append('sessionId', sessionId);
     }
     
     const endpoint = `/weekly-schedules${params.toString() ? `?${params.toString()}` : ''}`;
@@ -223,6 +232,7 @@ export const monthlyPlansApi = {
     month?: number;
     dateFrom?: string;
     dateTo?: string;
+    sessionId?: string;
   }): Promise<MonthlyPlan[]> {
     const params = new URLSearchParams();
     
@@ -230,6 +240,7 @@ export const monthlyPlansApi = {
     if (filters?.month) params.append('month', filters.month.toString());
     if (filters?.dateFrom) params.append('dateFrom', filters.dateFrom);
     if (filters?.dateTo) params.append('dateTo', filters.dateTo);
+    if (filters?.sessionId) params.append('sessionId', filters.sessionId);
     
     const endpoint = `/monthly-plans${params.toString() ? `?${params.toString()}` : ''}`;
     const response = await apiRequest<MonthlyPlanListResponse>(endpoint);
@@ -281,8 +292,14 @@ export const monthlyPlansApi = {
 
 export const weeklyPlanRowsApi = {
   // 주간 계획 행 목록 조회
-  async getAll(): Promise<any[]> {
-    const response = await apiRequest<{ success: boolean; data?: any[]; message?: string }>('/weekly-plan-rows');
+  async getAll(sessionId?: string): Promise<any[]> {
+    const params = new URLSearchParams();
+    if (sessionId) {
+      params.append('sessionId', sessionId);
+    }
+    
+    const endpoint = `/weekly-plan-rows${params.toString() ? `?${params.toString()}` : ''}`;
+    const response = await apiRequest<{ success: boolean; data?: any[]; message?: string }>(endpoint);
     if (!response.success || !response.data) {
       throw new Error(response.message || '주간 계획을 불러오는데 실패했습니다.');
     }
@@ -359,6 +376,110 @@ export const projectPlansApi = {
 };
 
 //===========================================
+// AI 관련 API
+//===========================================
+
+export const aiApi = {
+  // AI 학습 로드맵 생성
+  async generateLearningRoadmap(): Promise<any> {
+    // AI API는 별도 경로이므로 BASE_URL을 사용하지 않고 직접 호출
+    const response = await fetch('/api/ai/generate-learning-roadmap', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('AI 학습 로드맵 생성 API 에러:', response.status, errorText);
+      throw new Error(`AI 학습 로드맵 생성에 실패했습니다. (${response.status})`);
+    }
+
+    const result = await response.json();
+    if (!result.success || !result.data) {
+      throw new Error(result.message || 'AI 학습 로드맵 생성에 실패했습니다.');
+    }
+    return result.data;
+  },
+
+  // AI 월간 계획 생성 (기존 데이터 기반)
+  async generateMonthlyPlan(selectedMonth?: string): Promise<any> {
+    // AI API는 별도 경로이므로 BASE_URL을 사용하지 않고 직접 호출
+    const response = await fetch('/api/ai/generate-monthly-plan', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ selectedMonth })
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('AI 월간 계획 생성 API 에러:', response.status, errorText);
+      throw new Error(`AI 월간 계획 생성에 실패했습니다. (${response.status})`);
+    }
+
+    const result = await response.json();
+    if (!result.success || !result.data) {
+      throw new Error(result.message || 'AI 월간 계획 생성에 실패했습니다.');
+    }
+    return result.data;
+  }
+};
+
+//===========================================
+// 배치 처리 API
+//===========================================
+
+export const batchApi = {
+  // 세션의 모든 데이터를 한 번에 저장
+  async saveAll(sessionId: string, data: {
+    studySubjects?: any[];
+    weeklySchedules?: any[];
+    monthlyPlans?: any[];
+    weeklyPlanRows?: any[];
+    projectPlanning?: any;
+    strategicSubjects?: any;
+    selfObservation?: any;
+  }): Promise<any> {
+    const response = await apiRequest<{ success: boolean; data?: any; message?: string }>('/batch-save', {
+      method: 'POST',
+      body: JSON.stringify({ sessionId, ...data }),
+    });
+    if (!response.success || !response.data) {
+      throw new Error(response.message || '배치 저장에 실패했습니다.');
+    }
+    return response.data;
+  },
+
+  // 세션의 모든 데이터를 한 번에 로드
+  async loadAll(sessionId: string): Promise<{
+    session: any;
+    studySubjects: any[];
+    weeklySchedules: any[];
+    monthlyPlans: any[];
+    weeklyPlanRows: any[];
+    summary: {
+      studySubjectsCount: number;
+      weeklySchedulesCount: number;
+      monthlyPlansCount: number;
+      weeklyPlanRowsCount: number;
+      totalItems: number;
+    };
+  }> {
+    const params = new URLSearchParams({ sessionId });
+    const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(`/batch-load?${params.toString()}`);
+    if (!response.success || !response.data) {
+      throw new Error(response.message || '배치 로드에 실패했습니다.');
+    }
+    return response.data;
+  },
+};
+
+//===========================================
 // 유틸리티 함수들
 //===========================================
 
@@ -398,3 +519,91 @@ export function convertStudySubjectFromFrontend(frontendData: {
     rolePerformance: frontendData.rolePerformance,
   };
 }
+
+// =============================================================================
+// 시간관리 세션 API
+// =============================================================================
+
+export interface TimeManagementSessionData {
+  id: string;
+  userId: string;
+  sessionName: string;
+  description?: string;
+  currentStep: number;
+  isCompleted: boolean;
+  timeManagementCompleted: boolean;
+  projectPlanningCompleted: boolean;
+  fixedScheduleCompleted: boolean;
+  selfObservationCompleted: boolean;
+  strategicSubjectsCompleted: boolean;
+  learningRoadmapCompleted: boolean;
+  monthlyPlanningCompleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const timeManagementSessionsApi = {
+  // 모든 세션 조회
+  getAll: async (): Promise<TimeManagementSessionData[]> => {
+    const response = await fetch('/api/time-management/sessions');
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
+  },
+
+  // 특정 세션 조회
+  get: async (sessionId: string): Promise<TimeManagementSessionData> => {
+    const response = await fetch(`/api/time-management/sessions/${sessionId}`);
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
+  },
+
+  // 새 세션 생성
+  create: async (data: {
+    sessionName: string;
+    description?: string;
+  }): Promise<TimeManagementSessionData> => {
+    const response = await fetch('/api/time-management/sessions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
+  },
+
+  // 세션 상태 업데이트
+  update: async (
+    sessionId: string,
+    data: Partial<Omit<TimeManagementSessionData, 'id' | 'userId' | 'createdAt' | 'updatedAt'>>
+  ): Promise<TimeManagementSessionData> => {
+    const response = await fetch(`/api/time-management/sessions/${sessionId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
+  },
+
+  // 세션 삭제
+  delete: async (sessionId: string): Promise<void> => {
+    const response = await fetch(`/api/time-management/sessions/${sessionId}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+  }
+};

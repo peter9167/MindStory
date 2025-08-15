@@ -14,6 +14,21 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 
+/**
+ * 문자열이 유효한 날짜 형식인지 확인
+ */
+function isValidDateString(dateString: string): boolean {
+  if (!dateString || dateString.trim() === '') return false;
+  
+  // YYYY-MM-DD 형식 체크
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  if (!datePattern.test(dateString)) return false;
+  
+  // 실제 유효한 날짜인지 확인
+  const date = new Date(dateString);
+  return !isNaN(date.getTime()) && dateString === format(date, 'yyyy-MM-dd');
+}
+
 interface DatePickerProps {
   /**
    * 선택된 날짜 (YYYY-MM-DD 형식)
@@ -64,8 +79,8 @@ export default function DatePicker({
 }: DatePickerProps) {
   const [isOpen, setIsOpen] = React.useState(false);
   
-  // 문자열 날짜를 Date 객체로 변환
-  const dateValue = value ? new Date(value) : undefined;
+  // 문자열 날짜를 Date 객체로 변환 (유효한 날짜인지 확인)
+  const dateValue = value && isValidDateString(value) ? new Date(value) : undefined;
   
   const handleDateSelect = (date: Date | undefined) => {
     if (date && onChange) {
@@ -88,8 +103,10 @@ export default function DatePicker({
           disabled={disabled}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {value ? (
+          {value && isValidDateString(value) ? (
             format(new Date(value), 'yyyy년 M월 d일', { locale: ko })
+          ) : value ? (
+            <span className="text-blue-600">{value}</span>
           ) : (
             <span>{placeholder}</span>
           )}

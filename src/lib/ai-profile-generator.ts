@@ -75,7 +75,7 @@ export async function generateAIComprehensiveProfile(
 `;
 
   try {
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent', {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -91,7 +91,14 @@ export async function generateAIComprehensiveProfile(
           temperature: 0.7,
           topK: 40,
           topP: 0.95,
-          maxOutputTokens: 2048,
+          maxOutputTokens: 16384, // 프로필은 중간 크기로 설정
+        },
+        // Thinking 기능 비활성화
+        tools: [],
+        toolConfig: {
+          functionCallingConfig: {
+            mode: "NONE"
+          }
         }
       })
     });
@@ -106,7 +113,18 @@ export async function generateAIComprehensiveProfile(
       throw new Error('Gemini API 응답 형식이 올바르지 않습니다.');
     }
 
-    const generatedText = data.candidates[0].content.parts[0].text;
+    // Gemini 2.5 응답 구조 안전하게 접근
+    const content = data.candidates[0].content;
+    let generatedText = '';
+    
+    if (content.parts && content.parts[0] && content.parts[0].text) {
+      generatedText = content.parts[0].text;
+    } else if (data.candidates[0].text) {
+      generatedText = data.candidates[0].text;
+    } else {
+      console.error('Unexpected response structure:', JSON.stringify(data, null, 2));
+      throw new Error('Gemini API 응답에서 텍스트를 찾을 수 없습니다.');
+    }
     
     if (!generatedText || generatedText.trim().length === 0) {
       throw new Error('AI가 빈 응답을 반환했습니다.');

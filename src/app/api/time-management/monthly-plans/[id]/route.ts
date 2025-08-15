@@ -17,7 +17,7 @@ export async function PUT(
       );
     }
 
-    const { id } = params;
+    const { id } = await params;
     const body = await request.json();
 
     // 기존 월간 계획 조회 및 권한 확인
@@ -96,7 +96,7 @@ export async function DELETE(
       );
     }
 
-    const { id } = params;
+    const { id } = await params;
 
     // 기존 월간 계획 조회 및 권한 확인
     const existingPlan = await prisma.monthlyPlan.findUnique({

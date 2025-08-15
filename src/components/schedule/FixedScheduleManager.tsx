@@ -776,6 +776,7 @@ export default function FixedScheduleManager() {
                       onChange={handleEndDateChange}
                       placeholder="종료일을 선택하세요"
                       className={dateErrors.endDate ? 'border-destructive' : ''}
+                      minDate={startDate || undefined}
                     />
                     {dateErrors.endDate && (
                       <p className="text-sm text-destructive mt-1">{dateErrors.endDate}</p>

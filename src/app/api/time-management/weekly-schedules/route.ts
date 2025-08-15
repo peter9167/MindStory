@@ -17,10 +17,16 @@ export async function GET(request: NextRequest): Promise<NextResponse<WeeklySche
 
     const url = new URL(request.url);
     const includeInactive = url.searchParams.get('includeInactive') === 'true';
+    const sessionId = url.searchParams.get('sessionId');
 
     const whereClause: any = { userId: authResult.user.id };
     if (!includeInactive) {
       whereClause.isActive = true;
+    }
+    
+    // 세션별 필터링 추가
+    if (sessionId) {
+      whereClause.sessionId = sessionId;
     }
 
     const weeklySchedules = await prisma.weeklySchedule.findMany({
@@ -65,7 +71,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { name, startDate, endDate, timeSlots = [] } = body;
+    const { name, startDate, endDate, timeSlots = [], sessionId } = body;
 
     // 입력 검증
     if (!name || !startDate || !endDate) {
@@ -117,12 +123,17 @@ export async function POST(request: NextRequest) {
 
     // 트랜잭션으로 주간 일정표와 시간 슬롯을 함께 생성
     const weeklySchedule = await prisma.$transaction(async (prisma) => {
-      // 기존 활성 일정표가 있다면 비활성화
+      // 기존 활성 일정표가 있다면 비활성화 (같은 세션 내에서만)
+      const deactivateWhereClause: any = {
+        userId: authResult.user!.id,
+        isActive: true,
+      };
+      if (sessionId) {
+        deactivateWhereClause.sessionId = sessionId;
+      }
+      
       await prisma.weeklySchedule.updateMany({
-        where: {
-          userId: authResult.user!.id,
-          isActive: true,
-        },
+        where: deactivateWhereClause,
         data: {
           isActive: false,
         },
@@ -132,6 +143,7 @@ export async function POST(request: NextRequest) {
       const schedule = await prisma.weeklySchedule.create({
         data: {
           userId: authResult.user!.id,
+          sessionId: sessionId || null,
           name: name.trim(),
           startDate: start,
           endDate: end,
