@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/select';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import DateRangePicker from '@/components/ui/date-range-picker';
+import DatePicker from '@/components/ui/date-picker';
 
 /**
  * 학습 현황 데이터 구조
@@ -25,7 +25,8 @@ interface StudyStatus {
   purpose: string;
   priority: '높음' | '보통' | '낮음';
   weeklyHours: number;
-  period: string;
+  periodStartDate: Date | null;
+  periodEndDate: Date | null;
   rolePerformance: string;
 }
 
@@ -37,7 +38,6 @@ interface StudyStatusTableProps {
   isEditMode: boolean;
   onUpdate: (id: string, updatedItem: Partial<StudyStatus>) => void;
   onDelete: (id: string) => Promise<void>;
-  onFillTestData?: () => void;
 }
 
 /**
@@ -58,8 +58,7 @@ export default function StudyStatusTable({
   data,
   isEditMode,
   onUpdate,
-  onDelete,
-  onFillTestData
+  onDelete
 }: StudyStatusTableProps) {
   // 편집 중인 항목들의 임시 데이터
   const [editingData, setEditingData] = useState<{ [key: string]: StudyStatus }>({});
@@ -84,7 +83,9 @@ export default function StudyStatusTable({
   /**
    * 편집 데이터를 부모 컴포넌트에 전달 (실시간 업데이트)
    */
-  const handleEditChange = (id: string, field: keyof StudyStatus, value: string | number) => {
+  const handleEditChange = (id: string, field: keyof StudyStatus, value: string | number | Date | null) => {
+    console.log('🎯 [StudyStatusTable] 필드 변경:', { id, field, value });
+    
     const updatedItem = {
       ...(editingData[id] || data.find(item => item.id === id)!),
       [field]: value
@@ -96,6 +97,7 @@ export default function StudyStatusTable({
     }));
     
     // 부모 컴포넌트에 즉시 반영
+    console.log('🚀 [StudyStatusTable] onUpdate 호출:', { id, field, value });
     onUpdate(id, { [field]: value });
   };
 
@@ -124,19 +126,6 @@ export default function StudyStatusTable({
 
   return (
     <div className="space-y-4">
-      {/* 테스트 데이터 채우기 버튼 - 임시 주석 처리 */}
-      {/* {onFillTestData && (
-        <div className="flex justify-end">
-          <Button 
-            onClick={onFillTestData}
-            variant="outline"
-            size="sm"
-            className="bg-blue-50 hover:bg-blue-100 text-blue-600 border-blue-200"
-          >
-            중2 테스트 데이터로 채우기
-          </Button>
-        </div>
-      )} */}
       
       <div className="overflow-x-auto">
         <table className="w-full border-collapse border border-gray-200" style={{ minWidth: '900px' }}>
@@ -272,15 +261,37 @@ export default function StudyStatusTable({
                 {/* 기간 */}
                 <td className="border border-gray-200 px-3 py-3">
                   {isEditMode ? (
-                    <DateRangePicker
-                      value={displayData.period}
-                      onChange={(value) => handleEditChange(item.id, 'period', value)}
-                      placeholder="기간 선택"
-                      className="min-w-[180px]"
-                    />
+                    <div className="flex items-center space-x-2">
+                      <DatePicker
+                        value={displayData.periodStartDate ? (displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toISOString().split('T')[0] : new Date(displayData.periodStartDate).toISOString().split('T')[0]) : ''}
+                        onChange={(dateString) => handleEditChange(item.id, 'periodStartDate', dateString ? new Date(dateString) : null)}
+                        placeholder="시작일"
+                        className="min-w-[120px] text-sm"
+						minDate={(() => {
+							const d = new Date();
+							d.setHours(0, 0, 0, 0);
+							return d;
+						})()}
+                      />
+                      <span className="text-xs text-gray-500">~</span>
+                      <DatePicker
+                        value={displayData.periodEndDate ? (displayData.periodEndDate instanceof Date ? displayData.periodEndDate.toISOString().split('T')[0] : new Date(displayData.periodEndDate).toISOString().split('T')[0]) : ''}
+                        onChange={(dateString) => handleEditChange(item.id, 'periodEndDate', dateString ? new Date(dateString) : null)}
+                        placeholder="종료일"
+                        className="min-w-[120px] text-sm"
+                        minDate={displayData.periodStartDate ? (displayData.periodStartDate instanceof Date ? displayData.periodStartDate : new Date(displayData.periodStartDate)) : undefined}
+                      />
+                    </div>
                   ) : (
                     <div className="text-sm text-gray-700">
-                      {displayData.period}
+                      {displayData.periodStartDate && displayData.periodEndDate
+                        ? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')} ~ ${displayData.periodEndDate instanceof Date ? displayData.periodEndDate.toLocaleDateString('ko-KR') : new Date(displayData.periodEndDate).toLocaleDateString('ko-KR')}`
+                        : displayData.periodStartDate
+                        ? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')} ~`
+                        : displayData.periodEndDate
+                        ? `~ ${displayData.periodEndDate instanceof Date ? displayData.periodEndDate.toLocaleDateString('ko-KR') : new Date(displayData.periodEndDate).toLocaleDateString('ko-KR')}`
+                        : '-'
+                      }
                     </div>
                   )}
                 </td>

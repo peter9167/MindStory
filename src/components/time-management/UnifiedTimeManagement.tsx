@@ -85,7 +85,7 @@ export default function UnifiedTimeManagement() {
       case 'timeManagement':
         // 최소 1개 이상의 학습 현황이 있고, 모든 필수 필드가 입력된 경우
         canComplete = currentData && currentData.length > 0 && currentData.every((item: any) => 
-          item.subject?.trim() && item.textbook?.trim() && item.purpose?.trim() && item.period?.trim()
+          item.subject?.trim() && item.textbook?.trim() && item.purpose?.trim() && item.periodStartDate && item.periodEndDate
         );
         break;
       case 'projectPlanning':

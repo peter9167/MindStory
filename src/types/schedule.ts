@@ -15,9 +15,9 @@ export interface TimeSlot {
   startTime: string;
   endTime: string;
   activity: string;
-  category: string;
-  color?: string;
-  description?: string;
+  // category: string; // 제거된 필드
+  // color?: string; // 제거된 필드
+  // description?: string; // 제거된 필드
 }
 
 export interface ScheduleActivity {
@@ -46,9 +46,6 @@ export const convertDBTimeSlotToFrontend = (dbTimeSlot: DBTimeSlot): TimeSlot =>
   startTime: dbTimeSlot.startTime,
   endTime: dbTimeSlot.endTime,
   activity: dbTimeSlot.activity,
-  category: dbTimeSlot.category,
-  color: dbTimeSlot.color || undefined,
-  description: dbTimeSlot.description || undefined,
 });
 
 export const convertDBWeeklyScheduleToFrontend = (dbSchedule: DBWeeklySchedule): WeeklySchedule => ({

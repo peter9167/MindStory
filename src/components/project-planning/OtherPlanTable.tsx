@@ -12,7 +12,8 @@ import DateRangePicker from '@/components/ui/date-range-picker';
 interface OtherPlan {
   id: string;
   planContent: string;
-  expectedPeriod: string;
+  expectedPeriodStartDate: Date | null;
+  expectedPeriodEndDate: Date | null;
   confirmed: boolean;
 }
 
@@ -75,7 +76,7 @@ export default function OtherPlanTable({
               <td className="border-r border-gray-200 px-4 py-3 border-b">
                 {isEditMode ? (
                   <Textarea
-                    value={plan.planContent}
+                    value={plan.planContent || ''}
                     onChange={(e) => onUpdate(plan.id, { planContent: e.target.value })}
                     className="w-full min-h-[80px] resize-none border-gray-300 rounded-md"
                     placeholder="기타 계획 내용을 입력하세요"
@@ -91,14 +92,30 @@ export default function OtherPlanTable({
               <td className="border-r border-gray-200 px-4 py-3 border-b">
                 {isEditMode ? (
                   <DateRangePicker
-                    value={plan.expectedPeriod}
-                    onChange={(value) => onUpdate(plan.id, { expectedPeriod: value })}
+                    value={
+                      plan.expectedPeriodStartDate && plan.expectedPeriodEndDate
+                        ? `${new Date(plan.expectedPeriodStartDate).toISOString().split('T')[0].replace(/-/g, '.')} ~ ${new Date(plan.expectedPeriodEndDate).toISOString().split('T')[0].replace(/-/g, '.')}`
+                        : ''
+                    }
+                    onChange={(value) => {
+                      // "2025.09.02 ~ 2025.09.03" 형식을 Date 객체로 변환
+                      const parts = value.split(' ~ ');
+                      const startDate = parts[0] ? new Date(parts[0].replace(/\./g, '-')) : null;
+                      const endDate = parts[1] ? new Date(parts[1].replace(/\./g, '-')) : startDate;
+                      onUpdate(plan.id, { 
+                        expectedPeriodStartDate: startDate,
+                        expectedPeriodEndDate: endDate
+                      });
+                    }}
                     placeholder="예상 시기 선택"
                     className="w-full"
                   />
                 ) : (
                   <span className="text-sm text-gray-700">
-                    {plan.expectedPeriod}
+                    {plan.expectedPeriodStartDate && plan.expectedPeriodEndDate
+                      ? `${new Date(plan.expectedPeriodStartDate).toISOString().split('T')[0].replace(/-/g, '.')} ~ ${new Date(plan.expectedPeriodEndDate).toISOString().split('T')[0].replace(/-/g, '.')}`
+                      : '-'
+                    }
                   </span>
                 )}
               </td>

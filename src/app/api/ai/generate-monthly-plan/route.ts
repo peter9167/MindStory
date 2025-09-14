@@ -64,11 +64,12 @@ async function collectAllTimeManagementData(userId: string, selectedMonth?: stri
       orderBy: { createdAt: 'desc' }
     });
 
-    // 3. 주간 계획 행 데이터에서 각종 정보 추출
-    const weeklyPlanRows = await prisma.weeklyPlanRow.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' }
-    });
+    // 3. TODO: Update to use proper models instead of WeeklyPlanRow
+    const weeklyPlanRows: any[] = [];
+    // const weeklyPlanRows = await prisma.weeklyPlanRow.findMany({
+    //   where: { userId },
+    //   orderBy: { createdAt: 'desc' }
+    // });
 
     // 자기관찰 데이터 추출
     const selfObsBasic = weeklyPlanRows.find(row => row.weekLabel === 'SELF_OBS_BASIC');
@@ -90,7 +91,7 @@ async function collectAllTimeManagementData(userId: string, selectedMonth?: stri
     );
 
     // 고정 시간표 관련 데이터 추출
-    const activeSchedule = weeklySchedules.find(s => s.isActive) || weeklySchedules[0];
+    const activeSchedule = weeklySchedules[0];
     const netTimeRow = weeklyPlanRows.find(row => row.weekLabel === 'NET_TIME');
     const fixedTimeRows = weeklyPlanRows.filter(row => row.weekLabel.startsWith('FIX_'));
 
@@ -106,9 +107,15 @@ async function collectAllTimeManagementData(userId: string, selectedMonth?: stri
         subject: subject.subject,
         textbook: subject.textbook,
         purpose: subject.purpose,
-        priority: subject.priority === 'HIGH' ? '높음' : subject.priority === 'MEDIUM' ? '보통' : '낮음',
+        priority: subject.priority, // 이미 한국어
         weeklyHours: subject.weeklyHours,
-        period: subject.period
+        period: subject.periodStartDate && subject.periodEndDate 
+          ? `${subject.periodStartDate.toISOString().split('T')[0]} ~ ${subject.periodEndDate.toISOString().split('T')[0]}`
+          : subject.periodStartDate 
+          ? `${subject.periodStartDate.toISOString().split('T')[0]} ~`
+          : subject.periodEndDate
+          ? `~ ${subject.periodEndDate.toISOString().split('T')[0]}`
+          : '미정'
       })),
 
       // 전략적 과목 선택 데이터
@@ -179,8 +186,7 @@ async function collectAllTimeManagementData(userId: string, selectedMonth?: stri
           day: slot.day,
           startTime: slot.startTime,
           endTime: slot.endTime,
-          activity: slot.activity,
-          category: slot.category
+          activity: slot.activity
         })) || [],
         netStudyTime: netTimeRow ? {
           monday: parseInt(netTimeRow.monday || '0'),

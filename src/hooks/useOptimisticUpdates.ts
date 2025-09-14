@@ -70,7 +70,12 @@ export function useBatchSave() {
   const [isAutoSaving, setIsAutoSaving] = useState(false);
 
   const addChange = useCallback((key: string, data: any) => {
-    setPendingChanges(prev => new Map(prev.set(key, data)));
+    console.log('🔥 [useBatchSave] addChange 호출:', { key, dataLength: data?.length || 'N/A' });
+    setPendingChanges(prev => {
+      const newMap = new Map(prev.set(key, data));
+      console.log('🔥 [useBatchSave] pendingChanges 업데이트:', Array.from(newMap.keys()));
+      return newMap;
+    });
   }, []);
 
   const clearChanges = useCallback(() => {

@@ -9,7 +9,8 @@ export interface LearningRoadmapInput {
     purpose: string;
     priority: string;
     weeklyHours: number;
-    period: string;
+    periodStartDate?: Date;
+    periodEndDate?: Date;
   }>;
   
   // 자기관찰 데이터
@@ -68,7 +69,7 @@ export interface LearningRoadmapInput {
       startTime: string;
       endTime: string;
       activity: string;
-      category: string;
+      // category: string; // 제거된 필드
     }>;
     netStudyTime?: {
       monday: number;

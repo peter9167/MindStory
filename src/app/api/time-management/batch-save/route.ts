@@ -15,26 +15,23 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
+	console.log(body);
     const { 
       sessionId,
       studySubjects = [],
       weeklySchedules = [],
       monthlyPlans = [],
-      weeklyPlanRows = [],
-      projectPlanning = null,
-      strategicSubjects = null,
-      selfObservation = null
+      projectPlanning,
     } = body;
 
-    console.log('[배치 저장] 요청 데이터:', {
-      sessionId,
-      studySubjectsCount: studySubjects.length,
-      weeklySchedulesCount: weeklySchedules.length,
-      monthlyPlansCount: monthlyPlans.length,
-      weeklyPlanRowsCount: weeklyPlanRows.length,
-      studySubjectsData: studySubjects.slice(0, 2), // 처음 2개만 로그
-      userId: authResult.user!.id
-    });
+    // console.log('[배치 저장] 요청 데이터:', {
+    //   sessionId,
+    //   studySubjectsCount: studySubjects.length,
+    //   weeklySchedulesCount: weeklySchedules.length,
+    //   monthlyPlansCount: monthlyPlans.length,
+    //   studySubjectsData: studySubjects.slice(0, 2), // 처음 2개만 로그
+    //   userId: authResult.user!.id
+    // });
 
     // 트랜잭션으로 모든 데이터를 한 번에 처리
     const result = await prisma.$transaction(async (prisma) => {
@@ -47,14 +44,14 @@ export async function POST(request: NextRequest) {
           await prisma.studySubject.deleteMany({
             where: {
               userId: authResult.user!.id,
-              sessionId: sessionId
+              sessionId // sessionId : sessionId
             }
           });
         }
 
-        const createdSubjects = await Promise.all(
-          studySubjects.map((subject: any) =>
-            prisma.studySubject.create({
+        const createdSubjects = await Promise.all( // Promise.all 은 동시에 비동기 함수들을 실행시킬 수 있음. 순차적으로 실행하지 않음.
+          studySubjects.map((subject: any) => {
+			return prisma.studySubject.create({
               data: {
                 userId: authResult.user!.id,
                 sessionId: sessionId || null,
@@ -63,11 +60,12 @@ export async function POST(request: NextRequest) {
                 purpose: subject.purpose.trim(),
                 priority: subject.priority || 'MEDIUM',
                 weeklyHours: parseInt(subject.weeklyHours) || 0,
-                period: subject.period.trim(),
+                periodStartDate: subject.periodStartDate ? new Date(subject.periodStartDate) : null,
+                periodEndDate: subject.periodEndDate ? new Date(subject.periodEndDate) : null,
                 rolePerformance: subject.rolePerformance.trim(),
               }
             })
-          )
+		  })
         );
         results.studySubjects = createdSubjects;
       }
@@ -79,7 +77,7 @@ export async function POST(request: NextRequest) {
           await prisma.weeklySchedule.updateMany({
             where: {
               userId: authResult.user!.id,
-              sessionId: sessionId,
+              sessionId,
               isActive: true
             },
             data: { isActive: false }
@@ -127,7 +125,7 @@ export async function POST(request: NextRequest) {
           await prisma.monthlyPlan.deleteMany({
             where: {
               userId: authResult.user!.id,
-              sessionId: sessionId
+              sessionId
             }
           });
         }
@@ -155,18 +153,6 @@ export async function POST(request: NextRequest) {
               }
             });
 
-            // 학습 태도 데이터
-            if (plan.dailyStudyPlan.attitudes?.length > 0) {
-              await prisma.learningAttitude.createMany({
-                data: plan.dailyStudyPlan.attitudes.map((attitude: any) => ({
-                  dailyStudyPlanId: studyPlan.id,
-                  type: attitude.type,
-                  isChecked: attitude.isChecked || false,
-                  startTime: attitude.startTime,
-                  endTime: attitude.endTime,
-                }))
-              });
-            }
 
             // 과목별 학습 내용
             if (plan.dailyStudyPlan.subjectContents?.length > 0) {
@@ -185,57 +171,155 @@ export async function POST(request: NextRequest) {
         results.monthlyPlans = createdPlans;
       }
 
-      // 4. 주간 계획 행 저장
-      if (weeklyPlanRows.length > 0) {
-        // 기존 세션 주간 계획 삭제
-        if (sessionId) {
-          await prisma.weeklyPlanRow.deleteMany({
+      // 4. 프로젝트 계획 저장
+      if (projectPlanning) {
+        let projectPlanId: string;
+
+        // 4-1. 프로젝트 계획 저장/업데이트
+        if (projectPlanning.projectPlan) {
+          // 기존 프로젝트 계획 찾기
+          const existingProjectPlan = await prisma.projectPlan.findFirst({
             where: {
               userId: authResult.user!.id,
-              sessionId: sessionId
+              sessionId
             }
           });
-        }
 
-        const createdRows = await Promise.all(
-          weeklyPlanRows.map((row: any) =>
-            prisma.weeklyPlanRow.create({
+          if (existingProjectPlan) {
+            // 업데이트
+            const updatedPlan = await prisma.projectPlan.update({
+              where: { id: existingProjectPlan.id },
+              data: {
+                projectName: projectPlanning.projectPlan.projectName?.trim() || '',
+                strategy: projectPlanning.projectPlan.strategy?.trim() || '',
+              }
+            });
+            projectPlanId = updatedPlan.id;
+          } else {
+            // 생성
+            const createdPlan = await prisma.projectPlan.create({
               data: {
                 userId: authResult.user!.id,
-                sessionId: sessionId || null,
-                weekLabel: row.weekLabel,
-                startDate: row.startDate ? new Date(row.startDate) : null,
-                endDate: row.endDate ? new Date(row.endDate) : null,
-                monday: row.monday || '',
-                tuesday: row.tuesday || '',
-                wednesday: row.wednesday || '',
-                thursday: row.thursday || '',
-                friday: row.friday || '',
-                saturday: row.saturday || '',
-                sunday: row.sunday || '',
-                mondayCompleted: row.mondayCompleted || false,
-                tuesdayCompleted: row.tuesdayCompleted || false,
-                wednesdayCompleted: row.wednesdayCompleted || false,
-                thursdayCompleted: row.thursdayCompleted || false,
-                fridayCompleted: row.fridayCompleted || false,
-                saturdayCompleted: row.saturdayCompleted || false,
-                sundayCompleted: row.sundayCompleted || false,
+                sessionId: sessionId || '',
+                projectName: projectPlanning.projectPlan.projectName?.trim() || '',
+                strategy: projectPlanning.projectPlan.strategy?.trim() || '',
               }
-            })
-          )
-        );
-        results.weeklyPlanRows = createdRows;
+            });
+            projectPlanId = createdPlan.id;
+          }
+        } else {
+          // projectPlan이 없으면 기존 계획 찾기
+          const existingProjectPlan = await prisma.projectPlan.findFirst({
+            where: {
+              userId: authResult.user!.id,
+              sessionId
+            }
+          });
+          if (!existingProjectPlan) {
+            // 기본 프로젝트 계획 생성
+            const createdPlan = await prisma.projectPlan.create({
+              data: {
+                userId: authResult.user!.id,
+                sessionId: sessionId || '',
+                projectName: '',
+                strategy: '',
+              }
+            });
+            projectPlanId = createdPlan.id;
+          } else {
+            projectPlanId = existingProjectPlan.id;
+          }
+        }
+
+        // 4-2. 프로젝트 목표 저장
+        if (projectPlanning.projectGoals !== undefined) {
+          // 기존 목표 삭제
+          await prisma.projectGoal.deleteMany({
+            where: {
+              projectPlanId
+            }
+          });
+
+          // 새로운 목표가 있는 경우에만 생성
+          if (projectPlanning.projectGoals.length > 0) {
+            const createdGoals = await prisma.projectGoal.createMany({
+              data: projectPlanning.projectGoals.map((goal: any) => ({
+                projectPlanId,
+                category: goal.category || '',
+                goal: goal.goal?.trim() || '',
+                confirmed: goal.confirmed || false,
+              }))
+            });
+            results.projectGoals = createdGoals;
+          } else {
+            results.projectGoals = { count: 0 };
+          }
+        }
+
+        // 4-3. 학습 계획 저장
+        if (projectPlanning.studyPlans !== undefined) {
+          // 기존 학습 계획 삭제
+          await prisma.studyPlan.deleteMany({
+            where: {
+              projectPlanId
+            }
+          });
+
+          // 새로운 학습 계획이 있는 경우에만 생성
+          if (projectPlanning.studyPlans.length > 0) {
+            const createdStudyPlans = await prisma.studyPlan.createMany({
+              data: projectPlanning.studyPlans.map((plan: any) => ({
+                projectPlanId,
+                subject: plan.subject?.trim() || '',
+                learningContent: plan.learningContent?.trim() || '',
+                resources: plan.resources?.trim() || '',
+                expectedHours: parseInt(plan.expectedHours) || 0,
+                confirmed: plan.confirmed || false,
+              }))
+            });
+            results.studyPlans = createdStudyPlans;
+          } else {
+            results.studyPlans = { count: 0 };
+          }
+        }
+
+        // 4-4. 기타 계획 저장
+        if (projectPlanning.otherPlans !== undefined) {
+          // 기존 기타 계획 삭제
+          await prisma.otherPlan.deleteMany({
+            where: {
+              projectPlanId
+            }
+          });
+
+          // 새로운 기타 계획이 있는 경우에만 생성
+          if (projectPlanning.otherPlans.length > 0) {
+            const createdOtherPlans = await prisma.otherPlan.createMany({
+              data: projectPlanning.otherPlans.map((plan: any) => ({
+                projectPlanId,
+                planContent: plan.planContent?.trim() || '',
+                expectedPeriodStartDate: plan.expectedPeriodStartDate ? new Date(plan.expectedPeriodStartDate) : null,
+                expectedPeriodEndDate: plan.expectedPeriodEndDate ? new Date(plan.expectedPeriodEndDate) : null,
+                confirmed: plan.confirmed || false,
+              }))
+            });
+            results.otherPlans = createdOtherPlans;
+          } else {
+            results.otherPlans = { count: 0 };
+          }
+        }
+
+        results.projectPlanning = 'saved';
       }
 
       return results;
     });
 
-    console.log('[배치 저장] 성공:', {
-      studySubjectsCreated: result.studySubjects?.length || 0,
-      weeklySchedulesCreated: result.weeklySchedules?.length || 0,
-      monthlyPlansCreated: result.monthlyPlans?.length || 0,
-      weeklyPlanRowsCreated: result.weeklyPlanRows?.length || 0
-    });
+    // console.log('[배치 저장] 성공:', {
+    //   studySubjectsCreated: result.studySubjects?.length || 0,
+    //   weeklySchedulesCreated: result.weeklySchedules?.length || 0,
+    //   monthlyPlansCreated: result.monthlyPlans?.length || 0
+    // });
 
     return NextResponse.json({
       success: true,

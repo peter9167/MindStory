@@ -14,7 +14,8 @@ export interface OAuthUserInfo {
 
 // OAuth URL 생성 함수들
 export const getOAuthAuthorizationUrl = (provider: OAuthProvider, state: string): string => {
-  const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000'
+//   const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000'
+  const baseUrl = 'http://localhost:3000';
   const redirectUri = `${baseUrl}/api/auth/callback/${provider}`
   
   switch (provider) {
@@ -59,7 +60,8 @@ export const exchangeCodeForToken = async (
   provider: OAuthProvider,
   code: string
 ): Promise<string> => {
-  const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000'
+  const baseUrl = 'http://localhost:3000'
+//   const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000'
   const redirectUri = `${baseUrl}/api/auth/callback/${provider}`
 
   try {

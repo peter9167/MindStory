@@ -257,17 +257,17 @@ export default function EmbeddedLearningRoadmap({
       const planRows = await weeklyPlanRowsApi.getAll(sessionId);
       
       // 활성화된 스케줄 찾기
-      const activeSchedule = weeklySchedules.find(s => s.isActive) || weeklySchedules[0];
+      const activeSchedule = weeklySchedules[0];
       console.log('활성화된 고정 시간표:', activeSchedule);
       
       // 순공시간 데이터 찾기
       const netTimeRow = planRows.find(row => row.weekLabel === 'NET_TIME');
       console.log('순공시간 데이터:', netTimeRow);
-      
+
       // 고정시간 체크 데이터 찾기
       const fixedTimeRows = planRows.filter(row => row.weekLabel.startsWith('FIX_'));
       console.log('고정시간 체크 데이터:', fixedTimeRows);
-      
+
       // 3. 공부 가능 기간 자동 생성
       const studyPeriods: StudyPeriodRow[] = [];
       
@@ -283,7 +283,7 @@ export default function EmbeddedLearningRoadmap({
         availableTimeRow.sunday = '08:00-22:00';
         studyPeriods.push(availableTimeRow);
       }
-      
+
       // 공부시간 행 생성 (순공시간 데이터 활용)
       if (netTimeRow) {
         const studyTimeRow = createDefaultStudyPeriodRow('공부시간');
@@ -294,7 +294,7 @@ export default function EmbeddedLearningRoadmap({
           const startHour = Math.max(19, 22 - numHours); // 저녁시간 기준
           return `${String(startHour).padStart(2, '0')}:00-22:00`;
         };
-        
+
         studyTimeRow.monday = convertHoursToTimeRange(netTimeRow.monday || '0');
         studyTimeRow.tuesday = convertHoursToTimeRange(netTimeRow.tuesday || '0');
         studyTimeRow.wednesday = convertHoursToTimeRange(netTimeRow.wednesday || '0');
@@ -304,9 +304,9 @@ export default function EmbeddedLearningRoadmap({
         studyTimeRow.sunday = convertHoursToTimeRange(netTimeRow.sunday || '0');
         studyPeriods.push(studyTimeRow);
       }
-      
+
       generatedData.studyPeriods = studyPeriods.length > 0 ? studyPeriods : DEFAULT_DATA.studyPeriods;
-      
+
       // 4. 과목별 학습 자동 생성 (학습 현황 관리 데이터 활용)
       if (studySubjects.data && studySubjects.data.length > 0) {
         const subjectStudies: SubjectStudyRow[] = studySubjects.data.map(subject => ({
@@ -316,7 +316,7 @@ export default function EmbeddedLearningRoadmap({
           studyAmount: `주 ${subject.weeklyHours}시간`,
           studyTime: '', // 사용자가 입력할 수 있도록 비움
           dailyGoal: subject.purpose || '',
-          studyDate: subject.period ? subject.period.split(' ~ ')[1] || '' : '' // 종료일 추출
+          studyDate: subject.periodEndDate ? subject.periodEndDate.toLocaleDateString() : '' // 종료일 사용
         }));
         
         generatedData.subjectStudies = subjectStudies;

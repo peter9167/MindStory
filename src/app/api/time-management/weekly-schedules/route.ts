@@ -20,9 +20,6 @@ export async function GET(request: NextRequest): Promise<NextResponse<WeeklySche
     const sessionId = url.searchParams.get('sessionId');
 
     const whereClause: any = { userId: authResult.user.id };
-    if (!includeInactive) {
-      whereClause.isActive = true;
-    }
     
     // 세션별 필터링 추가
     if (sessionId) {
@@ -126,20 +123,16 @@ export async function POST(request: NextRequest) {
 
     // 트랜잭션으로 주간 일정표와 시간 슬롯을 함께 생성
     const weeklySchedule = await prisma.$transaction(async (prisma) => {
-      // 기존 활성 일정표가 있다면 비활성화 (같은 세션 내에서만)
-      const deactivateWhereClause: any = {
+      // 기존 스케줄이 있다면 삭제 (같은 세션 내에서만)
+      const deleteWhereClause: any = {
         userId: authResult.user!.id,
-        isActive: true,
       };
       if (sessionId) {
-        deactivateWhereClause.sessionId = sessionId;
+        deleteWhereClause.sessionId = sessionId;
       }
       
-      await prisma.weeklySchedule.updateMany({
-        where: deactivateWhereClause,
-        data: {
-          isActive: false,
-        },
+      await prisma.weeklySchedule.deleteMany({
+        where: deleteWhereClause,
       });
 
       // 새 주간 일정표 생성
@@ -150,7 +143,6 @@ export async function POST(request: NextRequest) {
           name: name.trim(),
           startDate: start,
           endDate: end,
-          isActive: true,
         },
       });
 
@@ -163,9 +155,6 @@ export async function POST(request: NextRequest) {
             startTime: slot.startTime,
             endTime: slot.endTime,
             activity: slot.activity.trim(),
-            category: slot.category || 'STUDY',
-            color: slot.color,
-            description: slot.description?.trim(),
           })),
         });
       }

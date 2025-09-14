@@ -25,7 +25,6 @@ export async function GET(request: NextRequest) {
       studySubjects,
       weeklySchedules,
       monthlyPlans,
-      weeklyPlanRows,
       allStudySubjects
     ] = await Promise.all([
       // 특정 세션의 학습 현황
@@ -48,15 +47,6 @@ export async function GET(request: NextRequest) {
 
       // 특정 세션의 월간 계획
       prisma.monthlyPlan.findMany({
-        where: { 
-          userId,
-          sessionId: sessionId 
-        },
-        orderBy: { createdAt: 'desc' }
-      }),
-
-      // 특정 세션의 주간 계획 행
-      prisma.weeklyPlanRow.findMany({
         where: { 
           userId,
           sessionId: sessionId 
@@ -94,10 +84,6 @@ export async function GET(request: NextRequest) {
         monthlyPlans: {
           count: monthlyPlans.length,
           data: monthlyPlans
-        },
-        weeklyPlanRows: {
-          count: weeklyPlanRows.length,
-          data: weeklyPlanRows
         }
       },
       allUserData: {

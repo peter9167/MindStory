@@ -30,7 +30,8 @@ interface StudyStatus {
   purpose: string;
   priority: '높음' | '보통' | '낮음';
   weeklyHours: number;
-  period: string;
+  periodStartDate: Date | null;
+  periodEndDate: Date | null;
   rolePerformance: string;
 }
 
@@ -77,6 +78,7 @@ export default function TimeManagement() {
     try {
       setIsLoading(true);
       const subjects = await studySubjectsApi.getAll();
+	  console.log(`hohohoh ${subjects} hohohohoho`);
       const frontendData = subjects.map(convertStudySubjectToFrontend);
       setStudyData(frontendData);
     } catch (error) {
@@ -99,7 +101,8 @@ export default function TimeManagement() {
       purpose: '',
       priority: '보통',
       weeklyHours: 0,
-      period: '',
+      periodStartDate: null,
+      periodEndDate: null,
       rolePerformance: '계획 중'
     };
     setStudyData(prev => [...prev, newItem]);
@@ -147,7 +150,8 @@ export default function TimeManagement() {
       !item.subject.trim() || 
       !item.textbook.trim() || 
       !item.purpose.trim() || 
-      !item.period.trim()
+      !item.periodStartDate ||
+      !item.periodEndDate
     );
 
     if (emptyItems.length > 0) {

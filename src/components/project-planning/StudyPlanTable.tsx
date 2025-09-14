@@ -82,7 +82,7 @@ export default function StudyPlanTable({
                 {isEditMode ? (
                   <div className="flex h-full">
                     <Input
-                      value={plan.subject}
+                      value={plan.subject || ''}
                       onChange={(e) => onUpdate(plan.id, { subject: e.target.value })}
                       className="w-full flex-1 border-gray-300 rounded-md"
                       placeholder="과목명"
@@ -99,7 +99,7 @@ export default function StudyPlanTable({
               <td className="border-r border-gray-200 px-4 py-3 border-b">
                 {isEditMode ? (
                   <Textarea
-                    value={plan.learningContent}
+                    value={plan.learningContent || ''}
                     onChange={(e) => onUpdate(plan.id, { learningContent: e.target.value })}
                     className="w-full min-h-[80px] resize-none border-gray-300 rounded-md"
                     placeholder="학습 내용과 목표"
@@ -115,7 +115,7 @@ export default function StudyPlanTable({
               <td className="border-r border-gray-200 px-4 py-3 border-b">
                 {isEditMode ? (
                   <Textarea
-                    value={plan.resources}
+                    value={plan.resources || ''}
                     onChange={(e) => onUpdate(plan.id, { resources: e.target.value })}
                     className="w-full min-h-[80px] resize-none border-gray-300 rounded-md"
                     placeholder="교재, 도구 등"

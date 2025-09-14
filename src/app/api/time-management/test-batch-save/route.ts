@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
           purpose: '테스트 목적',
           priority: 'HIGH',
           weeklyHours: 5,
-          period: '테스트 기간',
+          periodStartDate: new Date('2024-01-01'),
+          periodEndDate: new Date('2024-12-31'),
           rolePerformance: '테스트 중'
         }
       ]
@@ -61,7 +62,8 @@ export async function POST(request: NextRequest) {
               purpose: subject.purpose,
               priority: subject.priority,
               weeklyHours: subject.weeklyHours,
-              period: subject.period,
+              periodStartDate: subject.periodStartDate,
+              periodEndDate: subject.periodEndDate,
               rolePerformance: subject.rolePerformance,
             }
           })

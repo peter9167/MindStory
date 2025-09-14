@@ -1,5 +1,6 @@
 // 시간관리 시스템 타입 정의
-import { Prisma, Priority, DayOfWeek, ActivityCategory, AttitudeType } from '@prisma/client';
+import { Prisma, Priority, DayOfWeek, ActivityCategory } from '@prisma/client';
+// AttitudeType은 삭제된 enum
 
 // Prisma 생성 타입들
 export type StudySubject = Prisma.StudySubjectGetPayload<{}>;
@@ -25,12 +26,14 @@ export type DailyStudyPlan = Prisma.DailyStudyPlanGetPayload<{
     subjectContents: true;
   };
 }>;
-export type LearningAttitude = Prisma.LearningAttitudeGetPayload<{}>;
+// 삭제된 모델들
+// export type LearningAttitude = Prisma.LearningAttitudeGetPayload<{}>;
 export type SubjectContent = Prisma.SubjectContentGetPayload<{}>;
-export type WeeklyPlanRow = Prisma.WeeklyPlanRowGetPayload<{}>;
+// export type WeeklyPlanRow = Prisma.WeeklyPlanRowGetPayload<{}>;
 
 // Enum 타입들
-export { Priority, DayOfWeek, ActivityCategory, AttitudeType };
+export { Priority, DayOfWeek, ActivityCategory };
+// AttitudeType은 삭제된 enum
 
 // 생성/업데이트용 타입들
 export type StudySubjectCreateInput = Prisma.StudySubjectCreateInput;
@@ -48,8 +51,9 @@ export type MonthlyPlanUpdateInput = Prisma.MonthlyPlanUpdateInput;
 export type DailyStudyPlanCreateInput = Prisma.DailyStudyPlanCreateInput;
 export type DailyStudyPlanUpdateInput = Prisma.DailyStudyPlanUpdateInput;
 
-export type WeeklyPlanRowCreateInput = Prisma.WeeklyPlanRowCreateInput;
-export type WeeklyPlanRowUpdateInput = Prisma.WeeklyPlanRowUpdateInput;
+// 삭제된 모델들
+// export type WeeklyPlanRowCreateInput = Prisma.WeeklyPlanRowCreateInput;
+// export type WeeklyPlanRowUpdateInput = Prisma.WeeklyPlanRowUpdateInput;
 
 // API 응답 타입들
 export interface StudySubjectResponse {
@@ -96,7 +100,8 @@ export interface StudyStatus {
   purpose: string;
   priority: '높음' | '보통' | '낮음';
   weeklyHours: number;
-  period: string;
+  periodStartDate: Date | null;
+  periodEndDate: Date | null;
   rolePerformance: string;
 }
 
@@ -242,4 +247,62 @@ export type MonthlyPlanSortKey = 'title' | 'date' | 'createdAt';
 export interface SortOptions<T> {
   key: T;
   direction: 'asc' | 'desc';
+}
+
+// ==============================================
+// Batch API Types
+// ==============================================
+
+/**
+ * Batch 작업 요청 인터페이스
+ */
+export interface BatchOperationRequest {
+  sessionId: string;
+  operations: {
+    create?: StudySubjectCreateInput[];
+    update?: { id: string; data: StudySubjectUpdateInput }[];
+    delete?: string[]; // ID 배열
+  };
+}
+
+/**
+ * Batch 작업 응답 인터페이스
+ */
+export interface BatchOperationResponse {
+  success: boolean;
+  results: {
+    created: StudySubject[];
+    updated: StudySubject[];
+    deleted: string[];
+    errors: BatchOperationError[];
+  };
+}
+
+/**
+ * Batch 작업 에러 인터페이스
+ */
+export interface BatchOperationError {
+  operation: 'create' | 'update' | 'delete';
+  index?: number;    // create 작업의 경우 배열 인덱스
+  id?: string;       // update/delete 작업의 경우 ID
+  error: string;     // 구체적인 에러 메시지
+}
+
+/**
+ * 변경사항 추적을 위한 인터페이스
+ */
+export interface ChangeTracker {
+  original: StudySubject[];           // 초기 데이터
+  current: StudySubject[];            // 현재 데이터
+  toCreate: StudySubject[];           // 새로 생성될 항목 (임시 ID)
+  toUpdate: { id: string; data: StudySubject }[];  // 수정된 항목
+  toDelete: string[];                 // 삭제할 ID들
+}
+
+/**
+ * 임시 ID를 포함한 StudySubject (프론트엔드 전용)
+ */
+export interface StudySubjectWithTempId extends Omit<StudySubject, 'id'> {
+  id: string; // 'temp-{timestamp}' 또는 실제 UUID
+  isTemporary?: boolean; // 임시 항목 여부
 }

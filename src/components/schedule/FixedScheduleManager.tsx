@@ -80,7 +80,7 @@ export default function FixedScheduleManager() {
       
       if (weeklySchedules.length > 0) {
         // 가장 최근 활성화된 스케줄 사용
-        const activeSchedule = weeklySchedules.find(s => s.isActive) || weeklySchedules[0];
+        const activeSchedule = weeklySchedules[0];
         if (activeSchedule) {
           setCurrentScheduleId(activeSchedule.id);
           setScheduleName(activeSchedule.name || '나의 고정 시간 관리');

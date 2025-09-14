@@ -16,18 +16,17 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import SelfObservationTable from '../../self-observation/SelfObservationTable';
-import { weeklyPlanRowsApi } from '@/lib/api/time-management';
-import { useAutoSave } from '@/hooks/useAutoSave';
-import AutoSaveIndicator from '../AutoSaveIndicator';
+import { selfObservationsApi } from '@/lib/api/time-management';
 
-// 자기 관찰 분석 데이터 타입 정의
-export interface ObservationRow {
+// 자기 관찰 분석 데이터 타입 정의 (DB 스키마 기반)
+export interface ObservationRecord {
   id: string;
-  category: string;
-  time: string;
-  interruption: string;
-  content: string;
-  method: string;
+  activity: string;
+  startTime: string;
+  endTime: string;
+  satisfactionLevel: number;
+  obstacleFactors: string;
+  conversionMethod: string;
 }
 
 // 기본 카테고리 정의
@@ -41,7 +40,7 @@ export const DEFAULT_CATEGORIES = [
 interface SelfObservationData {
   observationName: string;
   observationDate: string;
-  observationRows: ObservationRow[];
+  observationRecords: ObservationRecord[];
 }
 
 interface SelfObservationSectionProps {
@@ -50,7 +49,6 @@ interface SelfObservationSectionProps {
   sessionId: string;
   onManualSave?: () => Promise<void>;
   hasPendingChanges?: boolean;
-  isAutoSaving?: boolean;
 }
 
 export default function SelfObservationSection({ 
@@ -58,15 +56,14 @@ export default function SelfObservationSection({
   onDataChange,
   sessionId,
   onManualSave,
-  hasPendingChanges = false,
-  isAutoSaving = false
+  hasPendingChanges = false
 }: SelfObservationSectionProps) {
   // 기본 정보 상태
   const [observationName, setObservationName] = useState('');
   const [observationDate, setObservationDate] = useState('');
   
   // 관찰 데이터 상태
-  const [observationData, setObservationData] = useState<ObservationRow[]>([]);
+  const [observationData, setObservationData] = useState<ObservationRecord[]>([]);
   
   // 로딩 상태
   const [isLoading, setIsLoading] = useState(false);
@@ -76,103 +73,9 @@ export default function SelfObservationSection({
   const allData = {
     observationName,
     observationDate,
-    observationRows: observationData
+    observationRecords: observationData
   };
 
-  // 자동 저장 훅
-  const autoSaveStatus = useAutoSave({
-    data: allData,
-    saveFunction: async (data: any) => {
-      if (!data.observationName?.trim() || !data.observationDate?.trim()) {
-        return; // 기본 정보가 없으면 저장하지 않음
-      }
-
-      // 1. 기존 자기관찰 데이터 모두 삭제
-      try {
-        const existingRows = await weeklyPlanRowsApi.getAll(sessionId);
-        const selfObsRows = existingRows.filter(row => 
-          row.weekLabel.startsWith('SO_') || row.weekLabel.startsWith('SELF_OBS_')
-        );
-        
-        console.log(`삭제할 자기관찰 행 ${selfObsRows.length}개 발견`);
-        
-        // 삭제 작업을 병렬로 처리하되 각각의 에러는 개별 처리
-        const deletePromises = selfObsRows.map(async (row) => {
-          try {
-            await weeklyPlanRowsApi.delete(row.id);
-            console.log(`자기관찰 행 삭제 성공: ${row.weekLabel}`);
-            return { success: true, weekLabel: row.weekLabel };
-          } catch (deleteError: any) {
-            console.error(`기존 관찰 행 삭제 실패 (${row.weekLabel}):`, deleteError);
-            // 이미 삭제된 경우는 에러가 아님
-            const isAlreadyDeleted = deleteError.message?.includes('이미 삭제') || 
-                                    deleteError.message?.includes('not found') ||
-                                    deleteError.message?.includes('P2025');
-            return { 
-              success: isAlreadyDeleted, 
-              weekLabel: row.weekLabel, 
-              error: deleteError.message 
-            };
-          }
-        });
-        
-        const deleteResults = await Promise.all(deletePromises);
-        const failedDeletes = deleteResults.filter(result => !result.success);
-        
-        if (failedDeletes.length > 0) {
-          console.warn(`${failedDeletes.length}개 행 삭제 실패, 계속 진행:`, failedDeletes);
-        }
-        
-      } catch (listError) {
-        console.error('기존 데이터 조회/삭제 실패, 계속 진행:', listError);
-        // 기존 데이터 삭제에 실패해도 새 데이터 저장은 계속 진행
-      }
-
-      // 2. 기본 정보 저장
-      try {
-        await weeklyPlanRowsApi.create({
-          sessionId: sessionId,
-          weekLabel: 'SELF_OBS_BASIC',
-          monday: data.observationName,
-          tuesday: data.observationDate,
-          wednesday: '',
-          thursday: '',
-          friday: '',
-          saturday: '',
-          sunday: ''
-        });
-        console.log('자기관찰 기본 정보 저장 성공');
-      } catch (createError: any) {
-        console.error('기본 정보 저장 실패:', createError);
-        // 기본 정보 저장 실패 시 전체 프로세스 중단하지 않고 계속 진행
-      }
-
-      // 3. 현재 관찰 데이터 저장
-      for (const row of data.observationRows || []) {
-        const hasContent = row.category?.trim() || row.time?.trim() || row.interruption?.trim() || 
-                          row.content?.trim() || row.method?.trim();
-        
-        if (hasContent) {
-          // weekLabel 길이 제한 (20자)을 고려한 짧은 ID 생성
-          const shortId = row.id.replace('time-', '').slice(-8); // 마지막 8자리만 사용
-          const weekLabel = `SO_${shortId}`; // SO_ (3) + 8자리 = 11자리 (20자 제한 내)
-          
-          await weeklyPlanRowsApi.create({
-            sessionId: sessionId,
-            weekLabel: weekLabel,
-            monday: row.category || '',
-            tuesday: row.time || '',
-            wednesday: row.interruption || '',
-            thursday: row.content || '',
-            friday: row.method || '',
-            saturday: '',
-            sunday: ''
-          });
-        }
-      }
-    },
-    enabled: isEditMode && !isLoading
-  });
 
   /**
    * 수동 저장 함수
@@ -208,45 +111,24 @@ export default function SelfObservationSection({
   const loadObservationData = async () => {
     try {
       setIsLoading(true);
-      const planRows = await weeklyPlanRowsApi.getAll(sessionId);
-      // SO_ (새 형식) 또는 SELF_OBS_ (기존 형식) 모두 지원
-      const observationRows = planRows.filter(row => 
-        row.weekLabel.startsWith('SO_') || row.weekLabel.startsWith('SELF_OBS_')
-      );
+      const observationData = await selfObservationsApi.get(sessionId);
       
-      if (observationRows.length > 0) {
-        const basicInfo = planRows.find(row => row.weekLabel === 'SELF_OBS_BASIC');
-        if (basicInfo) {
-          setObservationName(basicInfo.monday || '');
-          setObservationDate(basicInfo.tuesday || '');
-        }
+      if (observationData) {
+        setObservationName(observationData.observationName || '');
+        setObservationDate(observationData.observationDate ? new Date(observationData.observationDate).toISOString().split('T')[0] : '');
         
-        const loadedData: ObservationRow[] = observationRows
-          .filter(row => row.weekLabel !== 'SELF_OBS_BASIC')
-          .map((row, index) => {
-            // weekLabel에서 원본 ID 복원 (고유성 보장)
-            let originalId = row.weekLabel;
-            if (row.weekLabel.startsWith('SO_')) {
-              // 새 형식: SO_12345678 -> time-12345678-uniqueIndex
-              const shortId = row.weekLabel.replace('SO_', '');
-              originalId = `time-${shortId}-${Date.now()}-${index}`;
-            } else if (row.weekLabel.startsWith('SELF_OBS_')) {
-              // 기존 형식: SELF_OBS_time-12345678 -> time-12345678
-              originalId = row.weekLabel.replace('SELF_OBS_', '');
-            }
-            
-            return {
-              id: originalId,
-              category: row.monday || '',     // 저해 요인
-              time: row.tuesday || '',        // 시간
-              interruption: row.wednesday || '', // 만족도
-              content: row.thursday || '',     // 활동 내용
-              method: row.friday || ''        // 전환 방법
-            };
-          });
+        const records: ObservationRecord[] = (observationData.selfObservationRecords || []).map((record: any) => ({
+          id: record.id,
+          activity: record.activity || '',
+          startTime: record.startTime || '',
+          endTime: record.endTime || '',
+          satisfactionLevel: record.satisfactionLevel || 1,
+          obstacleFactors: record.obstacleFactors || '',
+          conversionMethod: record.conversionMethod || ''
+        }));
         
-        console.log('Loaded observation data IDs:', loadedData.map(row => row.id));
-        setObservationData(loadedData);
+        console.log('Loaded observation records:', records.length);
+        setObservationData(records);
       }
     } catch (error) {
       console.error('관찰 데이터 로드 실패:', error);
@@ -259,7 +141,7 @@ export default function SelfObservationSection({
   /**
    * 관찰 데이터 행 업데이트
    */
-  const handleUpdateRow = useCallback((id: string, updatedRow: Partial<ObservationRow>) => {
+  const handleUpdateRow = useCallback((id: string, updatedRow: Partial<ObservationRecord>) => {
     setObservationData(prev => 
       prev.map(row => 
         row.id === id ? { ...row, ...updatedRow } : row
@@ -270,42 +152,27 @@ export default function SelfObservationSection({
   /**
    * 관찰 데이터 행 삭제
    */
-  const handleDeleteRow = useCallback(async (id: string) => {
-    try {
-      // 1. 로컬 상태에서 삭제
+  const handleDeleteRow = useCallback((id: string) => {
+    if (window.confirm('이 관찰 기록을 삭제하시겠습니까?')) {
       setObservationData(prev => prev.filter(row => row.id !== id));
-      
-      // 2. 삭제 즉시 자동 저장 강제 실행 (500ms 후)
-      setTimeout(() => {
-        autoSaveStatus.forceSave?.().catch(error => {
-          console.error('삭제 후 자동 저장 실패:', error);
-        });
-      }, 600); // 디바운싱보다 약간 더 길게 설정
-      
-      toast.success('행이 삭제되었습니다.');
-    } catch (error) {
-      console.error('행 삭제 실패:', error);
-      toast.error('삭제에 실패했습니다.');
+      toast.success('관찰 기록이 삭제 목록에 추가되었습니다. 저장 버튼을 눌러주세요.');
     }
-  }, [autoSaveStatus]);
+  }, []);
 
   /**
    * 새 관찰 행 추가
    */
   const handleAddRow = () => {
-    const newRow: ObservationRow = {
-      id: `time-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      category: '',
-      time: '',
-      interruption: '',
-      content: '',
-      method: ''
+    const newRow: ObservationRecord = {
+      id: `record-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      activity: '',
+      startTime: '',
+      endTime: '',
+      satisfactionLevel: 3,
+      obstacleFactors: '',
+      conversionMethod: ''
     };
-    console.log('Adding new row with ID:', newRow.id);
-    setObservationData(prev => {
-      console.log('Current data IDs before add:', prev.map(row => row.id));
-      return [...prev, newRow];
-    });
+    setObservationData(prev => [...prev, newRow]);
   };
 
   /**
@@ -571,18 +438,12 @@ export default function SelfObservationSection({
                 </div>
               )}
               
-              {isAutoSaving && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
-                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
-                  <span>자동 저장 중...</span>
-                </div>
-              )}
 
               {/* 수동 저장 버튼 - 항상 표시 */}
               {isEditMode && onManualSave && (
                 <Button
                   onClick={handleManualSave}
-                  disabled={isSaving || isAutoSaving}
+                  disabled={isSaving}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"
@@ -670,18 +531,12 @@ export default function SelfObservationSection({
                 </div>
               )}
               
-              {isAutoSaving && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
-                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
-                  <span>자동 저장 중...</span>
-                </div>
-              )}
 
               {/* 수동 저장 버튼 - 항상 표시 */}
               {isEditMode && onManualSave && (
                 <Button
                   onClick={handleManualSave}
-                  disabled={isSaving || isAutoSaving}
+                  disabled={isSaving}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"

@@ -9,7 +9,8 @@ export interface MonthlyPlanInput {
     purpose: string;
     priority: string;
     weeklyHours: number;
-    period: string;
+    periodStartDate?: Date;
+    periodEndDate?: Date;
   }>;
   
   // 전략 과목 데이터
@@ -73,7 +74,7 @@ export interface MonthlyPlanInput {
       startTime: string;
       endTime: string;
       activity: string;
-      category: string;
+      // category: string; // 제거된 필드
     }>;
     netStudyTime?: {
       monday: number;
@@ -402,7 +403,7 @@ function createMonthlyPlanPrompt(input: MonthlyPlanInput): string {
   }
   
   const studySubjectsText = input.studySubjects?.map(s => 
-    `- ${s.subject} (교재: ${s.textbook}, 목적: ${s.purpose}, 우선순위: ${s.priority}, 주간시간: ${s.weeklyHours}시간, 기간: ${s.period})`
+    `- ${s.subject} (교재: ${s.textbook}, 목적: ${s.purpose}, 우선순위: ${s.priority}, 주간시간: ${s.weeklyHours}시간, 기간: ${s.periodStartDate ? s.periodStartDate.toLocaleDateString() : ''} ~ ${s.periodEndDate ? s.periodEndDate.toLocaleDateString() : ''})`
   ).join('\n') || '정보 없음';
 
   const selfObservationText = input.selfObservation ? 

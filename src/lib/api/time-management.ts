@@ -6,6 +6,8 @@ import type {
   StudySubjectUpdateInput,
   StudySubjectResponse,
   StudySubjectListResponse,
+  BatchOperationRequest,
+  BatchOperationResponse,
   WeeklySchedule,
   WeeklyScheduleCreateInput,
   WeeklyScheduleListResponse,
@@ -43,7 +45,7 @@ async function apiRequest<T>(
   });
 
   let response: Response;
-  
+
   try {
     response = await fetch(fullUrl, requestOptions);
     console.log('API 응답 수신:', {
@@ -125,18 +127,43 @@ async function apiRequest<T>(
 //===========================================
 
 export const studySubjectsApi = {
-  // 학습 현황 목록 조회
+  /**
+   * 📖 학습 현황 목록 조회 API
+   * 
+   * 🔧 매개변수 해석:
+   * - sessionId?: string = 선택적(Optional) 매개변수, 특정 세션의 데이터만 필터링
+   * - Promise<StudySubject[]> = 비동기 함수, StudySubject 배열을 반환하는 프로미스
+   * 
+   * 🌐 HTTP 요청 과정:
+   * 1. URLSearchParams로 쿼리 스트링 생성 (?sessionId=abc123)
+   * 2. GET 요청을 /api/time-management/study-subjects로 전송
+   * 3. 서버 응답을 JSON으로 파싱
+   * 4. 성공 여부 검증 후 데이터 반환
+   */
   async getAll(sessionId?: string): Promise<StudySubject[]> {
+    // 🔧 URLSearchParams = 브라우저 내장 객체, 쿼리 스트링을 쉽게 만들어주는 도구
     const params = new URLSearchParams();
+    
+    // 🔍 조건부 매개변수 추가 - sessionId가 있으면 쿼리에 포함
     if (sessionId) {
-      params.append('sessionId', sessionId);
+      params.append('sessionId', sessionId); // ?sessionId=abc123 형태로 추가
     }
     
-    const endpoint = `/study-subjects-simple${params.toString() ? `?${params.toString()}` : ''}`;
+    // 🌐 최종 엔드포인트 구성
+    // 예시: /study-subjects 또는 /study-subjects?sessionId=abc123
+    const endpoint = `/study-subjects${params.toString() ? `?${params.toString()}` : ''}`;
+    
+    // 🚀 실제 HTTP 요청 전송 - apiRequest 함수로 GET 요청
     const response = await apiRequest<StudySubjectListResponse>(endpoint);
+    
+    // ✅ 응답 검증 - success 플래그와 data 존재 여부 확인
     if (!response.success || !response.data) {
       throw new Error(response.message || '학습 현황을 불러오는데 실패했습니다.');
     }
+    
+    console.log("🎯 API Client에서 받은 최종 데이터:", response.data);
+    
+    // 📦 성공한 데이터 반환
     return response.data;
   },
 
@@ -149,38 +176,21 @@ export const studySubjectsApi = {
     return response.data;
   },
 
-  // 새 학습 현황 추가
-  async create(data: Omit<StudySubjectCreateInput, 'userId' | 'user'> & { sessionId?: string }): Promise<StudySubject> {
-    const response = await apiRequest<StudySubjectResponse>('/study-subjects-simple', {
+  /**
+   * 🚀 배치 처리 API - 여러 작업을 한 번에 처리
+   * Create, Update, Delete 작업을 하나의 요청으로 통합
+   */
+  async batch(operations: Omit<BatchOperationRequest, 'sessionId'> & { sessionId: string }): Promise<BatchOperationResponse> {
+    const response = await apiRequest<BatchOperationResponse>('/study-subjects/batch', {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: JSON.stringify(operations),
     });
-    if (!response.success || !response.data) {
-      throw new Error(response.message || '학습 현황 추가에 실패했습니다.');
-    }
-    return response.data;
-  },
-
-  // 학습 현황 수정
-  async update(id: string, data: StudySubjectUpdateInput): Promise<StudySubject> {
-    const response = await apiRequest<StudySubjectResponse>(`/study-subjects/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-    if (!response.success || !response.data) {
-      throw new Error(response.message || '학습 현황 수정에 실패했습니다.');
-    }
-    return response.data;
-  },
-
-  // 학습 현황 삭제
-  async delete(id: string): Promise<void> {
-    const response = await apiRequest<{ success: boolean; message: string }>(`/study-subjects/${id}`, {
-      method: 'DELETE',
-    });
+    
     if (!response.success) {
-      throw new Error(response.message || '학습 현황 삭제에 실패했습니다.');
+      throw new Error('배치 처리에 실패했습니다.');
     }
+    
+    return response;
   },
 };
 
@@ -298,7 +308,7 @@ export const weeklyPlanRowsApi = {
       params.append('sessionId', sessionId);
     }
     
-    const endpoint = `/weekly-plan-rows${params.toString() ? `?${params.toString()}` : ''}`;
+    const endpoint = `/weekly-schedules${params.toString() ? `?${params.toString()}` : ''}`;
     const response = await apiRequest<{ success: boolean; data?: any[]; message?: string }>(endpoint);
     if (!response.success || !response.data) {
       throw new Error(response.message || '주간 계획을 불러오는데 실패했습니다.');
@@ -508,42 +518,20 @@ export const batchApi = {
 // 유틸리티 함수들
 //===========================================
 
-// 학습 현황을 프론트엔드 형식으로 변환
-export function convertStudySubjectToFrontend(subject: StudySubject) {
-  return {
-    id: subject.id,
-    subject: subject.subject,
-    textbook: subject.textbook,
-    purpose: subject.purpose,
-    priority: subject.priority === 'HIGH' ? '높음' as const : 
-              subject.priority === 'MEDIUM' ? '보통' as const : '낮음' as const,
-    weeklyHours: subject.weeklyHours,
-    period: subject.period,
-    rolePerformance: subject.rolePerformance,
-  };
-}
-
-// 프론트엔드 형식을 DB 형식으로 변환
-export function convertStudySubjectFromFrontend(frontendData: {
-  subject: string;
-  textbook: string;
-  purpose: string;
-  priority: '높음' | '보통' | '낮음';
-  weeklyHours: number;
-  period: string;
-  rolePerformance: string;
-}) {
-  return {
-    subject: frontendData.subject,
-    textbook: frontendData.textbook,
-    purpose: frontendData.purpose,
-    priority: frontendData.priority === '높음' ? 'HIGH' as const :
-              frontendData.priority === '보통' ? 'MEDIUM' as const : 'LOW' as const,
-    weeklyHours: frontendData.weeklyHours,
-    period: frontendData.period,
-    rolePerformance: frontendData.rolePerformance,
-  };
-}
+/**
+ * 🔄 DB 데이터를 프론트엔드 형식으로 변환하는 유틸리티 함수
+ * 
+ * 🎯 목적: 
+ * - 데이터베이스의 영문 값을 사용자 친화적인 한글로 변환
+ * - 백엔드와 프론트엔드 간의 데이터 형식 차이 해결
+ * 
+ * 🔧 타입스크립트 문법 해석:
+ * - as const = 리터럴 타입 보장, '높음'을 정확히 '높음' 타입으로 인식
+ * - 삼항연산자 체인 = condition ? value1 : condition2 ? value2 : value3
+ * - StudySubject = DB 스키마에서 가져온 타입 (Prisma 자동 생성)
+ */
+// convertStudySubjectToFrontend와 convertStudySubjectFromFrontend 함수 제거됨
+// 이제 DB와 UI에서 동일한 Priority 타입('높음', '보통', '낮음')을 사용하므로 변환 불필요
 
 // =============================================================================
 // 시간관리 세션 API
@@ -630,5 +618,39 @@ export const timeManagementSessionsApi = {
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
+  }
+};
+
+// 자기관찰 API
+export const selfObservationsApi = {
+  // 자기관찰 데이터 조회
+  async get(sessionId?: string): Promise<any | null> {
+    const endpoint = sessionId ? `/self-observations?sessionId=${sessionId}` : '/self-observations';
+    const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint);
+    if (!response.success) {
+      throw new Error(response.message || '자기관찰 데이터 조회 실패');
+    }
+    return response.data;
+  },
+
+  // 자기관찰 데이터 저장
+  async save(data: {
+    observationName: string;
+    observationDate: string;
+    observationRecords: any[];
+    sessionId: string;
+  }): Promise<any> {
+    const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(
+      '/self-observations',
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }
+    );
+    
+    if (!response.success) {
+      throw new Error(response.message || '자기관찰 데이터 저장 실패');
+    }
+    return response.data;
   }
 };

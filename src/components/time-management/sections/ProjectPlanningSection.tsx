@@ -18,8 +18,6 @@ import {
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { projectPlansApi } from '@/lib/api/time-management';
-import { useAutoSave } from '@/hooks/useAutoSave';
-import AutoSaveIndicator from '../AutoSaveIndicator';
 import OtherPlanTable from '../../project-planning/OtherPlanTable';
 import StudyPlanTable from '../../project-planning/StudyPlanTable';
 
@@ -54,13 +52,15 @@ interface ProjectGoalItem {
  * @interface OtherPlan
  * @property {string} id - 고유 식별자
  * @property {string} planContent - 계획 내용
- * @property {string} expectedPeriod - 예상 시기
+ * @property {Date | null} expectedPeriodStartDate - 예상 시작일
+ * @property {Date | null} expectedPeriodEndDate - 예상 종료일
  * @property {boolean} confirmed - 확인 여부
  */
 interface OtherPlan {
   id: string;
   planContent: string;
-  expectedPeriod: string;
+  expectedPeriodStartDate: Date | null;
+  expectedPeriodEndDate: Date | null;
   confirmed: boolean;
 }
 
@@ -75,7 +75,6 @@ interface OtherPlan {
 interface ProjectPlan {
   id: string;
   projectName: string;
-  projectGoal: string;
   strategy: string;
 }
 
@@ -91,8 +90,7 @@ interface ProjectPlanningSectionProps {
   onDataChange: (data: ProjectPlanningData) => void;
   sessionId: string;
   onManualSave?: () => Promise<void>;
-  hasPendingChanges?: boolean;
-  isAutoSaving?: boolean;
+  isSaving?: boolean;
 }
 
 /**
@@ -118,14 +116,12 @@ export default function ProjectPlanningSection({
   onDataChange,
   sessionId,
   onManualSave,
-  hasPendingChanges = false,
-  isAutoSaving = false
+  isSaving = false
 }: ProjectPlanningSectionProps) {
   // 프로젝트 기본 정보 상태
   const [projectPlan, setProjectPlan] = useState<ProjectPlan>({
     id: '1',
     projectName: '',
-    projectGoal: '',
     strategy: ''
   });
 
@@ -140,7 +136,13 @@ export default function ProjectPlanningSection({
 
   // 로딩 상태
   const [isLoading, setIsLoading] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
+  
+  // 각 섹션별 변경 사항 추적
+  const [sectionChanges, setSectionChanges] = useState({
+    projectPlan: false,
+    studyPlans: false,
+    otherPlans: false
+  });
 
   // 전체 데이터 결합
   const allData = {
@@ -150,21 +152,6 @@ export default function ProjectPlanningSection({
     otherPlans
   };
 
-  // 자동 저장 훅
-  const autoSaveStatus = useAutoSave({
-    data: allData,
-    saveFunction: async (data: ProjectPlanningData) => {
-      const saveData = {
-        ...data.projectPlan,
-        projectGoals: data.projectGoals,
-        studyPlans: data.studyPlans,
-        otherPlans: data.otherPlans,
-        sessionId: sessionId
-      };
-      await projectPlansApi.save(saveData);
-    },
-    enabled: isEditMode
-  });
 
   // 컴포넌트 마운트시 데이터 로드
   useEffect(() => {
@@ -173,10 +160,8 @@ export default function ProjectPlanningSection({
 
   // 데이터 변경 시 부모에게 알림 (초기 로딩 제외)
   useEffect(() => {
-    if (!isLoading) {
-      onDataChange(allData);
-    }
-  }, [projectPlan, projectGoals, studyPlans, otherPlans, isLoading]); // onDataChange 제거하여 의존성 순환 방지
+    onDataChange(allData);
+  }, [projectPlan, projectGoals, studyPlans, otherPlans]); // onDataChange 제거하여 의존성 순환 방지
 
   /**
    * 프로젝트 계획 데이터 로드
@@ -192,7 +177,6 @@ export default function ProjectPlanningSection({
         setProjectPlan({
           id: data.id || '1',
           projectName: data.projectName || '',
-          projectGoal: data.projectGoal || '',
           strategy: data.strategy || ''
         });
         setProjectGoals(data.projectGoals || []);
@@ -221,15 +205,16 @@ export default function ProjectPlanningSection({
   const handleManualSave = async () => {
     if (!onManualSave) return;
     
-    setIsSaving(true);
     try {
       await onManualSave();
-      toast.success('프로젝트 계획이 저장되었습니다!');
+      // 저장 성공 시 모든 섹션 변경사항 초기화
+      setSectionChanges({
+        projectPlan: false,
+        studyPlans: false,
+        otherPlans: false
+      });
     } catch (error) {
       console.error('수동 저장 실패:', error);
-      toast.error('저장에 실패했습니다.');
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -243,6 +228,7 @@ export default function ProjectPlanningSection({
       confirmed: false
     };
     setProjectGoals(prev => [...prev, newGoal]);
+    setSectionChanges(prev => ({ ...prev, projectPlan: true })); // 프로젝트 목표도 프로젝트 기본정보 섹션에 포함
   }
 
   const handleUpdateProjectGoal = (id: string, updateGoal: Partial<ProjectGoalItem>) => {
@@ -251,10 +237,15 @@ export default function ProjectPlanningSection({
         return goal.id === id ? {...goal, ...updateGoal} : goal
       })
     })
+    setSectionChanges(prev => ({ ...prev, projectPlan: true })); // 프로젝트 목표도 프로젝트 기본정보 섹션에 포함
   }
 
   const handleDeleteProjectGoal = (id: string) => {
-    setProjectGoals(prev => prev.filter(goal => goal.id !== id));
+    if (window.confirm('이 프로젝트 목표를 삭제하시겠습니까?')) {
+      setProjectGoals(prev => prev.filter(goal => goal.id !== id));
+      setSectionChanges(prev => ({ ...prev, projectPlan: true })); // 프로젝트 목표도 프로젝트 기본정보 섹션에 포함
+      toast.success('프로젝트 목표가 삭제 목록에 추가되었습니다. 저장 버튼을 눌러주세요.');
+    }
   }
 
   /**
@@ -265,6 +256,7 @@ export default function ProjectPlanningSection({
       ...prev,
       [field]: value
     }));
+    setSectionChanges(prev => ({ ...prev, projectPlan: true }));
   };
 
   /**
@@ -280,6 +272,7 @@ export default function ProjectPlanningSection({
       confirmed: false
     };
     setStudyPlans(prev => [...prev, newPlan]);
+    setSectionChanges(prev => ({ ...prev, studyPlans: true }));
   };
 
   /**
@@ -291,13 +284,18 @@ export default function ProjectPlanningSection({
         plan.id === id ? { ...plan, ...updatedPlan } : plan
       )
     );
+    setSectionChanges(prev => ({ ...prev, studyPlans: true }));
   };
 
   /**
    * 학습 계획 삭제
    */
   const handleDeleteStudyPlan = (id: string) => {
-    setStudyPlans(prev => prev.filter(plan => plan.id !== id));
+    if (window.confirm('이 학습 계획을 삭제하시겠습니까?')) {
+      setStudyPlans(prev => prev.filter(plan => plan.id !== id));
+      setSectionChanges(prev => ({ ...prev, studyPlans: true }));
+      toast.success('학습 계획이 삭제 목록에 추가되었습니다. 저장 버튼을 눌러주세요.');
+    }
   };
 
   /**
@@ -307,10 +305,12 @@ export default function ProjectPlanningSection({
     const newPlan: OtherPlan = {
       id: Date.now().toString(),
       planContent: '',
-      expectedPeriod: '',
+      expectedPeriodStartDate: null,
+      expectedPeriodEndDate: null,
       confirmed: false
     };
     setOtherPlans(prev => [...prev, newPlan]);
+    setSectionChanges(prev => ({ ...prev, otherPlans: true }));
   };
 
   /**
@@ -322,125 +322,20 @@ export default function ProjectPlanningSection({
         plan.id === id ? { ...plan, ...updatedPlan } : plan
       )
     );
+    setSectionChanges(prev => ({ ...prev, otherPlans: true }));
   };
 
   /**
    * 기타 계획 삭제
    */
   const handleDeleteOtherPlan = (id: string) => {
-    setOtherPlans(prev => prev.filter(plan => plan.id !== id));
+    if (window.confirm('이 기타 계획을 삭제하시겠습니까?')) {
+      setOtherPlans(prev => prev.filter(plan => plan.id !== id));
+      setSectionChanges(prev => ({ ...prev, otherPlans: true }));
+      toast.success('기타 계획이 삭제 목록에 추가되었습니다. 저장 버튼을 눌러주세요.');
+    }
   };
 
-  /**
-   * 중학생 2학년 테스트 데이터로 채우기
-   */
-  const handleFillTestData = () => {
-    // 프로젝트 기본 정보
-    setProjectPlan({
-      id: '1',
-      projectName: '중2 2학기 성적 향상 프로젝트',
-      projectGoal: '수학, 영어 내신 3등급 → 2등급 달성 및 전 과목 균형 잡힌 학습',
-      strategy: '취약 과목 집중 공략과 체계적인 시간 관리를 통해 효율적 학습 실현'
-    });
-
-    // 프로젝트 목표
-    const testProjectGoals: ProjectGoalItem[] = [
-      {
-        id: `goal-${Date.now()}-1`,
-        category: '학업성취',
-        goal: '수학 중간/기말고사 80점 이상 달성',
-        confirmed: true
-      },
-      {
-        id: `goal-${Date.now()}-2`,
-        category: '학업성취', 
-        goal: '영어 듣기/말하기/읽기/쓰기 균형 발전',
-        confirmed: true
-      },
-      {
-        id: `goal-${Date.now()}-3`,
-        category: '학습습관',
-        goal: '매일 2시간 30분 자기주도학습 시간 확보',
-        confirmed: true
-      },
-      {
-        id: `goal-${Date.now()}-4`,
-        category: '시간관리',
-        goal: '학원과 자율학습의 효율적 시간 배분',
-        confirmed: false
-      }
-    ];
-
-    // 학습 계획
-    const testStudyPlans: StudyPlan[] = [
-      {
-        id: `study-${Date.now()}-1`,
-        subject: '수학',
-        learningContent: '함수와 그래프 완전 정복, 기하 영역 심화 학습',
-        resources: '개념원리 교재, 수학의 정석, 온라인 강의, 수학학원',
-        expectedHours: 8,
-        confirmed: true
-      },
-      {
-        id: `study-${Date.now()}-2`,
-        subject: '영어',
-        learningContent: '중학 문법 완성, 어휘력 1500단어 확장, 독해력 강화',
-        resources: '영문법 완전정복, 워드마스터, 영어학원, 영어 원서',
-        expectedHours: 6,
-        confirmed: true
-      },
-      {
-        id: `study-${Date.now()}-3`,
-        subject: '국어',
-        learningContent: '문학 작품 분석 능력 향상, 비문학 독해 스킬 개발',
-        resources: '교과서, 독해력 완성, 문학 작품집, 인터넷 자료',
-        expectedHours: 5,
-        confirmed: true
-      },
-      {
-        id: `study-${Date.now()}-4`,
-        subject: '과학',
-        learningContent: '물리/화학 기본 개념 정립, 실험 원리 이해',
-        resources: '천재 과학 교재, 개념완성, 실험 동영상, 과학관',
-        expectedHours: 4,
-        confirmed: false
-      }
-    ];
-
-    // 기타 계획
-    const testOtherPlans: OtherPlan[] = [
-      {
-        id: `other-${Date.now()}-1`,
-        planContent: '독서 습관 형성 - 매월 2권 이상 도서 읽기',
-        expectedPeriod: '매월 지속',
-        confirmed: true
-      },
-      {
-        id: `other-${Date.now()}-2`,
-        planContent: '체력 관리 - 주 3회 운동 (축구부 활동)',
-        expectedPeriod: '매주 화/목/토',
-        confirmed: true
-      },
-      {
-        id: `other-${Date.now()}-3`,
-        planContent: '진로 탐색 - 이공계 진로 정보 수집 및 체험',
-        expectedPeriod: '방학 중',
-        confirmed: false
-      },
-      {
-        id: `other-${Date.now()}-4`,
-        planContent: '친구들과의 스터디 그룹 운영',
-        expectedPeriod: '매주 일요일',
-        confirmed: false
-      }
-    ];
-
-    setProjectGoals(testProjectGoals);
-    setStudyPlans(testStudyPlans);
-    setOtherPlans(testOtherPlans);
-
-    toast.success('중학생 2학년 프로젝트 계획 테스트 데이터가 입력되었습니다.');
-  };
 
   return (
     <div className="space-y-6">
@@ -485,27 +380,21 @@ export default function ProjectPlanningSection({
               </div>
             </CardTitle>
             <div className="flex items-center space-x-3">
-              {/* 저장 상태 표시 */}
-              {hasPendingChanges && (
+              {/* 프로젝트 기본정보 변경사항이 있을 때만 저장 상태 표시 */}
+              {sectionChanges.projectPlan && (
                 <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
                   <div className="h-2 w-2 bg-yellow-500 rounded-full" />
                   <span>저장 대기 중</span>
                 </div>
               )}
               
-              {isAutoSaving && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
-                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
-                  <span>자동 저장 중...</span>
-                </div>
-              )}
               
 
               {/* 수동 저장 버튼 - 항상 표시 */}
               {isEditMode && onManualSave && (
                 <Button
                   onClick={handleManualSave}
-                  disabled={isSaving || isAutoSaving}
+                  disabled={isSaving}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"
@@ -543,7 +432,7 @@ export default function ProjectPlanningSection({
             {isEditMode ? (
               <Input
                 placeholder="예: 수학 실력 향상 프로젝트"
-                value={projectPlan.projectName}
+                value={projectPlan.projectName || ''}
                 onChange={(e) => updateProjectPlan('projectName', e.target.value)}
               />
             ) : (
@@ -614,7 +503,7 @@ export default function ProjectPlanningSection({
                         <td className="px-4 py-3">
                           {isEditMode ? (
                             <Input
-                              value={goal.category}
+                              value={goal.category || ''}
                               onChange={(e) => handleUpdateProjectGoal(goal.id, { category: e.target.value })}
                               placeholder="학습"
                               className="w-full h-8"
@@ -628,7 +517,7 @@ export default function ProjectPlanningSection({
                         <td className="px-4 py-3">
                           {isEditMode ? (
                             <Input
-                              value={goal.goal}
+                              value={goal.goal || ''}
                               onChange={(e) => handleUpdateProjectGoal(goal.id, { goal: e.target.value })}
                               placeholder="구체적인 목표 입력"
                               className="w-full h-8"
@@ -686,7 +575,7 @@ export default function ProjectPlanningSection({
             {isEditMode ? (
               <Textarea
                 placeholder="목표 달성을 위한 구체적인 전략과 접근 방법을 작성하세요..."
-                value={projectPlan.strategy}
+                value={projectPlan.strategy || ''}
                 onChange={(e) => updateProjectPlan('strategy', e.target.value)}
                 className="min-h-[100px] resize-none"
               />
@@ -714,27 +603,21 @@ export default function ProjectPlanningSection({
             </CardTitle>
             
             <div className="flex items-center space-x-3">
-              {/* 저장 상태 표시 */}
-              {hasPendingChanges && (
+              {/* 학습 계획 변경사항이 있을 때만 저장 상태 표시 */}
+              {sectionChanges.studyPlans && (
                 <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
                   <div className="h-2 w-2 bg-yellow-500 rounded-full" />
                   <span>저장 대기 중</span>
                 </div>
               )}
               
-              {isAutoSaving && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
-                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
-                  <span>자동 저장 중...</span>
-                </div>
-              )}
               
 
               {/* 수동 저장 버튼 - 항상 표시 */}
               {isEditMode && onManualSave && (
                 <Button
                   onClick={handleManualSave}
-                  disabled={isSaving || isAutoSaving}
+                  disabled={isSaving}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"
@@ -787,27 +670,21 @@ export default function ProjectPlanningSection({
             </CardTitle>
             
             <div className="flex items-center space-x-3">
-              {/* 저장 상태 표시 */}
-              {hasPendingChanges && (
+              {/* 기타 계획 변경사항이 있을 때만 저장 상태 표시 */}
+              {sectionChanges.otherPlans && (
                 <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
                   <div className="h-2 w-2 bg-yellow-500 rounded-full" />
                   <span>저장 대기 중</span>
                 </div>
               )}
               
-              {isAutoSaving && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
-                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
-                  <span>자동 저장 중...</span>
-                </div>
-              )}
               
 
               {/* 수동 저장 버튼 - 항상 표시 */}
               {isEditMode && onManualSave && (
                 <Button
                   onClick={handleManualSave}
-                  disabled={isSaving || isAutoSaving}
+                  disabled={isSaving}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"

@@ -50,6 +50,9 @@ export async function POST(request: NextRequest) {
         timeManagementCompleted: false,
         projectPlanningCompleted: false,
         fixedScheduleCompleted: false,
+        selfObservationCompleted: false,
+        strategicSubjectsCompleted: false,
+        learningRoadmapCompleted: false,
         monthlyPlanningCompleted: false
       }
     });

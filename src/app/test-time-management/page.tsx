@@ -62,7 +62,8 @@ export default function TestTimeManagement() {
         purpose: 'API 테스트용 학습 목적',
         priority: 'MEDIUM',
         weeklyHours: 5,
-        period: '2024년 테스트 기간',
+        periodStartDate: new Date('2024-01-01'),
+        periodEndDate: new Date('2024-12-31'),
         rolePerformance: '테스트 중',
       });
       

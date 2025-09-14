@@ -30,8 +30,9 @@ export default function TimeManagementDashboard() {
   const loadSessions = async () => {
     try {
       setIsLoading(true);
-      const sessionList = await timeManagementSessionsApi.getAll();
-      // 최신 순으로 정렬
+      const sessionList = await timeManagementSessionsApi.getAll(); // object function ... ;;
+                        // await 해서 나가서 promise 객체 없어질걸? 아마? 
+      // 최신 순으로 정렬 [0, 1, 2] -> [2, 1, 0] => a - b 가 아닌 b - a 을 한 이유.
       const sortedSessions = sessionList.sort((a, b) => 
         new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
       );

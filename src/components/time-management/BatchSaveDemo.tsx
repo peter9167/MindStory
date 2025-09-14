@@ -33,8 +33,8 @@ export default function BatchSaveDemo({ sessionId }: BatchSaveDemoProps) {
 
   // 예시 데이터 상태
   const [studySubjects, setStudySubjects] = useState([
-    { subject: '수학', textbook: '개념원리', purpose: '기초 다지기', priority: 'HIGH', weeklyHours: 10, period: '6개월', rolePerformance: '상' },
-    { subject: '영어', textbook: '워드마스터', purpose: '어휘력 향상', priority: 'MEDIUM', weeklyHours: 8, period: '3개월', rolePerformance: '중' }
+    { subject: '수학', textbook: '개념원리', purpose: '기초 다지기', priority: 'HIGH', weeklyHours: 10, periodStartDate: new Date('2024-01-01'), periodEndDate: new Date('2024-06-30'), rolePerformance: '상' },
+    { subject: '영어', textbook: '워드마스터', purpose: '어휘력 향상', priority: 'MEDIUM', weeklyHours: 8, periodStartDate: new Date('2024-01-01'), periodEndDate: new Date('2024-03-31'), rolePerformance: '중' }
   ]);
 
   // 자동 저장 (5초마다)

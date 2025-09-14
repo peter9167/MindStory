@@ -5,11 +5,8 @@ import TimeManagementDashboard from '@/components/time-management/TimeManagement
  * 
  * URL: /time-management
  * 
- * 기능:
- * - 사용자의 모든 시간관리 세션 목록 표시
- * - 새로운 세션 생성
- * - 기존 세션 선택하여 계속하기
- * - 완료된 세션과 진행 중인 세션 구분 표시
+ * 그냥 Next.js 에서 export default 로 선언된 함수를 바로 실행함.
+ * then go to TimeManageMentDashboard
  */
 export default function TimeManagementPage() {
   return <TimeManagementDashboard />;

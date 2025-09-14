@@ -7,8 +7,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: mindstory-app
-    ports:
-      - "2388:3000"  # 외부:내부 포트 매핑
+    # 포트는 환경별 compose 파일에서 설정
     env_file:
       - .env.${ENVIRONMENT:-production}
     environment:
@@ -22,7 +21,7 @@ services:
     volumes:
       - app_data:/app/data
 
-  # PostgreSQL Database (외부 접근 차단)
+  # PostgreSQL Database
   postgres:
     image: postgres:15-alpine
     container_name: mindstory-postgres
@@ -31,7 +30,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mindstory123}
       POSTGRES_DB: ${POSTGRES_DB:-mindstory_db}
       POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
-    # 포트를 외부에 노출하지 않음 (보안)
+    # 포트는 환경별 compose 파일에서 설정
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init-db:/docker-entrypoint-initdb.d

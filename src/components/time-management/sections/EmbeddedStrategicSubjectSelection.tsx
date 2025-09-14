@@ -24,8 +24,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { weeklyPlanRowsApi } from '@/lib/api/time-management';
-import { useAutoSave } from '@/hooks/useAutoSave';
-import AutoSaveIndicator from '../AutoSaveIndicator';
+// import { useAutoSave } from '@/hooks/useAutoSave';
+// import AutoSaveIndicator from '../AutoSaveIndicator';
 
 // 개별 과목 타입
 export interface SubjectScore {
@@ -205,15 +205,15 @@ export default function EmbeddedStrategicSubjectSelection({
   // 로딩 상태
   const [isSaving, setIsSaving] = useState(false);
 
-  // 자동 저장 훅
-  const autoSaveStatus = useAutoSave({
-    data: data,
-    saveFunction: async (data: StrategicSubjectData) => {
-      // DB 저장 로직
-      await handleSave();
-    },
-    enabled: isEditMode
-  });
+  // 자동 저장 훅 (무한 루프 방지용으로 주석 처리)
+  // const autoSaveStatus = useAutoSave({
+  //   data: data,
+  //   saveFunction: async (data: StrategicSubjectData) => {
+  //     // DB 저장 로직
+  //     await handleSave();
+  //   },
+  //   enabled: isEditMode
+  // });
 
   // DB에서 데이터 로드
   useEffect(() => {
@@ -223,7 +223,7 @@ export default function EmbeddedStrategicSubjectSelection({
   // 데이터 변경 시 부모에게 알림
   useEffect(() => {
     onDataChange(data);
-  }, [data, onDataChange]);
+  }, [data]); // onDataChange 의존성 제거로 무한 루프 방지
 
   const loadStrategicSubjectData = async () => {
     try {
@@ -677,8 +677,9 @@ export default function EmbeddedStrategicSubjectSelection({
   }, []);
 
   /**
-   * 전체 데이터 저장
+   * 전체 데이터 저장 (무한 루프 방지용으로 주석 처리)
    */
+  /*
   const handleSave = useCallback(async () => {
     try {
       // 데이터 크기 검증 (1MB 제한)
@@ -876,6 +877,7 @@ export default function EmbeddedStrategicSubjectSelection({
       throw error;
     }
   }, [data]);
+  */
 
   /**
    * 데이터 초기화

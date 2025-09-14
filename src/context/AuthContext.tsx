@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode, useMemo, useCallback } from 'react';
 
 // 사용자 타입 정의
 interface User {
@@ -39,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   // 인증 상태 확인
-  const checkAuth = async () => {
+  const checkAuth = useCallback(async () => {
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || '';
       const response = await fetch(`${apiUrl}/api/auth/me`, {
@@ -58,17 +58,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   // 로그인 (OAuth 플로우는 별도 처리)
-  const login = () => {
+  const login = useCallback(() => {
     // OAuth 로그인은 페이지에서 직접 처리
     // 여기서는 상태만 업데이트
     checkAuth();
-  };
+  }, [checkAuth]);
 
   // 로그아웃
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || '';
       await fetch(`${apiUrl}/api/auth/logout`, {
@@ -82,21 +82,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // 로그인 페이지로 리다이렉트
       window.location.href = '/login';
     }
-  };
+  }, []);
 
   // 사용자 정보 업데이트
-  const updateUser = (userData: Partial<User>) => {
+  const updateUser = useCallback((userData: Partial<User>) => {
     if (user) {
       setUser({ ...user, ...userData });
     }
-  };
+  }, [user]);
 
   // 컴포넌트 마운트 시 인증 상태 확인
   useEffect(() => {
     checkAuth();
   }, []);
 
-  const value: AuthContextType = {
+  const value: AuthContextType = useMemo(() => ({
     user,
     isLoading,
     isAuthenticated: !!user,
@@ -104,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout,
     updateUser,
     checkAuth
-  };
+  }), [user, isLoading, login, logout, updateUser, checkAuth]);
 
   return (
     <AuthContext.Provider value={value}>

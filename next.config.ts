@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 
 const nextConfig: NextConfig = {
+  // ✅ React Strict Mode 다시 활성화 (개발 모범 사례)
+  reactStrictMode: true,
   distDir: process.env.AI ? ".next-ai" : undefined,
   output: 'standalone',
   outputFileTracingIncludes: {

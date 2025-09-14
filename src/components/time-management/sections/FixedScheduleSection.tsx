@@ -17,10 +17,9 @@ import { toast } from 'sonner';
 import FixedScheduleTable from '../../schedule/FixedScheduleTable';
 import AddTimeSlotModal from '../../schedule/AddTimeSlotModal';
 import DatePicker from '@/components/ui/date-picker';
-import AutoSaveIndicator from '../AutoSaveIndicator';
-import { useAutoSave } from '@/hooks/useAutoSave';
 import { TimeScheduleRow, FIXED_ROWS } from '@/types/schedule';
 import { weeklySchedulesApi, weeklyPlanRowsApi } from '@/lib/api/time-management';
+import { validateScheduleDateRange } from '@/utils/dateValidation';
 
 interface FixedScheduleData {
   scheduleName: string;
@@ -35,7 +34,6 @@ interface FixedScheduleSectionProps {
   sessionId: string;
   onManualSave?: () => Promise<void>;
   hasPendingChanges?: boolean;
-  isAutoSaving?: boolean;
 }
 
 export default function FixedScheduleSection({ 
@@ -43,8 +41,7 @@ export default function FixedScheduleSection({
   onDataChange,
   sessionId,
   onManualSave,
-  hasPendingChanges = false,
-  isAutoSaving = false
+  hasPendingChanges = false
 }: FixedScheduleSectionProps) {
   // 기간 설정 상태
   const [startDate, setStartDate] = useState('');
@@ -75,150 +72,25 @@ export default function FixedScheduleSection({
     scheduleRows: scheduleData
   };
 
-  // 자동 저장 훅 - 모든 필드에 대한 포괄적 자동 저장
-  const autoSaveStatus = useAutoSave({
-    data: allData,
-    saveFunction: async (data: FixedScheduleData) => {
-      console.log('고정 시간표 자동 저장 시작:', data);
-      
-      // 날짜 유효성 검사
-      if (data.startDate && data.endDate) {
-        const startDate = new Date(data.startDate);
-        const endDate = new Date(data.endDate);
-        
-        if (startDate > endDate) {
-          console.warn('시작일이 종료일보다 뒤에 있어 자동 저장을 건너뜁니다.');
-          return;
-        }
-      }
-      
-      // 1. WeeklySchedule 저장 (스케줄 기본 정보가 있는 경우)
-      if (data.scheduleName && data.startDate && data.endDate) {
-        // TimeScheduleRow를 TimeSlot 형식으로 변환
-        const timeSlots = data.scheduleRows
-          .filter(row => !row.isFixed && row.timeSlot.includes('-'))
-          .flatMap(row => {
-            const [startTime, endTime] = row.timeSlot.split('-');
-            const days = [
-              { day: 'MONDAY', activity: row.monday },
-              { day: 'TUESDAY', activity: row.tuesday },
-              { day: 'WEDNESDAY', activity: row.wednesday },
-              { day: 'THURSDAY', activity: row.thursday },
-              { day: 'FRIDAY', activity: row.friday },
-              { day: 'SATURDAY', activity: row.saturday },
-              { day: 'SUNDAY', activity: row.sunday }
-            ];
-
-            return days
-              .filter(dayData => dayData.activity && String(dayData.activity).trim())
-              .map(dayData => ({
-                day: dayData.day as 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY',
-                startTime: startTime?.trim() || '09:00',
-                endTime: endTime?.trim() || '10:00',
-                activity: String(dayData.activity),
-                category: 'STUDY' as const,
-                color: '#3b82f6',
-                description: ''
-              }));
-          });
-
-        const schedulePayload = {
-          name: data.scheduleName,
-          startDate: new Date(data.startDate),
-          endDate: new Date(data.endDate),
-          isActive: true,
-          sessionId: sessionId,
-          timeSlots
-        };
-        
-        const newSchedule = await weeklySchedulesApi.create(schedulePayload);
-        setCurrentScheduleId(newSchedule.id);
-      }
-
-      // 2. WeeklyPlanRow 저장 (체크박스 상태와 순공시간)
-      // 기존 고정시간 관련 데이터 삭제 (저장할 데이터가 있는 경우에만)
-      const hasDataToSave = data.scheduleName.trim() || data.startDate.trim() || data.endDate.trim() || 
-                            data.scheduleRows.some(row => !row.isFixed && (
-                              row.mondayChecked || row.tuesdayChecked || row.wednesdayChecked || 
-                              row.thursdayChecked || row.fridayChecked || row.saturdayChecked || row.sundayChecked
-                            ));
-      
-      if (hasDataToSave) {
-        try {
-          const existingPlanRows = await weeklyPlanRowsApi.getAll(sessionId);
-          const fixedScheduleRows = existingPlanRows.filter(row => 
-            row.weekLabel.startsWith('FIX_') || row.weekLabel === 'NET_TIME'
-          );
-          
-          for (const row of fixedScheduleRows) {
-            try {
-              await weeklyPlanRowsApi.delete(row.id);
-            } catch (deleteError) {
-              // 개별 삭제 에러는 무시 (이미 삭제된 경우 등)
-              console.warn(`행 삭제 실패 (ID: ${row.id}):`, deleteError);
-            }
-          }
-        } catch (error) {
-          console.warn('기존 데이터 조회/삭제 중 에러 (계속 진행):', error);
-        }
-      }
-
-      // 체크박스 상태 저장 (데이터가 있는 경우에만)
-      if (hasDataToSave) {
-        const timeSlotRows = data.scheduleRows.filter(row => !row.isFixed);
-        for (const row of timeSlotRows) {
-          const hasAnyCheck = row.mondayChecked || row.tuesdayChecked || row.wednesdayChecked || 
-                             row.thursdayChecked || row.fridayChecked || row.saturdayChecked || row.sundayChecked;
-          
-          // 체크박스가 하나라도 체크되어 있으면 저장, 모두 해제되어 있으면 저장하지 않음
-          if (hasAnyCheck) {
-            try {
-              await weeklyPlanRowsApi.create({
-                sessionId: sessionId,
-                weekLabel: `FIX_${row.timeSlot.replace(/[:\-\s]/g, '_')}`,
-                monday: row.mondayChecked ? 'CHECKED' : '',
-                tuesday: row.tuesdayChecked ? 'CHECKED' : '',
-                wednesday: row.wednesdayChecked ? 'CHECKED' : '',
-                thursday: row.thursdayChecked ? 'CHECKED' : '',
-                friday: row.fridayChecked ? 'CHECKED' : '',
-                saturday: row.saturdayChecked ? 'CHECKED' : '',
-                sunday: row.sundayChecked ? 'CHECKED' : '',
-              });
-            } catch (error) {
-              console.log(`시간 슬롯 ${row.timeSlot} 체크 상태 저장 실패 (무시):`, error);
-            }
-          }
-        }
-
-        // 순공시간 데이터 저장
-        const netTimeRow = data.scheduleRows.find(row => row.id === 'net-time');
-        if (netTimeRow) {
-          try {
-            await weeklyPlanRowsApi.create({
-              sessionId: sessionId,
-              weekLabel: 'NET_TIME',
-              monday: String(netTimeRow.monday || 0),
-              tuesday: String(netTimeRow.tuesday || 0),
-              wednesday: String(netTimeRow.wednesday || 0),
-              thursday: String(netTimeRow.thursday || 0),
-              friday: String(netTimeRow.friday || 0),
-              saturday: String(netTimeRow.saturday || 0),
-              sunday: String(netTimeRow.sunday || 0),
-            });
-          } catch (error) {
-            console.log('순공시간 저장 실패 (무시):', error);
-          }
-        }
-      }
-    },
-    enabled: isEditMode && !isLoading && Object.keys(dateErrors).length === 0 && (scheduleName.trim() || startDate.trim() || endDate.trim() || scheduleData.some(row => !row.isFixed))
-  });
 
   /**
-   * 수동 저장 함수
+   * 수동 저장 함수 (날짜 검증 포함)
    */
   const handleManualSave = async () => {
     if (!onManualSave) return;
+    
+    // 날짜 검증
+    const dateValidation = validateScheduleDateRange(startDate, endDate);
+    if (!dateValidation.isValid) {
+      toast.error(`저장할 수 없습니다: ${dateValidation.errors.join(', ')}`);
+      return;
+    }
+    
+    // 스케줄 이름 검증
+    if (!scheduleName.trim()) {
+      toast.error('스케줄 이름을 입력해주세요.');
+      return;
+    }
     
     setIsSaving(true);
     try {
@@ -281,10 +153,10 @@ export default function FixedScheduleSection({
     initializeScheduleData();
   }, []);
 
-  // 날짜 변경 시 유효성 검사
-  useEffect(() => {
-    validateDates();
-  }, [validateDates]);
+//   // 날짜 변경 시 유효성 검사
+//   useEffect(() => {
+//     validateDates();
+//   }, [validateDates]);
 
   // 데이터 변경 시 부모에게 알림 (초기 로딩 제외)
   useEffect(() => {
@@ -302,8 +174,8 @@ export default function FixedScheduleSection({
       console.log('[FixedScheduleSection] 주간 스케줄 데이터:', weeklySchedules);
       
       if (weeklySchedules.length > 0) {
-        // 가장 최근 활성화된 스케줄 사용
-        const activeSchedule = weeklySchedules.find(s => s.isActive) || weeklySchedules[0];
+        // 가장 최근 스케줄 사용
+        const activeSchedule = weeklySchedules[0];
         if (activeSchedule) {
           setCurrentScheduleId(activeSchedule.id);
           setScheduleName(activeSchedule.name || '나의 고정 시간 관리');
@@ -741,18 +613,12 @@ export default function FixedScheduleSection({
                 </div>
               )}
               
-              {isAutoSaving && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
-                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
-                  <span>자동 저장 중...</span>
-                </div>
-              )}
 
               {/* 수동 저장 버튼 - 항상 표시 */}
               {isEditMode && onManualSave && (
                 <Button
                   onClick={handleManualSave}
-                  disabled={isSaving || isAutoSaving}
+                  disabled={isSaving}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"
@@ -860,18 +726,12 @@ export default function FixedScheduleSection({
                 </div>
               )}
               
-              {isAutoSaving && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
-                  <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent" />
-                  <span>자동 저장 중...</span>
-                </div>
-              )}
 
               {/* 수동 저장 버튼 - 항상 표시 */}
               {isEditMode && onManualSave && (
                 <Button
                   onClick={handleManualSave}
-                  disabled={isSaving || isAutoSaving}
+                  disabled={isSaving}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"

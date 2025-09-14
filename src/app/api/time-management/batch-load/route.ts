@@ -24,14 +24,13 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    console.log('[배치 로드] 요청:', { sessionId, userId: authResult.user.id });
+    // console.log('[배치 로드] 요청:', { sessionId, userId: authResult.user.id });
 
     // 병렬로 모든 데이터 조회
     const [
       studySubjects,
       weeklySchedules,
       monthlyPlans,
-      weeklyPlanRows,
       session
     ] = await Promise.all([
       // 학습 현황
@@ -69,21 +68,11 @@ export async function GET(request: NextRequest) {
         include: {
           dailyStudyPlan: {
             include: {
-              learningAttitudes: true,
               subjectContents: true,
             }
           }
         },
         orderBy: { date: 'asc' }
-      }),
-
-      // 주간 계획 행
-      prisma.weeklyPlanRow.findMany({
-        where: {
-          userId: authResult.user.id,
-          sessionId: sessionId
-        },
-        orderBy: { createdAt: 'desc' }
       }),
 
       // 세션 정보
@@ -97,17 +86,15 @@ export async function GET(request: NextRequest) {
       studySubjects,
       weeklySchedules,
       monthlyPlans,
-      weeklyPlanRows,
       summary: {
         studySubjectsCount: studySubjects.length,
         weeklySchedulesCount: weeklySchedules.length,
         monthlyPlansCount: monthlyPlans.length,
-        weeklyPlanRowsCount: weeklyPlanRows.length,
-        totalItems: studySubjects.length + weeklySchedules.length + monthlyPlans.length + weeklyPlanRows.length
+        totalItems: studySubjects.length + weeklySchedules.length + monthlyPlans.length
       }
     };
 
-    console.log('[배치 로드] 성공:', result.summary);
+    // console.log('[배치 로드] 성공:', result.summary);
 
     return NextResponse.json({
       success: true,

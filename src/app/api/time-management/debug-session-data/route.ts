@@ -21,7 +21,6 @@ export async function GET(request: NextRequest) {
       studySubjectsStats,
       weeklySchedulesStats,
       monthlyPlansStats,
-      weeklyPlanRowsStats,
       allSessions
     ] = await Promise.all([
       // 학습 현황 세션별 분포
@@ -40,13 +39,6 @@ export async function GET(request: NextRequest) {
 
       // 월간 계획 세션별 분포
       prisma.monthlyPlan.groupBy({
-        by: ['sessionId'],
-        where: { userId },
-        _count: { id: true }
-      }),
-
-      // 주간 계획 행 세션별 분포
-      prisma.weeklyPlanRow.groupBy({
         by: ['sessionId'],
         where: { userId },
         _count: { id: true }
@@ -77,10 +69,6 @@ export async function GET(request: NextRequest) {
           count: stat._count.id
         })),
         monthlyPlans: monthlyPlansStats.map(stat => ({
-          sessionId: stat.sessionId || 'null',
-          count: stat._count.id
-        })),
-        weeklyPlanRows: weeklyPlanRowsStats.map(stat => ({
           sessionId: stat.sessionId || 'null',
           count: stat._count.id
         }))
