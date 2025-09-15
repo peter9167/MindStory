@@ -4,43 +4,22 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { studySubjectsApi } from '@/lib/api/time-management';
+import type { StudyStatus as StudyStatusType } from '@/types/time-management';
 import { Plus, Save } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import StudyStatusTable from '../StudyStatusTable';
 // import { useAutoSave } from '@/hooks/useAutoSave'; // 배치 저장으로 대체
 // import AutoSaveIndicator from '../AutoSaveIndicator'; // 배치 저장으로 대체
 
-/**
- * 학습 현황 데이터 구조
- * @interface StudyStatus
- * @property {string} id - 고유 식별자
- * @property {string} subject - 과목명
- * @property {string} textbook - 교재명
- * @property {string} purpose - 학습 목적
- * @property {string} priority - 우선순위 (높음, 보통, 낮음)
- * @property {number} weeklyHours - 주간 평균 시간 (시간)
- * @property {Date | null} periodStartDate - 학습 시작일
- * @property {Date | null} periodEndDate - 학습 종료일
- * @property {string} rolePerformance - 역할 수행 상태
- */
-interface StudyStatus {
-	id: string;
-	subject: string;
-	textbook: string;
-	purpose: string;
-	priority: '높음' | '보통' | '낮음';
-	weeklyHours: number;
-	periodStartDate: Date | null;
-	periodEndDate: Date | null;
-	rolePerformance: string;
-}
 
 interface StudyStatusSectionProps {
 	isEditMode: boolean;
-	onDataChange: (data: StudyStatus[]) => void;
+	onDataChange: (data: StudyStatusType[]) => void;
 	sessionId: string;
-	initialData?: StudyStatus[];
+	initialData?: StudyStatusType[];
+	onSave?: () => void;
+	isSaving?: boolean;
 }
 
 /**
@@ -66,19 +45,26 @@ export default function StudyStatusSection({
 	isEditMode,
 	onDataChange,
 	sessionId,
-	initialData
+	initialData,
+	onSave,
+	isSaving = false
 }: StudyStatusSectionProps) {
 	// 🎯 1단계: 기본 상태 정의 (단순하게!)
-	const [studyData, setStudyData] = useState<StudyStatus[]>([]);
+	const [studyData, setStudyData] = useState<StudyStatusType[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
-	const [isSaving, setIsSaving] = useState(false);
 
 	// 🚀 데이터 로드 함수 (useCallback으로 안정화)
 	const loadDataFromServer = useCallback(async () => {
 		try {
 			setIsLoading(true);
 			const dbData = await studySubjectsApi.getAll(sessionId);
-			setStudyData(dbData);
+			// DB에서 가져온 데이터에 기본값 추가
+			const dataWithDefaults = dbData.map(item => ({
+				...item,
+				progressStatus: item.progressStatus || '현재까지' as '현재까지' | '종료' | '',
+				rolePerformance: item.rolePerformance || '스스로'
+			}));
+			setStudyData(dataWithDefaults);
 		} catch (error) {
 			console.error('데이터 로드 실패:', error);
 			toast.error('데이터를 불러올 수 없습니다.');
@@ -87,26 +73,24 @@ export default function StudyStatusSection({
 		}
 	}, [sessionId]); // sessionId가 변경될 때만 함수 재생성
 
-	// 🎯 단순화: 부모 데이터가 있으면 그것만 사용, 없으면 서버에서 가져오기
-	const hasInitializedRef = useRef(false);
+	// 🎯 데이터 초기화 및 업데이트
 	useEffect(() => {
-		// 이미 초기화했으면 스킵
-		if (hasInitializedRef.current) {
-			return;
-		}
-
-		// 부모에서 데이터를 받았으면 그것만 사용
+		// 부모에서 데이터를 받았으면 그것을 사용
 		if (initialData && initialData.length > 0) {
-			setStudyData(initialData);
+			// initialData에도 기본값 추가
+			const dataWithDefaults = initialData.map(item => ({
+				...item,
+				progressStatus: (item as any).progressStatus || '현재까지' as '현재까지' | '종료' | '',
+				rolePerformance: item.rolePerformance || '스스로'
+			}));
+			setStudyData(dataWithDefaults);
 			setIsLoading(false);
-			hasInitializedRef.current = true;
 		}
 		// 부모 데이터가 없으면 서버에서 가져오기
-		else if (!hasInitializedRef.current) {
-			hasInitializedRef.current = true;
+		else {
 			loadDataFromServer();
 		}
-	}, [initialData, loadDataFromServer]); // 의존성 배열에 함수 추가
+	}, [initialData, loadDataFromServer, isEditMode]); // isEditMode도 의존성에 추가
 
 
 	/**
@@ -114,7 +98,7 @@ export default function StudyStatusSection({
 	 */
 	const handleAddStudyItem = () => {
 		const tempId = `temp-${Date.now()}`;
-		const newItem: StudyStatus = {
+		const newItem: StudyStatusType = {
 			id: tempId,
 			subject: '',
 			textbook: '',
@@ -122,8 +106,9 @@ export default function StudyStatusSection({
 			priority: '보통',
 			weeklyHours: 0,
 			periodStartDate: new Date(),
-			periodEndDate: new Date(),
-			rolePerformance: '계획 중',
+			periodEndDate: null,
+			progressStatus: '현재까지',
+			rolePerformance: '스스로',
 		};
 
 		const newData = [...studyData, newItem];
@@ -143,7 +128,7 @@ export default function StudyStatusSection({
 	/**
 	 * 학습 항목 수정 - 로컬 상태만 업데이트 (저장 버튼으로 DB 저장)
 	 */
-	const handleUpdateStudyItem = (id: string, updatedItem: Partial<StudyStatus>) => {
+	const handleUpdateStudyItem = (id: string, updatedItem: Partial<StudyStatusType>) => {
 		// 로컬 상태만 업데이트
 		const newData = studyData.map(item =>
 			item.id === id ? { ...item, ...updatedItem } : item
@@ -152,98 +137,6 @@ export default function StudyStatusSection({
 		onDataChange(newData);
 	};
 
-	/**
-	 * 전체 저장 - 배치 API를 사용하여 한 번에 저장
-	 */
-	const handleSaveAll = async () => {
-		if (isSaving) return;
-
-		setIsSaving(true);
-		try {
-			// 기존 데이터와 비교하여 변경사항 분류
-			const originalData = await studySubjectsApi.getAll(sessionId);
-			
-			const operations = {
-				create: [] as any[],
-				update: [] as { id: string; data: any }[],
-				delete: [] as string[]
-			};
-
-			// 1. 새로 추가된 항목 (임시 ID)
-			const newItems = studyData.filter(item => item.id.startsWith('temp-'));
-			operations.create = newItems.map(item => ({
-				subject: item.subject || '',
-				textbook: item.textbook || '',
-				purpose: item.purpose || '',
-				priority: item.priority || '보통', // 한국어 우선순위 그대로 전송
-				weeklyHours: item.weeklyHours || 0,
-				periodStartDate: item.periodStartDate ? item.periodStartDate.toISOString().split('T')[0] : null,
-				periodEndDate: item.periodEndDate ? item.periodEndDate.toISOString().split('T')[0] : null,
-				rolePerformance: item.rolePerformance || ''
-			}));
-
-			// 2. 수정된 항목
-			const existingItems = studyData.filter(item => !item.id.startsWith('temp-'));
-			for (const item of existingItems) {
-				const original = originalData.find(orig => orig.id === item.id);
-				if (original) {
-					// 변경사항이 있는지 확인
-					const hasChanges = 
-						original.subject !== item.subject ||
-						original.textbook !== item.textbook ||
-						original.purpose !== item.purpose ||
-						original.priority !== item.priority ||
-						original.weeklyHours !== item.weeklyHours ||
-						original.rolePerformance !== item.rolePerformance;
-
-					if (hasChanges) {
-						operations.update.push({
-							id: item.id,
-							data: {
-								subject: item.subject || '',
-								textbook: item.textbook || '',
-								purpose: item.purpose || '',
-								priority: item.priority || '보통', // 한국어 우선순위 그대로 전송
-								weeklyHours: item.weeklyHours || 0,
-								periodStartDate: item.periodStartDate ? item.periodStartDate.toISOString().split('T')[0] : null,
-								periodEndDate: item.periodEndDate ? item.periodEndDate.toISOString().split('T')[0] : null,
-								rolePerformance: item.rolePerformance || ''
-							}
-						});
-					}
-				}
-			}
-
-			// 3. 삭제된 항목
-			const currentIds = studyData.map(item => item.id);
-			const deletedIds = originalData
-				.filter(orig => !currentIds.includes(orig.id))
-				.map(orig => orig.id);
-			operations.delete = deletedIds;
-
-			// 배치 API 호출
-			if (operations.create.length > 0 || operations.update.length > 0 || operations.delete.length > 0) {
-				await studySubjectsApi.batch({
-					sessionId,
-					operations
-				});
-
-				// 성공 시 서버에서 최신 데이터 다시 로드
-				await loadDataFromServer();
-				
-				const totalOperations = operations.create.length + operations.update.length + operations.delete.length;
-				toast.success(`모든 변경사항이 저장되었습니다. (${totalOperations}개 작업 완료)`);
-			} else {
-				toast.info('저장할 변경사항이 없습니다.');
-			}
-
-		} catch (error) {
-			console.error('전체 저장 실패:', error);
-			toast.error('저장 중 오류가 발생했습니다.');
-		} finally {
-			setIsSaving(false);
-		}
-	};
 
 
 
@@ -326,7 +219,7 @@ export default function StudyStatusSection({
 							{/* 전체 저장 버튼 */}
 							{isEditMode && studyData.length > 0 && (
 								<Button
-									onClick={handleSaveAll}
+									onClick={onSave}
 									disabled={isSaving}
 									className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
 									size="sm"

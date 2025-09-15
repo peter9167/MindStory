@@ -102,6 +102,7 @@ export interface StudyStatus {
   weeklyHours: number;
   periodStartDate: Date | null;
   periodEndDate: Date | null;
+  progressStatus: '현재까지' | '종료' | '';
   rolePerformance: string;
 }
 

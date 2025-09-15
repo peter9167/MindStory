@@ -13,6 +13,7 @@ interface StudyPlan {
   id: string;
   subject: string;
   learningContent: string;
+  targetGoal: string;
   resources: string;
   expectedHours: number;
   confirmed: boolean;
@@ -49,14 +50,17 @@ export default function StudyPlanTable({
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-separate border-spacing-0 border border-gray-200 rounded-lg">
-        <colgroup><col className={isEditMode ? "w-[12%]" : "w-[13%]"} /><col className={isEditMode ? "w-[35%]" : "w-[40%]"} /><col className={isEditMode ? "w-[30%]" : "w-[32%]"} /><col className={isEditMode ? "w-[13%]" : "w-[15%]"} /><col className="w-[6%]" /><col className={isEditMode ? "w-[6%]" : "w-[0%]"} /></colgroup>
+        <colgroup><col className={isEditMode ? "w-[10%]" : "w-[12%]"} /><col className={isEditMode ? "w-[25%]" : "w-[28%]"} /><col className={isEditMode ? "w-[25%]" : "w-[28%]"} /><col className={isEditMode ? "w-[22%]" : "w-[20%]"} /><col className={isEditMode ? "w-[10%]" : "w-[12%]"} /><col className="w-[4%]" /><col className={isEditMode ? "w-[4%]" : "w-[0%]"} /></colgroup>
         <thead>
           <tr className="bg-gray-50">
             <th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900 first:rounded-tl-lg">
               과목
             </th>
             <th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900">
-              학습 내용 및 도달 목표
+              학습 내용
+            </th>
+            <th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900">
+              도달 목표
             </th>
             <th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900">
               활용 자원
@@ -95,18 +99,34 @@ export default function StudyPlanTable({
                 )}
               </td>
 
-              {/* 학습 내용 및 도달 목표 */}
+              {/* 학습 내용 */}
               <td className="border-r border-gray-200 px-4 py-3 border-b">
                 {isEditMode ? (
                   <Textarea
                     value={plan.learningContent || ''}
                     onChange={(e) => onUpdate(plan.id, { learningContent: e.target.value })}
                     className="w-full min-h-[80px] resize-none border-gray-300 rounded-md"
-                    placeholder="학습 내용과 목표"
+                    placeholder="구체적인 학습 내용"
                   />
                 ) : (
                   <span className="text-sm text-gray-700 whitespace-pre-wrap">
                     {plan.learningContent}
+                  </span>
+                )}
+              </td>
+
+              {/* 도달 목표 */}
+              <td className="border-r border-gray-200 px-4 py-3 border-b">
+                {isEditMode ? (
+                  <Textarea
+                    value={plan.targetGoal || ''}
+                    onChange={(e) => onUpdate(plan.id, { targetGoal: e.target.value })}
+                    className="w-full min-h-[80px] resize-none border-gray-300 rounded-md"
+                    placeholder="달성하고자 하는 목표"
+                  />
+                ) : (
+                  <span className="text-sm text-gray-700 whitespace-pre-wrap">
+                    {plan.targetGoal}
                   </span>
                 )}
               </td>

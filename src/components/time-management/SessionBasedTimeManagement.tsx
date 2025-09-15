@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { BookOpen, ArrowLeft, Save } from 'lucide-react';
+import { BookOpen, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -16,8 +16,7 @@ import LearningRoadmapSection from './sections/LearningRoadmapSection';
 import MonthlyPlanningSection from './sections/MonthlyPlanningSection';
 import { timeManagementSessionsApi, TimeManagementSessionData, batchApi, studySubjectsApi } from '@/lib/api/time-management';
 import { StudySubject } from '@/types/time-management';
-import { useBatchSave } from '@/hooks/useOptimisticUpdates';
-import SaveStatusIndicator from './SaveStatusIndicator';
+import ValidationModal from '@/components/ui/validation-modal';
 
 interface SessionBasedTimeManagementProps {
   sessionId: string;
@@ -43,20 +42,10 @@ interface SessionProgressState {
 export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTimeManagementProps) {
   const router = useRouter();
   
-  // 배치 저장 훅 사용
-  const {
-    pendingChanges,
-    addChange,
-    saveAll,
-    isAutoSaving,
-    hasPendingChanges
-  } = useBatchSave();
   
   // 세션 데이터 상태
   const [sessionData, setSessionData] = useState<TimeManagementSessionData | null>(null);
   const [isSessionLoading, setIsSessionLoading] = useState(true);
-  const [lastSaveTime, setLastSaveTime] = useState<Date | null>(null);
-  const [manualSaving, setManualSaving] = useState(false);
   
   // 섹션별 개별 저장 상태
   const [sectionSaving, setSectionSaving] = useState<Record<string, boolean>>({
@@ -67,6 +56,17 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     strategicSubjects: false,
     learningRoadmap: false,
     monthlyPlanning: false
+  });
+
+  // 검증 모달 상태
+  const [validationModal, setValidationModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    items: string[];
+  }>({
+    isOpen: false,
+    title: '',
+    items: []
   });
   
   // 섹션 진행 상태
@@ -115,54 +115,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     loadSessionData();
   }, [sessionId]);
 
-  // 새로고침/브라우저 닫기 방지
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (hasPendingChanges) {
-        e.preventDefault();
-        e.returnValue = '저장되지 않은 변경사항이 있습니다. 페이지를 떠나시겠습니까?';
-        return '저장되지 않은 변경사항이 있습니다. 페이지를 떠나시겠습니까?';
-      }
-    };
 
-    window.addEventListener('beforeunload', handleBeforeUnload);
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-    };
-  }, [hasPendingChanges]);
-
-  // 뒤로가기/앞으로가기 방지 - 히스토리 조작 방식
-  useEffect(() => {
-    if (hasPendingChanges) {
-      // 현재 페이지를 히스토리에 추가하여 뒤로가기 시 이 페이지로 돌아오게 함
-      const preventBack = () => {
-        window.history.pushState(null, '', window.location.pathname);
-      };
-
-      const handlePopState = () => {
-        // 브라우저 기본 confirm 사용
-        const shouldLeave = window.confirm('저장되지 않은 변경사항이 있습니다. 페이지를 떠나시겠습니까?');
-        if (shouldLeave) {
-          // 사용자가 나가기를 선택한 경우 실제로 뒤로가기
-          window.history.go(-2);
-        } else {
-          // 사용자가 취소한 경우 현재 페이지 유지
-          preventBack();
-        }
-      };
-
-      // 히스토리 조작으로 뒤로가기 감지 준비
-      preventBack();
-      
-      // popstate 이벤트 리스너 등록
-      window.addEventListener('popstate', handlePopState);
-
-      return () => {
-        window.removeEventListener('popstate', handlePopState);
-      };
-    }
-  }, [hasPendingChanges]);
 
   const loadSessionData = async () => {
     try {
@@ -262,68 +215,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     }
   };
 
-  // 🕐 자동 저장 카운트다운 상태
-  const [autoSaveCountdown, setAutoSaveCountdown] = useState<number>(0);
-
-  // 자동 저장 기능 (10초마다) + 카운트다운
-  useEffect(() => {
-    if (!hasPendingChanges || !sessionData) {
-      setAutoSaveCountdown(0);
-      return;
-    }
-
-    // 카운트다운 시작
-    setAutoSaveCountdown(10);
-    
-    const countdownInterval = setInterval(() => {
-      setAutoSaveCountdown(prev => {
-        if (prev <= 1) {
-          return 10; // 리셋
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    const autoSaveInterval = setInterval(async () => {
-      try {
-        console.log('[자동 저장] 시작:', Object.keys(pendingChanges));
-        await saveAll(sessionId, batchApi.saveAll);
-        setLastSaveTime(new Date());
-        setAutoSaveCountdown(0);
-        // 자동 저장 성공 시에는 토스트 메시지 표시하지 않음
-      } catch (error) {
-        console.error('[자동 저장] 실패:', error);
-        toast.error('자동 저장에 실패했습니다.', { 
-          duration: 3000,
-          position: 'bottom-right'
-        });
-      }
-    }, 10000); // 10초마다 자동 저장
-
-    return () => {
-      clearInterval(autoSaveInterval);
-      clearInterval(countdownInterval);
-      setAutoSaveCountdown(0);
-    };
-  }, [hasPendingChanges, sessionId, saveAll, pendingChanges]);
-
-  // 수동 저장 함수
-  const handleManualSave = async () => {
-    if (!hasPendingChanges || !sessionData) return;
-
-    setManualSaving(true);
-    try {
-      console.log('[수동 저장] 시작:', Object.keys(pendingChanges));
-      await saveAll(sessionId, batchApi.saveAll);
-      setLastSaveTime(new Date());
-      toast.success('모든 변경사항이 저장되었습니다!');
-    } catch (error) {
-      console.error('[수동 저장] 실패:', error);
-      toast.error('저장에 실패했습니다.');
-    } finally {
-      setManualSaving(false);
-    }
-  };
 
   // 섹션별 개별 저장 함수 (개별 API 마이그레이션 중)
   const handleSectionSave = async (sectionKey: string) => {
@@ -338,18 +229,33 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
         // 학습 현황 데이터 개별 저장
         const studyData = sectionData.timeManagement as StudySubject[] || [];
         console.log('StudyStatusSection 개별 저장 시작:', studyData.length, '개 항목');
+
+        // 저장 전 데이터 검증
+        const validationErrors = validateTimeManagementData(studyData);
+        if (validationErrors.length > 0) {
+          setValidationModal({
+            isOpen: true,
+            title: '저장하기 전에 확인해주세요',
+            items: validationErrors
+          });
+          return;
+        }
         
         // 현재 DB 데이터 가져오기
         const currentDbData = await studySubjectsApi.getAll(sessionId);
         const currentDbIds = currentDbData.map(item => item.id);
         const newDataIds = studyData.map(item => item.id);
 
+        // batch API로 모든 작업을 한번에 처리
+        const operations: any = {
+          create: [],
+          update: [],
+          delete: []
+        };
+
         // 삭제할 항목들 (DB에는 있지만 현재 데이터에는 없음)
         const itemsToDelete = currentDbIds.filter(id => !newDataIds.includes(id));
-        for (const id of itemsToDelete) {
-          await studySubjectsApi.delete(id);
-          console.log(`✅ 삭제 완료: ${id}`);
-        }
+        operations.delete = itemsToDelete;
 
         // 추가/수정할 항목들
         for (const item of studyData) {
@@ -357,45 +263,71 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
           
           if (isNewItem) {
             // 새 항목 생성
-            const createData = {
+            operations.create.push({
               subject: item.subject,
               textbook: item.textbook,
               purpose: item.purpose,
-              priority: item.priority,
+              priority: item.priority, // 한국어 값 그대로 사용
               weeklyHours: item.weeklyHours,
               periodStartDate: item.periodStartDate,
               periodEndDate: item.periodEndDate,
-              rolePerformance: item.rolePerformance,
-              sessionId
-            };
-            await studySubjectsApi.create(createData);
-            console.log(`✅ 생성 완료: ${item.subject}`);
+              progressStatus: (item as any).progressStatus || '현재까지',
+              rolePerformance: item.rolePerformance
+            });
           } else if (currentDbIds.includes(item.id)) {
             // 기존 항목 수정
-            const updateData = {
-              subject: item.subject,
-              textbook: item.textbook,
-              purpose: item.purpose,
-              priority: item.priority,
-              weeklyHours: item.weeklyHours,
-              periodStartDate: item.periodStartDate,
-              periodEndDate: item.periodEndDate,
-              rolePerformance: item.rolePerformance
-            };
-            await studySubjectsApi.update(item.id, updateData);
-            console.log(`✅ 수정 완료: ${item.subject}`);
+            operations.update.push({
+              id: item.id,
+              data: {
+                subject: item.subject,
+                textbook: item.textbook,
+                purpose: item.purpose,
+                priority: item.priority, // 한국어 값 그대로 사용
+                weeklyHours: item.weeklyHours,
+                periodStartDate: item.periodStartDate,
+                periodEndDate: item.periodEndDate,
+                progressStatus: (item as any).progressStatus || '현재까지',
+                rolePerformance: item.rolePerformance
+              }
+            });
           }
+        }
+
+        // batch API 호출
+        if (operations.create.length > 0 || operations.update.length > 0 || operations.delete.length > 0) {
+          await studySubjectsApi.batch({
+            sessionId,
+            operations
+          });
+          console.log('✅ timeManagement 섹션 저장 완료');
         }
         
         toast.success('학습 현황이 저장되었습니다.');
+      } else if (sectionKey === 'projectPlanning') {
+        // 프로젝트 계획은 개별 섹션 저장으로 처리됨
+        // ProjectPlanningSection에서 직접 각 섹션별로 저장하므로 여기서는 검증만 수행
+        const projectPlanningData = sectionData.projectPlanning || {};
+        console.log('ProjectPlanningSection 저장 시작:', projectPlanningData);
+
+        // 저장 전 데이터 검증
+        const validationErrors = validateProjectPlanningData(projectPlanningData);
+        if (validationErrors.length > 0) {
+          setValidationModal({
+            isOpen: true,
+            title: '저장하기 전에 확인해주세요',
+            items: validationErrors
+          });
+          return;
+        }
+
+        console.log('✅ projectPlanning 섹션 검증 완료 - 개별 섹션 저장은 각 섹션에서 수행');
+        toast.success('프로젝트 계획 검증이 완료되었습니다. 각 섹션별로 저장해주세요.');
       } else {
-        // 다른 섹션들은 여전히 BatchAPI 사용 (마이그레이션 예정)
-        if (!hasPendingChanges) return;
-        await saveAll(sessionId, batchApi.saveAll);
-        toast.success('변경사항이 저장되었습니다!');
+        // 다른 섹션들은 아직 개별 API로 마이그레이션 대기 중
+        toast.info('해당 섹션의 저장 기능이 아직 구현되지 않았습니다.');
+        return;
       }
       
-      setLastSaveTime(new Date());
     } catch (error) {
       console.error(`[${sectionKey} 저장] 실패:`, error);
       toast.error('저장에 실패했습니다.');
@@ -406,14 +338,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 
   // 나가기 처리 함수
   const handleExit = () => {
-    if (hasPendingChanges) {
-      const shouldLeave = window.confirm('저장되지 않은 변경사항이 있습니다. 페이지를 떠나시겠습니까?');
-      if (shouldLeave) {
-        router.push('/time-management');
-      }
-    } else {
-      router.push('/time-management');
-    }
+    router.push('/time-management');
   };
 
   // 섹션별 편집 모드 토글
@@ -424,61 +349,126 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     }));
   };
 
-  // 섹션 데이터 변경 핸들러 (배치 저장 방식)
+  // 섹션 데이터 변경 핸들러
   const handleSectionDataChange = useCallback((sectionName: keyof typeof sectionData, data: any) => {
     console.log(`🔄 [SessionBasedTimeManagement] ${sectionName} 데이터 변경:`, data);
-    
-    setSectionData(prev => {
-      const newData = {
-        ...prev,
-        [sectionName]: data
-      };
-      
-      // 변경된 데이터를 배치 저장 큐에 추가
-      const batchKey = getBatchKeyForSection(sectionName, data);
-      if (batchKey) {
-        console.log(`💾 [SessionBasedTimeManagement] addChange 호출:`, { batchKey, dataLength: data?.length || 'N/A' });
-        addChange(batchKey, data);
-      }
-      
-      return newData;
-    });
-  }, [addChange]);
 
-  // 섹션별 배치 저장 키 매핑
-  const getBatchKeyForSection = (sectionName: keyof typeof sectionData, data: any): string | null => {
-    switch (sectionName) {
-      case 'timeManagement':
-        // 학습 현황 데이터
-        return 'studySubjects';
-      case 'fixedSchedule':
-        // 주간 일정표 데이터
-        return 'weeklySchedules';
-      case 'monthlyPlanning':
-        // 월간 계획 데이터 (이벤트와 주간 계획 분리)
-        if (data?.events) {
-          addChange('monthlyPlans', data.events);
-        }
-        if (data?.weeklyPlans) {
-          addChange('weeklyPlanRows', data.weeklyPlans);
-        }
-        return null; // 이미 위에서 처리했으므로 null 반환
-      case 'projectPlanning':
-        // 프로젝트 계획 데이터 - 별도 저장이므로 직접 pendingChanges에 추가
-        addChange('projectPlanning', data);
-        return null;
-      case 'selfObservation':
-        // 자기 관찰은 별도 저장 로직 유지 (추후 배치에 추가 가능)
-        return null;
-      case 'strategicSubjects':
-        // 전략 과목은 별도 저장 로직 유지 (추후 배치에 추가 가능)
-        return null;
-      case 'learningRoadmap':
-        // 학습 로드맵은 별도 저장 로직 유지 (추후 배치에 추가 가능)
-        return null;
-      default:
-        return null;
+    setSectionData(prev => ({
+      ...prev,
+      [sectionName]: data
+    }));
+  }, []);
+
+  // 학습 현황 데이터 검증 함수
+  const validateTimeManagementData = (studyData: any[]): string[] => {
+    if (!studyData || studyData.length === 0) {
+      return ['최소 1개 이상의 학습 과목을 추가해주세요.'];
     }
+
+    const missingFields: string[] = [];
+    studyData.forEach((item: any, index: number) => {
+      const itemMissing: string[] = [];
+
+      if (!item.subject?.trim()) itemMissing.push('과목명');
+      if (!item.textbook?.trim()) itemMissing.push('교재명');
+      if (!item.purpose?.trim()) itemMissing.push('목적');
+      if (!item.priority?.trim()) itemMissing.push('우선순위');
+      if (!item.weeklyHours || item.weeklyHours <= 0) itemMissing.push('주간 시간(0시간 이상)');
+      if (!item.periodStartDate) itemMissing.push('시작일');
+      if (!item.progressStatus) itemMissing.push('진행상태');
+      if (item.progressStatus === '종료' && !item.periodEndDate) itemMissing.push('종료일');
+      if (!item.rolePerformance?.trim()) itemMissing.push('역할수행도');
+
+      // 날짜 유효성 체크
+      if (item.periodStartDate && item.periodEndDate) {
+        const startDate = new Date(item.periodStartDate);
+        const endDate = new Date(item.periodEndDate);
+        if (startDate > endDate) {
+          itemMissing.push('시작일이 종료일보다 늦음');
+        }
+      }
+
+      if (itemMissing.length > 0) {
+        missingFields.push(`${index + 1}번째 과목: ${itemMissing.join(', ')}`);
+      }
+    });
+
+    return missingFields;
+  };
+
+  // 프로젝트 계획 데이터 검증 함수
+  const validateProjectPlanningData = (projectPlanningData: any): string[] => {
+    const errors: string[] = [];
+
+    // 기본 프로젝트 정보 검증
+    if (!projectPlanningData.projectPlan) {
+      errors.push('프로젝트 기본 정보가 없습니다.');
+      return errors;
+    }
+
+    const { projectPlan, projectGoals = [], studyPlans = [], otherPlans = [] } = projectPlanningData;
+
+    // 프로젝트명 검증
+    if (!projectPlan.projectName?.trim()) {
+      errors.push('프로젝트명을 입력해주세요.');
+    }
+
+    // 전략 검증
+    if (!projectPlan.strategy?.trim()) {
+      errors.push('이번 계획의 전략을 입력해주세요.');
+    }
+
+    // 프로젝트 목표 검증
+    projectGoals.forEach((goal: any, index: number) => {
+      const goalErrors: string[] = [];
+      if (!goal.category?.trim()) goalErrors.push('카테고리');
+      if (!goal.goal?.trim()) goalErrors.push('목표');
+
+      if (goalErrors.length > 0) {
+        errors.push(`프로젝트 목표 ${index + 1}번: ${goalErrors.join(', ')}를 입력해주세요.`);
+      }
+    });
+
+    // 학습 계획 검증
+    if (studyPlans.length === 0) {
+      errors.push('최소 1개 이상의 학습 계획을 추가해주세요.');
+    } else {
+      studyPlans.forEach((plan: any, index: number) => {
+        const planErrors: string[] = [];
+        if (!plan.subject?.trim()) planErrors.push('과목');
+        if (!plan.learningContent?.trim()) planErrors.push('학습 내용');
+        if (!plan.targetGoal?.trim()) planErrors.push('도달 목표');
+        if (!plan.resources?.trim()) planErrors.push('활용 자원');
+        if (!plan.expectedHours || plan.expectedHours <= 0) planErrors.push('예상 시간(0시간 이상)');
+
+        if (planErrors.length > 0) {
+          errors.push(`학습 계획 ${index + 1}번: ${planErrors.join(', ')}를 입력해주세요.`);
+        }
+      });
+    }
+
+    // 기타 계획 검증 (선택사항이므로 내용이 있는 경우만 검증)
+    otherPlans.forEach((plan: any, index: number) => {
+      if (plan.planContent?.trim() || plan.expectedPeriodStartDate || plan.expectedPeriodEndDate) {
+        const planErrors: string[] = [];
+        if (!plan.planContent?.trim()) planErrors.push('계획 내용');
+
+        // 날짜 유효성 체크
+        if (plan.expectedPeriodStartDate && plan.expectedPeriodEndDate) {
+          const startDate = new Date(plan.expectedPeriodStartDate);
+          const endDate = new Date(plan.expectedPeriodEndDate);
+          if (startDate > endDate) {
+            planErrors.push('시작일이 종료일보다 늦음');
+          }
+        }
+
+        if (planErrors.length > 0) {
+          errors.push(`기타 계획 ${index + 1}번: ${planErrors.join(', ')}를 확인해주세요.`);
+        }
+      }
+    });
+
+    return errors;
   };
 
   // 섹션 완료 핸들러
@@ -491,10 +481,17 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     
     switch (sectionName) {
       case 'timeManagement':
-        canComplete = !!(currentData && currentData.length > 0 && currentData.every((item: any) => 
-          item.subject?.trim() && item.textbook?.trim() && item.purpose?.trim() && 
-          item.periodStartDate && item.periodEndDate
-        ));
+        const validationErrors = validateTimeManagementData(currentData);
+        if (validationErrors.length > 0) {
+          setValidationModal({
+            isOpen: true,
+            title: '완료하기 전에 확인해주세요',
+            items: validationErrors
+          });
+          return;
+        }
+
+        canComplete = true;
         break;
       case 'projectPlanning':
         canComplete = !!(currentData && currentData.projectPlan && 
@@ -507,9 +504,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
           ));
         break;
       case 'fixedSchedule':
-        canComplete = !!(currentData && 
-          currentData.scheduleName?.trim() && 
-          currentData.startDate?.trim() && 
+        canComplete = !!(currentData &&
+          currentData.scheduleName?.trim() &&
+          currentData.startDate?.trim() &&
           currentData.endDate?.trim());
         break;
       case 'selfObservation':
@@ -553,7 +550,8 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
         break;
     }
     
-    if (!canComplete) {
+    // timeManagement는 이미 위에서 상세 에러 처리를 했으므로 여기서는 다른 섹션들만 처리
+    if (!canComplete && sectionName !== 'timeManagement') {
       toast.error('완료 조건을 충족하지 않았습니다. 필수 항목을 모두 입력해주세요.');
       return;
     }
@@ -686,34 +684,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             </Badge>
           </div>
 
-          {/* 🎯 글로벌 저장 상태 표시 - 새로운 통합 인디케이터 */}
-          <div className="flex items-center justify-center mb-6 space-x-4">
-            <SaveStatusIndicator
-              isAutoSaving={isAutoSaving || manualSaving}
-              hasPendingChanges={hasPendingChanges}
-              lastSaveTime={lastSaveTime || undefined}
-              pendingChanges={pendingChanges}
-              autoSaveCountdown={autoSaveCountdown}
-            />
-
-            {/* 🔘 수동 저장 버튼 (변경사항 있을 때만 표시) */}
-            {hasPendingChanges && (
-              <Button
-                onClick={handleManualSave}
-                disabled={manualSaving || isAutoSaving}
-                size="sm"
-                variant="outline"
-                className="ml-4"
-              >
-                {manualSaving ? (
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2" />
-                ) : (
-                  <Save className="h-4 w-4 mr-2" />
-                )}
-                지금 저장
-              </Button>
-            )}
-          </div>
           <h1 className="text-4xl font-bold text-gray-900 mb-2">
             {sessionData.sessionName}
           </h1>
@@ -743,18 +713,20 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             isEditMode={editModes.timeManagement}
             onToggleEditMode={() => toggleEditMode('timeManagement')}
             onComplete={() => handleSectionComplete('timeManagement')}
-            onSave={handleManualSave}
-            hasPendingChanges={hasPendingChanges && ('studySubjects' in pendingChanges)}
-            isSaving={manualSaving}
+            onSave={() => handleSectionSave('timeManagement')}
+            hasPendingChanges={false}
+            isSaving={sectionSaving.timeManagement}
             completionTip="모든 과목의 필수 정보(과목명, 교재명, 목적, 기간)를 입력하고 우선순위를 설정해주세요."
           >
             <StudyStatusSection
               isEditMode={editModes.timeManagement}
               onDataChange={(data) => handleSectionDataChange('timeManagement', data)}
               sessionId={sessionId}
-              initialData={Array.isArray(sectionData.timeManagement) ? 
-                sectionData.timeManagement : 
+              initialData={Array.isArray(sectionData.timeManagement) ?
+                sectionData.timeManagement :
                 []}
+              onSave={() => handleSectionSave('timeManagement')}
+              isSaving={sectionSaving.timeManagement}
             />
           </SectionWrapper>
 
@@ -773,8 +745,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               isEditMode={editModes.projectPlanning}
               onDataChange={(data) => handleSectionDataChange('projectPlanning', data)}
               sessionId={sessionId}
-              onManualSave={() => handleSectionSave('projectPlanning')}
-              isSaving={sectionSaving.projectPlanning}
             />
           </SectionWrapper>
 
@@ -794,7 +764,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               onDataChange={(data) => handleSectionDataChange('fixedSchedule', data)}
               sessionId={sessionId}
               onManualSave={() => handleSectionSave('fixedSchedule')}
-              hasPendingChanges={hasPendingChanges && ('weeklySchedules' in pendingChanges)}
+              hasPendingChanges={false}
             />
           </SectionWrapper>
 
@@ -814,7 +784,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               onDataChange={(data) => handleSectionDataChange('selfObservation', data)}
               sessionId={sessionId}
               onManualSave={() => handleSectionSave('selfObservation')}
-              hasPendingChanges={hasPendingChanges && ('selfObservation' in pendingChanges)}
+              hasPendingChanges={false}
             />
           </SectionWrapper>
 
@@ -834,7 +804,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               onDataChange={(data) => handleSectionDataChange('strategicSubjects', data)}
               sessionId={sessionId}
               onManualSave={() => handleSectionSave('strategicSubjects')}
-              hasPendingChanges={hasPendingChanges && ('strategicSubjects' in pendingChanges)}
+              hasPendingChanges={false}
             />
           </SectionWrapper>
 
@@ -854,7 +824,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               onDataChange={(data) => handleSectionDataChange('learningRoadmap', data)}
               sessionId={sessionId}
               onManualSave={() => handleSectionSave('learningRoadmap')}
-              hasPendingChanges={hasPendingChanges && ('learningRoadmap' in pendingChanges)}
+              hasPendingChanges={false}
             />
           </SectionWrapper>
 
@@ -879,7 +849,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
                 learningRoadmap: sectionData.learningRoadmap || {}
               }}
               onManualSave={() => handleSectionSave('monthlyPlanning')}
-              hasPendingChanges={hasPendingChanges && ('monthlyPlans' in pendingChanges || 'weeklyPlanRows' in pendingChanges)}
+              hasPendingChanges={false}
             />
           </SectionWrapper>
         </div>
@@ -896,6 +866,14 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             </p>
           </div>
         )}
+
+        {/* 검증 모달 */}
+        <ValidationModal
+          isOpen={validationModal.isOpen}
+          onClose={() => setValidationModal(prev => ({ ...prev, isOpen: false }))}
+          title={validationModal.title}
+          items={validationModal.items}
+        />
 
       </div>
     </div>

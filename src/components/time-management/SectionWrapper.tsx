@@ -192,11 +192,27 @@ export default function SectionWrapper({
 									{/* 완료하기 버튼 (섹션이 아직 완료되지 않은 경우만) */}
 									{!section.isCompleted && (
 										<Button
-											onClick={() => onComplete(section.data)}
-											className="bg-green-600 hover:bg-green-700 text-white px-8 py-2"
+											onClick={async () => {
+												// 저장 후 완료 처리
+												if (onSave) {
+													await onSave();
+												}
+												onComplete(section.data);
+											}}
+											disabled={isSaving}
+											className="bg-green-600 hover:bg-green-700 text-white px-8 py-2 disabled:opacity-50"
 										>
-											<CheckCircle className="h-4 w-4 mr-2" />
-											이 섹션 완료하기
+											{isSaving ? (
+												<>
+													<div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
+													저장 및 완료 중...
+												</>
+											) : (
+												<>
+													<Save className="h-4 w-4 mr-2" />
+													저장 및 완료하기
+												</>
+											)}
 										</Button>
 									)}
 

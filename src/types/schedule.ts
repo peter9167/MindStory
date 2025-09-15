@@ -63,6 +63,7 @@ export interface TimeScheduleRow {
   id: string;
   timeSlot: string; // 예: "07:00-08:00"
   isFixed?: boolean; // 고정 행 여부 (고정시간, 가용시간 등)
+  timeType?: 'fixed' | 'available' | 'study'; // 시간 유형 (고정시간, 가용시간, 학습시간)
   monday?: string | boolean | number; // string for activities, boolean for fixed time checkbox, number for net time
   tuesday?: string | boolean | number;
   wednesday?: string | boolean | number;

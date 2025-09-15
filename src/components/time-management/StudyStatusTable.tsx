@@ -14,21 +14,8 @@ import {
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import DatePicker from '@/components/ui/date-picker';
+import type { StudyStatus } from '@/types/time-management';
 
-/**
- * 학습 현황 데이터 구조
- */
-interface StudyStatus {
-  id: string;
-  subject: string;
-  textbook: string;
-  purpose: string;
-  priority: '높음' | '보통' | '낮음';
-  weeklyHours: number;
-  periodStartDate: Date | null;
-  periodEndDate: Date | null;
-  rolePerformance: string;
-}
 
 /**
  * StudyStatusTable 컴포넌트 Props
@@ -85,20 +72,30 @@ export default function StudyStatusTable({
    */
   const handleEditChange = (id: string, field: keyof StudyStatus, value: string | number | Date | null) => {
     console.log('🎯 [StudyStatusTable] 필드 변경:', { id, field, value });
-    
-    const updatedItem = {
-      ...(editingData[id] || data.find(item => item.id === id)!),
+
+    const currentItem = editingData[id] || data.find(item => item.id === id)!;
+    let updatedItem = {
+      ...currentItem,
       [field]: value
     };
-    
+
+    // 진행과정이 '현재까지'로 변경되면 종료일을 null로 설정
+    if (field === 'progressStatus' && value === '현재까지') {
+      updatedItem.periodEndDate = null;
+    }
+
     setEditingData(prev => ({
       ...prev,
       [id]: updatedItem
     }));
-    
+
     // 부모 컴포넌트에 즉시 반영
     console.log('🚀 [StudyStatusTable] onUpdate 호출:', { id, field, value });
-    onUpdate(id, { [field]: value });
+    if (field === 'progressStatus' && value === '현재까지') {
+      onUpdate(id, { [field]: value, periodEndDate: null });
+    } else {
+      onUpdate(id, { [field]: value });
+    }
   };
 
   /**
@@ -143,14 +140,14 @@ export default function StudyStatusTable({
             <th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
               우선순위
             </th>
-            <th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[120px]">
+            <th className={`border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 ${isEditMode ? 'min-w-[180px]' : 'min-w-[120px]'}`}>
               주간 평균시간
-            </th>
-            <th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[200px]">
-              기간
             </th>
             <th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
               역할 수행
+            </th>
+            <th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[200px]">
+              진행과정
             </th>
             {isEditMode && (
               <th className="border border-gray-200 px-3 py-3 text-center text-sm font-semibold text-gray-900 min-w-[80px]">
@@ -239,59 +236,44 @@ export default function StudyStatusTable({
                 {/* 주간 평균시간 */}
                 <td className="border border-gray-200 px-3 py-3">
                   {isEditMode ? (
-                    <div className="flex items-center space-x-2">
-                      <Input
-                        type="number"
-                        min="0"
-                        max="168"
-                        value={displayData.weeklyHours === 0 ? '' : displayData.weeklyHours}
-                        onChange={(e) => handleEditChange(item.id, 'weeklyHours', parseInt(e.target.value) || 0)}
-                        className="w-[70px] text-sm"
-                        placeholder="0"
-                      />
-                      <span className="text-sm text-gray-500">시간</span>
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1">
+                        <Input
+                          type="number"
+                          min="0"
+                          max="999"
+                          value={Math.floor(displayData.weeklyHours) === 0 ? '' : Math.floor(displayData.weeklyHours)}
+                          onChange={(e) => {
+                            const hours = parseInt(e.target.value) || 0;
+                            const currentMinutes = Math.round((displayData.weeklyHours % 1) * 60);
+                            handleEditChange(item.id, 'weeklyHours', hours + currentMinutes / 60);
+                          }}
+                          className="w-16 text-sm text-center"
+                          placeholder="0"
+                        />
+                        <span className="text-sm text-gray-600 whitespace-nowrap">시간</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Input
+                          type="number"
+                          min="0"
+                          max="999"
+                          value={Math.round((displayData.weeklyHours % 1) * 60) === 0 ? '' : Math.round((displayData.weeklyHours % 1) * 60)}
+                          onChange={(e) => {
+                            const hours = Math.floor(displayData.weeklyHours);
+                            const minutes = parseInt(e.target.value) || 0;
+                            // 분 값을 그대로 저장 (60분 이상이어도 시간으로 변환하지 않음)
+                            handleEditChange(item.id, 'weeklyHours', hours + minutes / 60);
+                          }}
+                          className="w-16 text-sm text-center"
+                          placeholder="0"
+                        />
+                        <span className="text-sm text-gray-600 whitespace-nowrap">분</span>
+                      </div>
                     </div>
                   ) : (
                     <div className="text-sm text-gray-700">
-                      {displayData.weeklyHours}시간
-                    </div>
-                  )}
-                </td>
-
-                {/* 기간 */}
-                <td className="border border-gray-200 px-3 py-3">
-                  {isEditMode ? (
-                    <div className="flex items-center space-x-2">
-                      <DatePicker
-                        value={displayData.periodStartDate ? (displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toISOString().split('T')[0] : new Date(displayData.periodStartDate).toISOString().split('T')[0]) : ''}
-                        onChange={(dateString) => handleEditChange(item.id, 'periodStartDate', dateString ? new Date(dateString) : null)}
-                        placeholder="시작일"
-                        className="min-w-[120px] text-sm"
-						minDate={(() => {
-							const d = new Date();
-							d.setHours(0, 0, 0, 0);
-							return d;
-						})()}
-                      />
-                      <span className="text-xs text-gray-500">~</span>
-                      <DatePicker
-                        value={displayData.periodEndDate ? (displayData.periodEndDate instanceof Date ? displayData.periodEndDate.toISOString().split('T')[0] : new Date(displayData.periodEndDate).toISOString().split('T')[0]) : ''}
-                        onChange={(dateString) => handleEditChange(item.id, 'periodEndDate', dateString ? new Date(dateString) : null)}
-                        placeholder="종료일"
-                        className="min-w-[120px] text-sm"
-                        minDate={displayData.periodStartDate ? (displayData.periodStartDate instanceof Date ? displayData.periodStartDate : new Date(displayData.periodStartDate)) : undefined}
-                      />
-                    </div>
-                  ) : (
-                    <div className="text-sm text-gray-700">
-                      {displayData.periodStartDate && displayData.periodEndDate
-                        ? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')} ~ ${displayData.periodEndDate instanceof Date ? displayData.periodEndDate.toLocaleDateString('ko-KR') : new Date(displayData.periodEndDate).toLocaleDateString('ko-KR')}`
-                        : displayData.periodStartDate
-                        ? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')} ~`
-                        : displayData.periodEndDate
-                        ? `~ ${displayData.periodEndDate instanceof Date ? displayData.periodEndDate.toLocaleDateString('ko-KR') : new Date(displayData.periodEndDate).toLocaleDateString('ko-KR')}`
-                        : '-'
-                      }
+                      {Math.floor(displayData.weeklyHours)}시간{Math.round((displayData.weeklyHours % 1) * 60) > 0 ? ` ${Math.round((displayData.weeklyHours % 1) * 60)}분` : ''}
                     </div>
                   )}
                 </td>
@@ -307,24 +289,90 @@ export default function StudyStatusTable({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="계획 중">계획 중</SelectItem>
-                        <SelectItem value="진행 중">진행 중</SelectItem>
-                        <SelectItem value="일시 중단">일시 중단</SelectItem>
-                        <SelectItem value="완료">완료</SelectItem>
-                        <SelectItem value="보류">보류</SelectItem>
+                        <SelectItem value="스스로">스스로</SelectItem>
+                        <SelectItem value="학교선생님">학교선생님</SelectItem>
+                        <SelectItem value="학원선생님">학원선생님</SelectItem>
+                        <SelectItem value="부모">부모</SelectItem>
+                        <SelectItem value="과외선생님">과외선생님</SelectItem>
+                        <SelectItem value="스터디그룹">스터디그룹</SelectItem>
+                        <SelectItem value="기타">기타</SelectItem>
                       </SelectContent>
                     </Select>
                   ) : (
-                    <Badge 
+                    <Badge
                       variant={
-                        displayData.rolePerformance === '완료' ? 'secondary' :
-                        displayData.rolePerformance === '진행 중' ? 'default' :
-                        displayData.rolePerformance === '일시 중단' ? 'destructive' :
+                        displayData.rolePerformance === '스스로' ? 'default' :
+                        displayData.rolePerformance === '학교선생님' ? 'secondary' :
+                        displayData.rolePerformance === '학원선생님' ? 'secondary' :
+                        displayData.rolePerformance === '부모' ? 'outline' :
                         'outline'
                       }
                     >
                       {displayData.rolePerformance}
                     </Badge>
+                  )}
+                </td>
+
+                {/* 진행과정 */}
+                <td className="border border-gray-200 px-3 py-3">
+                  {isEditMode ? (
+                    <div className="space-y-2">
+                      {/* 진행 상태 선택 */}
+                      <Select
+                        value={displayData.progressStatus || ''}
+                        onValueChange={(value) => handleEditChange(item.id, 'progressStatus', value as '현재까지' | '종료')}
+                      >
+                        <SelectTrigger className="min-w-[120px] text-sm">
+                          <SelectValue placeholder="진행상태" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="현재까지">현재까지</SelectItem>
+                          <SelectItem value="종료">종료</SelectItem>
+                        </SelectContent>
+                      </Select>
+
+                      {/* 시작일 */}
+                      <div className="flex items-center space-x-2">
+                        <DatePicker
+                          value={displayData.periodStartDate ? (displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toISOString().split('T')[0] : new Date(displayData.periodStartDate).toISOString().split('T')[0]) : ''}
+                          onChange={(dateString) => handleEditChange(item.id, 'periodStartDate', dateString ? new Date(dateString) : null)}
+                          placeholder="시작일"
+                          className="min-w-[120px] text-sm"
+                        />
+
+                        {/* 종료일 (종료 선택시에만 표시) */}
+                        {displayData.progressStatus === '종료' && (
+                          <>
+                            <span className="text-xs text-gray-500">~</span>
+                            <DatePicker
+                              value={displayData.periodEndDate ? (displayData.periodEndDate instanceof Date ? displayData.periodEndDate.toISOString().split('T')[0] : new Date(displayData.periodEndDate).toISOString().split('T')[0]) : ''}
+                              onChange={(dateString) => handleEditChange(item.id, 'periodEndDate', dateString ? new Date(dateString) : null)}
+                              placeholder="종료일"
+                              className="min-w-[120px] text-sm"
+                              minDate={displayData.periodStartDate ? (displayData.periodStartDate instanceof Date ? displayData.periodStartDate : new Date(displayData.periodStartDate)) : undefined}
+                            />
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-sm text-gray-700">
+                      <div className="mb-1">
+                        <Badge variant="outline" className="mb-1">
+                          {displayData.progressStatus || '미설정'}
+                        </Badge>
+                      </div>
+                      <div>
+                        {displayData.periodStartDate && displayData.progressStatus === '종료' && displayData.periodEndDate
+                          ? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')} ~ ${displayData.periodEndDate instanceof Date ? displayData.periodEndDate.toLocaleDateString('ko-KR') : new Date(displayData.periodEndDate).toLocaleDateString('ko-KR')}`
+                          : displayData.periodStartDate && displayData.progressStatus === '현재까지'
+                          ? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')} ~ 현재까지`
+                          : displayData.periodStartDate
+                          ? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')}`
+                          : '-'
+                        }
+                      </div>
+                    </div>
                   )}
                 </td>
 

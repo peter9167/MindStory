@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -11,25 +11,38 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Clock, Save, X } from 'lucide-react';
+import { Clock, Save, X, Lock, Unlock, BookOpen } from 'lucide-react';
 import TimeSelectionModal from '@/components/self-observation/components/TimeSelectionModal';
 
 interface AddTimeSlotModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (startTime: string, endTime: string) => void;
+  onSave: (startTime: string, endTime: string, timeType: 'fixed' | 'available' | 'study') => void;
 }
 
-export default function AddTimeSlotModal({ 
-  isOpen, 
-  onClose, 
-  onSave 
+export default function AddTimeSlotModal({
+  isOpen,
+  onClose,
+  onSave
 }: AddTimeSlotModalProps) {
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:00');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isStartTimeModalOpen, setIsStartTimeModalOpen] = useState(false);
   const [isEndTimeModalOpen, setIsEndTimeModalOpen] = useState(false);
+  const [lastEndTime, setLastEndTime] = useState<string | null>(null);
+  const [timeType, setTimeType] = useState<'fixed' | 'available' | 'study'>('study');
+
+  // 모달이 열릴 때 마지막 종료 시간으로 시작 시간 자동 설정
+  useEffect(() => {
+    if (isOpen && lastEndTime) {
+      setStartTime(lastEndTime);
+      // 1시간 후를 기본 종료 시간으로 설정
+      const [hour, minute] = lastEndTime.split(':').map(Number);
+      const nextHour = ((hour || 0) + 1) % 24;
+      setEndTime(`${nextHour.toString().padStart(2, '0')}:${(minute || 0).toString().padStart(2, '0')}`);
+    }
+  }, [isOpen, lastEndTime]);
 
   const validateTimes = () => {
     const newErrors: Record<string, string> = {};
@@ -58,11 +71,15 @@ export default function AddTimeSlotModal({
   const handleSave = () => {
     if (!validateTimes()) return;
 
-    onSave(startTime, endTime);
-    
+    onSave(startTime, endTime, timeType);
+
+    // 마지막 종료 시간 저장
+    setLastEndTime(endTime);
+
     // 초기화
     setStartTime('09:00');
     setEndTime('10:00');
+    setTimeType('study');
     setErrors({});
     onClose();
   };
@@ -70,6 +87,7 @@ export default function AddTimeSlotModal({
   const handleClose = () => {
     setStartTime('09:00');
     setEndTime('10:00');
+    setTimeType('study');
     setErrors({});
     onClose();
   };
@@ -103,6 +121,40 @@ export default function AddTimeSlotModal({
         </DialogHeader>
 
         <div className="space-y-4 py-4">
+          {/* 시간 유형 선택 */}
+          <div className="space-y-2">
+            <Label>시간 유형 선택</Label>
+            <div className="grid grid-cols-3 gap-2">
+              <Button
+                type="button"
+                variant={timeType === 'fixed' ? 'default' : 'outline'}
+                onClick={() => setTimeType('fixed')}
+                className="flex flex-col items-center justify-center h-16 text-xs"
+              >
+                <Lock className="h-4 w-4 mb-1" />
+                <span>고정시간</span>
+              </Button>
+              <Button
+                type="button"
+                variant={timeType === 'available' ? 'default' : 'outline'}
+                onClick={() => setTimeType('available')}
+                className="flex flex-col items-center justify-center h-16 text-xs"
+              >
+                <Unlock className="h-4 w-4 mb-1" />
+                <span>가용시간</span>
+              </Button>
+              <Button
+                type="button"
+                variant={timeType === 'study' ? 'default' : 'outline'}
+                onClick={() => setTimeType('study')}
+                className="flex flex-col items-center justify-center h-16 text-xs"
+              >
+                <BookOpen className="h-4 w-4 mb-1" />
+                <span>학습시간</span>
+              </Button>
+            </div>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="start-time">시작 시간 *</Label>
             <Button

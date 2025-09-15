@@ -1,7 +1,6 @@
 'use client';
 
 // React 훅과 UI 컴포넌트 import
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -12,8 +11,7 @@ import {
   Plus,
   Target,
   Trash2,
-  Save,
-  CheckCircle
+  Save
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
@@ -26,7 +24,8 @@ import StudyPlanTable from '../../project-planning/StudyPlanTable';
  * @interface StudyPlan
  * @property {string} id - 고유 식별자
  * @property {string} subject - 과목
- * @property {string} learningContent - 학습 내용 및 도달 목표
+ * @property {string} learningContent - 학습 내용
+ * @property {string} targetGoal - 도달 목표
  * @property {string} resources - 활용 자원
  * @property {number} expectedHours - 예상 시간 (시간)
  * @property {boolean} confirmed - 확인 여부
@@ -35,6 +34,7 @@ interface StudyPlan {
   id: string;
   subject: string;
   learningContent: string;
+  targetGoal: string;
   resources: string;
   expectedHours: number;
   confirmed: boolean;
@@ -136,13 +136,14 @@ export default function ProjectPlanningSection({
 
   // 로딩 상태
   const [isLoading, setIsLoading] = useState(false);
-  
-  // 각 섹션별 변경 사항 추적
-  const [sectionChanges, setSectionChanges] = useState({
-    projectPlan: false,
+
+  // 섹션별 저장 상태
+  const [sectionSaving, setSectionSaving] = useState({
+    basicInfo: false,
     studyPlans: false,
     otherPlans: false
   });
+  
 
   // 전체 데이터 결합
   const allData = {
@@ -200,21 +201,178 @@ export default function ProjectPlanningSection({
   };
 
   /**
-   * 수동 저장 함수
+   * 섹션별 저장 함수
    */
-  const handleManualSave = async () => {
+  const handleSectionSave = async (section: 'basicInfo' | 'studyPlans' | 'otherPlans') => {
+    setSectionSaving(prev => ({ ...prev, [section]: true }));
+
+    try {
+      let sectionData: any = {};
+      let sectionName = '';
+
+      switch (section) {
+        case 'basicInfo':
+          sectionData = {
+            projectPlan,
+            projectGoals
+          };
+          sectionName = '프로젝트 기본 정보';
+
+          // 기본 정보 검증
+          if (!projectPlan.projectName?.trim()) {
+            toast.error('프로젝트명을 입력해주세요.');
+            return;
+          }
+          if (!projectPlan.strategy?.trim()) {
+            toast.error('이번 계획의 전략을 입력해주세요.');
+            return;
+          }
+
+          // 프로젝트 목표 검증
+          if (projectGoals.length === 0) {
+            toast.error('최소 1개 이상의 프로젝트 목표를 추가해주세요.');
+            return;
+          }
+
+          // 프로젝트 목표 내용 검증
+          const invalidGoals: string[] = [];
+          projectGoals.forEach((goal, index) => {
+            const goalErrors: string[] = [];
+            if (!goal.category?.trim()) goalErrors.push('카테고리');
+            if (!goal.goal?.trim()) goalErrors.push('목표 내용');
+
+            if (goalErrors.length > 0) {
+              invalidGoals.push(`${index + 1}번째 목표: ${goalErrors.join(', ')}`);
+            }
+          });
+
+          if (invalidGoals.length > 0) {
+            toast.error(`다음 목표 항목을 확인해주세요: ${invalidGoals.join(', ')}`);
+            return;
+          }
+          break;
+
+        case 'studyPlans':
+          sectionData = { studyPlans };
+          sectionName = '학습 계획';
+
+          // 학습 계획 검증
+          if (studyPlans.length === 0) {
+            toast.error('최소 1개 이상의 학습 계획을 추가해주세요.');
+            return;
+          }
+
+          const studyPlanErrors: string[] = [];
+          studyPlans.forEach((plan, index) => {
+            const planErrors: string[] = [];
+            if (!plan.subject?.trim()) planErrors.push('과목');
+            if (!plan.learningContent?.trim()) planErrors.push('학습 내용');
+            if (!plan.targetGoal?.trim()) planErrors.push('도달 목표');
+            if (!plan.resources?.trim()) planErrors.push('활용 자원');
+            if (!plan.expectedHours || plan.expectedHours <= 0) planErrors.push('예상 시간(0시간 이상)');
+
+            if (planErrors.length > 0) {
+              studyPlanErrors.push(`${index + 1}번째 계획: ${planErrors.join(', ')}`);
+            }
+          });
+
+          if (studyPlanErrors.length > 0) {
+            toast.error(`다음 항목을 확인해주세요: ${studyPlanErrors.join(', ')}`);
+            return;
+          }
+          break;
+
+        case 'otherPlans':
+          sectionData = { otherPlans };
+          sectionName = '기타 계획';
+
+          // 기타 계획 검증 (선택사항이므로 내용이 있는 경우만 검증)
+          const otherPlanErrors: string[] = [];
+          otherPlans.forEach((plan, index) => {
+            if (plan.planContent?.trim() || plan.expectedPeriodStartDate || plan.expectedPeriodEndDate) {
+              const planErrors: string[] = [];
+              if (!plan.planContent?.trim()) planErrors.push('계획 내용');
+
+              // 날짜 유효성 체크
+              if (plan.expectedPeriodStartDate && plan.expectedPeriodEndDate) {
+                const startDate = new Date(plan.expectedPeriodStartDate);
+                const endDate = new Date(plan.expectedPeriodEndDate);
+                if (startDate > endDate) {
+                  planErrors.push('시작일이 종료일보다 늦음');
+                }
+              }
+
+              if (planErrors.length > 0) {
+                otherPlanErrors.push(`${index + 1}번째 계획: ${planErrors.join(', ')}`);
+              }
+            }
+          });
+
+          if (otherPlanErrors.length > 0) {
+            toast.error(`다음 항목을 확인해주세요: ${otherPlanErrors.join(', ')}`);
+            return;
+          }
+          break;
+      }
+
+      // 개별 섹션 저장 API 호출
+      const response = await fetch('/api/time-management/project-planning', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          sessionId,
+          section,
+          data: sectionData
+        }),
+      });
+
+      if (!response.ok) {
+        const errorResult = await response.json();
+        console.error(`${sectionName} 저장 API 에러:`, response.status, errorResult);
+
+        // 특정 검증 에러에 대한 사용자 친화적인 메시지
+        if (errorResult.error === 'PROJECT_GOALS_REQUIRED') {
+          throw new Error('프로젝트 목표가 필요합니다. 최소 1개 이상의 목표를 추가해주세요.');
+        } else if (errorResult.error === 'INVALID_PROJECT_GOALS') {
+          const errorDetails = errorResult.details || [];
+          const errorMessages = errorDetails.map((detail: any) =>
+            `${detail.index + 1}번째 목표: ${detail.missingFields.join(', ')}`
+          );
+          throw new Error(`다음 목표 항목을 확인해주세요: ${errorMessages.join(', ')}`);
+        } else {
+          throw new Error(errorResult.message || `${sectionName} 저장에 실패했습니다. (${response.status})`);
+        }
+      }
+
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.message || `${sectionName} 저장에 실패했습니다.`);
+      }
+
+      console.log(`✅ ${sectionName} 섹션 저장 완료`);
+      toast.success(`${sectionName}이 저장되었습니다.`);
+
+    } catch (error) {
+      console.error(`섹션 저장 실패 (${section}):`, error);
+      toast.error('저장에 실패했습니다.');
+    } finally {
+      setSectionSaving(prev => ({ ...prev, [section]: false }));
+    }
+  };
+
+  /**
+   * 전체 저장 함수 (기존 호환성을 위해 유지)
+   */
+  const handleSave = async () => {
     if (!onManualSave) return;
-    
+
     try {
       await onManualSave();
-      // 저장 성공 시 모든 섹션 변경사항 초기화
-      setSectionChanges({
-        projectPlan: false,
-        studyPlans: false,
-        otherPlans: false
-      });
     } catch (error) {
-      console.error('수동 저장 실패:', error);
+      console.error('저장 실패:', error);
     }
   };
 
@@ -228,7 +386,6 @@ export default function ProjectPlanningSection({
       confirmed: false
     };
     setProjectGoals(prev => [...prev, newGoal]);
-    setSectionChanges(prev => ({ ...prev, projectPlan: true })); // 프로젝트 목표도 프로젝트 기본정보 섹션에 포함
   }
 
   const handleUpdateProjectGoal = (id: string, updateGoal: Partial<ProjectGoalItem>) => {
@@ -237,14 +394,12 @@ export default function ProjectPlanningSection({
         return goal.id === id ? {...goal, ...updateGoal} : goal
       })
     })
-    setSectionChanges(prev => ({ ...prev, projectPlan: true })); // 프로젝트 목표도 프로젝트 기본정보 섹션에 포함
   }
 
   const handleDeleteProjectGoal = (id: string) => {
     if (window.confirm('이 프로젝트 목표를 삭제하시겠습니까?')) {
       setProjectGoals(prev => prev.filter(goal => goal.id !== id));
-      setSectionChanges(prev => ({ ...prev, projectPlan: true })); // 프로젝트 목표도 프로젝트 기본정보 섹션에 포함
-      toast.success('프로젝트 목표가 삭제 목록에 추가되었습니다. 저장 버튼을 눌러주세요.');
+      toast.success('프로젝트 목표가 삭제되었습니다.');
     }
   }
 
@@ -256,7 +411,6 @@ export default function ProjectPlanningSection({
       ...prev,
       [field]: value
     }));
-    setSectionChanges(prev => ({ ...prev, projectPlan: true }));
   };
 
   /**
@@ -267,12 +421,12 @@ export default function ProjectPlanningSection({
       id: Date.now().toString(),
       subject: '',
       learningContent: '',
+      targetGoal: '',
       resources: '',
       expectedHours: 0,
       confirmed: false
     };
     setStudyPlans(prev => [...prev, newPlan]);
-    setSectionChanges(prev => ({ ...prev, studyPlans: true }));
   };
 
   /**
@@ -284,7 +438,6 @@ export default function ProjectPlanningSection({
         plan.id === id ? { ...plan, ...updatedPlan } : plan
       )
     );
-    setSectionChanges(prev => ({ ...prev, studyPlans: true }));
   };
 
   /**
@@ -293,8 +446,7 @@ export default function ProjectPlanningSection({
   const handleDeleteStudyPlan = (id: string) => {
     if (window.confirm('이 학습 계획을 삭제하시겠습니까?')) {
       setStudyPlans(prev => prev.filter(plan => plan.id !== id));
-      setSectionChanges(prev => ({ ...prev, studyPlans: true }));
-      toast.success('학습 계획이 삭제 목록에 추가되었습니다. 저장 버튼을 눌러주세요.');
+      toast.success('학습 계획이 삭제되었습니다.');
     }
   };
 
@@ -310,7 +462,6 @@ export default function ProjectPlanningSection({
       confirmed: false
     };
     setOtherPlans(prev => [...prev, newPlan]);
-    setSectionChanges(prev => ({ ...prev, otherPlans: true }));
   };
 
   /**
@@ -322,7 +473,6 @@ export default function ProjectPlanningSection({
         plan.id === id ? { ...plan, ...updatedPlan } : plan
       )
     );
-    setSectionChanges(prev => ({ ...prev, otherPlans: true }));
   };
 
   /**
@@ -331,8 +481,7 @@ export default function ProjectPlanningSection({
   const handleDeleteOtherPlan = (id: string) => {
     if (window.confirm('이 기타 계획을 삭제하시겠습니까?')) {
       setOtherPlans(prev => prev.filter(plan => plan.id !== id));
-      setSectionChanges(prev => ({ ...prev, otherPlans: true }));
-      toast.success('기타 계획이 삭제 목록에 추가되었습니다. 저장 버튼을 눌러주세요.');
+      toast.success('기타 계획이 삭제되었습니다.');
     }
   };
 
@@ -380,45 +529,23 @@ export default function ProjectPlanningSection({
               </div>
             </CardTitle>
             <div className="flex items-center space-x-3">
-              {/* 프로젝트 기본정보 변경사항이 있을 때만 저장 상태 표시 */}
-              {sectionChanges.projectPlan && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
-                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
-                  <span>저장 대기 중</span>
-                </div>
-              )}
-              
-              
-
-              {/* 수동 저장 버튼 - 항상 표시 */}
-              {isEditMode && onManualSave && (
+              {/* 저장 버튼 */}
+              {isEditMode && (
                 <Button
-                  onClick={handleManualSave}
-                  disabled={isSaving}
+                  onClick={() => handleSectionSave('basicInfo')}
+                  disabled={sectionSaving.basicInfo}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"
                 >
-                  {isSaving ? (
+                  {sectionSaving.basicInfo ? (
                     <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
                   ) : (
                     <Save className="h-4 w-4" />
                   )}
-                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                  <span>{sectionSaving.basicInfo ? '저장 중...' : '저장'}</span>
                 </Button>
               )}
-              
-              {/* 임시 주석 처리 */}
-              {/* {isEditMode && (
-                <Button
-                  onClick={handleFillTestData}
-                  variant="outline"
-                  size="sm"
-                  className="bg-purple-50 hover:bg-purple-100 text-purple-600 border-purple-200"
-                >
-                  중2 데이터로 채우기
-                </Button>
-              )} */}
             </div>
           </div>
         </CardHeader>
@@ -603,34 +730,24 @@ export default function ProjectPlanningSection({
             </CardTitle>
             
             <div className="flex items-center space-x-3">
-              {/* 학습 계획 변경사항이 있을 때만 저장 상태 표시 */}
-              {sectionChanges.studyPlans && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
-                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
-                  <span>저장 대기 중</span>
-                </div>
-              )}
-              
-              
-
-              {/* 수동 저장 버튼 - 항상 표시 */}
-              {isEditMode && onManualSave && (
+              {/* 저장 버튼 */}
+              {isEditMode && (
                 <Button
-                  onClick={handleManualSave}
-                  disabled={isSaving}
+                  onClick={() => handleSectionSave('studyPlans')}
+                  disabled={sectionSaving.studyPlans}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"
                 >
-                  {isSaving ? (
+                  {sectionSaving.studyPlans ? (
                     <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
                   ) : (
                     <Save className="h-4 w-4" />
                   )}
-                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                  <span>{sectionSaving.studyPlans ? '저장 중...' : '저장'}</span>
                 </Button>
               )}
-              
+
               {/* 학습 계획 추가 버튼 */}
               {isEditMode && (
                 <Button
@@ -670,34 +787,24 @@ export default function ProjectPlanningSection({
             </CardTitle>
             
             <div className="flex items-center space-x-3">
-              {/* 기타 계획 변경사항이 있을 때만 저장 상태 표시 */}
-              {sectionChanges.otherPlans && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
-                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
-                  <span>저장 대기 중</span>
-                </div>
-              )}
-              
-              
-
-              {/* 수동 저장 버튼 - 항상 표시 */}
-              {isEditMode && onManualSave && (
+              {/* 저장 버튼 */}
+              {isEditMode && (
                 <Button
-                  onClick={handleManualSave}
-                  disabled={isSaving}
+                  onClick={() => handleSectionSave('otherPlans')}
+                  disabled={sectionSaving.otherPlans}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"
                 >
-                  {isSaving ? (
+                  {sectionSaving.otherPlans ? (
                     <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
                   ) : (
                     <Save className="h-4 w-4" />
                   )}
-                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                  <span>{sectionSaving.otherPlans ? '저장 중...' : '저장'}</span>
                 </Button>
               )}
-              
+
               {/* 기타 계획 추가 버튼 */}
               {isEditMode && (
                 <Button

@@ -77,16 +77,16 @@ export default function FixedScheduleTable({
   // 시간 슬롯의 실제 분 단위 시간 계산 함수
   const calculateSlotDuration = useCallback((timeSlot: string): number => {
     if (!timeSlot || !timeSlot.includes('-')) return 0;
-    
+
     const [startTime, endTime] = timeSlot.split('-');
     if (!startTime || !endTime) return 0;
-    
+
     const [startHour, startMinute] = startTime.split(':').map(Number);
     const [endHour, endMinute] = endTime.split(':').map(Number);
-    
-    const startTotalMinutes = startHour * 60 + startMinute;
-    const endTotalMinutes = endHour * 60 + endMinute;
-    
+
+    const startTotalMinutes = (startHour || 0) * 60 + (startMinute || 0);
+    const endTotalMinutes = (endHour || 0) * 60 + (endMinute || 0);
+
     return endTotalMinutes - startTotalMinutes;
   }, []);
 
@@ -240,7 +240,8 @@ export default function FixedScheduleTable({
       const checkedFieldName = `${field}Checked` as keyof TimeScheduleRow;
       const isChecked = row[checkedFieldName] === true;
       const activity = typeof value === 'string' ? value : '';
-      
+      const timeType = row.timeType || 'study';
+
       if (isEditing) {
         return (
           <Input
@@ -254,40 +255,106 @@ export default function FixedScheduleTable({
           />
         );
       }
-      
+
+      // 시간 유형에 따른 배경색 및 테두리 색상
+      const getTimeTypeStyles = () => {
+        switch (timeType) {
+          case 'fixed':
+            return {
+              bg: isChecked ? 'bg-rose-50' : 'bg-gray-50',
+              border: isChecked ? 'border-rose-200' : 'border-gray-200',
+              text: isChecked ? 'text-rose-700' : 'text-gray-700',
+              badge: 'bg-rose-100 text-rose-700 border-rose-300'
+            };
+          case 'available':
+            return {
+              bg: isChecked ? 'bg-blue-50' : 'bg-gray-50',
+              border: isChecked ? 'border-blue-200' : 'border-gray-200',
+              text: isChecked ? 'text-blue-700' : 'text-gray-700',
+              badge: 'bg-blue-100 text-blue-700 border-blue-300'
+            };
+          case 'study':
+          default:
+            return {
+              bg: isChecked ? 'bg-green-50' : 'bg-gray-50',
+              border: isChecked ? 'border-green-200' : 'border-gray-200',
+              text: isChecked ? 'text-green-700' : 'text-gray-700',
+              badge: 'bg-green-100 text-green-700 border-green-300'
+            };
+        }
+      };
+
+      const styles = getTimeTypeStyles();
+
       return (
-        <div className="relative w-full">
-          {/* 상단 고정시간 체크박스 오버레이 */}
-          <div className={`absolute top-1 left-1 z-10 flex items-center space-x-1 px-2 py-1 rounded-md text-xs ${
-            isChecked ? 'bg-rose-100 text-rose-700 border border-rose-300' : 'bg-gray-100 text-gray-600 border border-gray-300'
-          }`}>
-            <input
-              type="checkbox"
-              checked={isChecked}
-              onChange={(e) => onUpdate(row.id, { [checkedFieldName]: e.target.checked })}
-              disabled={!isEditMode}
-              className="h-3 w-3 rounded border-gray-300 text-indigo-400 focus:ring-indigo-300"
-            />
-            <span className="font-medium whitespace-nowrap">고정시간</span>
+        <div className="w-full space-y-2">
+          {/* 시간 유형 선택 - 체크박스 제거 */}
+          <div className="flex items-center justify-between">
+            {/* 시간 유형 변경 버튼 - 내용 입력과 동일한 너비 */}
+            {isEditMode && (
+              <div className="flex space-x-1 w-full justify-end">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onUpdate(row.id, { timeType: 'fixed' });
+                  }}
+                  className={`flex-1 max-w-[60px] h-8 rounded text-sm font-medium ${
+                    timeType === 'fixed'
+                      ? 'bg-rose-100 text-rose-700 border-rose-300 border-2'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300'
+                  }`}
+                  title="고정시간으로 변경"
+                >
+                  고정
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onUpdate(row.id, { timeType: 'available' });
+                  }}
+                  className={`flex-1 max-w-[60px] h-8 rounded text-sm font-medium ${
+                    timeType === 'available'
+                      ? 'bg-blue-100 text-blue-700 border-blue-300 border-2'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300'
+                  }`}
+                  title="가용시간으로 변경"
+                >
+                  가용
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onUpdate(row.id, { timeType: 'study' });
+                  }}
+                  className={`flex-1 max-w-[60px] h-8 rounded text-sm font-medium ${
+                    timeType === 'study'
+                      ? 'bg-green-100 text-green-700 border-green-300 border-2'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300'
+                  }`}
+                  title="학습시간으로 변경"
+                >
+                  학습
+                </button>
+              </div>
+            )}
           </div>
-          
-          {/* 활동 입력 영역 */}
-          <div 
-            className={`min-h-[60px] rounded px-2 pt-8 pb-2 overflow-hidden ${isEditMode ? 'hover:bg-gray-100 cursor-pointer' : ''} ${
-              isChecked ? 'bg-rose-50 border border-rose-200' : 'bg-gray-50 border border-gray-200'
-            }`}
+
+          {/* 활동 입력 영역 - 독립적인 영역 */}
+          <div
+            className={`min-h-[50px] rounded p-2 overflow-hidden ${isEditMode ? 'hover:bg-gray-100 cursor-pointer' : ''} ${styles.bg} border ${styles.border}`}
             onClick={() => startEdit(row.id, field, activity)}
           >
             {activity ? (
               <div className="w-full overflow-hidden">
-                <span className={`text-sm font-medium break-all whitespace-pre-wrap ${isChecked ? 'text-rose-700' : 'text-gray-700'}`}>
+                <span className={`text-sm font-medium break-all whitespace-pre-wrap ${styles.text}`}>
                   {activity}
                 </span>
               </div>
             ) : (
               isEditMode && (
-                <div className="flex items-center justify-center opacity-50">
-                  <Plus className="h-4 w-4 text-gray-400" />
+                <div className="flex items-center justify-center h-full">
+                  <Plus className="h-4 w-4 text-blue-400" />
+                  <span className="ml-1 text-sm text-blue-600">내용 입력</span>
                 </div>
               )
             )}
@@ -319,8 +386,9 @@ export default function FixedScheduleTable({
           </span>
         ) : (
           isEditMode && !isFixedRow && (
-            <div className="flex items-center justify-center opacity-50">
-              <Plus className="h-4 w-4 text-gray-400" />
+            <div className="flex items-center justify-center">
+              <Plus className="h-5 w-5 text-blue-400" />
+              <span className="ml-1 text-sm text-blue-600">내용 입력</span>
             </div>
           )
         )}
@@ -344,6 +412,7 @@ export default function FixedScheduleTable({
 
   return (
     <div className="w-full">
+      <div className="max-h-[500px] overflow-y-auto">
       <Table className="table-fixed w-full">
         <TableHeader>
           <TableRow className="bg-gray-50">
@@ -394,6 +463,7 @@ export default function FixedScheduleTable({
           ))}
         </TableBody>
       </Table>
+      </div>
     </div>
   );
 }

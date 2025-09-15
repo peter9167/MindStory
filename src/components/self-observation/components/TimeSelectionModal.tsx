@@ -28,8 +28,8 @@ export default function TimeSelectionModal({
     i.toString().padStart(2, '0')
   );
   
-  const minutes = Array.from({ length: 60 }, (_, i) => 
-    i.toString().padStart(2, '0')
+  const minutes = Array.from({ length: 6 }, (_, i) =>
+    (i * 10).toString().padStart(2, '0')
   );
 
   const handleConfirm = () => {

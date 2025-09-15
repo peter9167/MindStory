@@ -165,6 +165,7 @@ export default function FixedScheduleSection({
     }
   }, [scheduleName, startDate, endDate, scheduleData, isLoading]); // onDataChange 제거하여 의존성 순환 방지
 
+
   const initializeScheduleData = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -358,10 +359,11 @@ export default function FixedScheduleSection({
   /**
    * 새로운 시간 슬롯 추가
    */
-  const handleAddTimeSlot = (timeSlot: string) => {
+  const handleAddTimeSlot = (timeSlot: string, timeType: 'fixed' | 'available' | 'study' = 'study') => {
     const newRow: TimeScheduleRow = {
       id: `time-${Date.now()}`,
       timeSlot,
+      timeType,
       isFixed: false,
       monday: '',
       tuesday: '',
@@ -378,12 +380,24 @@ export default function FixedScheduleSection({
       saturdayChecked: false,
       sundayChecked: false,
     };
-    
+
     const newData = [...scheduleData.filter(row => !row.isFixed), newRow, ...FIXED_ROWS];
     const sortedData = sortScheduleData(newData);
     setScheduleData(sortedData);
     setIsAddTimeModalOpen(false);
-    toast.success(`${timeSlot} 시간대가 추가되었습니다.`);
+    toast.success(`${timeSlot} ${getTimeTypeLabel(timeType)} 시간대가 추가되었습니다.`);
+  };
+
+  /**
+   * 시간 유형에 따른 라벨 반환
+   */
+  const getTimeTypeLabel = (timeType: 'fixed' | 'available' | 'study'): string => {
+    switch (timeType) {
+      case 'fixed': return '고정';
+      case 'available': return '가용';
+      case 'study': return '학습';
+      default: return '';
+    }
   };
 
   /**
@@ -704,6 +718,7 @@ export default function FixedScheduleSection({
               )}
             </div>
           </div>
+
         </CardContent>
       </Card>
 
@@ -801,9 +816,9 @@ export default function FixedScheduleSection({
       <AddTimeSlotModal
         isOpen={isAddTimeModalOpen}
         onClose={() => setIsAddTimeModalOpen(false)}
-        onSave={(startTime: string, endTime: string) => {
+        onSave={(startTime: string, endTime: string, timeType: 'fixed' | 'available' | 'study') => {
           const timeSlot = `${startTime}-${endTime}`;
-          handleAddTimeSlot(timeSlot);
+          handleAddTimeSlot(timeSlot, timeType);
         }}
       />
     </div>

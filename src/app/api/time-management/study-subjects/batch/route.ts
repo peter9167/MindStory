@@ -140,6 +140,7 @@ export async function POST(
                 weeklyHours: Number(createData.weeklyHours) || 0,
                 periodStartDate: createData.periodStartDate ? new Date(createData.periodStartDate) : null,
                 periodEndDate: createData.periodEndDate ? new Date(createData.periodEndDate) : null,
+                progressStatus: createData.progressStatus?.toString()?.trim() || '현재까지',
                 rolePerformance: createData.rolePerformance?.toString()?.trim() || '',
               },
             });
@@ -207,6 +208,9 @@ export async function POST(
             }
             if (updateData.periodEndDate !== undefined) {
               updateFields.periodEndDate = updateData.periodEndDate ? new Date(updateData.periodEndDate as string) : null;
+            }
+            if (updateData.progressStatus !== undefined) {
+              updateFields.progressStatus = typeof updateData.progressStatus === 'string' ? updateData.progressStatus.trim() : updateData.progressStatus;
             }
             if (updateData.rolePerformance !== undefined) {
               updateFields.rolePerformance = typeof updateData.rolePerformance === 'string' ? updateData.rolePerformance.trim() : updateData.rolePerformance;
