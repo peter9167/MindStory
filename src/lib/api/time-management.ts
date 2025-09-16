@@ -14,6 +14,12 @@ import type {
   MonthlyPlan,
   MonthlyPlanCreateInput,
   MonthlyPlanListResponse,
+  FixedScheduleSettings,
+  FixedScheduleSettingsBatchOperationRequest,
+  FixedScheduleSettingsBatchOperationResponse,
+  WeeklyTimeTable,
+  WeeklyTimeTableBatchOperationRequest,
+  WeeklyTimeTableBatchOperationResponse,
 } from '@/types/time-management';
 
 const BASE_URL = '/api/time-management';
@@ -123,6 +129,100 @@ async function apiRequest<T>(
 }
 
 //===========================================
+// 고정 시간표 설정 (Fixed Schedule Settings) API (StudySubject 패턴 복제)
+//===========================================
+
+export const fixedScheduleSettingsApi = {
+  /**
+   * 🚀 고정 시간표 설정 배치 처리 API (StudySubject batch 패턴 완전 복제)
+   * Create, Update, Delete 작업을 하나의 요청으로 통합
+   */
+  async batch(operations: Omit<FixedScheduleSettingsBatchOperationRequest, 'sessionId'> & { sessionId: string }): Promise<FixedScheduleSettingsBatchOperationResponse> {
+    const response = await apiRequest<FixedScheduleSettingsBatchOperationResponse>('/fixed-schedule-settings/batch', {
+      method: 'POST',
+      body: JSON.stringify(operations),
+    });
+
+    if (!response.success) {
+      throw new Error('고정 시간표 설정 배치 처리에 실패했습니다.');
+    }
+
+    return response;
+  },
+};
+
+//===========================================
+// 주간 시간표 (Weekly Time Table) API (StudySubject 패턴 복제)
+//===========================================
+
+export const weeklyTimeTableApi = {
+  /**
+   * 🚀 주간 시간표 배치 처리 API (StudySubject batch 패턴 완전 복제)
+   * Create, Update, Delete 작업을 하나의 요청으로 통합
+   */
+  async batch(operations: Omit<WeeklyTimeTableBatchOperationRequest, 'sessionId'> & { sessionId: string }): Promise<WeeklyTimeTableBatchOperationResponse> {
+    const response = await apiRequest<WeeklyTimeTableBatchOperationResponse>('/weekly-time-table/batch', {
+      method: 'POST',
+      body: JSON.stringify(operations),
+    });
+
+    if (!response.success) {
+      throw new Error('주간 시간표 배치 처리에 실패했습니다.');
+    }
+
+    return response;
+  },
+};
+
+//===========================================
+// 고정 시간표 통합 완료 배치 API
+//===========================================
+
+export interface FixedScheduleCompleteBatchRequest {
+  sessionId: string;
+  fixedScheduleSettings: {
+    scheduleName: string;
+    startDate: string;
+    endDate: string;
+  };
+  weeklyTimeTable: {
+    timeSlots: any[];
+  };
+}
+
+export interface FixedScheduleCompleteBatchResponse {
+  success: boolean;
+  results: {
+    fixedScheduleSettings: FixedScheduleSettings | null;
+    weeklyTimeTable: WeeklyTimeTable | null;
+    errors: Array<{
+      component: 'fixedScheduleSettings' | 'weeklyTimeTable';
+      error: string;
+    }>;
+  };
+  message?: string;
+}
+
+export const fixedScheduleCompleteBatchApi = {
+  /**
+   * 🚀 고정 시간표 통합 완료 배치 처리 API
+   * 고정 시간표 설정과 주간 시간표를 한 번에 완전히 처리 (완료하기 버튼용)
+   */
+  async completeBatch(data: FixedScheduleCompleteBatchRequest): Promise<FixedScheduleCompleteBatchResponse> {
+    const response = await apiRequest<FixedScheduleCompleteBatchResponse>('/fixed-schedule/complete-batch', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+
+    if (!response.success) {
+      throw new Error(response.message || '고정 시간표 통합 완료 처리에 실패했습니다.');
+    }
+
+    return response;
+  },
+};
+
+//===========================================
 // 학습 현황 (Study Subjects) API
 //===========================================
 
@@ -208,10 +308,10 @@ export const weeklySchedulesApi = {
     if (sessionId) {
       params.append('sessionId', sessionId);
     }
-    
+
     const endpoint = `/weekly-schedules${params.toString() ? `?${params.toString()}` : ''}`;
     const response = await apiRequest<WeeklyScheduleListResponse>(endpoint);
-    
+
     if (!response.success || !response.data) {
       throw new Error(response.message || '주간 일정표를 불러오는데 실패했습니다.');
     }
@@ -226,6 +326,18 @@ export const weeklySchedulesApi = {
     });
     if (!response.success || !response.data) {
       throw new Error(response.message || '주간 일정표 추가에 실패했습니다.');
+    }
+    return response.data;
+  },
+
+  // 주간 일정표 업데이트 (upsert 방식)
+  async update(data: any): Promise<WeeklySchedule> {
+    const response = await apiRequest<{ success: boolean; data?: WeeklySchedule; message?: string }>('/weekly-schedules', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    if (!response.success || !response.data) {
+      throw new Error(response.message || '주간 일정표 업데이트에 실패했습니다.');
     }
     return response.data;
   },

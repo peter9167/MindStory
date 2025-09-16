@@ -90,41 +90,39 @@ export default function FixedScheduleTable({
     return endTotalMinutes - startTotalMinutes;
   }, []);
 
-  // 고정시간 계산 함수 (체크된 시간 슬롯의 실제 시간 합계, 분 단위)
+  // 고정시간 계산 함수 (고정 시간 유형인 시간 슬롯의 실제 시간 합계, 분 단위)
   const calculateFixedTime = useCallback((dayField: string) => {
     // 비고정 시간 슬롯들 가져오기
     const timeSlotRows = data.filter(row => !row.isFixed);
-    
-    // 해당 요일의 체크된 시간 슬롯들의 실제 시간 합계
-    const checkedFieldName = `${dayField}Checked` as keyof TimeScheduleRow;
-    
-    
+
+    // 해당 요일의 고정 시간 유형인 시간 슬롯들의 실제 시간 합계
+    const timeTypeFieldName = `${dayField}TimeType` as keyof TimeScheduleRow;
+
     const totalMinutes = timeSlotRows
-      .filter(row => row[checkedFieldName] === true)
+      .filter(row => row[timeTypeFieldName] === 'fixed')
       .reduce((total, row) => {
         return total + calculateSlotDuration(row.timeSlot);
       }, 0);
-    
+
     return totalMinutes;
   }, [data, calculateSlotDuration]);
 
-  // 가용시간 계산 함수 (체크되지 않은 시간 슬롯의 실제 시간 합계, 분 단위)
+  // 가용시간 계산 함수 (가용 시간 유형인 시간 슬롯의 실제 시간 합계, 분 단위)
   const calculateAvailableTime = useCallback((dayField: string) => {
     // 비고정 시간 슬롯들 가져오기
     const timeSlotRows = data.filter(row => !row.isFixed);
-    
+
     if (timeSlotRows.length === 0) return 0;
-    
-    // 해당 요일의 체크되지 않은 시간 슬롯들의 실제 시간 합계
-    const checkedFieldName = `${dayField}Checked` as keyof TimeScheduleRow;
-    
-    
+
+    // 해당 요일의 가용 시간 유형인 시간 슬롯들의 실제 시간 합계
+    const timeTypeFieldName = `${dayField}TimeType` as keyof TimeScheduleRow;
+
     const totalMinutes = timeSlotRows
-      .filter(row => row[checkedFieldName] !== true)
+      .filter(row => row[timeTypeFieldName] === 'available')
       .reduce((total, row) => {
         return total + calculateSlotDuration(row.timeSlot);
       }, 0);
-    
+
     return totalMinutes;
   }, [data, calculateSlotDuration]);
 
@@ -235,12 +233,11 @@ export default function FixedScheduleTable({
       );
     }
 
-    // 일반 시간 슬롯 행 (체크박스와 활동 입력)
+    // 일반 시간 슬롯 행 (개별 요일별 시간 유형 관리)
     if (!isFixedRow) {
-      const checkedFieldName = `${field}Checked` as keyof TimeScheduleRow;
-      const isChecked = row[checkedFieldName] === true;
       const activity = typeof value === 'string' ? value : '';
-      const timeType = row.timeType || 'study';
+      const timeTypeFieldName = `${field}TimeType` as keyof TimeScheduleRow;
+      const currentTimeType = row[timeTypeFieldName] || 'study';
 
       if (isEditing) {
         return (
@@ -258,27 +255,27 @@ export default function FixedScheduleTable({
 
       // 시간 유형에 따른 배경색 및 테두리 색상
       const getTimeTypeStyles = () => {
-        switch (timeType) {
+        switch (currentTimeType) {
           case 'fixed':
             return {
-              bg: isChecked ? 'bg-rose-50' : 'bg-gray-50',
-              border: isChecked ? 'border-rose-200' : 'border-gray-200',
-              text: isChecked ? 'text-rose-700' : 'text-gray-700',
+              bg: 'bg-rose-50',
+              border: 'border-rose-200',
+              text: 'text-rose-700',
               badge: 'bg-rose-100 text-rose-700 border-rose-300'
             };
           case 'available':
             return {
-              bg: isChecked ? 'bg-blue-50' : 'bg-gray-50',
-              border: isChecked ? 'border-blue-200' : 'border-gray-200',
-              text: isChecked ? 'text-blue-700' : 'text-gray-700',
+              bg: 'bg-blue-50',
+              border: 'border-blue-200',
+              text: 'text-blue-700',
               badge: 'bg-blue-100 text-blue-700 border-blue-300'
             };
           case 'study':
           default:
             return {
-              bg: isChecked ? 'bg-green-50' : 'bg-gray-50',
-              border: isChecked ? 'border-green-200' : 'border-gray-200',
-              text: isChecked ? 'text-green-700' : 'text-gray-700',
+              bg: 'bg-green-50',
+              border: 'border-green-200',
+              text: 'text-green-700',
               badge: 'bg-green-100 text-green-700 border-green-300'
             };
         }
@@ -288,18 +285,17 @@ export default function FixedScheduleTable({
 
       return (
         <div className="w-full space-y-2">
-          {/* 시간 유형 선택 - 체크박스 제거 */}
+          {/* 시간 유형 선택 버튼 */}
           <div className="flex items-center justify-between">
-            {/* 시간 유형 변경 버튼 - 내용 입력과 동일한 너비 */}
             {isEditMode && (
               <div className="flex space-x-1 w-full justify-end">
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    onUpdate(row.id, { timeType: 'fixed' });
+                    onUpdate(row.id, { [timeTypeFieldName]: 'fixed' });
                   }}
-                  className={`flex-1 max-w-[60px] h-8 rounded text-sm font-medium ${
-                    timeType === 'fixed'
+                  className={`flex-1 h-8 rounded text-sm font-medium ${
+                    currentTimeType === 'fixed'
                       ? 'bg-rose-100 text-rose-700 border-rose-300 border-2'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300'
                   }`}
@@ -310,10 +306,10 @@ export default function FixedScheduleTable({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    onUpdate(row.id, { timeType: 'available' });
+                    onUpdate(row.id, { [timeTypeFieldName]: 'available' });
                   }}
-                  className={`flex-1 max-w-[60px] h-8 rounded text-sm font-medium ${
-                    timeType === 'available'
+                  className={`flex-1 h-8 rounded text-sm font-medium ${
+                    currentTimeType === 'available'
                       ? 'bg-blue-100 text-blue-700 border-blue-300 border-2'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300'
                   }`}
@@ -321,25 +317,11 @@ export default function FixedScheduleTable({
                 >
                   가용
                 </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onUpdate(row.id, { timeType: 'study' });
-                  }}
-                  className={`flex-1 max-w-[60px] h-8 rounded text-sm font-medium ${
-                    timeType === 'study'
-                      ? 'bg-green-100 text-green-700 border-green-300 border-2'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300'
-                  }`}
-                  title="학습시간으로 변경"
-                >
-                  학습
-                </button>
               </div>
             )}
           </div>
 
-          {/* 활동 입력 영역 - 독립적인 영역 */}
+          {/* 활동 입력 영역 */}
           <div
             className={`min-h-[50px] rounded p-2 overflow-hidden ${isEditMode ? 'hover:bg-gray-100 cursor-pointer' : ''} ${styles.bg} border ${styles.border}`}
             onClick={() => startEdit(row.id, field, activity)}
@@ -423,7 +405,7 @@ export default function FixedScheduleTable({
               </TableHead>
             ))}
             {isEditMode && (
-              <TableHead className="w-[80px] text-center">관리</TableHead>
+              <TableHead className="w-[50px] text-center">관리</TableHead>
             )}
           </TableRow>
         </TableHeader>

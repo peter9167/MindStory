@@ -79,6 +79,14 @@ export interface TimeScheduleRow {
   fridayChecked?: boolean;
   saturdayChecked?: boolean;
   sundayChecked?: boolean;
+  // 각 요일별 개별 시간 유형 관리
+  mondayTimeType?: 'fixed' | 'available' | 'study';
+  tuesdayTimeType?: 'fixed' | 'available' | 'study';
+  wednesdayTimeType?: 'fixed' | 'available' | 'study';
+  thursdayTimeType?: 'fixed' | 'available' | 'study';
+  fridayTimeType?: 'fixed' | 'available' | 'study';
+  saturdayTimeType?: 'fixed' | 'available' | 'study';
+  sundayTimeType?: 'fixed' | 'available' | 'study';
 }
 
 // 고정 행 타입

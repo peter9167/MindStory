@@ -125,6 +125,99 @@ export interface TimeScheduleRow {
   fridayChecked?: boolean;
   saturdayChecked?: boolean;
   sundayChecked?: boolean;
+  // 각 요일별 시간 유형 (고정/가용)
+  mondayTimeType?: 'fixed' | 'available' | 'study';
+  tuesdayTimeType?: 'fixed' | 'available' | 'study';
+  wednesdayTimeType?: 'fixed' | 'available' | 'study';
+  thursdayTimeType?: 'fixed' | 'available' | 'study';
+  fridayTimeType?: 'fixed' | 'available' | 'study';
+  saturdayTimeType?: 'fixed' | 'available' | 'study';
+  sundayTimeType?: 'fixed' | 'available' | 'study';
+}
+
+// ==============================================
+// Fixed Schedule Sub-Section Types (StudyStatus 패턴 참고)
+// ==============================================
+
+/**
+ * 1. 고정 시간표 설정 (Fixed Schedule Settings)
+ * StudyStatus와 유사한 구조로 설계
+ */
+export interface FixedScheduleSettings {
+  id: string;
+  scheduleName: string;
+  startDate: string;
+  endDate: string;
+  sessionId: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+/**
+ * 2. 주간 시간표 (Weekly Time Table)
+ * StudyStatus와 유사한 구조로 설계
+ */
+export interface WeeklyTimeTable {
+  id: string;
+  scheduleSettingsId: string; // FixedScheduleSettings와 연결
+  timeSlots: TimeScheduleRow[];
+  sessionId: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+// ==============================================
+// Fixed Schedule Batch Operation Types (StudySubject batch 패턴 참고)
+// ==============================================
+
+/**
+ * 고정 시간표 설정 배치 작업 요청 (StudySubject batch 패턴 참고)
+ */
+export interface FixedScheduleSettingsBatchOperationRequest {
+  sessionId: string;
+  operations: {
+    create?: Omit<FixedScheduleSettings, 'id' | 'createdAt' | 'updatedAt'>[];
+    update?: { id: string; data: Partial<Omit<FixedScheduleSettings, 'id' | 'sessionId' | 'createdAt' | 'updatedAt'>> }[];
+    delete?: string[]; // ID 배열
+  };
+}
+
+/**
+ * 주간 시간표 배치 작업 요청 (StudySubject batch 패턴 참고)
+ */
+export interface WeeklyTimeTableBatchOperationRequest {
+  sessionId: string;
+  operations: {
+    create?: Omit<WeeklyTimeTable, 'id' | 'createdAt' | 'updatedAt'>[];
+    update?: { id: string; data: Partial<Omit<WeeklyTimeTable, 'id' | 'sessionId' | 'createdAt' | 'updatedAt'>> }[];
+    delete?: string[]; // ID 배열
+  };
+}
+
+/**
+ * 고정 시간표 설정 배치 작업 응답
+ */
+export interface FixedScheduleSettingsBatchOperationResponse {
+  success: boolean;
+  results: {
+    created: FixedScheduleSettings[];
+    updated: FixedScheduleSettings[];
+    deleted: string[];
+    errors: BatchOperationError[];
+  };
+}
+
+/**
+ * 주간 시간표 배치 작업 응답
+ */
+export interface WeeklyTimeTableBatchOperationResponse {
+  success: boolean;
+  results: {
+    created: WeeklyTimeTable[];
+    updated: WeeklyTimeTable[];
+    deleted: string[];
+    errors: BatchOperationError[];
+  };
 }
 
 export interface MonthlyPlanEvent {
@@ -306,4 +399,71 @@ export interface ChangeTracker {
 export interface StudySubjectWithTempId extends Omit<StudySubject, 'id'> {
   id: string; // 'temp-{timestamp}' 또는 실제 UUID
   isTemporary?: boolean; // 임시 항목 여부
+}
+
+// ==============================================
+// Fixed Schedule Batch API Types
+// ==============================================
+
+/**
+ * 고정 시간표 배치 작업 요청 인터페이스
+ */
+export interface FixedScheduleBatchOperationRequest {
+  sessionId: string;
+  operations: {
+    weeklySchedule: {
+      action: 'upsert'; // 항상 upsert (업데이트 또는 생성)
+      data: {
+        name: string;
+        startDate: string;
+        endDate: string;
+        timeSlots: Array<{
+          day: 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+          startTime: string;
+          endTime: string;
+          activity: string;
+        }>;
+      };
+    };
+    weeklyPlanRows: {
+      create: Array<{
+        weekLabel: string;
+        startDate: string;
+        endDate: string;
+        monday: string;
+        tuesday: string;
+        wednesday: string;
+        thursday: string;
+        friday: string;
+        saturday: string;
+        sunday: string;
+      }>;
+      delete: string[]; // weekLabel 배열
+    };
+  };
+}
+
+/**
+ * 고정 시간표 배치 작업 응답 인터페이스
+ */
+export interface FixedScheduleBatchOperationResponse {
+  success: boolean;
+  results: {
+    weeklySchedule: WeeklySchedule | null;
+    weeklyPlanRows: {
+      created: any[];
+      deleted: string[];
+      errors: FixedScheduleBatchOperationError[];
+    };
+  };
+  message?: string;
+}
+
+/**
+ * 고정 시간표 배치 작업 에러 인터페이스
+ */
+export interface FixedScheduleBatchOperationError {
+  operation: 'weeklySchedule' | 'weeklyPlanRow_create' | 'weeklyPlanRow_delete';
+  context?: string; // weekLabel 또는 기타 컨텍스트
+  error: string; // 구체적인 에러 메시지
 }

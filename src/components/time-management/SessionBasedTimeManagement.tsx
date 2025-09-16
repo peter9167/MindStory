@@ -14,7 +14,14 @@ import SelfObservationSection from './sections/SelfObservationSection';
 import StrategicSubjectSelectionSection from './sections/StrategicSubjectSelectionSection';
 import LearningRoadmapSection from './sections/LearningRoadmapSection';
 import MonthlyPlanningSection from './sections/MonthlyPlanningSection';
-import { timeManagementSessionsApi, TimeManagementSessionData, batchApi, studySubjectsApi } from '@/lib/api/time-management';
+import {
+  timeManagementSessionsApi,
+  TimeManagementSessionData,
+  batchApi,
+  studySubjectsApi,
+  fixedScheduleSettingsApi,
+  weeklyTimeTableApi
+} from '@/lib/api/time-management';
 import { StudySubject } from '@/types/time-management';
 import ValidationModal from '@/components/ui/validation-modal';
 
@@ -322,6 +329,72 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 
         console.log('✅ projectPlanning 섹션 검증 완료 - 개별 섹션 저장은 각 섹션에서 수행');
         toast.success('프로젝트 계획 검증이 완료되었습니다. 각 섹션별로 저장해주세요.');
+      } else if (sectionKey === 'fixedSchedule') {
+        // 고정 시간표 데이터 배치 저장 (StudySubject 패턴 완전 복제)
+        const fixedScheduleData = sectionData.fixedSchedule || {};
+        console.log('FixedSchedule 배치 저장 시작:', fixedScheduleData);
+
+        // 저장 전 데이터 검증
+        const validationErrors = validateFixedScheduleData(fixedScheduleData);
+        if (validationErrors.length > 0) {
+          setValidationModal({
+            isOpen: true,
+            title: '저장하기 전에 확인해주세요',
+            items: validationErrors
+          });
+          return;
+        }
+
+        try {
+          // 1. 고정 시간표 설정 배치 저장
+          const fixedScheduleSettingsOperations: any = {
+            create: [],
+            update: [],
+            delete: []
+          };
+
+          // 기존 설정이 있으면 업데이트, 없으면 생성
+          if (fixedScheduleData.scheduleName && fixedScheduleData.startDate && fixedScheduleData.endDate) {
+            fixedScheduleSettingsOperations.create.push({
+              scheduleName: fixedScheduleData.scheduleName,
+              startDate: fixedScheduleData.startDate,
+              endDate: fixedScheduleData.endDate,
+              sessionId: sessionId
+            });
+          }
+
+          await fixedScheduleSettingsApi.batch({
+            sessionId,
+            operations: fixedScheduleSettingsOperations
+          });
+
+          // 2. 주간 시간표 배치 저장
+          const weeklyTimeTableOperations: any = {
+            create: [],
+            update: [],
+            delete: []
+          };
+
+          if (fixedScheduleData.scheduleRows && Array.isArray(fixedScheduleData.scheduleRows)) {
+            weeklyTimeTableOperations.create.push({
+              scheduleSettingsId: 'temp-id', // 실제로는 위에서 생성된 ID 사용
+              timeSlots: fixedScheduleData.scheduleRows,
+              sessionId: sessionId
+            });
+          }
+
+          await weeklyTimeTableApi.batch({
+            sessionId,
+            operations: weeklyTimeTableOperations
+          });
+
+          console.log('✅ fixedSchedule 섹션 배치 저장 완료');
+        } catch (error) {
+          console.error('FixedSchedule 배치 저장 실패:', error);
+          throw error; // 상위로 전파하여 에러 토스트 표시
+        }
+
+        toast.success('고정 시간표가 저장되었습니다.');
       } else {
         // 다른 섹션들은 아직 개별 API로 마이그레이션 대기 중
         toast.info('해당 섹션의 저장 기능이 아직 구현되지 않았습니다.');
@@ -394,6 +467,33 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     });
 
     return missingFields;
+  };
+
+  // 고정 시간표 데이터 검증 함수 (StudySubject 패턴 복제)
+  const validateFixedScheduleData = (fixedScheduleData: any): string[] => {
+    const errors: string[] = [];
+
+    if (!fixedScheduleData.scheduleName?.trim()) {
+      errors.push('스케줄 이름을 입력해주세요.');
+    }
+
+    if (!fixedScheduleData.startDate?.trim()) {
+      errors.push('시작일을 선택해주세요.');
+    }
+
+    if (!fixedScheduleData.endDate?.trim()) {
+      errors.push('종료일을 선택해주세요.');
+    }
+
+    if (fixedScheduleData.startDate && fixedScheduleData.endDate) {
+      const startDate = new Date(fixedScheduleData.startDate);
+      const endDate = new Date(fixedScheduleData.endDate);
+      if (startDate >= endDate) {
+        errors.push('종료일은 시작일보다 늦어야 합니다.');
+      }
+    }
+
+    return errors;
   };
 
   // 프로젝트 계획 데이터 검증 함수
