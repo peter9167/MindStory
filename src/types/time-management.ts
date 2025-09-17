@@ -136,34 +136,31 @@ export interface TimeScheduleRow {
 }
 
 // ==============================================
-// Fixed Schedule Sub-Section Types (StudyStatus 패턴 참고)
+// Fixed Schedule Sub-Section Types (실제 Prisma 스키마 기반)
 // ==============================================
 
 /**
- * 1. 고정 시간표 설정 (Fixed Schedule Settings)
- * StudyStatus와 유사한 구조로 설계
+ * 1. 고정 시간표 설정 (WeeklySchedule 스키마 기반)
  */
 export interface FixedScheduleSettings {
   id: string;
-  scheduleName: string;
-  startDate: string;
-  endDate: string;
-  sessionId: string;
-  createdAt?: Date;
-  updatedAt?: Date;
+  userId: string;
+  sessionId: string | null;
+  name: string;               // DB 스키마의 name 필드
+  startDate: Date;            // DB 스키마의 startDate 필드 (Date 타입)
+  endDate: Date;              // DB 스키마의 endDate 필드 (Date 타입)
+  createdAt: Date;
+  updatedAt: Date;
+  timeSlots?: TimeSlot[];     // 관계 필드 (옵셔널)
 }
 
 /**
- * 2. 주간 시간표 (Weekly Time Table)
- * StudyStatus와 유사한 구조로 설계
+ * 2. 주간 시간표 (TimeSlot 스키마 기반)
+ * 실제로는 TimeSlot 배열로 처리됨
  */
 export interface WeeklyTimeTable {
-  id: string;
-  scheduleSettingsId: string; // FixedScheduleSettings와 연결
-  timeSlots: TimeScheduleRow[];
-  sessionId: string;
-  createdAt?: Date;
-  updatedAt?: Date;
+  weeklyScheduleId: string;   // WeeklySchedule의 ID
+  timeSlots: TimeSlot[];      // 실제 TimeSlot 배열
 }
 
 // ==============================================
@@ -171,26 +168,27 @@ export interface WeeklyTimeTable {
 // ==============================================
 
 /**
- * 고정 시간표 설정 배치 작업 요청 (StudySubject batch 패턴 참고)
+ * 고정 시간표 설정 배치 작업 요청 (WeeklySchedule 스키마 기반)
  */
 export interface FixedScheduleSettingsBatchOperationRequest {
   sessionId: string;
   operations: {
-    create?: Omit<FixedScheduleSettings, 'id' | 'createdAt' | 'updatedAt'>[];
-    update?: { id: string; data: Partial<Omit<FixedScheduleSettings, 'id' | 'sessionId' | 'createdAt' | 'updatedAt'>> }[];
+    create?: Omit<FixedScheduleSettings, 'id' | 'userId' | 'createdAt' | 'updatedAt'>[];
+    update?: { id: string; data: Partial<Omit<FixedScheduleSettings, 'id' | 'userId' | 'sessionId' | 'createdAt' | 'updatedAt'>> }[];
     delete?: string[]; // ID 배열
   };
 }
 
 /**
- * 주간 시간표 배치 작업 요청 (StudySubject batch 패턴 참고)
+ * 주간 시간표 배치 작업 요청 (TimeSlot 스키마 기반)
  */
 export interface WeeklyTimeTableBatchOperationRequest {
   sessionId: string;
+  weeklyScheduleId: string; // TimeSlot들이 속할 WeeklySchedule ID
   operations: {
-    create?: Omit<WeeklyTimeTable, 'id' | 'createdAt' | 'updatedAt'>[];
-    update?: { id: string; data: Partial<Omit<WeeklyTimeTable, 'id' | 'sessionId' | 'createdAt' | 'updatedAt'>> }[];
-    delete?: string[]; // ID 배열
+    create?: Omit<TimeSlot, 'id' | 'createdAt' | 'updatedAt'>[];
+    update?: { id: string; data: Partial<Omit<TimeSlot, 'id' | 'weeklyScheduleId' | 'createdAt' | 'updatedAt'>> }[];
+    delete?: string[]; // TimeSlot ID 배열
   };
 }
 
@@ -213,8 +211,8 @@ export interface FixedScheduleSettingsBatchOperationResponse {
 export interface WeeklyTimeTableBatchOperationResponse {
   success: boolean;
   results: {
-    created: WeeklyTimeTable[];
-    updated: WeeklyTimeTable[];
+    created: TimeSlot[];
+    updated: TimeSlot[];
     deleted: string[];
     errors: BatchOperationError[];
   };

@@ -61,8 +61,8 @@ export default function StudyStatusSection({
 			// DB에서 가져온 데이터에 기본값 추가
 			const dataWithDefaults = dbData.map(item => ({
 				...item,
-				progressStatus: item.progressStatus || '현재까지' as '현재까지' | '종료' | '',
-				rolePerformance: item.rolePerformance || '스스로'
+				// progressStatus: item.progressStatus || '현재까지' as '현재까지' | '종료' | '',
+				// rolePerformance: item.rolePerformance || '스스로'
 			}));
 			setStudyData(dataWithDefaults);
 		} catch (error) {
@@ -80,8 +80,8 @@ export default function StudyStatusSection({
 			// initialData에도 기본값 추가
 			const dataWithDefaults = initialData.map(item => ({
 				...item,
-				progressStatus: (item as any).progressStatus || '현재까지' as '현재까지' | '종료' | '',
-				rolePerformance: item.rolePerformance || '스스로'
+				// progressStatus: (item as any).progressStatus || '현재까지' as '현재까지' | '종료' | '',
+				// rolePerformance: item.rolePerformance || '스스로'
 			}));
 			setStudyData(dataWithDefaults);
 			setIsLoading(false);

@@ -8,7 +8,7 @@ import type {
 } from '@/types/time-management';
 import { NextRequest, NextResponse } from 'next/server';
 
-// 검증 함수들 (StudySubject batch 패턴 복제)
+// 검증 함수들 (WeeklySchedule 스키마 기반)
 function validateScheduleName(name: unknown): { isValid: boolean; error?: string } {
   if (!name || typeof name !== 'string' || name.trim() === '') {
     return { isValid: false, error: '스케줄 이름은 필수입니다.' };
@@ -105,7 +105,7 @@ export async function POST(
         for (const [index, createData] of operations.create.entries()) {
           try {
             // 공통 검증 함수 사용
-            const scheduleNameValidation = validateScheduleName(createData.scheduleName);
+            const scheduleNameValidation = validateScheduleName(createData.name);
             if (!scheduleNameValidation.isValid) {
               batchResults.errors.push({
                 operation: 'create',
@@ -125,29 +125,18 @@ export async function POST(
               continue;
             }
 
-            // WeeklySchedule 테이블에 생성 (기존 DB 구조 활용)
+            // WeeklySchedule 테이블에 생성
             const created = await tx.weeklySchedule.create({
               data: {
                 userId,
                 sessionId: sessionId || null,
-                name: createData.scheduleName?.toString()?.trim() || '',
+                name: createData.name?.toString()?.trim() || '',
                 startDate: new Date(createData.startDate),
                 endDate: new Date(createData.endDate),
               },
             });
 
-            // FixedScheduleSettings 인터페이스 형태로 변환
-            const fixedScheduleSettings: FixedScheduleSettings = {
-              id: created.id,
-              scheduleName: created.name,
-              startDate: created.startDate.toISOString().split('T')[0],
-              endDate: created.endDate.toISOString().split('T')[0],
-              sessionId: created.sessionId || '',
-              createdAt: created.createdAt,
-              updatedAt: created.updatedAt,
-            };
-
-            batchResults.created.push(fixedScheduleSettings);
+            batchResults.created.push(created);
           } catch (error) {
             console.error(`생성 실패 (Index: ${index}):`, error);
             batchResults.errors.push({
@@ -164,8 +153,8 @@ export async function POST(
         for (const { id, data: updateData } of operations.update) {
           try {
             // 공통 검증 함수 사용 (필드가 정의된 경우만)
-            if (updateData.scheduleName !== undefined) {
-              const scheduleNameValidation = validateScheduleName(updateData.scheduleName);
+            if (updateData.name !== undefined) {
+              const scheduleNameValidation = validateScheduleName(updateData.name);
               if (!scheduleNameValidation.isValid) {
                 batchResults.errors.push({
                   operation: 'update',
@@ -190,14 +179,14 @@ export async function POST(
 
             // 업데이트할 데이터 준비 (undefined 필드는 제외)
             const updateFields: Record<string, unknown> = {};
-            if (updateData.scheduleName !== undefined) {
-              updateFields.name = typeof updateData.scheduleName === 'string' ? updateData.scheduleName.trim() : updateData.scheduleName;
+            if (updateData.name !== undefined) {
+              updateFields.name = typeof updateData.name === 'string' ? updateData.name.trim() : updateData.name;
             }
             if (updateData.startDate !== undefined) {
-              updateFields.startDate = new Date(updateData.startDate as string);
+              updateFields.startDate = new Date(updateData.startDate as Date);
             }
             if (updateData.endDate !== undefined) {
-              updateFields.endDate = new Date(updateData.endDate as string);
+              updateFields.endDate = new Date(updateData.endDate as Date);
             }
 
             const updated = await tx.weeklySchedule.update({
@@ -208,18 +197,7 @@ export async function POST(
               data: updateFields,
             });
 
-            // FixedScheduleSettings 인터페이스 형태로 변환
-            const fixedScheduleSettings: FixedScheduleSettings = {
-              id: updated.id,
-              scheduleName: updated.name,
-              startDate: updated.startDate.toISOString().split('T')[0],
-              endDate: updated.endDate.toISOString().split('T')[0],
-              sessionId: updated.sessionId || '',
-              createdAt: updated.createdAt,
-              updatedAt: updated.updatedAt,
-            };
-
-            batchResults.updated.push(fixedScheduleSettings);
+            batchResults.updated.push(updated);
           } catch (error) {
             console.error(`수정 실패 (ID: ${id}):`, error);
             batchResults.errors.push({

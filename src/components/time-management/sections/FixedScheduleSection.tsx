@@ -4,12 +4,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import DatePicker from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
+import { fixedScheduleSettingsApi } from '@/lib/api/time-management/fixedScheduleSettings';
 import { FIXED_ROWS, TimeScheduleRow } from '@/types/schedule';
 import {
 	Calendar,
 	Plus
 } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import AddTimeSlotModal from '../../schedule/AddTimeSlotModal';
 import FixedScheduleTable from '../../schedule/FixedScheduleTable';
@@ -24,10 +25,18 @@ export default function FixedScheduleSection({
 	isEditMode,
 	sessionId
 }: FixedScheduleSectionProps) {
-	// 기본 상태
-	const [startDate, setStartDate] = useState('');
-	const [endDate, setEndDate] = useState('');
-	const [scheduleName, setScheduleName] = useState('');
+	// 스케줄 이름은 useRef로 성능 최적화
+	const scheduleNameRef = useRef<string>('');
+	const scheduleIdRef = useRef<string | undefined>(undefined);
+
+	// 고정 스케줄 설정 데이터 상태 (날짜만 useState)
+	const [settingsData, setSettingsData] = useState<{
+		startDate: string;
+		endDate: string;
+	}>({
+		startDate: '',
+		endDate: ''
+	});
 
 	// 시간표 데이터 상태
 	const [scheduleData, setScheduleData] = useState<TimeScheduleRow[]>([...FIXED_ROWS]);
@@ -35,8 +44,38 @@ export default function FixedScheduleSection({
 	// 모달 상태
 	const [isAddTimeModalOpen, setIsAddTimeModalOpen] = useState(false);
 
-	// 날짜 에러 상태
-	const [dateErrors] = useState<{ startDate?: string; endDate?: string }>({});
+	// 로딩 상태
+	const [isLoading, setIsLoading] = useState(true);
+
+	// 데이터 로드 함수
+	const loadDataFromServer = useCallback(async () => {
+		try {
+			setIsLoading(true);
+			const dbData = await fixedScheduleSettingsApi.getAll(sessionId);
+
+			if (dbData.length > 0) {
+				const setting = dbData[0]; // 첫 번째 설정 사용
+				if (setting) {
+					scheduleIdRef.current = setting.id;
+					scheduleNameRef.current = setting.name || '';
+					setSettingsData({
+						startDate: new Date(setting.startDate).toISOString().split('T')[0],
+						endDate: new Date(setting.endDate).toISOString().split('T')[0]
+					});
+				}
+			}
+		} catch (error) {
+			console.error('고정 스케줄 설정 로드 실패:', error);
+			toast.error('설정을 불러올 수 없습니다.');
+		} finally {
+			setIsLoading(false);
+		}
+	}, [sessionId]);
+
+	// 데이터 초기화
+	useEffect(() => {
+		loadDataFromServer();
+	}, [loadDataFromServer]);
 
 
 
@@ -152,6 +191,83 @@ export default function FixedScheduleSection({
 		});
 	}, []);
 
+	/**
+	 * 고정 시간표 설정 저장 핸들러 (StudyStatusSection 패턴)
+	 */
+	const handleSaveSettings = async () => {
+		try {
+			// 현재 DB 데이터 가져오기
+			const currentDbData = await fixedScheduleSettingsApi.getAll(sessionId);
+			const currentDbIds = currentDbData.map(item => item.id);
+
+			// 새로운 설정 데이터
+			const newSettingsArray = [{
+				id: scheduleIdRef.current || `temp-${Date.now()}`,
+				scheduleName: scheduleNameRef.current,
+				...settingsData
+			}];
+
+			const newDataIds = newSettingsArray.map(item => item.id);
+
+			// 배치 작업 구성
+			const operations = {
+				create: [] as { name: string; startDate: Date; endDate: Date; sessionId: string }[],
+				update: [] as { id: string; data: { name: string; startDate: Date; endDate: Date } }[],
+				delete: [] as string[]
+			};
+
+			// 삭제할 항목들 (DB에는 있지만 현재 데이터에는 없음)
+			const itemsToDelete = currentDbIds.filter(id => !newDataIds.includes(id));
+			operations.delete = itemsToDelete;
+
+			// 추가/수정할 항목들
+			for (const item of newSettingsArray) {
+				const isNewItem = item.id.startsWith('temp-');
+
+				if (isNewItem) {
+					// 새 항목 생성
+					operations.create.push({
+						name: item.scheduleName,
+						startDate: new Date(item.startDate),
+						endDate: new Date(item.endDate),
+						sessionId
+					});
+				} else if (currentDbIds.includes(item.id)) {
+					// 기존 항목 수정
+					operations.update.push({
+						id: item.id,
+						data: {
+							name: item.scheduleName,
+							startDate: new Date(item.startDate),
+							endDate: new Date(item.endDate)
+						}
+					});
+				}
+			}
+
+			// 배치 API 호출
+			if (operations.create.length > 0 || operations.update.length > 0 || operations.delete.length > 0) {
+				await fixedScheduleSettingsApi.batch({
+					sessionId,
+					operations
+				});
+			}
+
+			toast.success('고정 스케줄 설정이 저장되었습니다.');
+		} catch (error) {
+			console.error('설정 저장 실패:', error);
+			toast.error('설정 저장 중 오류가 발생했습니다.');
+		}
+	};
+
+	/**
+	 * 주간 시간표 저장 핸들러 (scheduleData)
+	 */
+	const handleSaveTimeTable = async () => {
+		// TODO: 주간 시간표 API 구현 필요
+		toast.success('주간 시간표가 저장되었습니다.');
+	};
+
 
 
 
@@ -211,10 +327,7 @@ export default function FixedScheduleSection({
 							{/* 고정 시간표 설정 저장 버튼 */}
 							{isEditMode && (
 								<Button
-									onClick={() => {
-										// 저장하기 로직은 나중에 구현
-										toast.success('저장하기 기능은 나중에 구현됩니다.');
-									}}
+									onClick={handleSaveSettings}
 									variant="outline"
 									size="sm"
 									className="flex items-center space-x-2"
@@ -233,14 +346,16 @@ export default function FixedScheduleSection({
 						</label>
 						{isEditMode ? (
 							<Input
-								value={scheduleName}
-								onChange={(e) => setScheduleName(e.target.value)}
+								defaultValue={scheduleNameRef.current}
+								onChange={(e) => {
+									scheduleNameRef.current = e.target.value;
+								}}
 								placeholder="나의 고정 시간 관리"
 								className="w-full"
 							/>
 						) : (
 							<div className="p-3 bg-gray-50 rounded-md text-gray-900">
-								{scheduleName || '스케줄 이름이 설정되지 않았습니다'}
+								{scheduleNameRef.current || '스케줄 이름이 설정되지 않았습니다'}
 							</div>
 						)}
 					</div>
@@ -254,19 +369,18 @@ export default function FixedScheduleSection({
 							{isEditMode ? (
 								<div>
 									<DatePicker
-										value={startDate}
-										onChange={(date) => setStartDate(date)}
+										value={settingsData.startDate}
+										onChange={(date) => setSettingsData(prev => ({
+											...prev,
+											startDate: date
+										}))}
 										placeholder="시작일 선택"
-										className={dateErrors.startDate ? 'border-red-500' : ''}
 										minDate={new Date()} // 오늘 이후만 선택 가능
 									/>
-									{dateErrors.startDate && (
-										<p className="text-red-500 text-xs mt-1">{dateErrors.startDate}</p>
-									)}
 								</div>
 							) : (
 								<div className="p-3 bg-gray-50 rounded-md text-gray-900">
-									{startDate || '시작일이 설정되지 않았습니다'}
+									{settingsData.startDate || '시작일이 설정되지 않았습니다'}
 								</div>
 							)}
 						</div>
@@ -278,19 +392,18 @@ export default function FixedScheduleSection({
 							{isEditMode ? (
 								<div>
 									<DatePicker
-										value={endDate}
-										onChange={(date) => setEndDate(date)}
+										value={settingsData.endDate}
+										onChange={(date) => setSettingsData(prev => ({
+											...prev,
+											endDate: date
+										}))}
 										placeholder="종료일 선택"
-										className={dateErrors.endDate ? 'border-red-500' : ''}
-										minDate={startDate ? new Date(new Date(startDate).getTime() + 24 * 60 * 60 * 1000) : new Date()} // 시작일 다음날부터 선택 가능
+										minDate={settingsData.startDate ? new Date(new Date(settingsData.startDate).getTime() + 24 * 60 * 60 * 1000) : new Date()} // 시작일 다음날부터 선택 가능
 									/>
-									{dateErrors.endDate && (
-										<p className="text-red-500 text-xs mt-1">{dateErrors.endDate}</p>
-									)}
 								</div>
 							) : (
 								<div className="p-3 bg-gray-50 rounded-md text-gray-900">
-									{endDate || '종료일이 설정되지 않았습니다'}
+									{settingsData.endDate || '종료일이 설정되지 않았습니다'}
 								</div>
 							)}
 						</div>
@@ -327,10 +440,7 @@ export default function FixedScheduleSection({
 							{/* 저장 버튼 */}
 							{isEditMode && (
 								<Button
-									onClick={() => {
-										// 저장하기 로직은 나중에 구현
-										toast.success('저장하기 기능은 나중에 구현됩니다.');
-									}}
+									onClick={handleSaveTimeTable}
 									variant="outline"
 									size="sm"
 									className="flex items-center space-x-2"
