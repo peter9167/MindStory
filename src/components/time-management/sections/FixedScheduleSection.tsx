@@ -139,8 +139,8 @@ export default function FixedScheduleSection({
 					scheduleIdRef.current = setting.id;
 					scheduleNameRef.current = setting.name || '';
 					setSettingsData({
-						startDate: new Date(setting.startDate).toISOString().split('T')[0],
-						endDate: new Date(setting.endDate).toISOString().split('T')[0]
+						startDate: setting.startDate ? new Date(setting.startDate).toISOString().split('T')[0] : '',
+						endDate: setting.endDate ? new Date(setting.endDate).toISOString().split('T')[0] : ''
 					});
 
 					// 해당 스케줄의 TimeSlot들 로드 및 처리 (방어적 코딩 추가)
@@ -540,7 +540,7 @@ export default function FixedScheduleSection({
 				const changedFields: Partial<TimeScheduleRow> = {};
 				Object.keys(updatedRow).forEach(key => {
 					if (updatedRow[key as keyof TimeScheduleRow] !== netTimeData[key as keyof TimeScheduleRow]) {
-						changedFields[key as keyof TimeScheduleRow] = updatedRow[key as keyof TimeScheduleRow];
+						changedFields[key as keyof TimeScheduleRow] = updatedRow[key as keyof TimeScheduleRow] as any;
 					}
 				});
 
