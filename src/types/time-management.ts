@@ -1,20 +1,22 @@
 // 시간관리 시스템 타입 정의
 import { Prisma, Priority, DayOfWeek, ActivityCategory } from '@prisma/client';
-// AttitudeType은 삭제된 enum
+// AttitudeType, StudyTimeType enum 삭제됨
 
 // Prisma 생성 타입들
 export type StudySubject = Prisma.StudySubjectGetPayload<{}>;
 export type WeeklySchedule = Prisma.WeeklyScheduleGetPayload<{
   include: {
     timeSlots: true;
+    dailyTimeSummaries: true;
   };
 }>;
 export type TimeSlot = Prisma.TimeSlotGetPayload<{}>;
+export type DailyTimeSummary = Prisma.DailyTimeSummaryGetPayload<{}>;
+// StudyTimeEntry 삭제됨 - TimeSlot으로 통합
 export type MonthlyPlan = Prisma.MonthlyPlanGetPayload<{
   include: {
     dailyStudyPlan: {
       include: {
-        learningAttitudes: true;
         subjectContents: true;
       };
     };
@@ -22,7 +24,6 @@ export type MonthlyPlan = Prisma.MonthlyPlanGetPayload<{
 }>;
 export type DailyStudyPlan = Prisma.DailyStudyPlanGetPayload<{
   include: {
-    learningAttitudes: true;
     subjectContents: true;
   };
 }>;
@@ -33,7 +34,7 @@ export type SubjectContent = Prisma.SubjectContentGetPayload<{}>;
 
 // Enum 타입들
 export { Priority, DayOfWeek, ActivityCategory };
-// AttitudeType은 삭제된 enum
+// AttitudeType, StudyTimeType enum 삭제됨
 
 // 생성/업데이트용 타입들
 export type StudySubjectCreateInput = Prisma.StudySubjectCreateInput;
@@ -44,6 +45,11 @@ export type WeeklyScheduleUpdateInput = Prisma.WeeklyScheduleUpdateInput;
 
 export type TimeSlotCreateInput = Prisma.TimeSlotCreateInput;
 export type TimeSlotUpdateInput = Prisma.TimeSlotUpdateInput;
+
+export type DailyTimeSummaryCreateInput = Prisma.DailyTimeSummaryCreateInput;
+export type DailyTimeSummaryUpdateInput = Prisma.DailyTimeSummaryUpdateInput;
+
+// StudyTimeEntry 타입들 삭제됨
 
 export type MonthlyPlanCreateInput = Prisma.MonthlyPlanCreateInput;
 export type MonthlyPlanUpdateInput = Prisma.MonthlyPlanUpdateInput;
@@ -106,33 +112,12 @@ export interface StudyStatus {
   rolePerformance: string;
 }
 
+/**
+ * 시간 스케줄 행 - TimeSlot 기반으로 단순화
+ */
 export interface TimeScheduleRow {
-  id: string;
   timeSlot: string; // 예: "07:00-08:00"
-  isFixed?: boolean;
-  monday?: string | boolean | number;
-  tuesday?: string | boolean | number;
-  wednesday?: string | boolean | number;
-  thursday?: string | boolean | number;
-  friday?: string | boolean | number;
-  saturday?: string | boolean | number;
-  sunday?: string | boolean | number;
-  // 체크박스 상태
-  mondayChecked?: boolean;
-  tuesdayChecked?: boolean;
-  wednesdayChecked?: boolean;
-  thursdayChecked?: boolean;
-  fridayChecked?: boolean;
-  saturdayChecked?: boolean;
-  sundayChecked?: boolean;
-  // 각 요일별 시간 유형 (고정/가용)
-  mondayTimeType?: 'fixed' | 'available' | 'study';
-  tuesdayTimeType?: 'fixed' | 'available' | 'study';
-  wednesdayTimeType?: 'fixed' | 'available' | 'study';
-  thursdayTimeType?: 'fixed' | 'available' | 'study';
-  fridayTimeType?: 'fixed' | 'available' | 'study';
-  saturdayTimeType?: 'fixed' | 'available' | 'study';
-  sundayTimeType?: 'fixed' | 'available' | 'study';
+  entries: TimeSlot[]; // 해당 시간대의 모든 요일 TimeSlot들
 }
 
 // ==============================================
@@ -155,12 +140,12 @@ export interface FixedScheduleSettings {
 }
 
 /**
- * 2. 주간 시간표 (TimeSlot 스키마 기반)
- * 실제로는 TimeSlot 배열로 처리됨
+ * 2. 주간 시간표 - TimeSlot으로 단순화
+ * WeeklyTimeTable 모델 제거, StudyTimeEntry 삭제, TimeSlot만 사용
  */
 export interface WeeklyTimeTable {
   weeklyScheduleId: string;   // WeeklySchedule의 ID
-  timeSlots: TimeSlot[];      // 실제 TimeSlot 배열
+  timeSlots: TimeSlot[];      // TimeSlot 배열 (순공시간 포함)
 }
 
 // ==============================================
@@ -210,7 +195,16 @@ export interface FixedScheduleSettingsBatchOperationResponse {
  */
 export interface WeeklyTimeTableBatchOperationResponse {
   success: boolean;
-  results: {
+  message?: string;
+  stats?: {
+    created: number;
+    updated: number;
+    deleted: number;
+    errors: number;
+  };
+  errors?: BatchOperationError[];
+  // 기존 호환성을 위한 옵셔널 필드
+  results?: {
     created: TimeSlot[];
     updated: TimeSlot[];
     deleted: string[];
@@ -296,6 +290,19 @@ export interface StudySubjectStats {
   avgHoursPerSubject: number;
 }
 
+// 순공시간 통계 - TimeSlot.studyHours 기반
+export interface StudyTimeStats {
+  totalTimeSlots: number;
+  totalStudyHours: number;     // TimeSlot.studyHours 합계
+  fixedHours: number;          // isFixed=true인 시간
+  availableHours: number;      // isFixed=false인 시간
+  dailyBreakdown: Record<DayOfWeek, {
+    studyHours: number;
+    fixedSlots: number;
+    availableSlots: number;
+  }>;
+}
+
 export interface WeeklyScheduleStats {
   totalSchedules: number;
   activeSchedules: number;
@@ -324,6 +331,8 @@ export interface TimeSlotFilter {
   startTimeFrom?: string;
   startTimeTo?: string;
 }
+
+// StudyTimeEntryFilter 삭제됨 - TimeSlotFilter 사용
 
 export interface MonthlyPlanFilter {
   dateFrom?: string;

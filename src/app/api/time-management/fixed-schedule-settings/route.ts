@@ -30,6 +30,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<{ success:
 
     const fixedScheduleSettings = await prisma.weeklySchedule.findMany({
       where: whereClause,
+      include: {
+        timeSlots: true
+      },
       orderBy: {
         createdAt: 'desc'
       }

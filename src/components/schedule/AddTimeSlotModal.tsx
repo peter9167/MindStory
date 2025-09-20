@@ -11,13 +11,13 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Clock, Save, X, Lock, Unlock, BookOpen } from 'lucide-react';
+import { Clock, Save, X, Lock, Unlock } from 'lucide-react';
 import TimeSelectionModal from '@/components/self-observation/components/TimeSelectionModal';
 
 interface AddTimeSlotModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (startTime: string, endTime: string, timeType: 'fixed' | 'available' | 'study') => void;
+  onSave: (startTime: string, endTime: string, isFixed: boolean) => void;
 }
 
 export default function AddTimeSlotModal({
@@ -31,7 +31,7 @@ export default function AddTimeSlotModal({
   const [isStartTimeModalOpen, setIsStartTimeModalOpen] = useState(false);
   const [isEndTimeModalOpen, setIsEndTimeModalOpen] = useState(false);
   const [lastEndTime, setLastEndTime] = useState<string | null>(null);
-  const [timeType, setTimeType] = useState<'fixed' | 'available' | 'study'>('study');
+  const [isFixed, setIsFixed] = useState<boolean>(false);
 
   // 모달이 열릴 때 마지막 종료 시간으로 시작 시간 자동 설정
   useEffect(() => {
@@ -71,7 +71,7 @@ export default function AddTimeSlotModal({
   const handleSave = () => {
     if (!validateTimes()) return;
 
-    onSave(startTime, endTime, timeType);
+    onSave(startTime, endTime, isFixed);
 
     // 마지막 종료 시간 저장
     setLastEndTime(endTime);
@@ -79,7 +79,7 @@ export default function AddTimeSlotModal({
     // 초기화
     setStartTime('09:00');
     setEndTime('10:00');
-    setTimeType('study');
+    setIsFixed(false);
     setErrors({});
     onClose();
   };
@@ -87,7 +87,7 @@ export default function AddTimeSlotModal({
   const handleClose = () => {
     setStartTime('09:00');
     setEndTime('10:00');
-    setTimeType('study');
+    setIsFixed(false);
     setErrors({});
     onClose();
   };
@@ -124,11 +124,11 @@ export default function AddTimeSlotModal({
           {/* 시간 유형 선택 */}
           <div className="space-y-2">
             <Label>시간 유형 선택</Label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"
-                variant={timeType === 'fixed' ? 'default' : 'outline'}
-                onClick={() => setTimeType('fixed')}
+                variant={isFixed ? 'default' : 'outline'}
+                onClick={() => setIsFixed(true)}
                 className="flex flex-col items-center justify-center h-16 text-xs"
               >
                 <Lock className="h-4 w-4 mb-1" />
@@ -136,21 +136,12 @@ export default function AddTimeSlotModal({
               </Button>
               <Button
                 type="button"
-                variant={timeType === 'available' ? 'default' : 'outline'}
-                onClick={() => setTimeType('available')}
+                variant={!isFixed ? 'default' : 'outline'}
+                onClick={() => setIsFixed(false)}
                 className="flex flex-col items-center justify-center h-16 text-xs"
               >
                 <Unlock className="h-4 w-4 mb-1" />
                 <span>가용시간</span>
-              </Button>
-              <Button
-                type="button"
-                variant={timeType === 'study' ? 'default' : 'outline'}
-                onClick={() => setTimeType('study')}
-                className="flex flex-col items-center justify-center h-16 text-xs"
-              >
-                <BookOpen className="h-4 w-4 mb-1" />
-                <span>학습시간</span>
               </Button>
             </div>
           </div>

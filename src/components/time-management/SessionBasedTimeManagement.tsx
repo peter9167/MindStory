@@ -383,8 +383,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             });
           }
 
-          await weeklyTimeTableApi.batch({
+          await weeklyTimeTableApi.batchWithRefetch({
             sessionId,
+            weeklyScheduleId: scheduleId || 'temp-schedule-id',
             operations: weeklyTimeTableOperations
           });
 

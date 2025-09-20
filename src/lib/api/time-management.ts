@@ -20,6 +20,7 @@ import type {
   WeeklyTimeTable,
   WeeklyTimeTableBatchOperationRequest,
   WeeklyTimeTableBatchOperationResponse,
+  TimeSlotWithSchedule,
 } from '@/types/time-management';
 
 const BASE_URL = '/api/time-management';
@@ -157,8 +158,30 @@ export const fixedScheduleSettingsApi = {
 
 export const weeklyTimeTableApi = {
   /**
-   * 🚀 주간 시간표 배치 처리 API (StudySubject batch 패턴 완전 복제)
+   * 세션별 주간 시간표 전체 조회
+   */
+  async getAll(sessionId: string): Promise<TimeSlotWithSchedule[]> {
+    return this.getBySession(sessionId);
+  },
+
+  /**
+   * 세션별 주간 시간표 조회
+   */
+  async getBySession(sessionId: string): Promise<TimeSlotWithSchedule[]> {
+    const response = await apiRequest<{ success: boolean; data: TimeSlotWithSchedule[] }>(`/weekly-time-table?sessionId=${sessionId}`);
+	console.log(response);
+
+    if (!response.success) {
+      throw new Error('주간 시간표 조회에 실패했습니다.');
+    }
+
+    return response.data || [];
+  },
+
+  /**
+   * 🚀 주간 시간표 배치 처리 API (Refetch 방식)
    * Create, Update, Delete 작업을 하나의 요청으로 통합
+   * 처리 완료 후 최신 데이터를 자동으로 다시 조회
    */
   async batch(operations: Omit<WeeklyTimeTableBatchOperationRequest, 'sessionId'> & { sessionId: string }): Promise<WeeklyTimeTableBatchOperationResponse> {
     const response = await apiRequest<WeeklyTimeTableBatchOperationResponse>('/weekly-time-table/batch', {
@@ -171,6 +194,57 @@ export const weeklyTimeTableApi = {
     }
 
     return response;
+  },
+
+  /**
+   * 🔄 배치 처리 + 자동 Refetch 함수
+   * 배치 처리 후 최신 데이터를 자동으로 다시 조회
+   */
+  async batchWithRefetch(
+    operations: Omit<WeeklyTimeTableBatchOperationRequest, 'sessionId'> & { sessionId: string }
+  ): Promise<{ batchResult: WeeklyTimeTableBatchOperationResponse; freshData: TimeSlotWithSchedule[] }> {
+    // 1. 배치 처리 실행
+    const batchResult = await this.batch(operations);
+
+    // 2. 최신 데이터 조회
+    const freshData = await this.getBySession(operations.sessionId);
+
+    return { batchResult, freshData };
+  },
+};
+
+//===========================================
+// 일간 시간 요약 (Daily Time Summary) API
+//===========================================
+
+export const dailyTimeSummaryApi = {
+  /**
+   * 특정 WeeklySchedule의 DailyTimeSummary 조회
+   */
+  async getByWeeklySchedule(weeklyScheduleId: string): Promise<any[]> {
+    const response = await apiRequest<{ success: boolean; data: any[] }>(`/daily-time-summary?weeklyScheduleId=${weeklyScheduleId}`);
+
+    if (!response.success) {
+      throw new Error('일간 시간 요약 조회에 실패했습니다.');
+    }
+
+    return response.data || [];
+  },
+
+  /**
+   * DailyTimeSummary 저장/업데이트
+   */
+  async save(data: { weeklyScheduleId: string; summaries: any[] }): Promise<any[]> {
+    const response = await apiRequest<{ success: boolean; data: any[] }>('/daily-time-summary', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+
+    if (!response.success) {
+      throw new Error('일간 시간 요약 저장에 실패했습니다.');
+    }
+
+    return response.data || [];
   },
 };
 
