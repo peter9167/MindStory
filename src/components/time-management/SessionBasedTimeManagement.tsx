@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { BookOpen, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
@@ -48,8 +48,14 @@ interface SessionProgressState {
 
 export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTimeManagementProps) {
   const router = useRouter();
-  
-  
+
+  // FixedScheduleSection 체크 함수 ref
+  const fixedScheduleCheckRef = useRef<(() => Promise<{
+    hasSettings: boolean;
+    hasTimeSlots: boolean;
+    missingItems: string[];
+  }>) | null>(null);
+
   // 세션 데이터 상태
   const [sessionData, setSessionData] = useState<TimeManagementSessionData | null>(null);
   const [isSessionLoading, setIsSessionLoading] = useState(true);
@@ -605,10 +611,26 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
           ));
         break;
       case 'fixedSchedule':
-        canComplete = !!(currentData &&
-          currentData.scheduleName?.trim() &&
-          currentData.startDate?.trim() &&
-          currentData.endDate?.trim());
+        // DB에서 실제 저장된 데이터를 확인하여 완료 조건 검증
+        if (fixedScheduleCheckRef.current) {
+          try {
+            const saveStatus = await fixedScheduleCheckRef.current();
+
+            if (saveStatus.missingItems.length > 0) {
+              toast.error('완료하기 전에 다음 항목들을 확인해주세요:\n• ' + saveStatus.missingItems.join('\n• '));
+              return;
+            }
+
+            canComplete = saveStatus.hasSettings && saveStatus.hasTimeSlots;
+          } catch (error) {
+            console.error('fixedSchedule 완료 조건 검증 실패:', error);
+            toast.error('완료 조건을 확인하는 중 오류가 발생했습니다.');
+            return;
+          }
+        } else {
+          toast.error('완료 조건을 확인할 수 없습니다. 페이지를 새로고침해주세요.');
+          return;
+        }
         break;
       case 'selfObservation':
         canComplete = !!(currentData && 
@@ -862,10 +884,8 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
           >
             <FixedScheduleSection
               isEditMode={editModes.fixedSchedule}
-              onDataChange={(data) => handleSectionDataChange('fixedSchedule', data)}
               sessionId={sessionId}
-              onManualSave={() => handleSectionSave('fixedSchedule')}
-              hasPendingChanges={false}
+              onCheckSaveStatus={fixedScheduleCheckRef}
             />
           </SectionWrapper>
 

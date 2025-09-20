@@ -29,11 +29,17 @@ interface TimeSlot extends PrismaTimeSlot {
 interface FixedScheduleSectionProps {
 	isEditMode: boolean;
 	sessionId: string;
+	onCheckSaveStatus?: React.RefObject<(() => Promise<{
+		hasSettings: boolean;
+		hasTimeSlots: boolean;
+		missingItems: string[];
+	}>) | null>;
 }
 
 export default function FixedScheduleSection({
 	isEditMode,
-	sessionId
+	sessionId,
+	onCheckSaveStatus
 }: FixedScheduleSectionProps) {
 	// 스케줄 이름은 useRef로 성능 최적화
 	const scheduleNameRef = useRef<string>('');
@@ -72,6 +78,54 @@ export default function FixedScheduleSection({
 
 	// 모달 상태
 	const [isAddTimeModalOpen, setIsAddTimeModalOpen] = useState(false);
+
+	// 저장 상태 체크 함수
+	const checkSaveStatus = useCallback(async () => {
+		try {
+			const [settingsData, timeSlotsData] = await Promise.all([
+				fixedScheduleSettingsApi.getAll(sessionId),
+				scheduleData.weeklySchedule ?
+					fetch(`/api/time-management/weekly-time-table?sessionId=${sessionId}`).then(res => res.json()) :
+					Promise.resolve({ success: true, data: [] })
+			]);
+
+			const status = {
+				hasSettings: false,
+				hasTimeSlots: false,
+				missingItems: [] as string[]
+			};
+
+			// 고정 스케줄 설정 확인
+			if (settingsData && settingsData.length > 0) {
+				const settings = settingsData[0];
+				if (settings.name?.trim() && settings.startDate && settings.endDate) {
+					status.hasSettings = true;
+				} else {
+					if (!settings.name?.trim()) status.missingItems.push('스케줄 이름');
+					if (!settings.startDate) status.missingItems.push('시작일');
+					if (!settings.endDate) status.missingItems.push('종료일');
+				}
+			} else {
+				status.missingItems.push('고정 시간표 설정 (스케줄 이름, 시작일, 종료일)');
+			}
+
+			// 주간 시간표 확인
+			if (timeSlotsData.success && timeSlotsData.data && timeSlotsData.data.length > 0) {
+				status.hasTimeSlots = true;
+			} else {
+				status.missingItems.push('주간 시간표 (최소 1개 이상의 시간 슬롯 추가)');
+			}
+
+			return status;
+		} catch (error) {
+			console.error('저장 상태 체크 실패:', error);
+			return {
+				hasSettings: false,
+				hasTimeSlots: false,
+				missingItems: ['저장 상태를 확인할 수 없습니다. 다시 시도해주세요.']
+			};
+		}
+	}, [sessionId, scheduleData.weeklySchedule]);
 
 	// DailyTimeSummary 로드 함수
 	const loadDailyTimeSummary = async (weeklyScheduleId: string) => {
@@ -186,6 +240,19 @@ export default function FixedScheduleSection({
 	useEffect(() => {
 		loadDataFromServer();
 	}, [loadDataFromServer]);
+
+	// 체크 함수를 상위 컴포넌트에 전달
+	useEffect(() => {
+		if (onCheckSaveStatus) {
+			// checkSaveStatus 함수를 상위로 전달
+			const wrappedCheckSaveStatus = async () => {
+				return await checkSaveStatus();
+			};
+
+			// 상위 컴포넌트의 ref나 콜백에 함수 전달
+			(onCheckSaveStatus as any).current = wrappedCheckSaveStatus;
+		}
+	}, [checkSaveStatus, onCheckSaveStatus]);
 
 
 

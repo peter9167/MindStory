@@ -205,12 +205,12 @@ export default function SectionWrapper({
 											{isSaving ? (
 												<>
 													<div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-													저장 및 완료 중...
+													완료 처리 중...
 												</>
 											) : (
 												<>
 													<Save className="h-4 w-4 mr-2" />
-													저장 및 완료하기
+													완료하기
 												</>
 											)}
 										</Button>
