@@ -53,7 +53,6 @@ export default function FixedScheduleSection({
 		weeklySchedule: WeeklySchedule | null;
 		timeSlots: TimeSlot[];
 		deletedTimeSlotIds: string[]; // 삭제된 TimeSlot ID들 추적
-		// update 는 어떻게 확인해?
 	}>({
 		weeklySchedule: null,
 		timeSlots: [],

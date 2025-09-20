@@ -76,7 +76,10 @@ export async function POST(
 
 		// 2. 요청 데이터 파싱
 		const body: WeeklyTimeTableBatchOperationRequest = await request.json();
-		const { sessionId, operations } = body;
+		const { sessionId, operations} = body;
+		console.log("-------------------------------!!")
+		console.log(operations)
+		console.log("-------------------------------!!")
 
 		// 3. Prisma 트랜잭션으로 배치 처리
 		const results = await prisma.$transaction(async (tx: any) => {
@@ -113,6 +116,7 @@ export async function POST(
 
 			// CREATE 작업 처리 - TimeSlot 모델 사용
 			if (operations.create && operations.create.length > 0) {
+				console.log("\n\n\n\n hello world \n\n\n\n\n")
 				for (const [index, createData] of operations.create.entries()) {
 					try {
 						// 시간 검증
@@ -230,114 +234,81 @@ export async function POST(
 				}
 			}
 
-			// DailyTimeSummary 자동 계산 및 업데이트
-			if (sessionId) {
-				const weeklyScheduleIds = Array.from(new Set([
-					...(operations.create?.map(item => item.weeklyScheduleId) || []),
-					// update의 경우 요청에서 weeklyScheduleId를 직접 사용
-					...(operations.update?.length ? [body.weeklyScheduleId] : [])
-				])).filter(Boolean);
+			// DailyTimeSummary 자동 계산 및 업데이트 (개선된 로직)
+		if (sessionId) {
+			// 1. 변경이 발생한 모든 weeklyScheduleId를 중복 없이 수집
+			const affectedScheduleIds = Array.from(new Set([
+				...(operations.create?.map(item => item.weeklyScheduleId) || []),
+				// update 작업의 경우, 해당 weeklyScheduleId를 body에서 가져옴
+				...(operations.update?.length ? [body.weeklyScheduleId] : []) 
+			])).filter(Boolean) as string[];
 
-				// 각 weeklySchedule에 대해 DailyTimeSummary 재계산
-				for (const weeklyScheduleId of weeklyScheduleIds) {
-					try {
-						// 해당 WeeklySchedule의 모든 TimeSlot 조회
-						const timeSlots = await tx.timeSlot.findMany({
+			// 2. 각 주간 시간표에 대해 요일별 통계를 재계산
+			for (const weeklyScheduleId of affectedScheduleIds) {
+				try {
+					// 3. 필요한 데이터를 한 번에 조회 (해당 주의 모든 TimeSlot과 기존 Summary)
+					const [timeSlots, existingSummaries] = await Promise.all([
+						tx.timeSlot.findMany({
 							where: { weeklyScheduleId }
-						});
-
-						// 기존 DailyTimeSummary 데이터 조회 (순공시간 보존용)
-						const existingDailySummaries = await tx.dailyTimeSummary.findMany({
+						}),
+						tx.dailyTimeSummary.findMany({
 							where: { weeklyScheduleId }
-						});
+						})
+					]);
 
-						// 기존 순공시간 데이터를 맵으로 변환
-						const existingNetTimeMap = new Map();
-						existingDailySummaries.forEach(summary => {
-							existingNetTimeMap.set(summary.day, summary.netStudyTimeMinutes);
-						});
-
-						// 요일별로 집계
-						const dailySummaries = new Map();
-
-						// 각 요일의 순공시간 정보를 별도로 추적 (중복 방지)
-						const dailyStudyHours = new Map();
-
-						for (const slot of timeSlots) {
-							const day = slot.day;
-							if (!dailySummaries.has(day)) {
-								// 기존 순공시간 데이터 보존
-								const existingNetTime = existingNetTimeMap.get(day) || 0;
-								dailySummaries.set(day, {
-									fixedTimeMinutes: 0,
-									availableTimeMinutes: 0,
-									netStudyTimeMinutes: existingNetTime
-								});
-								dailyStudyHours.set(day, { hasNewStudyHours: false, totalStudyMinutes: 0 });
-							}
-
-							const summary = dailySummaries.get(day);
-							const studyInfo = dailyStudyHours.get(day);
-							const duration = calculateTimeSlotDuration(slot.startTime, slot.endTime);
-
-							if (slot.isFixed) {
-								summary.fixedTimeMinutes += duration;
-							} else {
-								summary.availableTimeMinutes += duration;
-								// studyHours가 있는 경우 누적 (같은 요일 내 여러 슬롯의 순공시간 합계)
-								if (slot.studyHours !== null && slot.studyHours !== undefined) {
-									studyInfo.hasNewStudyHours = true;
-									studyInfo.totalStudyMinutes += slot.studyHours * 60; // 시간을 분으로 변환
-								}
-							}
-						}
-
-						// 각 요일의 순공시간 최종 결정
-						for (const [day, studyInfo] of dailyStudyHours) {
-							const summary = dailySummaries.get(day);
-							if (studyInfo.hasNewStudyHours) {
-								// 새로운 studyHours 데이터가 있으면 해당 값 사용
-								summary.netStudyTimeMinutes = studyInfo.totalStudyMinutes;
-							}
-							// hasNewStudyHours가 false인 경우 기존 값 유지 (이미 설정됨)
-						}
-
-						// 요일별 DailyTimeSummary가 없는 경우를 위한 처리
-						const allDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-						for (const day of allDays) {
-							if (!dailySummaries.has(day)) {
-								// TimeSlot이 없는 요일도 기존 순공시간 데이터는 보존
-								const existingNetTime = existingNetTimeMap.get(day) || 0;
-								dailySummaries.set(day, {
-									fixedTimeMinutes: 0,
-									availableTimeMinutes: 0,
-									netStudyTimeMinutes: existingNetTime
-								});
-							}
-						}
-
-						// DailyTimeSummary 업데이트
-						for (const [day, summary] of dailySummaries) {
-							await tx.dailyTimeSummary.upsert({
-								where: {
-									weeklyScheduleId_day: {
-										weeklyScheduleId,
-										day
-									}
-								},
-								update: summary,
-								create: {
-									weeklyScheduleId,
-									day,
-									...summary
-								}
-							});
-						}
-					} catch (error) {
-						console.error(`DailyTimeSummary 계산 실패 for ${weeklyScheduleId}:`, error);
+					// 4. 요일별 통계를 집계할 객체 초기화 (기존 순공 시간은 보존)
+					const summaryData: { [key in DayOfWeek]?: { fixedTimeMinutes: number; availableTimeMinutes: number; netStudyTimeMinutes: number } } = {};
+					
+					// DayOfWeek enum의 모든 값으로 초기화
+					for (const day of Object.values(DayOfWeek)) {
+						const existingSummary = existingSummaries.find(s => s.day === day);
+						summaryData[day] = {
+							fixedTimeMinutes: 0,
+							availableTimeMinutes: 0,
+							netStudyTimeMinutes: existingSummary?.netStudyTimeMinutes || 0 // 기존 순공 시간 보존
+						};
 					}
+
+					// 5. 모든 TimeSlot을 순회하며 시간 집계
+					for (const slot of timeSlots) {
+						const summary = summaryData[slot.day]!; // 위에서 초기화했으므로 ! 사용 가능
+						const duration = calculateTimeSlotDuration(slot.startTime, slot.endTime);
+
+						if (slot.isFixed) {
+							summary.fixedTimeMinutes += duration;
+						} else {
+							summary.availableTimeMinutes += duration;
+						}
+					}
+					
+					// 6. 고정시간/가용시간만 업데이트 (순공시간은 보존)
+					for (const day of Object.values(DayOfWeek)) {
+						const data = summaryData[day]!;
+						await tx.dailyTimeSummary.upsert({
+							where: {
+								weeklyScheduleId_day: { weeklyScheduleId, day }
+							},
+							update: {
+								fixedTimeMinutes: data.fixedTimeMinutes,
+								availableTimeMinutes: data.availableTimeMinutes
+								// netStudyTimeMinutes는 업데이트하지 않음 (기존값 보존)
+							},
+							create: {
+								weeklyScheduleId,
+								day,
+								fixedTimeMinutes: data.fixedTimeMinutes,
+								availableTimeMinutes: data.availableTimeMinutes,
+								netStudyTimeMinutes: 0 // 새로 생성시에만 0으로 초기화
+							}
+						});
+					}
+
+				} catch (error) {
+					console.error(`DailyTimeSummary 계산 실패 (ID: ${weeklyScheduleId}):`, error);
+					// 에러가 발생해도 전체 트랜잭션을 중단시키지 않고 다음으로 넘어감
 				}
 			}
+		}
 
 			return stats;
 		});

@@ -58,7 +58,8 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/time-management/daily-time-summary
- * DailyTimeSummary 저장/업데이트
+ * DailyTimeSummary의 순공시간(netStudyTimeMinutes)만 저장/업데이트
+ * 고정시간/가용시간은 TimeSlot 변경시 자동계산됨
  */
 export async function POST(request: NextRequest) {
   try {
@@ -81,14 +82,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 순공시간만 업데이트하므로 각 summary에 netStudyTimeMinutes가 있는지 확인
+    for (const summary of summaries) {
+      if (summary.netStudyTimeMinutes === undefined || summary.netStudyTimeMinutes === null) {
+        return NextResponse.json(
+          { success: false, message: 'netStudyTimeMinutes is required for each summary' },
+          { status: 400 }
+        );
+      }
+    }
+
     // 3. 트랜잭션으로 처리
     const result = await prisma.$transaction(async (tx) => {
       const updatedSummaries = [];
 
       for (const summary of summaries) {
-        const { day, fixedTimeMinutes, availableTimeMinutes, netStudyTimeMinutes } = summary;
+        const { day, netStudyTimeMinutes } = summary;
 
-        // upsert로 존재하면 업데이트, 없으면 생성
+        // 순공시간만 업데이트 (고정시간/가용시간은 TimeSlot 기반으로 자동계산됨)
         const upserted = await tx.dailyTimeSummary.upsert({
           where: {
             weeklyScheduleId_day: {
@@ -97,16 +108,14 @@ export async function POST(request: NextRequest) {
             }
           },
           update: {
-            fixedTimeMinutes: fixedTimeMinutes || 0,
-            availableTimeMinutes: availableTimeMinutes || 0,
-            netStudyTimeMinutes: netStudyTimeMinutes || 0
+            netStudyTimeMinutes
           },
           create: {
             weeklyScheduleId,
             day: day as DayOfWeek,
-            fixedTimeMinutes: fixedTimeMinutes || 0,
-            availableTimeMinutes: availableTimeMinutes || 0,
-            netStudyTimeMinutes: netStudyTimeMinutes || 0
+            fixedTimeMinutes: 0, // 새로 생성시 기본값
+            availableTimeMinutes: 0, // 새로 생성시 기본값
+            netStudyTimeMinutes
           }
         });
 
