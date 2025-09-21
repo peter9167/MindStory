@@ -23,7 +23,6 @@ import {
   CheckCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { weeklyPlanRowsApi } from '@/lib/api/time-management';
 // import { useAutoSave } from '@/hooks/useAutoSave';
 // import AutoSaveIndicator from '../AutoSaveIndicator';
 
@@ -215,109 +214,10 @@ export default function EmbeddedStrategicSubjectSelection({
   //   enabled: isEditMode
   // });
 
-  // DB에서 데이터 로드
-  useEffect(() => {
-    loadStrategicSubjectData();
-  }, []);
-
   // 데이터 변경 시 부모에게 알림
   useEffect(() => {
     onDataChange(data);
   }, [data]); // onDataChange 의존성 제거로 무한 루프 방지
-
-  const loadStrategicSubjectData = async () => {
-    try {
-      const planRows = await weeklyPlanRowsApi.getAll(sessionId);
-      // STRATEGY_ 프리픽스로 저장된 데이터 찾기
-      const strategyRows = planRows.filter(row => row.weekLabel.startsWith('STRATEGY_'));
-      
-      if (strategyRows.length > 0) {
-        // 기본 정보 로드
-        const basicInfo = planRows.find(row => row.weekLabel === 'STRATEGY_BASIC');
-        
-        let loadedData: StrategicSubjectData = { ...data };
-        
-        if (basicInfo) {
-          // 기본 정보 파싱
-          try {
-            const basicDataStr = basicInfo.monday || '{}';
-            const basicData = JSON.parse(basicDataStr);
-            loadedData = {
-              ...loadedData,
-              educationLevel: basicData.educationLevel || 'middle-high',
-              totalScore: basicData.totalScore || ''
-            };
-          } catch (error) {
-            console.error('기본 정보 파싱 실패:', error);
-          }
-        }
-        
-        // 현재 내신 성적 로드
-        const gradesInfo = planRows.find(row => row.weekLabel === 'STRATEGY_GRADES');
-        if (gradesInfo) {
-          try {
-            const gradesData = JSON.parse(gradesInfo.monday || '{}');
-            loadedData.currentGrades = gradesData;
-          } catch (error) {
-            console.error('성적 데이터 파싱 실패:', error);
-          }
-        }
-        
-        // 전략과목 데이터 로드
-        const strategicInfo = planRows.find(row => row.weekLabel === 'STRATEGY_SUBJECTS');
-        if (strategicInfo) {
-          try {
-            const strategicData = JSON.parse(strategicInfo.monday || '[]');
-            loadedData.strategicSubjects = strategicData;
-          } catch (error) {
-            console.error('전략과목 데이터 파싱 실패:', error);
-          }
-        }
-        
-        // 기타 과목 데이터 로드 (기존 형태와 새 형태 모두 지원)
-        const otherSubjectsInfo = planRows.find(row => 
-          row.weekLabel === 'STRATEGY_OTHERS' || row.weekLabel === 'STRATEGY_OTHER_SUBJECTS'
-        );
-        if (otherSubjectsInfo) {
-          try {
-            const otherSubjectsData = JSON.parse(otherSubjectsInfo.monday || '[]');
-            // 압축된 형태인지 확인하고 변환
-            if (otherSubjectsData.length > 0 && otherSubjectsData[0].i) {
-              // 압축된 데이터 형태를 일반 형태로 변환
-              loadedData.otherSubjects = otherSubjectsData.map((item: any) => ({
-                id: item.i,
-                subjectName: item.n || '',
-                score: item.s || '',
-                grade: item.g || '',
-                note: item.t || ''
-              }));
-            } else {
-              // 일반 형태 데이터
-              loadedData.otherSubjects = otherSubjectsData;
-            }
-          } catch (error) {
-            console.error('기타 과목 데이터 파싱 실패:', error);
-          }
-        }
-        
-        // 예상 시험 범위 로드
-        const examInfo = planRows.find(row => row.weekLabel === 'STRATEGY_EXAMS');
-        if (examInfo) {
-          try {
-            const examData = JSON.parse(examInfo.monday || '[]');
-            loadedData.examScopes = examData;
-          } catch (error) {
-            console.error('시험 범위 데이터 파싱 실패:', error);
-          }
-        }
-        
-        setData(loadedData);
-        console.log('전략과목 데이터 DB에서 로드 완료');
-      }
-    } catch (error) {
-      console.error('전략과목 데이터 로드 실패:', error);
-    }
-  };
 
   /**
    * 수동 저장 함수
@@ -886,17 +786,9 @@ export default function EmbeddedStrategicSubjectSelection({
     if (!window.confirm('모든 전략과목 데이터를 삭제하시겠습니까?')) {
       return;
     }
-    
-    try {
-      // 1. DB에서 전략과목 데이터 삭제
-      const existingRows = await weeklyPlanRowsApi.getAll(sessionId);
-      const strategyRows = existingRows.filter(row => row.weekLabel.startsWith('STRATEGY_'));
-      
-      for (const row of strategyRows) {
-        await weeklyPlanRowsApi.delete(row.id);
-      }
 
-      // 2. 로컬 상태 초기화
+    try {
+      // 로컬 상태 초기화
       setData({
         educationLevel: 'middle-high',
         currentGrades: DEFAULT_GRADES,

@@ -261,6 +261,17 @@ model SelfObservationRecord {
   @@map("self_observation_records")
 }
 
+
+
+
+
+
+
+
+
+
+
+
 model StrategicSubjectSelection {
   id                    String                 @id @default(uuid()) @db.Uuid
   sessionId             String                 @map("session_id") @db.Uuid
@@ -346,6 +357,22 @@ model ExamScope {
   @@index([strategicSelectionId])
   @@map("exam_scopes")
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 model LearningRoadmap {
   id               String                @id @default(uuid()) @db.Uuid
