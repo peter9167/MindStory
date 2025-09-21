@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import DatePicker from '@/components/ui/date-picker';
 import {
   BarChart3,
-  RotateCcw,
   Plus,
   Save
 } from 'lucide-react';
@@ -54,25 +53,37 @@ export default function SelfObservationSection({
 
   // ObservationRecord를 ObservationRow로 변환
   const convertToObservationRows = (records: ObservationRecord[]): ObservationRow[] => {
-    return records.map(record => ({
-      id: record.id,
-      category: '', // 임시로 빈 문자열
-      time: `${record.startTime}-${record.endTime}`,
-      interruption: record.obstacleFactors,
-      content: record.activity,
-      method: record.conversionMethod
-    }));
+    return records.map(record => {
+      // 만족도 숫자를 문자열로 변환
+      const satisfactionMap: Record<number, string> = {
+        5: 'very-satisfied',
+        4: 'satisfied',
+        3: 'normal',
+        2: 'dissatisfied',
+        1: 'very-dissatisfied'
+      };
+
+      return {
+        id: record.id,
+        obstacleFactors: record.obstacleFactors,
+        startTime: record.startTime,
+        endTime: record.endTime,
+        interruption: satisfactionMap[record.satisfactionLevel] || 'normal',
+        content: record.activity,
+        method: record.conversionMethod
+      };
+    });
   };
 
   // 로딩 상태
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  // 전체 데이터 결합
-  const allData = {
+  // 전체 데이터 결합 (useMemo로 불필요한 재생성 방지)
+  const allData = useMemo(() => ({
     observationDate,
     observationRecords: observationData
-  };
+  }), [observationDate, observationData]);
 
   /**
    * 수동 저장 함수
@@ -92,38 +103,29 @@ export default function SelfObservationSection({
     }
   };
 
-  // 컴포넌트 마운트 시 데이터 로드
-  useEffect(() => {
-    loadObservationData();
-  }, []);
-
-  // 데이터 변경 시 부모에게 알림 (초기 로딩 제외)
-  useEffect(() => {
-    if (!isLoading) {
-      console.log('Final observation data being passed to parent:', observationData.map(row => row.id));
-      onDataChange(allData);
-    }
-  }, [observationDate, observationData, isLoading]);
-
-  const loadObservationData = async () => {
+  const loadObservationData = useCallback(async () => {
     try {
       setIsLoading(true);
       const observationData = await selfObservationsApi.get(sessionId);
 
       if (observationData) {
-        setObservationDate(observationData.observationDate ? new Date(observationData.observationDate).toISOString().split('T')[0] : '');
+        const rawDate = observationData.observationDate;
+        const dateValue = rawDate ? new Date(rawDate).toISOString().split('T')[0] : '';
+        setObservationDate(dateValue);
 
-        const records: ObservationRecord[] = (observationData.selfObservationRecords || []).map((record: any) => ({
-          id: record.id,
-          activity: record.activity || '',
-          startTime: record.startTime || '',
-          endTime: record.endTime || '',
-          satisfactionLevel: record.satisfactionLevel || 1,
-          obstacleFactors: record.obstacleFactors || '',
-          conversionMethod: record.conversionMethod || ''
-        }));
+        const records: ObservationRecord[] = (observationData.selfObservationRecords || []).map((record: unknown) => {
+          const recordData = record as Record<string, unknown>;
+          return {
+            id: String(recordData.id || ''),
+            activity: String(recordData.activity || ''),
+            startTime: String(recordData.startTime || ''),
+            endTime: String(recordData.endTime || ''),
+            satisfactionLevel: Number(recordData.satisfactionLevel) || 1,
+            obstacleFactors: String(recordData.obstacleFactors || ''),
+            conversionMethod: String(recordData.conversionMethod || '')
+          };
+        });
 
-        console.log('Loaded observation records:', records.length);
         setObservationData(records);
       }
     } catch (error) {
@@ -132,7 +134,19 @@ export default function SelfObservationSection({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [sessionId]);
+
+  // 컴포넌트 마운트 시 데이터 로드
+  useEffect(() => {
+    loadObservationData();
+  }, [loadObservationData]);
+
+  // 데이터 변경 시 부모에게 알림 (초기 로딩 제외, 실제 변경시만)
+  useEffect(() => {
+    if (!isLoading && (observationDate || observationData.length > 0)) {
+      onDataChange(allData);
+    }
+  }, [observationDate, observationData, isLoading]); // onDataChange 제거하여 무한 루프 방지
 
   /**
    * 관찰 데이터 행 업데이트
@@ -327,13 +341,36 @@ export default function SelfObservationSection({
               isEditMode={isEditMode}
               onUpdate={(id, updatedRow) => {
                 // ObservationRow를 ObservationRecord로 역변환
-                const recordUpdate: Partial<ObservationRecord> = {
-                  activity: updatedRow.content || '',
-                  startTime: updatedRow.time?.split('-')[0] || '',
-                  endTime: updatedRow.time?.split('-')[1] || '',
-                  obstacleFactors: updatedRow.interruption || '',
-                  conversionMethod: updatedRow.method || ''
-                };
+                const recordUpdate: Partial<ObservationRecord> = {};
+
+                // 각 필드별로 안전하게 업데이트
+                if (updatedRow.content !== undefined) {
+                  recordUpdate.activity = updatedRow.content;
+                }
+                if (updatedRow.startTime !== undefined) {
+                  recordUpdate.startTime = updatedRow.startTime;
+                }
+                if (updatedRow.endTime !== undefined) {
+                  recordUpdate.endTime = updatedRow.endTime;
+                }
+                if (updatedRow.interruption !== undefined) {
+                  // 만족도는 숫자로 변환
+                  const satisfactionMap: Record<string, number> = {
+                    'very-satisfied': 5,
+                    'satisfied': 4,
+                    'normal': 3,
+                    'dissatisfied': 2,
+                    'very-dissatisfied': 1
+                  };
+                  recordUpdate.satisfactionLevel = satisfactionMap[updatedRow.interruption] || parseInt(updatedRow.interruption) || 3;
+                }
+                if (updatedRow.obstacleFactors !== undefined) {
+                  recordUpdate.obstacleFactors = updatedRow.obstacleFactors;
+                }
+                if (updatedRow.method !== undefined) {
+                  recordUpdate.conversionMethod = updatedRow.method;
+                }
+
                 handleUpdateRow(id, recordUpdate);
               }}
               onDelete={handleDeleteRow}

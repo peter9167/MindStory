@@ -233,8 +233,18 @@ export default function SelfObservationTable({
                 <TableCell>
                   <ActivityCombobox
                     categories={DEFAULT_CATEGORIES}
-                    value={row.content === 'custom' ? '' : row.content}
-                    onChange={(value) => handleCellUpdate(row.id, 'content', value)}
+                    value={row.content === 'custom' ? 'custom' : row.content}
+                    onChange={(value) => {
+                      // custom에서 다른 활동으로 변경할 때 customInputs 정리
+                      if (row.content === 'custom' && value !== 'custom') {
+                        setCustomInputs(prev => {
+                          const newInputs = { ...prev };
+                          delete newInputs[row.id];
+                          return newInputs;
+                        });
+                      }
+                      handleCellUpdate(row.id, 'content', value);
+                    }}
                     placeholder="활동 선택"
                     className="w-full"
                   />

@@ -134,11 +134,31 @@ export default function SelfObservationManager() {
    * 관찰 데이터 행 업데이트
    */
   const handleUpdateRow = useCallback((id: string, updatedRow: Partial<ObservationRow>) => {
-    setObservationData(prev => 
-      prev.map(row => 
-        row.id === id ? { ...row, ...updatedRow } : row
-      )
-    );
+    setObservationData(prev => {
+      const currentRow = prev.find(row => row.id === id);
+
+      if (!currentRow) {
+        console.error('Row not found:', id);
+        return prev;
+      }
+
+      // 안전한 업데이트: 기존 값들을 명시적으로 보존
+      const safeUpdatedRow = {
+        id: currentRow.id,
+        obstacleFactors: updatedRow.obstacleFactors ?? currentRow.obstacleFactors,
+        startTime: updatedRow.startTime ?? currentRow.startTime,
+        endTime: updatedRow.endTime ?? currentRow.endTime,
+        interruption: updatedRow.interruption ?? currentRow.interruption,
+        content: updatedRow.content ?? currentRow.content,
+        method: updatedRow.method ?? currentRow.method,
+      };
+
+      const newData = prev.map(row =>
+        row.id === id ? safeUpdatedRow : row
+      );
+
+      return newData;
+    });
   }, []);
 
   /**
