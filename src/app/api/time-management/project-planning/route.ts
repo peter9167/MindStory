@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
         const createdPlan = await prisma.projectPlan.create({
           data: {
             userId: authResult.user!.id,
-            sessionId: sessionId,
+            sessionId,
             projectName: '',
             strategy: '',
           }
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
         projectPlanId = createdPlan.id;
       }
 
-      let sectionResult: any = {};
+      const sectionResult: any = {};
 
       switch (section) {
         case 'basicInfo':

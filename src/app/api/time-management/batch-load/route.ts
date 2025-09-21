@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       prisma.studySubject.findMany({
         where: {
           userId: authResult.user.id,
-          sessionId: sessionId
+          sessionId
         },
         orderBy: { createdAt: 'desc' }
       }),
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
       prisma.weeklySchedule.findMany({
         where: {
           userId: authResult.user.id,
-          sessionId: sessionId
+          sessionId
         },
         include: {
           timeSlots: {
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
       prisma.monthlyPlan.findMany({
         where: {
           userId: authResult.user.id,
-          sessionId: sessionId
+          sessionId
         },
         include: {
           dailyStudyPlan: {

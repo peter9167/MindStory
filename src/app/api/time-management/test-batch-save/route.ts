@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       // 기존 테스트 데이터 삭제
       await prisma.studySubject.deleteMany({
         where: {
-          userId: userId,
+          userId,
           sessionId: testSessionId
         }
       });
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
         testData.studySubjects.map((subject: any) =>
           prisma.studySubject.create({
             data: {
-              userId: userId,
+              userId,
               sessionId: testSessionId,
               subject: subject.subject,
               textbook: subject.textbook,
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     // 저장된 데이터 다시 조회해서 확인
     const savedData = await prisma.studySubject.findMany({
       where: {
-        userId: userId,
+        userId,
         sessionId: testSessionId
       }
     });
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
       data: {
         savedCount: result.studySubjects?.length || 0,
         verificationCount: savedData.length,
-        savedData: savedData
+        savedData
       }
     });
 

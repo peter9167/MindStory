@@ -20,8 +20,7 @@ import {
   batchApi,
   studySubjectsApi,
   fixedScheduleSettingsApi,
-  weeklyTimeTableApi,
-  selfObservationsApi
+  weeklyTimeTableApi
 } from '@/lib/api/time-management';
 import { StudySubject } from '@/types/time-management';
 import ValidationModal from '@/components/ui/validation-modal';
@@ -54,6 +53,12 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
   const fixedScheduleCheckRef = useRef<(() => Promise<{
     hasSettings: boolean;
     hasTimeSlots: boolean;
+    missingItems: string[];
+  }>) | null>(null);
+
+  // SelfObservationSection 체크 함수 ref
+  const selfObservationCheckRef = useRef<(() => Promise<{
+    isCompleted: boolean;
     missingItems: string[];
   }>) | null>(null);
 
@@ -366,7 +371,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               scheduleName: fixedScheduleData.scheduleName,
               startDate: fixedScheduleData.startDate,
               endDate: fixedScheduleData.endDate,
-              sessionId: sessionId
+              sessionId
             });
           }
 
@@ -386,13 +391,13 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             weeklyTimeTableOperations.create.push({
               scheduleSettingsId: 'temp-id', // 실제로는 위에서 생성된 ID 사용
               timeSlots: fixedScheduleData.scheduleRows,
-              sessionId: sessionId
+              sessionId
             });
           }
 
           await weeklyTimeTableApi.batchWithRefetch({
             sessionId,
-            weeklyScheduleId: scheduleId || 'temp-schedule-id',
+            weeklyScheduleId: 'temp-schedule-id',
             operations: weeklyTimeTableOperations
           });
 
@@ -404,32 +409,8 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 
         toast.success('고정 시간표가 저장되었습니다.');
       } else if (sectionKey === 'selfObservation') {
-        // 자기 관찰 데이터 개별 저장
-        const observationData = sectionData.selfObservation || {};
-        console.log('SelfObservation 개별 저장 시작:', observationData);
-
-        if (!observationData.observationDate) {
-          toast.error('관찰 날짜를 설정해주세요.');
-          return;
-        }
-
-        if (!observationData.observationRecords || observationData.observationRecords.length === 0) {
-          toast.error('관찰 기록을 하나 이상 추가해주세요.');
-          return;
-        }
-
-        try {
-          await selfObservationsApi.save({
-            observationDate: observationData.observationDate,
-            observationRecords: observationData.observationRecords,
-            sessionId: sessionId
-          });
-          console.log('✅ selfObservation 섹션 저장 완료');
-          toast.success('자기 관찰 분석이 저장되었습니다.');
-        } catch (error) {
-          console.error('SelfObservation 저장 실패:', error);
-          throw error;
-        }
+        // 자기 관찰 분석은 내부에서 저장을 처리하므로 별도 저장 로직이 필요 없음
+        toast.success('자기 관찰 분석은 섹션 내부에서 저장됩니다.');
       } else {
         // 다른 섹션들은 아직 개별 API로 마이그레이션 대기 중
         toast.info('해당 섹션의 저장 기능이 아직 구현되지 않았습니다.');
@@ -645,7 +626,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             const saveStatus = await fixedScheduleCheckRef.current();
 
             if (saveStatus.missingItems.length > 0) {
-              toast.error('완료하기 전에 다음 항목들을 확인해주세요:\n• ' + saveStatus.missingItems.join('\n• '));
+              toast.error(`완료하기 전에 다음 항목들을 확인해주세요:\n• ${  saveStatus.missingItems.join('\n• ')}`);
               return;
             }
 
@@ -661,13 +642,26 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
         }
         break;
       case 'selfObservation':
-        canComplete = !!(currentData &&
-          currentData.observationDate?.trim() &&
-          currentData.observationRecords &&
-          currentData.observationRecords.length > 0 &&
-          currentData.observationRecords.some((record: any) =>
-            record.activity?.trim() || record.startTime?.trim() || record.endTime?.trim()
-          ));
+        // DB에서 실제 저장된 데이터를 확인하여 완료 조건 검증
+        if (selfObservationCheckRef.current) {
+          try {
+            const completionStatus = await selfObservationCheckRef.current();
+
+            if (completionStatus.missingItems.length > 0) {
+              toast.error(`완료하기 전에 다음 항목들을 확인해주세요:\n• ${  completionStatus.missingItems.join('\n• ')}`);
+              return;
+            }
+
+            canComplete = completionStatus.isCompleted;
+          } catch (error) {
+            console.error('selfObservation 완료 조건 검증 실패:', error);
+            toast.error('완료 조건을 확인하는 중 오류가 발생했습니다.');
+            return;
+          }
+        } else {
+          toast.error('완료 조건을 확인할 수 없습니다. 페이지를 새로고침해주세요.');
+          return;
+        }
         break;
       case 'strategicSubjects':
         canComplete = !!(currentData && 
@@ -929,10 +923,8 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
           >
             <SelfObservationSection
               isEditMode={editModes.selfObservation}
-              onDataChange={(data) => handleSectionDataChange('selfObservation', data)}
               sessionId={sessionId}
-              onManualSave={() => handleSectionSave('selfObservation')}
-              hasPendingChanges={false}
+              onCheckCompletion={selfObservationCheckRef}
             />
           </SectionWrapper>
 

@@ -293,8 +293,8 @@ export async function generateMonthlyPlan(
                     // events 배열 닫고 weeklyPlans 추가
                     const eventsEndIndex = repairedJson.lastIndexOf('}');
                     if (eventsEndIndex > -1) {
-                      repairedJson = repairedJson.substring(0, eventsEndIndex + 1) + 
-                        '], "weeklyPlans": [{"id": "week-1", "weekLabel": "1주차", "monday": "수학", "tuesday": "영어", "wednesday": "복습", "thursday": "문제풀이", "friday": "정리", "saturday": "프로젝트", "sunday": "휴식"}]';
+                      repairedJson = `${repairedJson.substring(0, eventsEndIndex + 1)  
+                        }], "weeklyPlans": [{"id": "week-1", "weekLabel": "1주차", "monday": "수학", "tuesday": "영어", "wednesday": "복습", "thursday": "문제풀이", "friday": "정리", "saturday": "프로젝트", "sunday": "휴식"}]`;
                     }
                   }
                   
@@ -380,7 +380,7 @@ function createMonthlyPlanPrompt(input: MonthlyPlanInput): string {
   
   // 주차별 날짜 범위 계산 (오늘부터 한 달간)
   const weekRanges = [];
-  let currentDate = new Date(today);
+  const currentDate = new Date(today);
   let weekNumber = 1;
   
   while (currentDate <= oneMonthLater) {
@@ -532,7 +532,7 @@ function extractJSONFromResponse(response: string): string {
   // 2. 전체 응답에서 가장 큰 JSON 객체 찾기
   let braceCount = 0;
   let start = -1;
-  let end = -1;
+  const end = -1;
   let maxEnd = -1;
   
   for (let i = 0; i < response.length; i++) {
@@ -564,7 +564,7 @@ function extractJSONFromResponse(response: string): string {
     if (openBraces > closeBraces) {
       // 누락된 닫기 괄호 추가
       const missing = openBraces - closeBraces;
-      partialJson += '\n' + '}'.repeat(missing);
+      partialJson += `\n${  '}'.repeat(missing)}`;
       console.log('부분 JSON 복구 시도:', missing, '개 괄호 추가');
       return partialJson;
     }

@@ -149,7 +149,7 @@ export default function EmbeddedLearningRoadmap({
 
   // 자동 저장 훅
   const autoSaveStatus = useAutoSave({
-    data: data,
+    data,
     saveFunction: async (data: LearningRoadmapData) => {
       await handleSave();
     },
@@ -464,7 +464,7 @@ export default function EmbeddedLearningRoadmap({
 
       if (cleanedPeriods.length > 0) {
         await weeklyPlanRowsApi.create({
-          sessionId: sessionId,
+          sessionId,
           weekLabel: 'ROADMAP_PERIODS',
           monday: JSON.stringify(cleanedPeriods),
           tuesday: '',
@@ -484,7 +484,7 @@ export default function EmbeddedLearningRoadmap({
 
       if (cleanedSubjects.length > 0) {
         await weeklyPlanRowsApi.create({
-          sessionId: sessionId,
+          sessionId,
           weekLabel: 'ROADMAP_SUBJECTS',
           monday: JSON.stringify(cleanedSubjects),
           tuesday: '',
@@ -504,7 +504,7 @@ export default function EmbeddedLearningRoadmap({
 
       if (cleanedPlans.length > 0) {
         await weeklyPlanRowsApi.create({
-          sessionId: sessionId,
+          sessionId,
           weekLabel: 'ROADMAP_PLANS',
           monday: JSON.stringify(cleanedPlans),
           tuesday: '',

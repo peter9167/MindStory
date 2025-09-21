@@ -241,7 +241,7 @@ export default function WeeklyTimeSlotTable({
   if (isLoading) {
     return (
       <div className="text-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
         <p className="text-sm text-gray-500 mt-2">로딩 중...</p>
       </div>
     );

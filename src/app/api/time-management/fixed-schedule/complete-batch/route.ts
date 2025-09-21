@@ -111,8 +111,8 @@ export async function POST(
         // STEP 1: WeeklySchedule (고정 시간표 설정) 처리
         const existingSchedule = await tx.weeklySchedule.findFirst({
           where: {
-            userId: userId,
-            sessionId: sessionId,
+            userId,
+            sessionId,
           },
         });
 
@@ -136,8 +136,8 @@ export async function POST(
           // 새 WeeklySchedule 생성
           savedWeeklySchedule = await tx.weeklySchedule.create({
             data: {
-              userId: userId,
-              sessionId: sessionId,
+              userId,
+              sessionId,
               name: fixedScheduleSettings.scheduleName.trim(),
               startDate: new Date(fixedScheduleSettings.startDate),
               endDate: new Date(fixedScheduleSettings.endDate),
@@ -165,8 +165,8 @@ export async function POST(
         // 기존 WeeklyPlanRow 삭제 (고정 시간표 관련만)
         await tx.weeklyPlanRow.deleteMany({
           where: {
-            userId: userId,
-            sessionId: sessionId,
+            userId,
+            sessionId,
             OR: [
               { weekLabel: { startsWith: 'FIX_' } },
               { weekLabel: 'NET_TIME' }
@@ -218,8 +218,8 @@ export async function POST(
 
                   weeklyPlanRowCreateData.push({
                     userId,
-                    sessionId: sessionId,
-                    weekLabel: weekLabel,
+                    sessionId,
+                    weekLabel,
                     startDate: new Date(fixedScheduleSettings.startDate),
                     endDate: new Date(fixedScheduleSettings.endDate),
                     monday: timeSlotRow.mondayChecked ? 'CHECKED' : 'UNCHECKED',
@@ -236,7 +236,7 @@ export async function POST(
               // 순공시간 행
               weeklyPlanRowCreateData.push({
                 userId,
-                sessionId: sessionId,
+                sessionId,
                 weekLabel: 'NET_TIME',
                 startDate: new Date(fixedScheduleSettings.startDate),
                 endDate: new Date(fixedScheduleSettings.endDate),
@@ -270,7 +270,7 @@ export async function POST(
           id: `weekly-time-table-${savedWeeklySchedule.id}`,
           scheduleSettingsId: savedWeeklySchedule.id,
           timeSlots: weeklyTimeTable.timeSlots,
-          sessionId: sessionId,
+          sessionId,
           createdAt: new Date(),
           updatedAt: new Date(),
         };

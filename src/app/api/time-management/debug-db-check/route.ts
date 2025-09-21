@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       prisma.studySubject.findMany({
         where: { 
           userId,
-          sessionId: sessionId 
+          sessionId 
         },
         orderBy: { createdAt: 'desc' }
       }),
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
       prisma.weeklySchedule.findMany({
         where: { 
           userId,
-          sessionId: sessionId 
+          sessionId 
         },
         orderBy: { createdAt: 'desc' }
       }),
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
       prisma.monthlyPlan.findMany({
         where: { 
           userId,
-          sessionId: sessionId 
+          sessionId 
         },
         orderBy: { createdAt: 'desc' }
       }),

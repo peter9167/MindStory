@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import DatePicker from '@/components/ui/date-picker';
@@ -11,7 +11,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import SelfObservationTable from '../../self-observation/SelfObservationTable';
-import { selfObservationsApi } from '@/lib/api/time-management';
+import {
+  selfObservationBatchApi
+} from '@/lib/api/time-management';
 import { ObservationRow } from '../../self-observation/SelfObservationManager';
 
 // 자기 관찰 분석 데이터 타입 정의 (DB 스키마 기반)
@@ -25,31 +27,39 @@ export interface ObservationRecord {
   conversionMethod: string;
 }
 
-interface SelfObservationData {
-  observationDate: string;
-  observationRecords: ObservationRecord[];
-}
-
 interface SelfObservationSectionProps {
   isEditMode: boolean;
-  onDataChange: (data: SelfObservationData) => void;
   sessionId: string;
-  onManualSave?: () => Promise<void>;
-  hasPendingChanges?: boolean;
+  onCheckCompletion?: React.MutableRefObject<(() => Promise<{
+    isCompleted: boolean;
+    missingItems: string[];
+  }>) | null>;
 }
 
 export default function SelfObservationSection({
   isEditMode,
-  onDataChange,
   sessionId,
-  onManualSave,
-  hasPendingChanges = false
+  onCheckCompletion
 }: SelfObservationSectionProps) {
-  // 기본 정보 상태
-  const [observationDate, setObservationDate] = useState('');
+  // 1. 자기 관찰 기본 설정 상태 (FixedScheduleSection의 settingsData 패턴)
+  const [settingsData, setSettingsData] = useState<{
+    observationDate: string;
+  }>({
+    observationDate: ''
+  });
 
-  // 관찰 데이터 상태
-  const [observationData, setObservationData] = useState<ObservationRecord[]>([]);
+  // 2. 자기 관찰 기록 상태 (FixedScheduleSection의 scheduleData 패턴)
+  const [recordsData, setRecordsData] = useState<{
+    records: ObservationRecord[];
+    deletedRecordIds: string[]; // 삭제된 Record ID들 추적
+  }>({
+    records: [],
+    deletedRecordIds: []
+  });
+
+
+  // 로딩 상태
+  const [isLoading, setIsLoading] = useState(false);
 
   // ObservationRecord를 ObservationRow로 변환
   const convertToObservationRows = (records: ObservationRecord[]): ObservationRow[] => {
@@ -75,88 +85,211 @@ export default function SelfObservationSection({
     });
   };
 
-  // 로딩 상태
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-
-  // 전체 데이터 결합 (useMemo로 불필요한 재생성 방지)
-  const allData = useMemo(() => ({
-    observationDate,
-    observationRecords: observationData
-  }), [observationDate, observationData]);
-
-  /**
-   * 수동 저장 함수
-   */
-  const handleManualSave = async () => {
-    if (!onManualSave) return;
-
-    setIsSaving(true);
+  // 통합 데이터 로드 함수 (FixedScheduleSection 패턴)
+  const loadData = useCallback(async () => {
     try {
-      await onManualSave();
-      toast.success('자기 관찰 분석이 저장되었습니다!');
-    } catch (error) {
-      console.error('수동 저장 실패:', error);
-      toast.error('저장에 실패했습니다.');
-    } finally {
-      setIsSaving(false);
-    }
-  };
+      const result = await selfObservationBatchApi.get(sessionId);
 
-  const loadObservationData = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const observationData = await selfObservationsApi.get(sessionId);
+      if (result) {
+        const { observationDate, selfObservationRecords } = result;
 
-      if (observationData) {
-        const rawDate = observationData.observationDate;
-        const dateValue = rawDate ? new Date(rawDate).toISOString().split('T')[0] : '';
-        setObservationDate(dateValue);
-
-        const records: ObservationRecord[] = (observationData.selfObservationRecords || []).map((record: unknown) => {
-          const recordData = record as Record<string, unknown>;
-          return {
-            id: String(recordData.id || ''),
-            activity: String(recordData.activity || ''),
-            startTime: String(recordData.startTime || ''),
-            endTime: String(recordData.endTime || ''),
-            satisfactionLevel: Number(recordData.satisfactionLevel) || 1,
-            obstacleFactors: String(recordData.obstacleFactors || ''),
-            conversionMethod: String(recordData.conversionMethod || '')
-          };
+        // 기본 설정 데이터 설정
+        setSettingsData({
+          observationDate: observationDate ? new Date(observationDate).toISOString().split('T')[0] : ''
         });
 
-        setObservationData(records);
+        // 관찰 기록 데이터 설정
+        const observationRecords: ObservationRecord[] = (selfObservationRecords || []).map((record: any) => ({
+          id: String(record.id),
+          activity: String(record.activity || ''),
+          startTime: String(record.startTime || ''),
+          endTime: String(record.endTime || ''),
+          satisfactionLevel: Number(record.satisfactionLevel) || 3,
+          obstacleFactors: String(record.obstacleFactors || ''),
+          conversionMethod: String(record.conversionMethod || '')
+        }));
+
+        setRecordsData({
+          records: observationRecords,
+          deletedRecordIds: []
+        });
+
+      } else {
+        // 데이터가 없는 경우 기본값 설정
+        setSettingsData({ observationDate: '' });
+        setRecordsData({
+          records: [],
+          deletedRecordIds: []
+        });
       }
     } catch (error) {
-      console.error('관찰 데이터 로드 실패:', error);
-      toast.error('관찰 데이터를 불러오는데 실패했습니다.');
-    } finally {
-      setIsLoading(false);
+      console.error('자기 관찰 데이터 로드 실패:', error);
+      toast.error('자기 관찰 데이터를 불러오는데 실패했습니다.');
     }
   }, [sessionId]);
 
   // 컴포넌트 마운트 시 데이터 로드
   useEffect(() => {
-    loadObservationData();
-  }, [loadObservationData]);
+    const initializeData = async () => {
+      setIsLoading(true);
+      try {
+        await loadData();
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    initializeData();
+  }, [loadData]);
 
-  // 데이터 변경 시 부모에게 알림 (초기 로딩 제외, 실제 변경시만)
-  useEffect(() => {
-    if (!isLoading && (observationDate || observationData.length > 0)) {
-      onDataChange(allData);
+  /**
+   * 자기 관찰 통합 저장 핸들러 (FixedScheduleSection 패턴)
+   * 기본 설정과 기록을 함께 배치 처리
+   */
+  const handleSave = async () => {
+    try {
+      if (!settingsData.observationDate) {
+        toast.error('관찰 날짜를 설정해주세요.');
+        return;
+      }
+
+      // FixedScheduleSection 패턴: 현재 DB 상태 확인 후 operations 생성
+      const currentData = await selfObservationBatchApi.get(sessionId);
+
+      const settingsOperations: any = {
+        create: [],
+        update: []
+      };
+
+      const recordsOperations: any = {
+        create: [],
+        update: [],
+        delete: recordsData.deletedRecordIds || []
+      };
+
+      // 설정 operations 생성 - DB에 데이터가 있는지 확인
+      if (currentData && currentData.id) {
+        // 기존 설정 업데이트
+        settingsOperations.update.push({
+          id: currentData.id,
+          data: {
+            observationDate: settingsData.observationDate
+          }
+        });
+      } else {
+        // 새 설정 생성
+        settingsOperations.create.push({
+          observationDate: settingsData.observationDate
+        });
+      }
+
+      // 기록 operations 생성
+      recordsData.records.forEach((record) => {
+        if (!record.id || record.id.startsWith('temp-') || record.id.startsWith('record-')) {
+          // 새 기록 (ID가 없거나 임시 ID)
+          recordsOperations.create.push({
+            activity: record.activity,
+            startTime: record.startTime,
+            endTime: record.endTime,
+            satisfactionLevel: record.satisfactionLevel,
+            obstacleFactors: record.obstacleFactors,
+            conversionMethod: record.conversionMethod
+          });
+        } else {
+          // 기존 기록 업데이트
+          recordsOperations.update.push({
+            id: record.id,
+            data: {
+              activity: record.activity,
+              startTime: record.startTime,
+              endTime: record.endTime,
+              satisfactionLevel: record.satisfactionLevel,
+              obstacleFactors: record.obstacleFactors,
+              conversionMethod: record.conversionMethod
+            }
+          });
+        }
+      });
+
+      // 디버깅을 위한 로깅
+      console.log('Saving operations:', {
+        sessionId,
+        settingsOperations,
+        recordsOperations,
+        currentRecords: recordsData.records
+      });
+
+      // 통합 배치 API 호출
+      const result = await selfObservationBatchApi.batch({
+        sessionId,
+        settingsOperations,
+        recordsOperations
+      });
+
+      console.log('Save result:', result);
+
+      toast.success('자기 관찰 데이터가 저장되었습니다.');
+
+      // 저장 후 데이터 다시 로드
+      await loadData();
+
+    } catch (error) {
+      console.error('자기 관찰 저장 실패:', error);
+      toast.error('저장 중 오류가 발생했습니다.');
     }
-  }, [observationDate, observationData, isLoading]); // onDataChange 제거하여 무한 루프 방지
+  };
+
+  /**
+   * 완료 조건 체크 함수
+   */
+  const checkCompletionStatus = useCallback(async (): Promise<{
+    isCompleted: boolean;
+    missingItems: string[];
+  }> => {
+    const missingItems: string[] = [];
+
+    // 1. 관찰 날짜 체크
+    if (!settingsData.observationDate?.trim()) {
+      missingItems.push('관찰 날짜를 설정해주세요');
+    }
+
+    // 2. 시간대별 기록 체크 (하나라도 내용이 있으면 됨)
+    const hasValidRecords = recordsData.records.some(record => {
+      return (
+        record.activity?.trim() ||
+        record.startTime?.trim() ||
+        record.endTime?.trim() ||
+        record.obstacleFactors?.trim() ||
+        record.conversionMethod?.trim()
+      );
+    });
+
+    if (!hasValidRecords) {
+      missingItems.push('시간대별 자기 관찰 기록을 하나 이상 추가해주세요');
+    }
+
+    return {
+      isCompleted: missingItems.length === 0,
+      missingItems
+    };
+  }, [settingsData.observationDate, recordsData.records]);
+
+  // onCheckCompletion prop에 함수 설정
+  useEffect(() => {
+    if (onCheckCompletion) {
+      onCheckCompletion.current = checkCompletionStatus;
+    }
+  }, [checkCompletionStatus, onCheckCompletion]);
 
   /**
    * 관찰 데이터 행 업데이트
    */
   const handleUpdateRow = useCallback((id: string, updatedRow: Partial<ObservationRecord>) => {
-    setObservationData(prev =>
-      prev.map(row =>
-        row.id === id ? { ...row, ...updatedRow } : row
+    setRecordsData(prev => ({
+      ...prev,
+      records: prev.records.map(record =>
+        record.id === id ? { ...record, ...updatedRow } : record
       )
-    );
+    }));
   }, []);
 
   /**
@@ -164,7 +297,10 @@ export default function SelfObservationSection({
    */
   const handleDeleteRow = useCallback((id: string) => {
     if (window.confirm('이 관찰 기록을 삭제하시겠습니까?')) {
-      setObservationData(prev => prev.filter(row => row.id !== id));
+      setRecordsData(prev => ({
+        records: prev.records.filter(record => record.id !== id),
+        deletedRecordIds: [...prev.deletedRecordIds, id]
+      }));
       toast.success('관찰 기록이 삭제 목록에 추가되었습니다. 저장 버튼을 눌러주세요.');
     }
   }, []);
@@ -174,7 +310,7 @@ export default function SelfObservationSection({
    */
   const handleAddRow = () => {
     const newRow: ObservationRecord = {
-      id: `record-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      id: `temp-record-${Date.now()}`,
       activity: '',
       startTime: '',
       endTime: '',
@@ -182,7 +318,10 @@ export default function SelfObservationSection({
       obstacleFactors: '',
       conversionMethod: ''
     };
-    setObservationData(prev => [...prev, newRow]);
+    setRecordsData(prev => ({
+      ...prev,
+      records: [...prev.records, newRow]
+    }));
   };
 
   return (
@@ -215,38 +354,25 @@ export default function SelfObservationSection({
         </CardContent>
       </Card>
 
-      {/* 기본 정보 설정 */}
+      {/* 1. 자기 관찰 기본 설정 카드 */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="text-xl font-semibold text-gray-800">
-              자기 관찰 기본 정보
+              자기 관찰 기본 설정
             </CardTitle>
 
             <div className="flex items-center space-x-3">
-              {/* 저장 상태 표시 */}
-              {hasPendingChanges && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
-                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
-                  <span>저장 대기 중</span>
-                </div>
-              )}
-
-              {/* 수동 저장 버튼 - 항상 표시 */}
-              {isEditMode && onManualSave && (
+              {/* 기본 설정 저장 버튼 */}
+              {isEditMode && (
                 <Button
-                  onClick={handleManualSave}
-                  disabled={isSaving}
+                  onClick={handleSave}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"
                 >
-                  {isSaving ? (
-                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                  <Save className="h-4 w-4" />
+                  <span>저장</span>
                 </Button>
               )}
             </div>
@@ -260,21 +386,21 @@ export default function SelfObservationSection({
             </label>
             {isEditMode ? (
               <DatePicker
-                value={observationDate}
-                onChange={setObservationDate}
+                value={settingsData.observationDate}
+                onChange={(date) => setSettingsData(prev => ({ ...prev, observationDate: date }))}
                 placeholder="관찰할 날짜를 선택해주세요"
                 className="w-full"
               />
             ) : (
               <div className="p-3 bg-gray-50 rounded-md text-gray-900">
-                {observationDate || '관찰 날짜가 설정되지 않았습니다'}
+                {settingsData.observationDate || '관찰 날짜가 설정되지 않았습니다'}
               </div>
             )}
           </div>
         </CardContent>
       </Card>
 
-      {/* 관찰 데이터 테이블 */}
+      {/* 2. 시간대별 자기 관찰 기록 카드 */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -285,29 +411,16 @@ export default function SelfObservationSection({
               </CardTitle>
             </div>
             <div className="flex items-center space-x-3">
-              {/* 저장 상태 표시 */}
-              {hasPendingChanges && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
-                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
-                  <span>저장 대기 중</span>
-                </div>
-              )}
-
-              {/* 수동 저장 버튼 - 항상 표시 */}
-              {isEditMode && onManualSave && (
+              {/* 기록 저장 버튼 */}
+              {isEditMode && (
                 <Button
-                  onClick={handleManualSave}
-                  disabled={isSaving}
+                  onClick={handleSave}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"
                 >
-                  {isSaving ? (
-                    <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  <span>{isSaving ? '저장 중...' : '저장'}</span>
+                  <Save className="h-4 w-4" />
+                  <span>저장</span>
                 </Button>
               )}
 
@@ -334,7 +447,7 @@ export default function SelfObservationSection({
             </div>
           ) : (
             <SelfObservationTable
-              data={convertToObservationRows(observationData.filter((row, index, arr) =>
+              data={convertToObservationRows(recordsData.records.filter((row, index, arr) =>
                 // 중복 ID 제거 (같은 ID의 첫 번째 항목만 유지)
                 arr.findIndex(r => r.id === row.id) === index
               ))}

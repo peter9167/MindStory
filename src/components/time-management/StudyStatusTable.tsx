@@ -74,7 +74,7 @@ export default function StudyStatusTable({
     console.log('🎯 [StudyStatusTable] 필드 변경:', { id, field, value });
 
     const currentItem = editingData[id] || data.find(item => item.id === id)!;
-    let updatedItem = {
+    const updatedItem = {
       ...currentItem,
       [field]: value
     };

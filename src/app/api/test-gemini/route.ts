@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
         statusText: response.statusText,
         error: errorText,
         apiKeyExists: !!process.env.GEMINI_API_KEY,
-        apiKeyPrefix: process.env.GEMINI_API_KEY ? process.env.GEMINI_API_KEY.substring(0, 10) + '...' : 'N/A'
+        apiKeyPrefix: process.env.GEMINI_API_KEY ? `${process.env.GEMINI_API_KEY.substring(0, 10)  }...` : 'N/A'
       });
     }
 
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
       status: response.status,
       response: generatedText,
       apiKeyExists: !!process.env.GEMINI_API_KEY,
-      apiKeyPrefix: process.env.GEMINI_API_KEY ? process.env.GEMINI_API_KEY.substring(0, 10) + '...' : 'N/A'
+      apiKeyPrefix: process.env.GEMINI_API_KEY ? `${process.env.GEMINI_API_KEY.substring(0, 10)  }...` : 'N/A'
     });
 
   } catch (error) {
@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error',
       apiKeyExists: !!process.env.GEMINI_API_KEY,
-      apiKeyPrefix: process.env.GEMINI_API_KEY ? process.env.GEMINI_API_KEY.substring(0, 10) + '...' : 'N/A'
+      apiKeyPrefix: process.env.GEMINI_API_KEY ? `${process.env.GEMINI_API_KEY.substring(0, 10)  }...` : 'N/A'
     });
   }
 }

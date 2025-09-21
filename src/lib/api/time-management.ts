@@ -82,7 +82,18 @@ async function apiRequest<T>(
       
       // JSON 파싱 시도
       if (responseText) {
-        errorData = JSON.parse(responseText);
+        // HTML 응답인지 확인
+        if (responseText.trim().startsWith('<!DOCTYPE') || responseText.trim().startsWith('<html')) {
+          console.error('HTML 응답을 받았습니다:', responseText.substring(0, 200));
+          errorData = { message: '서버에서 HTML 응답을 반환했습니다. API 경로를 확인해주세요.' };
+        } else {
+          try {
+            errorData = JSON.parse(responseText);
+          } catch (jsonError) {
+            console.error('JSON 파싱 실패:', jsonError);
+            errorData = { message: '서버 응답을 파싱할 수 없습니다.', rawResponse: responseText.substring(0, 200) };
+          }
+        }
       }
     } catch (parseError) {
       console.error('JSON 파싱 실패:', parseError);
@@ -96,18 +107,18 @@ async function apiRequest<T>(
       url: response.url,
       method: options?.method || 'GET',
       requestBody: options?.body || 'No body',
-      responseText: responseText,
-      errorData: errorData,
+      responseText,
+      errorData,
       headers: Object.fromEntries(response.headers.entries())
     });
     
     console.error('Full error context:', {
       requestUrl: fullUrl,
-      requestOptions: requestOptions
+      requestOptions
     });
     
     // 상태코드별 구체적인 에러 메시지
-    let errorMessage = errorData.message || `HTTP error! status: ${response.status} ${response.statusText}`;
+    let errorMessage = (errorData as any)?.message || `HTTP error! status: ${response.status} ${response.statusText}`;
     
     if (response.status === 0) {
       errorMessage = '네트워크 연결을 확인해주세요.';
@@ -794,5 +805,49 @@ export const selfObservationsApi = {
       throw new Error(response.message || '자기관찰 데이터 저장 실패');
     }
     return response.data;
+  }
+};
+
+//===========================================
+// 자기 관찰 통합 API (FixedScheduleSection 패턴)
+//===========================================
+
+export const selfObservationBatchApi = {
+  // 자기 관찰 데이터 조회 (기본 설정 + 기록 통합)
+  async get(sessionId: string): Promise<any> {
+    const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(
+      `/self-observations?sessionId=${sessionId}`
+    );
+    if (!response.success) {
+      throw new Error(response.message || '자기 관찰 데이터 조회 실패');
+    }
+    return response.data;
+  },
+
+  // 배치 작업 (기본 설정 + 기록 통합 처리)
+  async batch(operations: {
+    sessionId: string;
+    settingsOperations?: {
+      create?: any[];
+      update?: any[];
+      delete?: string[];
+    };
+    recordsOperations?: {
+      create?: any[];
+      update?: any[];
+      delete?: string[];
+    };
+  }): Promise<any> {
+    const response = await apiRequest<{ success: boolean; results?: any; message?: string }>(
+      '/self-observations',
+      {
+        method: 'POST',
+        body: JSON.stringify(operations),
+      }
+    );
+    if (!response.success) {
+      throw new Error(response.message || '자기 관찰 데이터 배치 작업에 실패했습니다.');
+    }
+    return response.results;
   }
 };

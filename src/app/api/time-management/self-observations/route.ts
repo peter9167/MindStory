@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyTokenFromRequest } from '@/lib/auth';
 
-// GET /api/time-management/self-observations - 자기관찰 데이터 조회
+// 자기관찰 기본 설정과 관찰 기록을 분리된 데이터로 반환하는 GET API
 export async function GET(request: NextRequest) {
   try {
     const authResult = await verifyTokenFromRequest(request);
-    
+
     if (!authResult.success || !authResult.user) {
       return NextResponse.json(
         { success: false, message: '인증이 필요합니다.' },
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     const selfObservation = await prisma.selfObservation.findFirst({
       where: {
         userId: authResult.user.id,
-        sessionId 
+        sessionId
       },
       include: {
         selfObservationRecords: {
@@ -61,20 +61,34 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST /api/time-management/self-observations - 자기관찰 데이터 저장
+/**
+ * POST /api/time-management/self-observations
+ * FixedScheduleSection 패턴을 완전히 복제한 배치 처리 API
+ * 자기관찰 기본 설정과 관찰 기록을 함께 처리
+ */
 export async function POST(request: NextRequest) {
   try {
+    // 1. 인증 확인
     const authResult = await verifyTokenFromRequest(request);
-    
     if (!authResult.success || !authResult.user) {
       return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
+        {
+          success: false,
+          results: { settings: null, records: [], errors: [] }
+        },
         { status: 401 }
       );
     }
 
+    // 2. 요청 데이터 파싱
     const body = await request.json();
-    const { observationDate, observationRecords, sessionId } = body;
+    const { sessionId, settingsOperations, recordsOperations } = body;
+
+    console.log('API received operations:', {
+      sessionId,
+      settingsOperations,
+      recordsOperations
+    });
 
     if (!sessionId) {
       return NextResponse.json(
@@ -83,86 +97,197 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!observationDate) {
-      return NextResponse.json(
-        { success: false, message: '관찰 날짜가 필요합니다.' },
-        { status: 400 }
-      );
-    }
+    // 3. Prisma 트랜잭션으로 배치 처리
+    const results = await prisma.$transaction(async (tx) => {
+      const batchResults = {
+        settings: null as any,
+        records: [] as any[],
+        errors: [] as any[]
+      };
 
-    // 트랜잭션으로 자기관찰과 관련 데이터를 한 번에 처리
-    const savedObservation = await prisma.$transaction(async (prisma) => {
-      // 기존 자기관찰 데이터가 있는지 확인
-      const existingObservation = await prisma.selfObservation.findFirst({
-        where: {
-          userId: authResult.user!.id,
-          sessionId: sessionId
-        }
-      });
+      const userId = authResult.user!.id;
 
-      let selfObservation;
-      if (existingObservation) {
-        // 기존 데이터 업데이트
-        selfObservation = await prisma.selfObservation.update({
-          where: { id: existingObservation.id },
-          data: {
-            observationDate: new Date(observationDate),
-          },
-        });
+      // === 1. 자기관찰 기본 설정 처리 ===
+      if (settingsOperations) {
+        try {
+          // 기존 설정 확인
+          const existingSettings = await tx.selfObservation.findFirst({
+            where: {
+              userId,
+              sessionId
+            }
+          });
 
-        // 기존 관찰 기록 삭제
-        await prisma.selfObservationRecord.deleteMany({
-          where: { selfObservationId: selfObservation.id }
-        });
-      } else {
-        // 새 데이터 생성
-        selfObservation = await prisma.selfObservation.create({
-          data: {
-            userId: authResult.user!.id,
-            sessionId: sessionId,
-            observationDate: new Date(observationDate),
+          if (settingsOperations.create && settingsOperations.create.length > 0) {
+            // 새로 생성
+            const createData = settingsOperations.create[0];
+
+            if (!createData.observationDate) {
+              batchResults.errors.push({
+                operation: 'settings_create',
+                error: '관찰 날짜가 필요합니다.'
+              });
+            } else {
+              const created = await tx.selfObservation.create({
+                data: {
+                  userId,
+                  sessionId,
+                  observationDate: new Date(createData.observationDate)
+                }
+              });
+              batchResults.settings = created;
+            }
+          } else if (settingsOperations.update && settingsOperations.update.length > 0) {
+            // 기존 데이터 업데이트
+            const updateData = settingsOperations.update[0];
+
+            if (!existingSettings) {
+              batchResults.errors.push({
+                operation: 'settings_update',
+                error: '업데이트할 기본 설정이 없습니다.'
+              });
+            } else if (!updateData.data.observationDate) {
+              batchResults.errors.push({
+                operation: 'settings_update',
+                error: '관찰 날짜가 필요합니다.'
+              });
+            } else {
+              const updated = await tx.selfObservation.update({
+                where: { id: existingSettings.id },
+                data: {
+                  observationDate: new Date(updateData.data.observationDate)
+                }
+              });
+              batchResults.settings = updated;
+            }
           }
-        });
-      }
-
-      // 관찰 기록 저장
-      if (observationRecords && observationRecords.length > 0) {
-        await prisma.selfObservationRecord.createMany({
-          data: observationRecords.map((record: any) => ({
-            selfObservationId: selfObservation.id,
-            activity: record.activity?.trim() || '',
-            startTime: record.startTime?.trim() || '',
-            endTime: record.endTime?.trim() || '',
-            satisfactionLevel: parseInt(record.satisfactionLevel) || 1,
-            obstacleFactors: record.obstacleFactors?.trim() || null,
-            conversionMethod: record.conversionMethod?.trim() || null
-          }))
-        });
-      }
-
-      return selfObservation;
-    });
-
-    // 저장된 자기관찰 데이터를 관련 데이터와 함께 조회하여 반환
-    const fullSelfObservation = await prisma.selfObservation.findUnique({
-      where: { id: savedObservation.id },
-      include: {
-        selfObservationRecords: {
-          orderBy: { createdAt: 'asc' }
+        } catch (error) {
+          console.error('자기관찰 기본 설정 처리 실패:', error);
+          batchResults.errors.push({
+            operation: 'settings',
+            error: error instanceof Error ? error.message : '기본 설정 처리에 실패했습니다.'
+          });
         }
       }
+
+      // === 2. 자기관찰 기록 처리 ===
+      if (recordsOperations) {
+        // 기본 설정이 있는지 확인 (기록은 기본 설정에 의존)
+        const currentSettings = batchResults.settings || await tx.selfObservation.findFirst({
+          where: { userId, sessionId }
+        });
+
+        if (!currentSettings) {
+          batchResults.errors.push({
+            operation: 'records',
+            error: '자기관찰 기본 설정이 필요합니다.'
+          });
+        } else {
+          // DELETE 작업 먼저 처리
+          if (recordsOperations.delete && recordsOperations.delete.length > 0) {
+            try {
+              await tx.selfObservationRecord.deleteMany({
+                where: {
+                  id: { in: recordsOperations.delete },
+                  selfObservationId: currentSettings.id
+                }
+              });
+            } catch (error) {
+              console.error('관찰 기록 삭제 실패:', error);
+            }
+          }
+
+          // CREATE 작업 처리
+          if (recordsOperations.create && recordsOperations.create.length > 0) {
+            for (const [index, createData] of recordsOperations.create.entries()) {
+              try {
+                // 완전히 빈 데이터만 건너뛰기 (activity가 있으면 저장)
+                if (!createData.activity?.trim() && !createData.startTime?.trim() && !createData.endTime?.trim()) {
+                  // 모든 필드가 완전히 비어있는 경우만 건너뛰기
+                  continue;
+                }
+
+                const created = await tx.selfObservationRecord.create({
+                  data: {
+                    selfObservationId: currentSettings.id,
+                    activity: createData.activity?.trim() || '',
+                    startTime: createData.startTime?.trim() || '',
+                    endTime: createData.endTime?.trim() || '',
+                    satisfactionLevel: parseInt(createData.satisfactionLevel) || 3,
+                    obstacleFactors: createData.obstacleFactors?.trim() || null,
+                    conversionMethod: createData.conversionMethod?.trim() || null
+                  }
+                });
+
+                batchResults.records.push(created);
+              } catch (error) {
+                console.error(`관찰 기록 생성 실패 (Index: ${index}):`, error);
+                batchResults.errors.push({
+                  operation: 'record_create',
+                  index,
+                  error: error instanceof Error ? error.message : '관찰 기록 생성에 실패했습니다.'
+                });
+              }
+            }
+          }
+
+          // UPDATE 작업 처리
+          if (recordsOperations.update && recordsOperations.update.length > 0) {
+            for (const { id, data: updateData } of recordsOperations.update) {
+              try {
+                const updated = await tx.selfObservationRecord.update({
+                  where: {
+                    id,
+                    selfObservationId: currentSettings.id // 보안: 자신의 데이터만 수정 가능
+                  },
+                  data: {
+                    activity: updateData.activity?.trim() || '',
+                    startTime: updateData.startTime?.trim() || '',
+                    endTime: updateData.endTime?.trim() || '',
+                    satisfactionLevel: parseInt(updateData.satisfactionLevel) || 3,
+                    obstacleFactors: updateData.obstacleFactors?.trim() || null,
+                    conversionMethod: updateData.conversionMethod?.trim() || null
+                  }
+                });
+
+                batchResults.records.push(updated);
+              } catch (error) {
+                console.error(`관찰 기록 수정 실패 (ID: ${id}):`, error);
+                batchResults.errors.push({
+                  operation: 'record_update',
+                  id,
+                  error: error instanceof Error ? error.message : '관찰 기록 수정에 실패했습니다.'
+                });
+              }
+            }
+          }
+
+          // 모든 기록을 다시 조회하여 정렬된 상태로 반환
+          const allRecords = await tx.selfObservationRecord.findMany({
+            where: { selfObservationId: currentSettings.id },
+            orderBy: { createdAt: 'asc' }
+          });
+          batchResults.records = allRecords;
+        }
+      }
+
+      return batchResults;
     });
 
+    // 4. 응답 반환
     return NextResponse.json({
       success: true,
-      data: fullSelfObservation,
-      message: '자기관찰 데이터가 저장되었습니다.',
+      results,
+      message: '자기관찰 데이터가 저장되었습니다.'
     });
 
   } catch (error) {
-    console.error('자기관찰 데이터 저장 오류:', error);
+    console.error('자기관찰 데이터 배치 처리 중 오류:', error);
     return NextResponse.json(
-      { success: false, message: '자기관찰 데이터 저장에 실패했습니다.' },
+      {
+        success: false,
+        results: { settings: null, records: [], errors: [] }
+      },
       { status: 500 }
     );
   }
