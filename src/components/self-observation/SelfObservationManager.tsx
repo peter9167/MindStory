@@ -23,8 +23,9 @@ import { weeklyPlanRowsApi } from '@/lib/api/time-management';
 // 자기 관찰 분석 데이터 타입 정의
 export interface ObservationRow {
   id: string;
-  category: string;
-  time: string;
+  obstacleFactors: string;
+  startTime: string;
+  endTime: string;
   interruption: string;
   content: string;
   method: string;
@@ -92,8 +93,9 @@ export default function SelfObservationManager() {
             
             return {
               id: originalId,
-              category: row.monday || '',     // 저해 요인
-              time: row.tuesday || '',        // 시간
+              obstacleFactors: row.monday || '',     // 저해 요인
+              startTime: row.tuesday ? row.tuesday.split(' ~ ')[0] || '' : '',
+              endTime: row.tuesday ? row.tuesday.split(' ~ ')[1] || '' : '',
               interruption: row.wednesday || '', // 만족도
               content: row.thursday || '',     // 활동 내용
               method: row.friday || ''        // 전환 방법
@@ -152,8 +154,9 @@ export default function SelfObservationManager() {
   const handleAddTimeSlot = useCallback(() => {
     const newRow: ObservationRow = {
       id: `time-${Date.now()}`,
-      category: '',
-      time: '',
+      obstacleFactors: '',
+      startTime: '',
+      endTime: '',
       interruption: '',
       content: '',
       method: ''
@@ -233,7 +236,7 @@ export default function SelfObservationManager() {
       // 3. 관찰 데이터 저장
       for (const row of observationData) {
         // 빈 행은 건너뛰기 (모든 필드가 비어있거나 ID만 있는 경우)
-        const hasContent = row.category.trim() || row.time.trim() || row.interruption.trim() || 
+        const hasContent = row.obstacleFactors.trim() || row.startTime.trim() || row.endTime.trim() || row.interruption.trim() || 
                           row.content.trim() || row.method.trim();
         
         if (!hasContent) {
@@ -248,8 +251,8 @@ export default function SelfObservationManager() {
           
           await weeklyPlanRowsApi.create({
             weekLabel: weekLabel,
-            monday: row.category || '',      // 저해 요인
-            tuesday: row.time || '',         // 시간
+            monday: row.obstacleFactors || '',      // 저해 요인
+            tuesday: row.startTime && row.endTime ? `${row.startTime} ~ ${row.endTime}` : '',
             wednesday: row.interruption || '', // 만족도
             thursday: row.content || '',     // 활동 내용
             friday: row.method || '',        // 전환 방법

@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/table';
 import { Trash2, Plus, Check, X } from 'lucide-react';
 import { ObservationRow, DEFAULT_CATEGORIES } from './SelfObservationManager';
-import TimeRangeSelectorButton from '@/components/ui/time-range-selector-button';
+import SimpleTimeSelector from '@/components/ui/simple-time-selector';
 
 // 만족도에 따른 저해 요인 제안
 const OBSTACLE_SUGGESTIONS = {
@@ -75,12 +75,9 @@ export default function SelfObservationTable({
    * 시간 문자열을 분단위로 변환하여 정렬용 숫자 반환
    */
   const parseTimeForSorting = useCallback((timeString: string): number => {
-    if (!timeString || !timeString.includes('-')) return 0;
+    if (!timeString || !timeString.includes(':')) return 0;
 
-    const [startTime] = timeString.split('-');
-    if (!startTime || !startTime.includes(':')) return 0;
-
-    const timeParts = startTime.split(':').map(Number);
+    const timeParts = timeString.split(':').map(Number);
     const hours = timeParts[0];
     const minutes = timeParts[1];
 
@@ -94,8 +91,8 @@ export default function SelfObservationTable({
    */
   const sortedData = useMemo(() => {
     return [...data].sort((a, b) => {
-      const timeA = parseTimeForSorting(a.time);
-      const timeB = parseTimeForSorting(b.time);
+      const timeA = parseTimeForSorting(a.startTime);
+      const timeB = parseTimeForSorting(b.startTime);
       return timeA - timeB; // 시간이 낮은 순서대로 정렬
     });
   }, [data, parseTimeForSorting]);
@@ -195,13 +192,13 @@ export default function SelfObservationTable({
                   {row.content || '-'}
                 </TableCell>
                 <TableCell className="text-center">
-                  {row.time || '-'}
+                  {row.startTime && row.endTime ? `${row.startTime} ~ ${row.endTime}` : '-'}
                 </TableCell>
                 <TableCell className="text-center">
                   {row.interruption ? getSatisfactionText(row.interruption) : '-'}
                 </TableCell>
                 <TableCell className="text-center">
-                  {row.category || '-'}
+                  {row.obstacleFactors || '-'}
                 </TableCell>
                 <TableCell className="text-center">
                   {row.method || '-'}
@@ -284,13 +281,12 @@ export default function SelfObservationTable({
 
                 {/* 시간 */}
                 <TableCell>
-                  <TimeRangeSelectorButton
-                    value={row.time}
-                    onChange={(timeRange) => handleCellUpdate(row.id, 'time', timeRange)}
-                    placeholder="시간 선택"
-                    size="sm"
-                    title="관찰 시간대 선택"
-                    description="해당 활동의 시간대를 선택해주세요"
+                  <SimpleTimeSelector
+                    startTime={row.startTime}
+                    endTime={row.endTime}
+                    onStartTimeChange={(time) => handleCellUpdate(row.id, 'startTime', time)}
+                    onEndTimeChange={(time) => handleCellUpdate(row.id, 'endTime', time)}
+                    className="justify-center"
                   />
                 </TableCell>
 
@@ -317,8 +313,8 @@ export default function SelfObservationTable({
                 <TableCell>
                   <Textarea
                     placeholder={getObstaclePlaceholder(row.interruption)}
-                    value={row.category}
-                    onChange={(e) => handleCellUpdate(row.id, 'category', e.target.value)}
+                    value={row.obstacleFactors}
+                    onChange={(e) => handleCellUpdate(row.id, 'obstacleFactors', e.target.value)}
                     className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal text-center"
                   />
                 </TableCell>
