@@ -77,9 +77,6 @@ export async function POST(
 		// 2. 요청 데이터 파싱
 		const body: WeeklyTimeTableBatchOperationRequest = await request.json();
 		const { sessionId, operations} = body;
-		console.log("-------------------------------!!")
-		console.log(operations)
-		console.log("-------------------------------!!")
 
 		// 3. Prisma 트랜잭션으로 배치 처리
 		const results = await prisma.$transaction(async (tx: any) => {
