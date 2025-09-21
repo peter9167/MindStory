@@ -90,12 +90,12 @@ model StudySubject {
   purpose         String
   priority        Priority               @default(보통)
   weeklyHours     Int                    @default(0) @map("weekly_hours")
-  periodStartDate DateTime?              @map("period_start_date") @db.Date
-  periodEndDate   DateTime?              @map("period_end_date") @db.Date
-  progressStatus  String                 @default("현재까지") @map("progress_status") @db.VarChar(20)
   rolePerformance String                 @map("role_performance") @db.VarChar(50)
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  periodStartDate DateTime?              @map("period_start_date") @db.Date
+  periodEndDate   DateTime?              @map("period_end_date") @db.Date
+  progressStatus  String                 @default("현재까지") @map("progress_status") @db.VarChar(20)
   session         TimeManagementSession? @relation(fields: [sessionId], references: [id])
   user            User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -171,29 +171,19 @@ model OtherPlan {
   @@map("other_plans")
 }
 
-
-
-
-
-
-
-
-
-
-
 model WeeklySchedule {
-  id                  String              @id @default(uuid()) @db.Uuid
-  userId              String              @map("user_id") @db.Uuid
-  sessionId           String?             @map("session_id") @db.Uuid
-  name                String              @db.VarChar(100)
-  startDate           DateTime            @map("start_date") @db.Date
-  endDate             DateTime            @map("end_date") @db.Date
-  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
-  timeSlots           TimeSlot[]
-  dailyTimeSummaries  DailyTimeSummary[]
-  session             TimeManagementSession? @relation(fields: [sessionId], references: [id])
-  user                User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                 String                 @id @default(uuid()) @db.Uuid
+  userId             String                 @map("user_id") @db.Uuid
+  sessionId          String?                @map("session_id") @db.Uuid
+  name               String                 @db.VarChar(100)
+  startDate          DateTime               @map("start_date") @db.Date
+  endDate            DateTime               @map("end_date") @db.Date
+  createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  dailyTimeSummaries DailyTimeSummary[]
+  timeSlots          TimeSlot[]
+  session            TimeManagementSession? @relation(fields: [sessionId], references: [id])
+  user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([sessionId])
@@ -208,10 +198,10 @@ model TimeSlot {
   startTime        String         @map("start_time") @db.VarChar(10)
   endTime          String         @map("end_time") @db.VarChar(10)
   activity         String         @db.VarChar(200)
-  isFixed          Boolean        @default(false) @map("is_fixed")
-  studyHours       Float?         @map("study_hours")
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  isFixed          Boolean        @default(false) @map("is_fixed")
+  studyHours       Float?         @map("study_hours")
   weeklySchedule   WeeklySchedule @relation(fields: [weeklyScheduleId], references: [id], onDelete: Cascade)
 
   @@index([weeklyScheduleId])
@@ -222,33 +212,25 @@ model TimeSlot {
 }
 
 model DailyTimeSummary {
-  id               String         @id @default(uuid()) @db.Uuid
-  weeklyScheduleId String         @map("weekly_schedule_id") @db.Uuid
-  day              DayOfWeek
-  fixedTimeMinutes Int            @default(0) @map("fixed_time_minutes")
-  availableTimeMinutes Int        @default(0) @map("available_time_minutes")
-  netStudyTimeMinutes Int         @default(0) @map("net_study_time_minutes")
-  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  weeklySchedule   WeeklySchedule @relation(fields: [weeklyScheduleId], references: [id], onDelete: Cascade)
+  id                   String         @id @default(uuid()) @db.Uuid
+  weeklyScheduleId     String         @map("weekly_schedule_id") @db.Uuid
+  day                  DayOfWeek
+  fixedTimeMinutes     Int            @default(0) @map("fixed_time_minutes")
+  availableTimeMinutes Int            @default(0) @map("available_time_minutes")
+  netStudyTimeMinutes  Int            @default(0) @map("net_study_time_minutes")
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  weeklySchedule       WeeklySchedule @relation(fields: [weeklyScheduleId], references: [id], onDelete: Cascade)
 
   @@unique([weeklyScheduleId, day])
   @@index([weeklyScheduleId])
   @@map("daily_time_summaries")
 }
 
-
-
-
-
-
-
-
 model SelfObservation {
   id                     String                  @id @default(uuid()) @db.Uuid
   sessionId              String                  @map("session_id") @db.Uuid
   userId                 String                  @map("user_id") @db.Uuid
-  observationName        String                  @map("observation_name") @db.VarChar(200)
   observationDate        DateTime                @map("observation_date") @db.Date
   createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -520,5 +502,3 @@ enum ActivityCategory {
   SELF_CARE @map("self-care")
   OTHER     @map("other")
 }
-
-// StudyTimeType enum 제거됨 - TimeSlot.isFixed Boolean으로 대체

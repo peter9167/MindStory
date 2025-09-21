@@ -2,7 +2,6 @@
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import DatePicker from '@/components/ui/date-picker';
@@ -43,7 +42,6 @@ export default function SelfObservationManager() {
   const router = useRouter();
 
   // 기본 정보 상태
-  const [observationName, setObservationName] = useState('나의 자기 관찰 분석');
   const [observationDate, setObservationDate] = useState('');
   
   // 관찰 데이터 상태
@@ -76,8 +74,7 @@ export default function SelfObservationManager() {
       if (observationRows.length > 0) {
         const basicInfo = planRows.find(row => row.weekLabel === 'SELF_OBS_BASIC');
         if (basicInfo) {
-          setObservationName(basicInfo.monday || '나의 자기 관찰 분석');
-          setObservationDate(basicInfo.tuesday || '');
+          setObservationDate(basicInfo.monday || '');
         }
         
         const loadedData: ObservationRow[] = observationRows
@@ -122,7 +119,6 @@ export default function SelfObservationManager() {
         try {
           const parsedData = JSON.parse(savedData);
           setObservationData(parsedData.observationData || []);
-          setObservationName(parsedData.observationName || '나의 자기 관찰 분석');
           setObservationDate(parsedData.observationDate || '');
           console.log('localStorage에서 백업 데이터 로드 완료');
         } catch (error) {
@@ -185,11 +181,6 @@ export default function SelfObservationManager() {
    * 전체 관찰 데이터 저장
    */
   const handleSaveObservation = useCallback(async () => {
-    if (!observationName.trim()) {
-      toast.error('관찰 분석 이름을 입력해주세요.');
-      return;
-    }
-
     if (!observationDate) {
       toast.error('관찰 날짜를 입력해주세요.');
       return;
@@ -202,7 +193,6 @@ export default function SelfObservationManager() {
       // API 실패시에도 localStorage에 저장
       try {
         const dataToSave = {
-          observationName,
           observationDate,
           observationData,
           updatedAt: new Date().toISOString()
@@ -236,8 +226,8 @@ export default function SelfObservationManager() {
       // 2. 기본 정보 저장
       await weeklyPlanRowsApi.create({
         weekLabel: 'SELF_OBS_BASIC',
-        monday: observationName,
-        tuesday: observationDate,
+        monday: observationDate,
+        tuesday: '',
       });
 
       // 3. 관찰 데이터 저장
@@ -273,7 +263,6 @@ export default function SelfObservationManager() {
 
       // 4. localStorage 백업도 유지
       const dataToSave = {
-        observationName,
         observationDate,
         observationData,
         updatedAt: new Date().toISOString()
@@ -309,7 +298,6 @@ export default function SelfObservationManager() {
       // 실패시에도 localStorage에는 백업 저장
       try {
         const dataToSave = {
-          observationName,
           observationDate,
           observationData,
           updatedAt: new Date().toISOString()
@@ -320,7 +308,7 @@ export default function SelfObservationManager() {
         console.error('localStorage 백업 저장 실패:', localError);
       }
     }
-  }, [observationName, observationDate, observationData]);
+  }, [observationDate, observationData]);
 
   /**
    * 관찰 데이터 초기화
@@ -340,7 +328,6 @@ export default function SelfObservationManager() {
 
       // 2. 로컬 상태 초기화
       setObservationData([]);
-      setObservationName('나의 자기 관찰 분석');
       setObservationDate('');
       
       // 3. localStorage도 삭제
@@ -476,25 +463,6 @@ export default function SelfObservationManager() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          {/* 관찰 분석 이름 */}
-          <div className="space-y-3">
-            <div className="flex items-center space-x-2">
-              <div className="w-2 h-2 bg-purple-500 rounded-full" />
-              <h4 className="font-medium text-gray-800">관찰 분석 이름</h4>
-            </div>
-            {isEditMode ? (
-              <Input
-                placeholder="예: 2024년 3월 둘째 주 자기 관찰"
-                value={observationName}
-                onChange={(e) => setObservationName(e.target.value)}
-              />
-            ) : (
-              <div className="p-3 bg-gray-50 rounded-md border text-sm text-gray-700">
-                {observationName || '입력되지 않았습니다.'}
-              </div>
-            )}
-          </div>
-
           {/* 관찰 날짜 */}
           <div className="space-y-3">
             <div className="flex items-center space-x-2">

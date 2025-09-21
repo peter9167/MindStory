@@ -4,6 +4,7 @@ import React, { useCallback, useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import ActivityCombobox from '@/components/ui/activity-combobox';
 import { Textarea } from '@/components/ui/textarea';
 import { 
   Table,
@@ -13,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Trash2, Plus, Clock } from 'lucide-react';
+import { Trash2, Plus, Check, X } from 'lucide-react';
 import { ObservationRow, DEFAULT_CATEGORIES } from './SelfObservationManager';
 import TimeRangeSelectorButton from '@/components/ui/time-range-selector-button';
 
@@ -67,19 +68,24 @@ export default function SelfObservationTable({
   onDelete,
   onAddTimeSlot
 }: SelfObservationTableProps) {
+  // 직접 입력 관리를 위한 state
+  const [customInputs, setCustomInputs] = useState<Record<string, string>>({});
 
   /**
    * 시간 문자열을 분단위로 변환하여 정렬용 숫자 반환
    */
   const parseTimeForSorting = useCallback((timeString: string): number => {
     if (!timeString || !timeString.includes('-')) return 0;
-    
+
     const [startTime] = timeString.split('-');
     if (!startTime || !startTime.includes(':')) return 0;
-    
-    const [hours, minutes] = startTime.split(':').map(Number);
-    if (isNaN(hours) || isNaN(minutes)) return 0;
-    
+
+    const timeParts = startTime.split(':').map(Number);
+    const hours = timeParts[0];
+    const minutes = timeParts[1];
+
+    if (hours === undefined || minutes === undefined || isNaN(hours) || isNaN(minutes)) return 0;
+
     return hours * 60 + minutes; // 분 단위로 변환
   }, []);
 
@@ -103,6 +109,43 @@ export default function SelfObservationTable({
     value: string
   ) => {
     onUpdate(id, { [field]: value });
+  }, [onUpdate]);
+
+  /**
+   * 직접 입력 핸들러
+   */
+  const handleCustomInputChange = useCallback((id: string, value: string) => {
+    setCustomInputs(prev => ({
+      ...prev,
+      [id]: value
+    }));
+  }, []);
+
+  /**
+   * 직접 입력 완료 핸들러
+   */
+  const handleCustomInputComplete = useCallback((id: string) => {
+    const customValue = customInputs[id]?.trim();
+    if (customValue) {
+      onUpdate(id, { content: customValue });
+      setCustomInputs(prev => {
+        const newInputs = { ...prev };
+        delete newInputs[id];
+        return newInputs;
+      });
+    }
+  }, [customInputs, onUpdate]);
+
+  /**
+   * 직접 입력 취소 핸들러
+   */
+  const handleCustomInputCancel = useCallback((id: string) => {
+    onUpdate(id, { content: '' });
+    setCustomInputs(prev => {
+      const newInputs = { ...prev };
+      delete newInputs[id];
+      return newInputs;
+    });
   }, [onUpdate]);
 
 
@@ -191,36 +234,51 @@ export default function SelfObservationTable({
               <TableRow key={row.id} className="hover:bg-gray-50">
                 {/* 활동 내용 */}
                 <TableCell>
-                  <Select
-                    value={row.content}
-                    onValueChange={(value) => handleCellUpdate(row.id, 'content', value)}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="활동 선택" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DEFAULT_CATEGORIES.map((category) => (
-                        <div key={category.id}>
-                          <div className="px-2 py-1 text-xs font-medium text-gray-500 bg-gray-100">
-                            {category.label}
-                          </div>
-                          {category.activities.map((activity) => (
-                            <SelectItem key={activity} value={activity}>
-                              {activity}
-                            </SelectItem>
-                          ))}
-                        </div>
-                      ))}
-                      <SelectItem value="custom">직접 입력</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <ActivityCombobox
+                    categories={DEFAULT_CATEGORIES}
+                    value={row.content === 'custom' ? '' : row.content}
+                    onChange={(value) => handleCellUpdate(row.id, 'content', value)}
+                    placeholder="활동 선택"
+                    className="w-full"
+                  />
                   {row.content === 'custom' && (
-                    <Input
-                      className="mt-2 text-center"
-                      placeholder="활동 내용 입력"
-                      value={row.content}
-                      onChange={(e) => handleCellUpdate(row.id, 'content', e.target.value)}
-                    />
+                    <div className="mt-2 space-y-2">
+                      <div className="flex items-center space-x-2">
+                        <Input
+                          className="text-center flex-1"
+                          placeholder="활동 내용을 입력하세요"
+                          value={customInputs[row.id] || ''}
+                          onChange={(e) => handleCustomInputChange(row.id, e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              handleCustomInputComplete(row.id);
+                            } else if (e.key === 'Escape') {
+                              handleCustomInputCancel(row.id);
+                            }
+                          }}
+                          autoFocus
+                        />
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleCustomInputComplete(row.id)}
+                          className="text-green-600 hover:text-green-700 hover:bg-green-50"
+                        >
+                          <Check className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleCustomInputCancel(row.id)}
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="text-xs text-gray-500 text-center">
+                        Enter: 완료 | Esc: 취소
+                      </div>
+                    </div>
                   )}
                 </TableCell>
 

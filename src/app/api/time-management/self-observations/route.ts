@@ -74,18 +74,11 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { observationName, observationDate, observationRecords, sessionId } = body;
+    const { observationDate, observationRecords, sessionId } = body;
 
     if (!sessionId) {
       return NextResponse.json(
         { success: false, message: 'sessionId가 필요합니다.' },
-        { status: 400 }
-      );
-    }
-
-    if (!observationName?.trim()) {
-      return NextResponse.json(
-        { success: false, message: '관찰 이름이 필요합니다.' },
         { status: 400 }
       );
     }
@@ -113,7 +106,6 @@ export async function POST(request: NextRequest) {
         selfObservation = await prisma.selfObservation.update({
           where: { id: existingObservation.id },
           data: {
-            observationName: observationName.trim(),
             observationDate: new Date(observationDate),
           },
         });
@@ -128,7 +120,6 @@ export async function POST(request: NextRequest) {
           data: {
             userId: authResult.user!.id,
             sessionId: sessionId,
-            observationName: observationName.trim(),
             observationDate: new Date(observationDate),
           }
         });

@@ -778,7 +778,6 @@ export const selfObservationsApi = {
 
   // 자기관찰 데이터 저장
   async save(data: {
-    observationName: string;
     observationDate: string;
     observationRecords: any[];
     sessionId: string;

@@ -2,21 +2,18 @@
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import DatePicker from '@/components/ui/date-picker';
-import { 
-  Search,
+import {
   BarChart3,
   RotateCcw,
   Plus,
-  Save,
-  CheckCircle
+  Save
 } from 'lucide-react';
 import { toast } from 'sonner';
 import SelfObservationTable from '../../self-observation/SelfObservationTable';
 import { selfObservationsApi } from '@/lib/api/time-management';
+import { ObservationRow } from '../../self-observation/SelfObservationManager';
 
 // 자기 관찰 분석 데이터 타입 정의 (DB 스키마 기반)
 export interface ObservationRecord {
@@ -29,16 +26,7 @@ export interface ObservationRecord {
   conversionMethod: string;
 }
 
-// 기본 카테고리 정의
-export const DEFAULT_CATEGORIES = [
-  { id: 'basic', label: '기본', activities: ['수면', '식사', '준비', '이동', '학교'] },
-  { id: 'study', label: '학습', activities: ['학원', '과외', '마인드스토리', '숙제', '공부'] },
-  { id: 'leisure', label: '여가활동', activities: ['휴식', '인적교류', '취미', 'TV', '스마트폰', '종교', '게임', '운동'] },
-  { id: 'other', label: '기타', activities: [] }
-];
-
 interface SelfObservationData {
-  observationName: string;
   observationDate: string;
   observationRecords: ObservationRecord[];
 }
@@ -51,38 +39,47 @@ interface SelfObservationSectionProps {
   hasPendingChanges?: boolean;
 }
 
-export default function SelfObservationSection({ 
-  isEditMode, 
+export default function SelfObservationSection({
+  isEditMode,
   onDataChange,
   sessionId,
   onManualSave,
   hasPendingChanges = false
 }: SelfObservationSectionProps) {
   // 기본 정보 상태
-  const [observationName, setObservationName] = useState('');
   const [observationDate, setObservationDate] = useState('');
-  
+
   // 관찰 데이터 상태
   const [observationData, setObservationData] = useState<ObservationRecord[]>([]);
-  
+
+  // ObservationRecord를 ObservationRow로 변환
+  const convertToObservationRows = (records: ObservationRecord[]): ObservationRow[] => {
+    return records.map(record => ({
+      id: record.id,
+      category: '', // 임시로 빈 문자열
+      time: `${record.startTime}-${record.endTime}`,
+      interruption: record.obstacleFactors,
+      content: record.activity,
+      method: record.conversionMethod
+    }));
+  };
+
   // 로딩 상태
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // 전체 데이터 결합
   const allData = {
-    observationName,
     observationDate,
     observationRecords: observationData
   };
-
 
   /**
    * 수동 저장 함수
    */
   const handleManualSave = async () => {
     if (!onManualSave) return;
-    
+
     setIsSaving(true);
     try {
       await onManualSave();
@@ -106,17 +103,16 @@ export default function SelfObservationSection({
       console.log('Final observation data being passed to parent:', observationData.map(row => row.id));
       onDataChange(allData);
     }
-  }, [observationName, observationDate, observationData, isLoading]); // onDataChange 제거하여 의존성 순환 방지
+  }, [observationDate, observationData, isLoading]);
 
   const loadObservationData = async () => {
     try {
       setIsLoading(true);
       const observationData = await selfObservationsApi.get(sessionId);
-      
+
       if (observationData) {
-        setObservationName(observationData.observationName || '');
         setObservationDate(observationData.observationDate ? new Date(observationData.observationDate).toISOString().split('T')[0] : '');
-        
+
         const records: ObservationRecord[] = (observationData.selfObservationRecords || []).map((record: any) => ({
           id: record.id,
           activity: record.activity || '',
@@ -126,7 +122,7 @@ export default function SelfObservationSection({
           obstacleFactors: record.obstacleFactors || '',
           conversionMethod: record.conversionMethod || ''
         }));
-        
+
         console.log('Loaded observation records:', records.length);
         setObservationData(records);
       }
@@ -142,8 +138,8 @@ export default function SelfObservationSection({
    * 관찰 데이터 행 업데이트
    */
   const handleUpdateRow = useCallback((id: string, updatedRow: Partial<ObservationRecord>) => {
-    setObservationData(prev => 
-      prev.map(row => 
+    setObservationData(prev =>
+      prev.map(row =>
         row.id === id ? { ...row, ...updatedRow } : row
       )
     );
@@ -175,222 +171,6 @@ export default function SelfObservationSection({
     setObservationData(prev => [...prev, newRow]);
   };
 
-  /**
-   * 중학생 2학년 테스트 데이터로 채우기
-   */
-  const handleFillTestData = () => {
-    const today = new Date();
-    const dateStr = today.toISOString().split('T')[0];
-    
-    // 기본 정보 설정
-    setObservationName('중2 하루 시간 사용 관찰 분석');
-    setObservationDate(dateStr);
-
-    // 중학생 2학년의 하루 일과 관찰 데이터
-    const testObservationData: ObservationRow[] = [
-      {
-        id: `time-${Date.now()}-1`,
-        category: '기본',
-        time: '06:30-07:00',
-        interruption: '없음',
-        content: '기상, 세면, 아침 준비',
-        method: '일상적 루틴'
-      },
-      {
-        id: `time-${Date.now()}-2`,
-        category: '기본',
-        time: '07:00-07:30',
-        interruption: '스마트폰',
-        content: '아침식사',
-        method: '가족과 함께'
-      },
-      {
-        id: `time-${Date.now()}-3`,
-        category: '기본',
-        time: '07:30-08:10',
-        interruption: '없음',
-        content: '등교 준비 및 이동',
-        method: '버스 이용'
-      },
-      {
-        id: `time-${Date.now()}-4`,
-        category: '기본',
-        time: '08:10-15:30',
-        interruption: '친구들과의 대화',
-        content: '학교 수업 (1~7교시)',
-        method: '강의 수강, 노트 필기'
-      },
-      {
-        id: `time-${Date.now()}-5`,
-        category: '여가활동',
-        time: '15:30-16:00',
-        interruption: '스마트폰',
-        content: '하교 및 휴식',
-        method: '친구들과 이동'
-      },
-      {
-        id: `time-${Date.now()}-6`,
-        category: '학습',
-        time: '16:00-17:30',
-        interruption: '없음',
-        content: '수학 학원 수업',
-        method: '개념 학습, 문제 풀이'
-      },
-      {
-        id: `time-${Date.now()}-7`,
-        category: '기본',
-        time: '18:00-19:00',
-        interruption: 'TV',
-        content: '저녁식사 및 휴식',
-        method: '가족과 함께'
-      },
-      {
-        id: `time-${Date.now()}-8`,
-        category: '학습',
-        time: '19:00-20:30',
-        interruption: '스마트폰',
-        content: '숙제 및 복습 (영어, 국어)',
-        method: '자기주도학습'
-      },
-      {
-        id: `time-${Date.now()}-9`,
-        category: '학습',
-        time: '20:30-21:30',
-        interruption: '없음',
-        content: '수학 문제 풀이',
-        method: '개인 학습'
-      },
-      {
-        id: `time-${Date.now()}-10`,
-        category: '여가활동',
-        time: '21:30-22:30',
-        interruption: '게임',
-        content: '휴식, 스마트폰 사용',
-        method: '개인 시간'
-      },
-      {
-        id: `time-${Date.now()}-11`,
-        category: '기본',
-        time: '22:30-23:00',
-        interruption: '없음',
-        content: '세면 및 취침 준비',
-        method: '일상적 루틴'
-      }
-    ];
-
-    setObservationData(testObservationData);
-    toast.success('중학생 2학년 자기관찰 테스트 데이터가 입력되었습니다.');
-  };
-
-  /**
-   * 전체 관찰 데이터 저장
-   */
-  const handleSaveObservation = useCallback(async () => {
-    if (!observationName.trim()) {
-      toast.error('관찰 분석 이름을 입력해주세요.');
-      return;
-    }
-
-    if (!observationDate) {
-      toast.error('관찰 날짜를 입력해주세요.');
-      return;
-    }
-
-    try {
-      // 1. 기존 자기관찰 데이터 삭제
-      const existingRows = await weeklyPlanRowsApi.getAll();
-      const selfObsRows = existingRows.filter(row => 
-        row.weekLabel.startsWith('SO_') || row.weekLabel.startsWith('SELF_OBS_')
-      );
-      
-      for (const row of selfObsRows) {
-        try {
-          await weeklyPlanRowsApi.delete(row.id);
-        } catch (deleteError) {
-          console.error(`기존 관찰 행 삭제 실패 (${row.weekLabel}):`, deleteError);
-        }
-      }
-
-      // 2. 기본 정보 저장
-      await weeklyPlanRowsApi.create({
-        sessionId: sessionId,
-        weekLabel: 'SELF_OBS_BASIC',
-        monday: observationName,
-        tuesday: observationDate,
-        wednesday: '',
-        thursday: '',
-        friday: '',
-        saturday: '',
-        sunday: '',
-        startDate: null,
-        endDate: null
-      });
-
-      // 3. 관찰 데이터 저장
-      for (const row of observationData) {
-        const hasContent = row.category.trim() || row.time.trim() || row.interruption.trim() || 
-                          row.content.trim() || row.method.trim();
-        
-        if (!hasContent) {
-          continue;
-        }
-
-        try {
-          const shortId = row.id.replace('time-', '').slice(-8);
-          const weekLabel = `SO_${shortId}`;
-          
-          await weeklyPlanRowsApi.create({
-            sessionId: sessionId,
-            weekLabel: weekLabel,
-            monday: row.category || '',
-            tuesday: row.time || '',
-            wednesday: row.interruption || '',
-            thursday: row.content || '',
-            friday: row.method || '',
-            saturday: '',
-            sunday: '',
-            startDate: null,
-            endDate: null
-          });
-        } catch (rowError) {
-          console.error(`관찰 행 저장 실패 (${row.id}):`, rowError);
-        }
-      }
-      
-      toast.success(`자기 관찰 분석이 저장되었습니다. (${observationData.length}개 시간대)`);
-    } catch (error) {
-      console.error('관찰 데이터 저장 실패:', error);
-      toast.error('저장에 실패했습니다.');
-    }
-  }, [observationName, observationDate, observationData]);
-
-  /**
-   * 데이터 초기화
-   */
-  const handleResetData = async () => {
-    if (window.confirm('모든 관찰 데이터를 삭제하시겠습니까?')) {
-      try {
-        const existingRows = await weeklyPlanRowsApi.getAll(sessionId);
-        const selfObsRows = existingRows.filter(row => 
-          row.weekLabel.startsWith('SO_') || row.weekLabel.startsWith('SELF_OBS_')
-        );
-        
-        for (const row of selfObsRows) {
-          await weeklyPlanRowsApi.delete(row.id);
-        }
-
-        setObservationData([]);
-        setObservationName('');
-        setObservationDate('');
-        
-        toast.success('관찰 데이터가 초기화되었습니다.');
-      } catch (error) {
-        console.error('데이터 초기화 실패:', error);
-        toast.error('초기화에 실패했습니다.');
-      }
-    }
-  };
-
   return (
     <div className="space-y-6">
       {/* 활동 목표 및 방법 안내 카드 */}
@@ -408,7 +188,7 @@ export default function SelfObservationSection({
               </p>
             </div>
           </div>
-          
+
           {/* 활동방법 섹션 */}
           <div>
             <h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
@@ -428,7 +208,7 @@ export default function SelfObservationSection({
             <CardTitle className="text-xl font-semibold text-gray-800">
               자기 관찰 기본 정보
             </CardTitle>
-            
+
             <div className="flex items-center space-x-3">
               {/* 저장 상태 표시 */}
               {hasPendingChanges && (
@@ -437,7 +217,6 @@ export default function SelfObservationSection({
                   <span>저장 대기 중</span>
                 </div>
               )}
-              
 
               {/* 수동 저장 버튼 - 항상 표시 */}
               {isEditMode && onManualSave && (
@@ -456,41 +235,10 @@ export default function SelfObservationSection({
                   <span>{isSaving ? '저장 중...' : '저장'}</span>
                 </Button>
               )}
-              
-              {/* 임시 주석 처리 */}
-              {/* {isEditMode && (
-                <Button
-                  onClick={handleFillTestData}
-                  variant="outline"
-                  size="sm"
-                  className="bg-orange-50 hover:bg-orange-100 text-orange-600 border-orange-200"
-                >
-                  중2 데이터로 채우기
-                </Button>
-              )} */}
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          {/* 관찰 이름 */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              관찰 이름
-            </label>
-            {isEditMode ? (
-              <Input
-                value={observationName}
-                onChange={(e) => setObservationName(e.target.value)}
-                placeholder="관찰 이름을 입력해주세요"
-                className="w-full"
-              />
-            ) : (
-              <div className="p-3 bg-gray-50 rounded-md text-gray-900">
-                {observationName || '관찰 이름이 설정되지 않았습니다'}
-              </div>
-            )}
-          </div>
-
           {/* 관찰 날짜 */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -530,7 +278,6 @@ export default function SelfObservationSection({
                   <span>저장 대기 중</span>
                 </div>
               )}
-              
 
               {/* 수동 저장 버튼 - 항상 표시 */}
               {isEditMode && onManualSave && (
@@ -549,7 +296,7 @@ export default function SelfObservationSection({
                   <span>{isSaving ? '저장 중...' : '저장'}</span>
                 </Button>
               )}
-              
+
               {isEditMode && (
                 <div className="flex items-center space-x-2">
                   <Button
@@ -559,15 +306,6 @@ export default function SelfObservationSection({
                   >
                     <Plus className="h-4 w-4" />
                     <span>행 추가</span>
-                  </Button>
-                  <Button
-                    onClick={handleResetData}
-                    variant="outline"
-                    size="sm"
-                    className="flex items-center space-x-2"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    <span>초기화</span>
                   </Button>
                 </div>
               )}
@@ -582,19 +320,28 @@ export default function SelfObservationSection({
             </div>
           ) : (
             <SelfObservationTable
-              data={observationData.filter((row, index, arr) => 
+              data={convertToObservationRows(observationData.filter((row, index, arr) =>
                 // 중복 ID 제거 (같은 ID의 첫 번째 항목만 유지)
                 arr.findIndex(r => r.id === row.id) === index
-              )}
+              ))}
               isEditMode={isEditMode}
-              onUpdate={handleUpdateRow}
+              onUpdate={(id, updatedRow) => {
+                // ObservationRow를 ObservationRecord로 역변환
+                const recordUpdate: Partial<ObservationRecord> = {
+                  activity: updatedRow.content || '',
+                  startTime: updatedRow.time?.split('-')[0] || '',
+                  endTime: updatedRow.time?.split('-')[1] || '',
+                  obstacleFactors: updatedRow.interruption || '',
+                  conversionMethod: updatedRow.method || ''
+                };
+                handleUpdateRow(id, recordUpdate);
+              }}
               onDelete={handleDeleteRow}
               onAddTimeSlot={handleAddRow}
             />
           )}
         </CardContent>
       </Card>
-
     </div>
   );
 }

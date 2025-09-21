@@ -20,7 +20,8 @@ import {
   batchApi,
   studySubjectsApi,
   fixedScheduleSettingsApi,
-  weeklyTimeTableApi
+  weeklyTimeTableApi,
+  selfObservationsApi
 } from '@/lib/api/time-management';
 import { StudySubject } from '@/types/time-management';
 import ValidationModal from '@/components/ui/validation-modal';
@@ -402,6 +403,33 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
         }
 
         toast.success('고정 시간표가 저장되었습니다.');
+      } else if (sectionKey === 'selfObservation') {
+        // 자기 관찰 데이터 개별 저장
+        const observationData = sectionData.selfObservation || {};
+        console.log('SelfObservation 개별 저장 시작:', observationData);
+
+        if (!observationData.observationDate) {
+          toast.error('관찰 날짜를 설정해주세요.');
+          return;
+        }
+
+        if (!observationData.observationRecords || observationData.observationRecords.length === 0) {
+          toast.error('관찰 기록을 하나 이상 추가해주세요.');
+          return;
+        }
+
+        try {
+          await selfObservationsApi.save({
+            observationDate: observationData.observationDate,
+            observationRecords: observationData.observationRecords,
+            sessionId: sessionId
+          });
+          console.log('✅ selfObservation 섹션 저장 완료');
+          toast.success('자기 관찰 분석이 저장되었습니다.');
+        } catch (error) {
+          console.error('SelfObservation 저장 실패:', error);
+          throw error;
+        }
       } else {
         // 다른 섹션들은 아직 개별 API로 마이그레이션 대기 중
         toast.info('해당 섹션의 저장 기능이 아직 구현되지 않았습니다.');
@@ -633,13 +661,12 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
         }
         break;
       case 'selfObservation':
-        canComplete = !!(currentData && 
-          currentData.observationName?.trim() && 
-          currentData.observationDate?.trim() && 
-          currentData.observationRows &&
-          currentData.observationRows.length > 0 &&
-          currentData.observationRows.some((row: any) => 
-            row.category?.trim() || row.time?.trim() || row.content?.trim()
+        canComplete = !!(currentData &&
+          currentData.observationDate?.trim() &&
+          currentData.observationRecords &&
+          currentData.observationRecords.length > 0 &&
+          currentData.observationRecords.some((record: any) =>
+            record.activity?.trim() || record.startTime?.trim() || record.endTime?.trim()
           ));
         break;
       case 'strategicSubjects':
@@ -898,7 +925,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             isEditMode={editModes.selfObservation}
             onToggleEditMode={() => toggleEditMode('selfObservation')}
             onComplete={() => handleSectionComplete('selfObservation')}
-            completionTip="관찰 이름과 날짜를 설정하고, 시간대별 활동 내용을 기록해주세요."
+            completionTip="관찰 날짜를 설정하고, 시간대별 활동 내용을 기록해주세요."
           >
             <SelfObservationSection
               isEditMode={editModes.selfObservation}
