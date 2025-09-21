@@ -35,28 +35,22 @@ export interface OtherPlan {
 
 import { apiRequest } from './common';
 
-// 전체 프로젝트 계획 데이터 가져오기 (공통 함수)
-const loadAllProjectData = async (sessionId: string) => {
-  try {
-    const endpoint = sessionId ? `/project-plans?sessionId=${sessionId}` : '/project-plans';
-    const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint);
-    if (!response.success) {
-      throw new Error(response.message || '프로젝트 계획을 불러오는데 실패했습니다.');
-    }
-    return response.data;
-  } catch (error) {
-    console.error('프로젝트 계획 데이터 로드 실패:', error);
-    return null;
-  }
-};
+// 모든 API가 동일한 endpoint를 사용하므로 loadAllProjectData 함수 제거
 
 // ProjectGoal API 함수들
 export const projectGoalsApi = {
   // 모든 ProjectGoal 가져오기
   getAll: async (sessionId: string): Promise<ProjectGoal[]> => {
     try {
-      const data = await loadAllProjectData(sessionId);
-      return data?.projectGoals || [];
+      const endpoint = sessionId ? `/project-goals?sessionId=${sessionId}` : '/project-goals';
+      const response = await apiRequest<{ success: boolean; data?: ProjectGoal[]; message?: string }>(endpoint);
+
+      if (!response.success) {
+        throw new Error(response.message || '프로젝트 목표를 불러오는데 실패했습니다.');
+      }
+
+      // 새로운 독립적인 엔드포인트에서 직접 data 반환
+      return response.data || [];
     } catch (error) {
       console.error('ProjectGoal 로드 실패:', error);
       return [];
@@ -69,8 +63,15 @@ export const studyPlansApi = {
   // 모든 StudyPlan 가져오기
   getAll: async (sessionId: string): Promise<StudyPlan[]> => {
     try {
-      const data = await loadAllProjectData(sessionId);
-      return data?.studyPlans || [];
+      const endpoint = sessionId ? `/project-plans?sessionId=${sessionId}` : '/project-plans';
+      const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint);
+
+      if (!response.success) {
+        throw new Error(response.message || '학습 계획을 불러오는데 실패했습니다.');
+      }
+
+      // API 응답에서 studyPlans 직접 접근
+      return response.data?.studyPlans || [];
     } catch (error) {
       console.error('StudyPlan 로드 실패:', error);
       return [];
@@ -83,8 +84,15 @@ export const otherPlansApi = {
   // 모든 OtherPlan 가져오기
   getAll: async (sessionId: string): Promise<OtherPlan[]> => {
     try {
-      const data = await loadAllProjectData(sessionId);
-      return data?.otherPlans || [];
+      const endpoint = sessionId ? `/project-plans?sessionId=${sessionId}` : '/project-plans';
+      const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint);
+
+      if (!response.success) {
+        throw new Error(response.message || '기타 계획을 불러오는데 실패했습니다.');
+      }
+
+      // API 응답에서 otherPlans 직접 접근
+      return response.data?.otherPlans || [];
     } catch (error) {
       console.error('OtherPlan 로드 실패:', error);
       return [];
@@ -186,14 +194,23 @@ export const validateOtherPlans = (items: OtherPlan[]) => {
 export const projectBasicInfoApi = {
   getAll: async (sessionId: string): Promise<ProjectBasicInfo[]> => {
     try {
-      const data = await loadAllProjectData(sessionId);
-      if (data?.projectPlan) {
+      // 직접 projectPlan 테이블에서 가져오기 (배치 API와 동일한 테이블)
+      const endpoint = sessionId ? `/project-plans?sessionId=${sessionId}` : '/project-plans';
+      const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint);
+
+      if (!response.success) {
+        throw new Error(response.message || '프로젝트 계획을 불러오는데 실패했습니다.');
+      }
+
+      // projectPlan 데이터가 있으면 배열로 반환 (API는 data 바로 아래 projectPlan을 반환)
+      if (response.data) {
         return [{
-          id: data.projectPlan.id || '1',
-          projectName: data.projectPlan.projectName || '',
-          strategy: data.projectPlan.strategy || ''
+          id: response.data.id || '1',
+          projectName: response.data.projectName || '',
+          strategy: response.data.strategy || ''
         }];
       }
+
       return [];
     } catch (error) {
       console.error('프로젝트 기본 정보 로드 실패:', error);
@@ -215,7 +232,7 @@ export const createDefaultProjectBasicInfo = (): ProjectBasicInfo => ({
 // 검증 함수들
 //===========================================
 export const validateProjectBasicInfo = (items: ProjectBasicInfo[]) => {
-  const hasData = items.length > 0 && items[0]?.projectName?.trim();
+  const hasData = items.length > 0 && !!items[0]?.projectName?.trim();
   const missingItems: string[] = [];
 
   if (items.length > 0 && items[0]) {

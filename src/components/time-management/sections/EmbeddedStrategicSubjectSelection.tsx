@@ -23,8 +23,7 @@ import {
   CheckCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
-// import { useAutoSave } from '@/hooks/useAutoSave';
-// import AutoSaveIndicator from '../AutoSaveIndicator';
+// 자동 저장 기능 제거됨
 
 // 개별 과목 타입
 export interface SubjectScore {
@@ -204,15 +203,7 @@ export default function EmbeddedStrategicSubjectSelection({
   // 로딩 상태
   const [isSaving, setIsSaving] = useState(false);
 
-  // 자동 저장 훅 (무한 루프 방지용으로 주석 처리)
-  // const autoSaveStatus = useAutoSave({
-  //   data: data,
-  //   saveFunction: async (data: StrategicSubjectData) => {
-  //     // DB 저장 로직
-  //     await handleSave();
-  //   },
-  //   enabled: isEditMode
-  // });
+  // 자동 저장 기능 제거됨 - 수동 저장만 사용
 
   // 데이터 변경 시 부모에게 알림
   useEffect(() => {

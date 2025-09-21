@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     const projectPlan = await prisma.projectPlan.findFirst({
       where: {
         userId: authResult.user.id,
-        sessionId 
+        sessionId
       },
       include: {
         projectGoals: {
@@ -45,6 +45,7 @@ export async function GET(request: NextRequest) {
         updatedAt: 'desc',
       },
     });
+
 
     if (!projectPlan) {
       return NextResponse.json({

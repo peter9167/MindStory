@@ -85,12 +85,7 @@ export default function ProjectPlanningSection({
     loadData: otherPlansApi.getAll
   });
 
-  // 기본 정보 데이터가 없으면 자동으로 생성
-  useEffect(() => {
-    if (!basicInfoHandler.isLoading && basicInfoHandler.data.length === 0) {
-      basicInfoHandler.addItem();
-    }
-  }, [basicInfoHandler]);
+  // StudyStatusSection처럼 자동 생성하지 않음 - 사용자가 직접 추가
 
 
   // 저장 상태 체크 함수
@@ -172,33 +167,64 @@ export default function ProjectPlanningSection({
               </div>
             </CardTitle>
             <div className="flex items-center space-x-3">
-              {/* 저장 버튼 */}
-              {isEditMode && (
+              {/* 기본 정보 추가 버튼 */}
+              {isEditMode && basicInfoHandler.data.length === 0 && (
                 <Button
-                  onClick={basicInfoHandler.saveAll}
+                  onClick={basicInfoHandler.addItem}
                   disabled={basicInfoHandler.isSaving}
+                  className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700"
+                  size="sm"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>기본 정보 추가</span>
+                </Button>
+              )}
+
+              {/* 저장 버튼 (기본 정보 + 목표 함께 저장) */}
+              {isEditMode && basicInfoHandler.data.length > 0 && (
+                <Button
+                  onClick={async () => {
+                    try {
+                      // 기본 정보와 목표를 함께 저장
+                      await Promise.all([
+                        basicInfoHandler.saveAll(),
+                        projectGoalHandler.saveAll()
+                      ]);
+                    } catch (error) {
+                      console.error('저장 실패:', error);
+                    }
+                  }}
+                  disabled={basicInfoHandler.isSaving || projectGoalHandler.isSaving}
                   variant="outline"
                   size="sm"
                   className="flex items-center space-x-2"
                 >
-                  {basicInfoHandler.isSaving ? (
+                  {(basicInfoHandler.isSaving || projectGoalHandler.isSaving) ? (
                     <div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
                   ) : (
                     <Save className="h-4 w-4" />
                   )}
-                  <span>{basicInfoHandler.isSaving ? '저장 중...' : '저장'}</span>
+                  <span>{(basicInfoHandler.isSaving || projectGoalHandler.isSaving) ? '저장 중...' : '저장'}</span>
                 </Button>
               )}
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          <ProjectBasicInfoForm
-            data={basicInfoHandler.data}
-            isEditMode={isEditMode}
-            onUpdate={basicInfoHandler.updateItem}
-          />
+          {/* 프로젝트 기본 정보 */}
+          {basicInfoHandler.data.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              {isEditMode ? '기본 정보 추가 버튼을 클릭하여 프로젝트 정보를 추가하세요.' : '등록된 프로젝트 정보가 없습니다.'}
+            </div>
+          ) : (
+            <ProjectBasicInfoForm
+              data={basicInfoHandler.data}
+              isEditMode={isEditMode}
+              onUpdate={basicInfoHandler.updateItem}
+            />
+          )}
 
+          {/* 프로젝트 목표 - 기본 정보와 독립적으로 표시 */}
           <ProjectGoalTable
             data={projectGoalHandler.data}
             isEditMode={isEditMode}

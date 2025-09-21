@@ -26,9 +26,9 @@ import {
   CheckCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { weeklyPlanRowsApi, studySubjectsApi, weeklySchedulesApi } from '@/lib/api/time-management';
-import { useAutoSave } from '@/hooks/useAutoSave';
-import AutoSaveIndicator from '../AutoSaveIndicator';
+import { weeklyPlanRowsApi, weeklySchedulesApi } from '@/lib/api/time-management';
+import { studySubjectApi } from '@/lib/api/study-subjects';
+// 자동 저장 기능 제거 - 수동 저장만 사용
 import TimeRangeSelectorButton from '@/components/ui/time-range-selector-button';
 import DatePicker from '../../ui/date-picker';
 
@@ -147,14 +147,7 @@ export default function EmbeddedLearningRoadmap({
   // 로딩 상태
   const [isSaving, setIsSaving] = useState(false);
 
-  // 자동 저장 훅
-  const autoSaveStatus = useAutoSave({
-    data,
-    saveFunction: async (data: LearningRoadmapData) => {
-      await handleSave();
-    },
-    enabled: isEditMode
-  });
+  // 자동 저장 제거 - 수동 저장만 사용
 
   // DB에서 데이터 로드
   useEffect(() => {
@@ -249,7 +242,7 @@ export default function EmbeddedLearningRoadmap({
       const generatedData: LearningRoadmapData = { ...DEFAULT_DATA };
       
       // 1. 학습 현황 관리 데이터 분석
-      const studySubjects = await studySubjectsApi.getAll(sessionId);
+      const studySubjects = await studySubjectApi.getAll(sessionId);
       console.log('학습 현황 관리 데이터:', studySubjects);
       
       // 2. 고정 시간표 관리 데이터 분석

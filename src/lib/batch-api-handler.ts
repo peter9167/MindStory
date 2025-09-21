@@ -53,13 +53,16 @@ export function createBatchApiHandler<T>(config: BatchConfig<T>) {
         if (operations.delete && operations.delete.length > 0) {
           try {
             const whereCondition: any = {
-              id: { in: operations.delete },
-              userId: authResult.user!.id
+              id: { in: operations.delete }
             };
 
-            // 관계 필드가 있는 경우 추가
+            // 관계 필드가 있는 경우 relationData의 id로 조건 추가 (userId 대신)
             if (config.relationField && relationData) {
-              whereCondition[config.relationField] = { userId: authResult.user!.id };
+              const relationFieldName = config.relationField + 'Id';
+              whereCondition[relationFieldName] = relationData.id;
+            } else {
+              // 관계 필드가 없는 경우에만 userId 조건 추가
+              whereCondition.userId = authResult.user!.id;
             }
 
             await model.deleteMany({ where: whereCondition });
@@ -99,6 +102,12 @@ export function createBatchApiHandler<T>(config: BatchConfig<T>) {
                 relationData
               );
 
+              // null이 반환되면 생성을 스킵 (중복 방지 등)
+              if (mappedData === null) {
+                console.log(`${String(config.modelName)} 생성 스킵 (${i}): 이미 존재하거나 조건에 맞지 않음`);
+                continue;
+              }
+
               const created = await model.create({ data: mappedData });
               results.created.push(created);
             } catch (error) {
@@ -132,13 +141,16 @@ export function createBatchApiHandler<T>(config: BatchConfig<T>) {
               }
 
               const whereCondition: any = {
-                id,
-                userId: authResult.user!.id
+                id
               };
 
-              // 관계 필드가 있는 경우 추가
+              // 관계 필드가 있는 경우 relationData의 id로 조건 추가
               if (config.relationField && relationData) {
-                whereCondition[config.relationField] = { userId: authResult.user!.id };
+                const relationFieldName = config.relationField + 'Id';
+                whereCondition[relationFieldName] = relationData.id;
+              } else {
+                // 관계 필드가 없는 경우에만 userId 조건 추가
+                whereCondition.userId = authResult.user!.id;
               }
 
               const mappedData = config.mapUpdateFields

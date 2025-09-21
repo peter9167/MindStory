@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import MonthlyPlanning from '../../self-observation/MonthlyPlanning';
-import { useAutoSave } from '@/hooks/useAutoSave';
+// 자동 저장 기능 제거 - 수동 저장만 사용
 
 interface MonthlyPlanningData {
   selectedMonth: string;
@@ -41,17 +41,7 @@ export default function MonthlyPlanningSection({
 
   const [isLoading, setIsLoading] = useState(false);
 
-  // MonthlyPlanning 컴포넌트가 자체적으로 자동 저장을 처리하므로
-  // 여기서는 상태 표시만을 위한 더미 자동 저장 훅 사용
-  const autoSaveStatus = useAutoSave({
-    data: planningData,
-    saveFunction: async (data: MonthlyPlanningData) => {
-      // MonthlyPlanning 컴포넌트에서 직접 monthlyPlansApi와 weeklyPlanRowsApi를 사용하여 저장
-      // 여기서는 별도 저장 로직이 필요 없음
-      return;
-    },
-    enabled: false // MonthlyPlanning 컴포넌트에서 자체 관리하므로 비활성화
-  });
+  // 자동 저장 제거 - MonthlyPlanning 컴포넌트에서 수동 저장 처리
 
   // MonthlyPlanning 컴포넌트에서 데이터 변경 시 처리
   const handleMonthlyPlanningDataChange = useCallback((data: any) => {

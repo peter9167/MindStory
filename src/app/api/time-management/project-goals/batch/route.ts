@@ -20,8 +20,8 @@ export const POST = createBatchApiHandler({
     return null;
   },
   getRelationData: async (authResult, sessionId) => {
-    // ProjectPlan 찾기 또는 생성
-    let projectPlan = await prisma.projectPlan.findFirst({
+    // ProjectPlan 찾기 (반드시 존재해야 함)
+    const projectPlan = await prisma.projectPlan.findFirst({
       where: {
         userId: authResult.user.id,
         sessionId
@@ -29,14 +29,7 @@ export const POST = createBatchApiHandler({
     });
 
     if (!projectPlan) {
-      projectPlan = await prisma.projectPlan.create({
-        data: {
-          userId: authResult.user.id,
-          sessionId,
-          projectName: '',
-          strategy: ''
-        }
-      });
+      throw new Error('프로젝트 기본 정보를 먼저 생성해주세요.');
     }
 
     return projectPlan;

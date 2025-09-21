@@ -186,8 +186,6 @@ export function useBatchDataHandler<T extends { id: string }>(
         // 저장 후 최신 데이터 다시 로드
         await loadData();
         toast.success(`${config.modelName}이 저장되었습니다.`);
-      } else {
-        toast.success('변경사항이 없습니다. 모든 데이터가 이미 저장되어 있습니다.');
       }
     } catch (error) {
       console.error(`${config.modelName} 저장 실패:`, error);
