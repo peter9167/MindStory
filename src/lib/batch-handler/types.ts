@@ -45,13 +45,7 @@ export interface ValidationResult {
 }
 
 // 트랜잭션 타입 (Prisma 호환)
-export interface Transaction {
-  [model: string]: {
-    create: (args: any) => Promise<any>;
-    update: (args: any) => Promise<any>;
-    deleteMany: (args: any) => Promise<{ count: number }>;
-  };
-}
+export type Transaction = any;
 
 // 배치 설정 인터페이스
 export interface BatchConfig<TModel, TCreateData, TUpdateData> {

@@ -56,6 +56,13 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     missingItems: string[];
   }>) | null>(null);
 
+  // StudyStatusSection 체크 함수 ref
+  const studyStatusCheckRef = useRef<(() => Promise<{
+    hasData: boolean;
+    isValid: boolean;
+    missingItems: string[];
+  }>) | null>(null);
+
   // SelfObservationSection 체크 함수 ref
   const selfObservationCheckRef = useRef<(() => Promise<{
     isCompleted: boolean;
@@ -276,10 +283,17 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
         const itemsToDelete = currentDbIds.filter(id => !newDataIds.includes(id));
         operations.delete = itemsToDelete;
 
-        // 추가/수정할 항목들
+        console.log('🔍 StudySubject 배치 작업 분석:', {
+          currentDbIds,
+          newDataIds,
+          itemsToDelete,
+          studyDataLength: studyData.length
+        });
+
+        // 추가/수정할 항목들 - 고정 시간표 방식으로 개선
         for (const item of studyData) {
           const isNewItem = item.id.startsWith('temp-');
-          
+
           if (isNewItem) {
             // 새 항목 생성
             operations.create.push({
@@ -293,24 +307,78 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               progressStatus: (item as any).progressStatus || '현재까지',
               rolePerformance: item.rolePerformance
             });
-          } else if (currentDbIds.includes(item.id)) {
-            // 기존 항목 수정
-            operations.update.push({
-              id: item.id,
-              data: {
-                subject: item.subject,
-                textbook: item.textbook,
-                purpose: item.purpose,
-                priority: item.priority, // 한국어 값 그대로 사용
-                weeklyHours: item.weeklyHours,
-                periodStartDate: item.periodStartDate,
-                periodEndDate: item.periodEndDate,
-                progressStatus: (item as any).progressStatus || '현재까지',
-                rolePerformance: item.rolePerformance
+          } else {
+            // 기존 항목의 경우 원본과 비교해서 변경된 경우에만 업데이트
+            const originalItem = currentDbData.find(orig => orig.id === item.id);
+
+            if (originalItem) {
+              // 변경된 필드만 식별
+              const changedFields: any = {};
+              let hasChanges = false;
+
+              if (originalItem.subject !== item.subject) {
+                changedFields.subject = item.subject;
+                hasChanges = true;
               }
-            });
+              if (originalItem.textbook !== item.textbook) {
+                changedFields.textbook = item.textbook;
+                hasChanges = true;
+              }
+              if (originalItem.purpose !== item.purpose) {
+                changedFields.purpose = item.purpose;
+                hasChanges = true;
+              }
+              if (originalItem.priority !== item.priority) {
+                changedFields.priority = item.priority;
+                hasChanges = true;
+              }
+              if (originalItem.weeklyHours !== item.weeklyHours) {
+                changedFields.weeklyHours = item.weeklyHours;
+                hasChanges = true;
+              }
+              // Date 객체 비교를 위해 timestamp 사용
+              const originalStartTime = originalItem.periodStartDate ? new Date(originalItem.periodStartDate).getTime() : null;
+              const currentStartTime = item.periodStartDate ? new Date(item.periodStartDate).getTime() : null;
+              if (originalStartTime !== currentStartTime) {
+                changedFields.periodStartDate = item.periodStartDate;
+                hasChanges = true;
+              }
+              const originalEndTime = originalItem.periodEndDate ? new Date(originalItem.periodEndDate).getTime() : null;
+              const currentEndTime = item.periodEndDate ? new Date(item.periodEndDate).getTime() : null;
+              if (originalEndTime !== currentEndTime) {
+                changedFields.periodEndDate = item.periodEndDate;
+                hasChanges = true;
+              }
+              if ((originalItem as any).progressStatus !== ((item as any).progressStatus || '현재까지')) {
+                changedFields.progressStatus = (item as any).progressStatus || '현재까지';
+                hasChanges = true;
+              }
+              if (originalItem.rolePerformance !== item.rolePerformance) {
+                changedFields.rolePerformance = item.rolePerformance;
+                hasChanges = true;
+              }
+
+              // 실제 변경사항이 있는 경우에만 업데이트 배열에 추가
+              if (hasChanges) {
+                operations.update.push({
+                  id: item.id,
+                  data: changedFields
+                });
+                console.log('✏️ StudySubject 변경사항 감지:', {
+                  id: item.id,
+                  changes: changedFields
+                });
+              }
+            }
           }
         }
+
+        console.log('📊 최종 배치 작업:', {
+          create: operations.create.length,
+          update: operations.update.length,
+          delete: operations.delete.length,
+          operations
+        });
 
         // batch API 호출
         if (operations.create.length > 0 || operations.update.length > 0 || operations.delete.length > 0) {
@@ -857,20 +925,13 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             isEditMode={editModes.timeManagement}
             onToggleEditMode={() => toggleEditMode('timeManagement')}
             onComplete={() => handleSectionComplete('timeManagement')}
-            onSave={() => handleSectionSave('timeManagement')}
-            hasPendingChanges={false}
-            isSaving={sectionSaving.timeManagement}
+              isSaving={sectionSaving.timeManagement}
             completionTip="모든 과목의 필수 정보(과목명, 교재명, 목적, 기간)를 입력하고 우선순위를 설정해주세요."
           >
             <StudyStatusSection
               isEditMode={editModes.timeManagement}
-              onDataChange={(data) => handleSectionDataChange('timeManagement', data)}
               sessionId={sessionId}
-              initialData={Array.isArray(sectionData.timeManagement) ?
-                sectionData.timeManagement :
-                []}
-              onSave={() => handleSectionSave('timeManagement')}
-              isSaving={sectionSaving.timeManagement}
+              onCheckSaveStatus={studyStatusCheckRef}
             />
           </SectionWrapper>
 
@@ -944,8 +1005,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               onDataChange={(data) => handleSectionDataChange('strategicSubjects', data)}
               sessionId={sessionId}
               onManualSave={() => handleSectionSave('strategicSubjects')}
-              hasPendingChanges={false}
-            />
+                />
           </SectionWrapper>
 
           {/* 6. 학습 로드맵 */}
@@ -964,8 +1024,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               onDataChange={(data) => handleSectionDataChange('learningRoadmap', data)}
               sessionId={sessionId}
               onManualSave={() => handleSectionSave('learningRoadmap')}
-              hasPendingChanges={false}
-            />
+                />
           </SectionWrapper>
 
           {/* 7. 월간 계획 수립 */}
@@ -989,8 +1048,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
                 learningRoadmap: sectionData.learningRoadmap || {}
               }}
               onManualSave={() => handleSectionSave('monthlyPlanning')}
-              hasPendingChanges={false}
-            />
+                />
           </SectionWrapper>
         </div>
 

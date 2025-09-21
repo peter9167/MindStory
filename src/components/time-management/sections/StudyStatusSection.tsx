@@ -15,11 +15,12 @@ import StudyStatusTable from '../StudyStatusTable';
 
 interface StudyStatusSectionProps {
 	isEditMode: boolean;
-	onDataChange: (data: StudyStatusType[]) => void;
 	sessionId: string;
-	initialData?: StudyStatusType[];
-	onSave?: () => void;
-	isSaving?: boolean;
+	onCheckSaveStatus?: React.RefObject<(() => Promise<{
+		hasData: boolean;
+		isValid: boolean;
+		missingItems: string[];
+	}>) | null>;
 }
 
 /**
@@ -43,15 +44,14 @@ interface StudyStatusSectionProps {
 
 export default function StudyStatusSection({
 	isEditMode,
-	onDataChange,
 	sessionId,
-	initialData,
-	onSave,
-	isSaving = false
+	onCheckSaveStatus
 }: StudyStatusSectionProps) {
 	// 🎯 1단계: 기본 상태 정의 (단순하게!)
 	const [studyData, setStudyData] = useState<StudyStatusType[]>([]);
+	const [originalStudyData, setOriginalStudyData] = useState<StudyStatusType[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
+	const [isSaving, setIsSaving] = useState(false);
 
 	// 🚀 데이터 로드 함수 (useCallback으로 안정화)
 	const loadDataFromServer = useCallback(async () => {
@@ -61,10 +61,9 @@ export default function StudyStatusSection({
 			// DB에서 가져온 데이터에 기본값 추가
 			const dataWithDefaults = dbData.map(item => ({
 				...item,
-				// progressStatus: item.progressStatus || '현재까지' as '현재까지' | '종료' | '',
-				// rolePerformance: item.rolePerformance || '스스로'
 			}));
 			setStudyData(dataWithDefaults);
+			setOriginalStudyData([...dataWithDefaults]); // 원본 데이터 저장
 		} catch (error) {
 			console.error('데이터 로드 실패:', error);
 			toast.error('데이터를 불러올 수 없습니다.');
@@ -73,25 +72,172 @@ export default function StudyStatusSection({
 		}
 	}, [sessionId]); // sessionId가 변경될 때만 함수 재생성
 
-	// 🎯 데이터 초기화 및 업데이트
+	// 🎯 데이터 초기화
 	useEffect(() => {
-		// 부모에서 데이터를 받았으면 그것을 사용
-		if (initialData && initialData.length > 0) {
-			// initialData에도 기본값 추가
-			const dataWithDefaults = initialData.map(item => ({
-				...item,
-				// progressStatus: (item as any).progressStatus || '현재까지' as '현재까지' | '종료' | '',
-				// rolePerformance: item.rolePerformance || '스스로'
-			}));
-			setStudyData(dataWithDefaults);
-			setIsLoading(false);
-		}
-		// 부모 데이터가 없으면 서버에서 가져오기
-		else {
-			loadDataFromServer();
-		}
-	}, [initialData, loadDataFromServer, isEditMode]); // isEditMode도 의존성에 추가
+		loadDataFromServer();
+	}, [loadDataFromServer]);
 
+	// 저장 상태 체크 함수
+	const checkSaveStatus = useCallback(async () => {
+		const hasData = studyData.length > 0;
+		const missingItems: string[] = [];
+
+		// 필수 필드 검증
+		studyData.forEach((item, index) => {
+			if (!item.subject?.trim()) missingItems.push(`${index + 1}번째 항목의 과목명`);
+			if (!item.textbook?.trim()) missingItems.push(`${index + 1}번째 항목의 교재명`);
+			if (!item.purpose?.trim()) missingItems.push(`${index + 1}번째 항목의 목적`);
+			if (!item.periodStartDate) missingItems.push(`${index + 1}번째 항목의 시작일`);
+			if (!item.periodEndDate) missingItems.push(`${index + 1}번째 항목의 종료일`);
+		});
+
+		const isValid = hasData && missingItems.length === 0;
+
+		return {
+			hasData,
+			isValid,
+			missingItems
+		};
+	}, [studyData]);
+
+	// 배치 저장 함수
+	const handleSaveData = async () => {
+		if (!studyData.length) return;
+
+		setIsSaving(true);
+		try {
+			// 현재 DB 데이터 가져오기
+			const currentDbData = await studySubjectsApi.getAll(sessionId);
+			const currentDbIds = currentDbData.map(item => item.id);
+			const newDataIds = studyData.map(item => item.id);
+
+			// 배치 작업 구성
+			const operations = {
+				create: [] as any[],
+				update: [] as any[],
+				delete: [] as string[]
+			};
+
+			// 삭제할 항목들 (DB에는 있지만 현재 데이터에는 없음)
+			const itemsToDelete = currentDbIds.filter(id => !newDataIds.includes(id));
+			operations.delete = itemsToDelete;
+
+			// 추가/수정할 항목들 - 고정 시간표 방식으로 개선
+			for (const item of studyData) {
+				const isNewItem = item.id.startsWith('temp-');
+
+				if (isNewItem) {
+					// 새 항목 생성
+					operations.create.push({
+						subject: item.subject,
+						textbook: item.textbook,
+						purpose: item.purpose,
+						priority: item.priority,
+						weeklyHours: item.weeklyHours,
+						periodStartDate: item.periodStartDate,
+						periodEndDate: item.periodEndDate,
+						progressStatus: (item as any).progressStatus || '현재까지',
+						rolePerformance: item.rolePerformance
+					});
+				} else {
+					// 기존 항목의 경우 원본과 비교해서 변경된 경우에만 업데이트
+					const originalItem = originalStudyData.find(orig => orig.id === item.id);
+
+					if (originalItem) {
+						// 변경된 필드만 식별
+						const changedFields: any = {};
+						let hasChanges = false;
+
+						if (originalItem.subject !== item.subject) {
+							changedFields.subject = item.subject;
+							hasChanges = true;
+						}
+						if (originalItem.textbook !== item.textbook) {
+							changedFields.textbook = item.textbook;
+							hasChanges = true;
+						}
+						if (originalItem.purpose !== item.purpose) {
+							changedFields.purpose = item.purpose;
+							hasChanges = true;
+						}
+						if (originalItem.priority !== item.priority) {
+							changedFields.priority = item.priority;
+							hasChanges = true;
+						}
+						if (originalItem.weeklyHours !== item.weeklyHours) {
+							changedFields.weeklyHours = item.weeklyHours;
+							hasChanges = true;
+						}
+						// Date 객체 비교를 위해 timestamp 사용
+						const originalStartTime = originalItem.periodStartDate ? new Date(originalItem.periodStartDate).getTime() : null;
+						const currentStartTime = item.periodStartDate ? new Date(item.periodStartDate).getTime() : null;
+						if (originalStartTime !== currentStartTime) {
+							changedFields.periodStartDate = item.periodStartDate;
+							hasChanges = true;
+						}
+						const originalEndTime = originalItem.periodEndDate ? new Date(originalItem.periodEndDate).getTime() : null;
+						const currentEndTime = item.periodEndDate ? new Date(item.periodEndDate).getTime() : null;
+						if (originalEndTime !== currentEndTime) {
+							changedFields.periodEndDate = item.periodEndDate;
+							hasChanges = true;
+						}
+						if ((originalItem as any).progressStatus !== ((item as any).progressStatus || '현재까지')) {
+							changedFields.progressStatus = (item as any).progressStatus || '현재까지';
+							hasChanges = true;
+						}
+						if (originalItem.rolePerformance !== item.rolePerformance) {
+							changedFields.rolePerformance = item.rolePerformance;
+							hasChanges = true;
+						}
+
+						// 실제 변경사항이 있는 경우에만 업데이트 배열에 추가
+						if (hasChanges) {
+							operations.update.push({
+								id: item.id,
+								data: changedFields
+							});
+							console.log('✏️ StudySubject 변경사항 감지:', {
+								id: item.id,
+								changes: changedFields
+							});
+						}
+					}
+				}
+			}
+
+			console.log('📊 StudyStatusSection 배치 작업:', {
+				create: operations.create.length,
+				update: operations.update.length,
+				delete: operations.delete.length
+			});
+
+			// 배치 API 호출
+			if (operations.create.length > 0 || operations.update.length > 0 || operations.delete.length > 0) {
+				await studySubjectsApi.batch({
+					sessionId,
+					operations
+				});
+
+				// 저장 후 최신 데이터 다시 로드
+				await loadDataFromServer();
+				toast.success('학습 현황이 저장되었습니다.');
+			} else {
+				toast.success('변경사항이 없습니다. 모든 데이터가 이미 저장되어 있습니다.');
+			}
+		} catch (error) {
+			console.error('StudySubject 저장 실패:', error);
+			toast.error('저장 중 오류가 발생했습니다.');
+		} finally {
+			setIsSaving(false);
+		}
+	};
+
+	// 체크 함수를 상위 컴포넌트에 전달
+	useEffect(() => {
+		if (onCheckSaveStatus) {
+			(onCheckSaveStatus as any).current = checkSaveStatus;
+		}
+	}, [checkSaveStatus, onCheckSaveStatus]);
 
 	/**
 	 * 새로운 학습 항목 추가 - 로컬 상태에만 추가
@@ -113,8 +259,7 @@ export default function StudyStatusSection({
 
 		const newData = [...studyData, newItem];
 		setStudyData(newData);
-		onDataChange(newData);
-		
+
 		toast.success('새 학습 항목이 추가되었습니다. 저장 버튼을 눌러 저장해주세요.');
 	};
 
@@ -134,7 +279,6 @@ export default function StudyStatusSection({
 			item.id === id ? { ...item, ...updatedItem } : item
 		);
 		setStudyData(newData);
-		onDataChange(newData);
 	};
 
 
@@ -151,8 +295,7 @@ export default function StudyStatusSection({
 		if (window.confirm('이 학습 항목을 삭제하시겠습니까?')) {
 			const newData = studyData.filter(item => item.id !== id);
 			setStudyData(newData);
-			onDataChange(newData);
-			
+
 			toast.success('학습 항목이 삭제되었습니다. 저장 버튼을 눌러 저장해주세요.');
 		}
 	};
@@ -219,7 +362,7 @@ export default function StudyStatusSection({
 							{/* 전체 저장 버튼 */}
 							{isEditMode && studyData.length > 0 && (
 								<Button
-									onClick={onSave}
+									onClick={handleSaveData}
 									disabled={isSaving}
 									className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
 									size="sm"

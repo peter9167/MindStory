@@ -203,7 +203,7 @@ export function createTimeSlotBatchConfig(): BatchConfig<TimeSlotModel, TimeSlot
           transformed.isFixed = normalizeBoolean(rawData.isFixed);
         }
         if (rawData.studyHours !== undefined) {
-          transformed.studyHours = rawData.studyHours !== null ? normalizeNumber(rawData.studyHours) : null;
+          transformed.studyHours = rawData.studyHours !== null && rawData.studyHours !== undefined ? normalizeNumber(rawData.studyHours) : null;
         }
 
         return transformed;
@@ -326,7 +326,7 @@ export function createStudySubjectBatchConfig(): BatchConfig<StudySubjectModel, 
         subject: normalizeString(rawData.subject),
         textbook: normalizeString(rawData.textbook),
         purpose: normalizeString(rawData.purpose),
-        priority: normalizeEnum(rawData.priority, ['높음', '보통', '낮음'], '보통' as Priority),
+        priority: normalizeEnum(rawData.priority, ['높음', '보통', '낮음'], Priority.보통),
         weeklyHours: normalizeNumber(rawData.weeklyHours, 0),
         periodStartDate: normalizeDate(rawData.periodStartDate),
         periodEndDate: normalizeDate(rawData.periodEndDate),
@@ -347,7 +347,7 @@ export function createStudySubjectBatchConfig(): BatchConfig<StudySubjectModel, 
           transformed.purpose = normalizeString(rawData.purpose);
         }
         if (rawData.priority !== undefined) {
-          transformed.priority = normalizeEnum(rawData.priority, ['높음', '보통', '낮음'], '보통' as Priority);
+          transformed.priority = normalizeEnum(rawData.priority, ['높음', '보통', '낮음'], Priority.보통);
         }
         if (rawData.weeklyHours !== undefined) {
           transformed.weeklyHours = normalizeNumber(rawData.weeklyHours);

@@ -25,7 +25,6 @@ interface SectionWrapperProps {
 	isEditMode: boolean;
 	onToggleEditMode: () => void;
 	onComplete: (data?: any) => void;
-	onSave?: () => Promise<void>;
 	autoSaveStatus?: {
 		isSaving: boolean;
 		lastSaved: Date | null;
@@ -33,7 +32,6 @@ interface SectionWrapperProps {
 	};
 	completionTip?: string;
 	className?: string;
-	hasPendingChanges?: boolean;
 	isSaving?: boolean;
 }
 
@@ -46,11 +44,9 @@ export default function SectionWrapper({
 	isEditMode,
 	onToggleEditMode,
 	onComplete,
-	onSave,
 	autoSaveStatus,
 	completionTip,
 	className = "",
-	hasPendingChanges = false,
 	isSaving = false
 }: SectionWrapperProps) {
 	// 완료된 섹션은 기본적으로 접혀있고, 활성/미완료 섹션은 펼쳐져 있음
@@ -186,56 +182,26 @@ export default function SectionWrapper({
 								</div>
 							)}
 
-							{/* 완료/저장 버튼 영역 */}
-							{(section.isActive || section.isCompleted) && isEditMode && (
-								<div className="mt-6 flex justify-center gap-4">
-									{/* 완료하기 버튼 (섹션이 아직 완료되지 않은 경우만) */}
-									{!section.isCompleted && (
-										<Button
-											onClick={async () => {
-												// 저장 후 완료 처리
-												if (onSave) {
-													await onSave();
-												}
-												onComplete(section.data);
-											}}
-											disabled={isSaving}
-											className="bg-green-600 hover:bg-green-700 text-white px-8 py-2 disabled:opacity-50"
-										>
-											{isSaving ? (
-												<>
-													<div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-													완료 처리 중...
-												</>
-											) : (
-												<>
-													<Save className="h-4 w-4 mr-2" />
-													완료하기
-												</>
-											)}
-										</Button>
-									)}
-
-									{/* 저장하기 버튼 (섹션 완료 후에만 활성화) */}
-									{section.isCompleted && onSave && (
-										<Button
-											onClick={onSave}
-											disabled={isSaving || !hasPendingChanges}
-											className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-2 disabled:opacity-50"
-										>
-											{isSaving ? (
-												<>
-													<div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-													저장 중...
-												</>
-											) : (
-												<>
-													<Save className="h-4 w-4 mr-2" />
-													저장하기
-												</>
-											)}
-										</Button>
-									)}
+							{/* 완료 버튼 영역 */}
+							{section.isActive && !section.isCompleted && isEditMode && (
+								<div className="mt-6 flex justify-center">
+									<Button
+										onClick={() => onComplete(section.data)}
+										disabled={isSaving}
+										className="bg-green-600 hover:bg-green-700 text-white px-8 py-2 disabled:opacity-50"
+									>
+										{isSaving ? (
+											<>
+												<div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
+												완료 처리 중...
+											</>
+										) : (
+											<>
+												<Save className="h-4 w-4 mr-2" />
+												완료하기
+											</>
+										)}
+									</Button>
 								</div>
 							)}
 						</>
