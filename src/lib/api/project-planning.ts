@@ -1,0 +1,232 @@
+// ProjectBasicInfo 타입 정의
+export interface ProjectBasicInfo {
+  id: string;
+  projectName: string;
+  strategy: string;
+}
+
+// ProjectGoal 타입 정의
+export interface ProjectGoal {
+  id: string;
+  category: string;
+  goal: string;
+  confirmed: boolean;
+}
+
+// StudyPlan 타입 정의
+export interface StudyPlan {
+  id: string;
+  subject: string;
+  learningContent: string;
+  targetGoal: string;
+  resources: string;
+  expectedHours: number;
+  confirmed: boolean;
+}
+
+// OtherPlan 타입 정의
+export interface OtherPlan {
+  id: string;
+  planContent: string;
+  expectedPeriodStartDate: Date | null;
+  expectedPeriodEndDate: Date | null;
+  confirmed: boolean;
+}
+
+import { apiRequest } from './common';
+
+// 전체 프로젝트 계획 데이터 가져오기 (공통 함수)
+const loadAllProjectData = async (sessionId: string) => {
+  try {
+    const endpoint = sessionId ? `/project-plans?sessionId=${sessionId}` : '/project-plans';
+    const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint);
+    if (!response.success) {
+      throw new Error(response.message || '프로젝트 계획을 불러오는데 실패했습니다.');
+    }
+    return response.data;
+  } catch (error) {
+    console.error('프로젝트 계획 데이터 로드 실패:', error);
+    return null;
+  }
+};
+
+// ProjectGoal API 함수들
+export const projectGoalsApi = {
+  // 모든 ProjectGoal 가져오기
+  getAll: async (sessionId: string): Promise<ProjectGoal[]> => {
+    try {
+      const data = await loadAllProjectData(sessionId);
+      return data?.projectGoals || [];
+    } catch (error) {
+      console.error('ProjectGoal 로드 실패:', error);
+      return [];
+    }
+  }
+};
+
+// StudyPlan API 함수들
+export const studyPlansApi = {
+  // 모든 StudyPlan 가져오기
+  getAll: async (sessionId: string): Promise<StudyPlan[]> => {
+    try {
+      const data = await loadAllProjectData(sessionId);
+      return data?.studyPlans || [];
+    } catch (error) {
+      console.error('StudyPlan 로드 실패:', error);
+      return [];
+    }
+  }
+};
+
+// OtherPlan API 함수들
+export const otherPlansApi = {
+  // 모든 OtherPlan 가져오기
+  getAll: async (sessionId: string): Promise<OtherPlan[]> => {
+    try {
+      const data = await loadAllProjectData(sessionId);
+      return data?.otherPlans || [];
+    } catch (error) {
+      console.error('OtherPlan 로드 실패:', error);
+      return [];
+    }
+  }
+};
+
+// 기본 아이템 생성 함수들
+export const createDefaultProjectGoal = (): ProjectGoal => ({
+  id: `temp-${Date.now()}`,
+  category: '',
+  goal: '',
+  confirmed: false
+});
+
+export const createDefaultStudyPlan = (): StudyPlan => ({
+  id: `temp-${Date.now()}`,
+  subject: '',
+  learningContent: '',
+  targetGoal: '',
+  resources: '',
+  expectedHours: 0,
+  confirmed: false
+});
+
+export const createDefaultOtherPlan = (): OtherPlan => ({
+  id: `temp-${Date.now()}`,
+  planContent: '',
+  expectedPeriodStartDate: null,
+  expectedPeriodEndDate: null,
+  confirmed: false
+});
+
+// 검증 함수들
+export const validateProjectGoals = (items: ProjectGoal[]) => {
+  const hasData = items.length > 0;
+  const missingItems: string[] = [];
+
+  items.forEach((item, index) => {
+    if (!item.category?.trim()) missingItems.push(`${index + 1}번째 목표의 카테고리`);
+    if (!item.goal?.trim()) missingItems.push(`${index + 1}번째 목표의 내용`);
+  });
+
+  return {
+    hasData,
+    isValid: hasData && missingItems.length === 0,
+    missingItems
+  };
+};
+
+export const validateStudyPlans = (items: StudyPlan[]) => {
+  const hasData = items.length > 0;
+  const missingItems: string[] = [];
+
+  items.forEach((item, index) => {
+    if (!item.subject?.trim()) missingItems.push(`${index + 1}번째 계획의 과목`);
+    if (!item.learningContent?.trim()) missingItems.push(`${index + 1}번째 계획의 학습 내용`);
+    if (!item.targetGoal?.trim()) missingItems.push(`${index + 1}번째 계획의 도달 목표`);
+    if (!item.resources?.trim()) missingItems.push(`${index + 1}번째 계획의 활용 자원`);
+    if (!item.expectedHours || item.expectedHours <= 0) missingItems.push(`${index + 1}번째 계획의 예상 시간(0시간 이상)`);
+  });
+
+  return {
+    hasData,
+    isValid: hasData && missingItems.length === 0,
+    missingItems
+  };
+};
+
+export const validateOtherPlans = (items: OtherPlan[]) => {
+  const hasData = items.length > 0;
+  const missingItems: string[] = [];
+
+  items.forEach((item, index) => {
+    if (item.planContent?.trim() || item.expectedPeriodStartDate || item.expectedPeriodEndDate) {
+      if (!item.planContent?.trim()) missingItems.push(`${index + 1}번째 계획의 내용`);
+
+      // 날짜 유효성 체크
+      if (item.expectedPeriodStartDate && item.expectedPeriodEndDate) {
+        const startDate = new Date(item.expectedPeriodStartDate);
+        const endDate = new Date(item.expectedPeriodEndDate);
+        if (startDate > endDate) {
+          missingItems.push(`${index + 1}번째 계획의 날짜 범위 오류`);
+        }
+      }
+    }
+  });
+
+  return {
+    hasData,
+    isValid: missingItems.length === 0,
+    missingItems
+  };
+};
+
+//===========================================
+// ProjectBasicInfo API
+//===========================================
+export const projectBasicInfoApi = {
+  getAll: async (sessionId: string): Promise<ProjectBasicInfo[]> => {
+    try {
+      const data = await loadAllProjectData(sessionId);
+      if (data?.projectPlan) {
+        return [{
+          id: data.projectPlan.id || '1',
+          projectName: data.projectPlan.projectName || '',
+          strategy: data.projectPlan.strategy || ''
+        }];
+      }
+      return [];
+    } catch (error) {
+      console.error('프로젝트 기본 정보 로드 실패:', error);
+      return [];
+    }
+  }
+};
+
+//===========================================
+// 기본 항목 생성 함수들
+//===========================================
+export const createDefaultProjectBasicInfo = (): ProjectBasicInfo => ({
+  id: `temp-${Date.now()}`,
+  projectName: '',
+  strategy: ''
+});
+
+//===========================================
+// 검증 함수들
+//===========================================
+export const validateProjectBasicInfo = (items: ProjectBasicInfo[]) => {
+  const hasData = items.length > 0 && items[0]?.projectName?.trim();
+  const missingItems: string[] = [];
+
+  if (items.length > 0 && items[0]) {
+    const item = items[0];
+    if (!item.projectName?.trim()) missingItems.push('프로젝트명');
+    if (!item.strategy?.trim()) missingItems.push('전략');
+  }
+
+  return {
+    hasData,
+    isValid: hasData && missingItems.length === 0,
+    missingItems
+  };
+};
