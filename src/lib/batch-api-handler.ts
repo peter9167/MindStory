@@ -108,7 +108,13 @@ export function createBatchApiHandler<T>(config: BatchConfig<T>) {
                 continue;
               }
 
+              console.log(`🚀 ${String(config.modelName)} 생성 시도 (${i}):`, {
+                mappedData,
+                modelName: config.modelName
+              });
+
               const created = await model.create({ data: mappedData });
+              console.log(`✅ ${String(config.modelName)} 생성 성공 (${i}):`, created.id);
               results.created.push(created);
             } catch (error) {
               console.error(`${String(config.modelName)} 생성 실패 (${i}):`, error);
@@ -176,9 +182,15 @@ export function createBatchApiHandler<T>(config: BatchConfig<T>) {
         return results;
       });
 
+      // 에러가 있으면 부분 성공으로 처리
+      const hasErrors = result.errors.length > 0;
+
       return NextResponse.json({
-        success: true,
-        results: result
+        success: !hasErrors,
+        results: result,
+        message: hasErrors
+          ? `일부 작업 실패: ${result.errors.length}개 오류`
+          : '모든 작업이 성공적으로 완료되었습니다.'
       });
 
     } catch (error) {

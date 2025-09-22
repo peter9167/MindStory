@@ -25,8 +25,21 @@ export const POST = createBatchApiHandler({
   mapCreateFields: (data, userId, sessionId, relationData) => {
     // 이미 존재하면 생성하지 않고 null 반환 (스킵)
     if (relationData?.existingProjectPlan) {
+      console.log('🔄 ProjectPlan 이미 존재함 - 생성 스킵:', {
+        existingId: relationData.existingProjectPlan.id,
+        sessionId,
+        userId
+      });
       return null;
     }
+
+    console.log('✨ 새 ProjectPlan 생성:', {
+      projectName: data.projectName?.trim(),
+      strategy: data.strategy?.trim(),
+      sessionId,
+      userId
+    });
+
     return {
       userId,
       sessionId,

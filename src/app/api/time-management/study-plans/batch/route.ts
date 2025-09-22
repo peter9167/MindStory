@@ -47,14 +47,34 @@ export const POST = createBatchApiHandler({
     return projectPlan;
   },
   relationField: 'projectPlan',
-  mapCreateFields: (data, userId, sessionId, relationData) => ({
-    projectPlanId: relationData.id,
-    subject: data.subject.trim(),
-    learningContent: data.learningContent.trim(),
-    targetGoal: data.targetGoal.trim(),
-    resources: data.resources.trim(),
-    expectedHours: parseInt(data.expectedHours) || 0,
-    confirmed: data.confirmed || false
-  }),
-  mapUpdateFields: (data) => data
+  mapCreateFields: (data, userId, sessionId, relationData) => {
+    const mappedData = {
+      projectPlanId: relationData.id,
+      projectGoalId: data.projectGoalId || null,
+      subject: data.subject.trim(),
+      learningContent: data.learningContent.trim(),
+      targetGoal: data.targetGoal.trim(),
+      resources: data.resources.trim(),
+      expectedHours: parseInt(data.expectedHours) || 0,
+      confirmed: data.confirmed || false
+    };
+
+    console.log('🎯 StudyPlan mapCreateFields:', {
+      input: data,
+      output: mappedData,
+      relationData: relationData?.id
+    });
+
+    return mappedData;
+  },
+  mapUpdateFields: (data) => ({
+    ...data,
+    projectGoalId: data.projectGoalId || null,
+    subject: data.subject?.trim?.() || data.subject,
+    learningContent: data.learningContent?.trim?.() || data.learningContent,
+    targetGoal: data.targetGoal?.trim?.() || data.targetGoal,
+    resources: data.resources?.trim?.() || data.resources,
+    expectedHours: data.expectedHours ? parseInt(data.expectedHours) : data.expectedHours,
+    confirmed: data.confirmed
+  })
 });

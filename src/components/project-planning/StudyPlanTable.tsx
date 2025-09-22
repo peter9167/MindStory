@@ -3,8 +3,18 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Trash2, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
+
+/**
+ * 프로젝트 목표 데이터 구조
+ */
+interface ProjectGoal {
+  id: string;
+  category: string;
+  goal: string;
+}
 
 /**
  * 학습 계획 데이터 구조
@@ -14,6 +24,7 @@ interface StudyPlan {
   subject: string;
   learningContent: string;
   targetGoal: string;
+  projectGoalId?: string;
   resources: string;
   expectedHours: number;
   confirmed: boolean;
@@ -24,6 +35,7 @@ interface StudyPlan {
  */
 interface StudyPlanTableProps {
   data: StudyPlan[];
+  projectGoals: ProjectGoal[];
   isEditMode: boolean;
   onUpdate: (id: string, updatedPlan: Partial<StudyPlan>) => void;
   onDelete: (id: string) => void;
@@ -34,6 +46,7 @@ interface StudyPlanTableProps {
  */
 export default function StudyPlanTable({
   data,
+  projectGoals,
   isEditMode,
   onUpdate,
   onDelete
@@ -50,7 +63,7 @@ export default function StudyPlanTable({
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-separate border-spacing-0 border border-gray-200 rounded-lg">
-        <colgroup><col className={isEditMode ? "w-[10%]" : "w-[12%]"} /><col className={isEditMode ? "w-[25%]" : "w-[28%]"} /><col className={isEditMode ? "w-[25%]" : "w-[28%]"} /><col className={isEditMode ? "w-[22%]" : "w-[20%]"} /><col className={isEditMode ? "w-[10%]" : "w-[12%]"} /><col className="w-[4%]" /><col className={isEditMode ? "w-[4%]" : "w-[0%]"} /></colgroup>
+        <colgroup><col className={isEditMode ? "w-[8%]" : "w-[10%]"} /><col className={isEditMode ? "w-[20%]" : "w-[22%]"} /><col className={isEditMode ? "w-[20%]" : "w-[22%]"} /><col className={isEditMode ? "w-[18%]" : "w-[20%]"} /><col className={isEditMode ? "w-[18%]" : "w-[14%]"} /><col className={isEditMode ? "w-[8%]" : "w-[10%]"} /><col className="w-[4%]" /><col className={isEditMode ? "w-[4%]" : "w-[0%]"} /></colgroup>
         <thead>
           <tr className="bg-gray-50">
             <th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900 first:rounded-tl-lg">
@@ -64,6 +77,9 @@ export default function StudyPlanTable({
             </th>
             <th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900">
               활용 자원
+            </th>
+            <th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900">
+              연결된 목표
             </th>
             <th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900">
               예상시간
@@ -147,24 +163,60 @@ export default function StudyPlanTable({
                 )}
               </td>
 
+              {/* 연결된 목표 */}
+              <td className="border-r border-gray-200 px-4 py-3 border-b">
+                {isEditMode ? (
+                  <Select
+                    value={plan.projectGoalId || 'none'}
+                    onValueChange={(value) => onUpdate(plan.id, { projectGoalId: value === 'none' ? undefined : value })}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="목표 선택" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">선택 안함</SelectItem>
+                      {projectGoals.map((goal) => (
+                        <SelectItem key={goal.id} value={goal.id}>
+                          <div className="flex flex-col items-start">
+                            <span className="font-medium text-xs text-gray-600">{goal.category}</span>
+                            <span className="text-sm">{goal.goal}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <span className="text-sm text-gray-700">
+                    {plan.projectGoalId ? (
+                      (() => {
+                        const linkedGoal = projectGoals.find(g => g.id === plan.projectGoalId);
+                        return linkedGoal ? (
+                          <div className="flex flex-col">
+                            <span className="font-medium text-xs text-gray-600">{linkedGoal.category}</span>
+                            <span className="text-sm">{linkedGoal.goal}</span>
+                          </div>
+                        ) : '목표 없음';
+                      })()
+                    ) : '연결 안함'}
+                  </span>
+                )}
+              </td>
+
               {/* 예상시간 */}
               <td className="border-r border-gray-200 px-4 py-3 border-b">
                 {isEditMode ? (
-                  <div className="flex items-center space-x-2">
-                    <Input
-                      type="number"
-                      min="0"
-                      max="1000"
-                      value={plan.expectedHours === 0 ? '' : plan.expectedHours}
-                      onChange={(e) => onUpdate(plan.id, { expectedHours: parseInt(e.target.value) || 0 })}
-                      className="flex-1 border-gray-300 rounded-md"
-                      placeholder="0"
-                    />
-                    <span className="text-sm text-gray-500 whitespace-nowrap">시간</span>
-                  </div>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="1000"
+                    value={plan.expectedHours === 0 ? '' : plan.expectedHours}
+                    onChange={(e) => onUpdate(plan.id, { expectedHours: parseInt(e.target.value) || 0 })}
+                    className="w-full border-gray-300 rounded-md"
+                    placeholder="0"
+                  />
                 ) : (
                   <span className="text-sm text-gray-700">
-                    {plan.expectedHours}시간
+                    {plan.expectedHours}
                   </span>
                 )}
               </td>

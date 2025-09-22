@@ -35,6 +35,9 @@ export async function GET(request: NextRequest) {
           orderBy: { createdAt: 'asc' }
         },
         studyPlans: {
+          include: {
+            projectGoal: true
+          },
           orderBy: { createdAt: 'asc' }
         },
         otherPlans: {
@@ -192,6 +195,9 @@ export async function POST(request: NextRequest) {
           orderBy: { createdAt: 'asc' }
         },
         studyPlans: {
+          include: {
+            projectGoal: true
+          },
           orderBy: { createdAt: 'asc' }
         },
         otherPlans: {

@@ -19,6 +19,7 @@ export interface StudyPlan {
   subject: string;
   learningContent: string;
   targetGoal: string;
+  projectGoalId?: string;
   resources: string;
   expectedHours: number;
   confirmed: boolean;
@@ -63,15 +64,15 @@ export const studyPlansApi = {
   // 모든 StudyPlan 가져오기
   getAll: async (sessionId: string): Promise<StudyPlan[]> => {
     try {
-      const endpoint = sessionId ? `/project-plans?sessionId=${sessionId}` : '/project-plans';
-      const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint);
+      const endpoint = sessionId ? `/study-plans?sessionId=${sessionId}` : '/study-plans';
+      const response = await apiRequest<{ success: boolean; data?: StudyPlan[]; message?: string }>(endpoint);
 
       if (!response.success) {
         throw new Error(response.message || '학습 계획을 불러오는데 실패했습니다.');
       }
 
-      // API 응답에서 studyPlans 직접 접근
-      return response.data?.studyPlans || [];
+      // 독립적인 study-plans API에서 직접 데이터 반환 (projectGoal 관계 포함)
+      return response.data || [];
     } catch (error) {
       console.error('StudyPlan 로드 실패:', error);
       return [];
@@ -84,15 +85,15 @@ export const otherPlansApi = {
   // 모든 OtherPlan 가져오기
   getAll: async (sessionId: string): Promise<OtherPlan[]> => {
     try {
-      const endpoint = sessionId ? `/project-plans?sessionId=${sessionId}` : '/project-plans';
-      const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint);
+      const endpoint = sessionId ? `/other-plans?sessionId=${sessionId}` : '/other-plans';
+      const response = await apiRequest<{ success: boolean; data?: OtherPlan[]; message?: string }>(endpoint);
 
       if (!response.success) {
         throw new Error(response.message || '기타 계획을 불러오는데 실패했습니다.');
       }
 
-      // API 응답에서 otherPlans 직접 접근
-      return response.data?.otherPlans || [];
+      // 독립적인 other-plans API에서 직접 데이터 반환
+      return response.data || [];
     } catch (error) {
       console.error('OtherPlan 로드 실패:', error);
       return [];
@@ -113,6 +114,7 @@ export const createDefaultStudyPlan = (): StudyPlan => ({
   subject: '',
   learningContent: '',
   targetGoal: '',
+  projectGoalId: undefined,
   resources: '',
   expectedHours: 0,
   confirmed: false

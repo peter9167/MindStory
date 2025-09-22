@@ -134,25 +134,29 @@ model ProjectGoal {
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
   projectPlan   ProjectPlan @relation(fields: [projectPlanId], references: [id], onDelete: Cascade)
+  studyPlans    StudyPlan[]
 
   @@index([projectPlanId])
   @@map("project_goals")
 }
 
 model StudyPlan {
-  id              String      @id @default(uuid()) @db.Uuid
-  projectPlanId   String      @map("project_plan_id") @db.Uuid
-  subject         String      @db.VarChar(100)
-  learningContent String      @map("learning_content")
-  targetGoal      String      @map("target_goal")
+  id              String       @id @default(uuid()) @db.Uuid
+  projectPlanId   String       @map("project_plan_id") @db.Uuid
+  projectGoalId   String?      @map("project_goal_id") @db.Uuid
+  subject         String       @db.VarChar(100)
+  learningContent String       @map("learning_content")
+  targetGoal      String       @map("target_goal")
   resources       String
-  expectedHours   Int         @map("expected_hours")
-  confirmed       Boolean     @default(false)
-  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
-  projectPlan     ProjectPlan @relation(fields: [projectPlanId], references: [id], onDelete: Cascade)
+  expectedHours   Int          @map("expected_hours")
+  confirmed       Boolean      @default(false)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  projectPlan     ProjectPlan  @relation(fields: [projectPlanId], references: [id], onDelete: Cascade)
+  projectGoal     ProjectGoal? @relation(fields: [projectGoalId], references: [id], onDelete: SetNull)
 
   @@index([projectPlanId])
+  @@index([projectGoalId])
   @@map("study_plans")
 }
 

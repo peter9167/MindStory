@@ -183,9 +183,36 @@ export function useBatchDataHandler<T extends { id: string }>(
           throw new Error(`저장 실패: ${response.status}`);
         }
 
+        const result = await response.json();
+
         // 저장 후 최신 데이터 다시 로드
         await loadData();
-        toast.success(`${config.modelName}이 저장되었습니다.`);
+
+        // 결과에 따른 세분화된 메시지
+        if (result.results) {
+          const { created, updated, deleted, errors } = result.results;
+          const messages = [];
+
+          if (created?.length > 0) messages.push(`${created.length}개 생성`);
+          if (updated?.length > 0) messages.push(`${updated.length}개 수정`);
+          if (deleted?.length > 0) messages.push(`${deleted.length}개 삭제`);
+
+          // 에러가 있는 경우 경고 메시지
+          if (errors?.length > 0) {
+            console.error(`${config.modelName} 배치 작업 에러:`, errors);
+            toast.error(`${config.modelName}: ${errors.length}개 항목 처리 실패`);
+            return;
+          }
+
+          if (messages.length > 0) {
+            toast.success(`${config.modelName}: ${messages.join(', ')}되었습니다.`);
+          } else if (operations.create.length > 0 || operations.update.length > 0) {
+            // 작업이 있었지만 실제로는 변경사항이 없었던 경우
+            toast.info(`${config.modelName}: 이미 최신 상태입니다.`);
+          }
+        } else {
+          toast.success(`${config.modelName}이 저장되었습니다.`);
+        }
       }
     } catch (error) {
       console.error(`${config.modelName} 저장 실패:`, error);
