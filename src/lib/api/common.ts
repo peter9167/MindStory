@@ -21,24 +21,10 @@ export async function apiRequest<T>(
     },
   };
 
-  console.log('API 요청 시작:', {
-    url: fullUrl,
-    method: options.method || 'GET',
-    headers: requestOptions.headers,
-    body: options.body
-  });
-
   let response: Response;
 
   try {
     response = await fetch(fullUrl, requestOptions);
-    console.log('API 응답 수신:', {
-      status: response.status,
-      statusText: response.statusText,
-      ok: response.ok,
-      url: response.url,
-      headers: Object.fromEntries(response.headers.entries())
-    });
   } catch (networkError) {
     console.error('네트워크 오류:', {
       error: networkError,

@@ -30,7 +30,7 @@ interface BatchOperations<T> {
   isSaving: boolean;
 
   // 데이터 조작
-  addItem: () => void;
+  addItem: (silent?: boolean) => void;
   updateItem: (id: string, updates: Partial<T>) => void;
   deleteItem: (id: string) => void;
 
@@ -80,10 +80,11 @@ export function useBatchDataHandler<T extends { id: string }>(
   }, [config.sessionId]);
 
   // 아이템 추가
-  const addItem = useCallback(() => {
+  const addItem = useCallback((silent = false) => {
     const newItem = config.defaultItem();
     setData(prev => [...prev, newItem]);
-    toast.success('새 항목이 추가되었습니다. 저장 버튼을 눌러 저장해주세요.');
+	if (silent == false)
+    	toast.success('새 항목이 추가되었습니다. 저장 버튼을 눌러 저장해주세요.');
   }, [config]);
 
   // 아이템 수정
