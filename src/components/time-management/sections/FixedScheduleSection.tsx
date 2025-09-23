@@ -5,7 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import DatePicker from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { weeklyTimeTableApi } from '@/lib/api/time-management';
-import { fixedScheduleSettingsApi } from '@/lib/api/time-management/fixedScheduleSettings';
+import {
+	fixedScheduleSettingsApi,
+	createDefaultFixedScheduleSettings,
+	validateFixedScheduleSettings
+} from '@/lib/api/time-management/fixedScheduleSettings';
+import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
 import { FIXED_ROWS, TimeScheduleRow } from '@/types/schedule';
 import type { TimeSlot as PrismaTimeSlot } from '@/types/time-management';
 import { DayOfWeek, WeeklySchedule } from '@/types/time-management';
@@ -13,7 +18,7 @@ import {
 	Calendar,
 	Plus
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import AddTimeSlotModal from '../../schedule/AddTimeSlotModal';
 import FixedScheduleTable from '../../schedule/FixedScheduleTable';
@@ -41,17 +46,14 @@ export default function FixedScheduleSection({
 	sessionId,
 	onCheckSaveStatus
 }: FixedScheduleSectionProps) {
-	// 스케줄 이름은 useRef로 성능 최적화
-	const scheduleNameRef = useRef<string>('');
-	const scheduleIdRef = useRef<string | undefined>(undefined);
-
-	// 고정 스케줄 설정 데이터 상태 (날짜만 useState)
-	const [settingsData, setSettingsData] = useState<{
-		startDate: string;
-		endDate: string;
-	}>({
-		startDate: '',
-		endDate: ''
+	// 배치 데이터 핸들러로 고정 스케줄 설정 관리
+	const settingsHandler = useBatchDataHandler({
+		apiEndpoint: '/api/time-management/fixed-schedule-settings/batch',
+		sessionId,
+		defaultItem: createDefaultFixedScheduleSettings,
+		modelName: 'FixedScheduleSettings',
+		validate: validateFixedScheduleSettings,
+		loadData: fixedScheduleSettingsApi.getAll
 	});
 
 	// 시간표 데이터 상태 - 새로운 TimeSlot 구조
@@ -189,12 +191,7 @@ export default function FixedScheduleSection({
 						timeSlots: setting.timeSlots || [],
 						dailyTimeSummaries: [] // 일단 빈 배열로 설정
 					};
-					scheduleIdRef.current = setting.id;
-					scheduleNameRef.current = setting.name || '';
-					setSettingsData({
-						startDate: setting.startDate ? new Date(setting.startDate).toISOString().split('T')[0] : '',
-						endDate: setting.endDate ? new Date(setting.endDate).toISOString().split('T')[0] : ''
-					});
+					// 레거시 ref 제거됨 - settingsHandler가 데이터 관리
 
 					// 해당 스케줄의 TimeSlot들 로드 및 처리 (방어적 코딩 추가)
 					console.log('Setting data:', setting);
@@ -236,7 +233,14 @@ export default function FixedScheduleSection({
 		}
 	}, [sessionId]);
 
-	// 데이터 초기화
+	// 데이터 초기화 - settingsHandler가 자동으로 처리
+	useEffect(() => {
+		if (settingsHandler.data.length === 0 && settingsHandler.isLoading == false) {
+			settingsHandler.addItem(true); // 조용히 기본 데이터 추가
+		}
+	}, []);
+
+	// 기존 데이터 로딩은 주간 시간표만 처리
 	useEffect(() => {
 		loadDataFromServer();
 	}, [loadDataFromServer]);
@@ -382,7 +386,7 @@ export default function FixedScheduleSection({
 	 */
 	const handleAddTimeSlot = (startTime: string, endTime: string, isFixed: boolean = false) => {
 		// 임시 스케줄이라도 시간 슬롯 추가를 허용
-		if (!scheduleData.weeklySchedule && !scheduleNameRef.current) {
+		if (!scheduleData.weeklySchedule && (!settingsHandler.data[0]?.name?.trim())) {
 			toast.error('먼저 스케줄 이름을 입력해주세요.');
 			return;
 		}
@@ -400,9 +404,9 @@ export default function FixedScheduleSection({
 				id: `temp-schedule-${Date.now()}`,
 				userId: 'temp-user',
 				sessionId,
-				name: scheduleNameRef.current,
-				startDate: new Date(settingsData.startDate || new Date()),
-				endDate: new Date(settingsData.endDate || new Date()),
+				name: settingsHandler.data[0]?.name || '',
+				startDate: settingsHandler.data[0]?.startDate || new Date(),
+				endDate: settingsHandler.data[0]?.endDate || new Date(),
 				createdAt: new Date(),
 				updatedAt: new Date(),
 				timeSlots: [],
@@ -727,92 +731,32 @@ export default function FixedScheduleSection({
 
 
 	/**
-	 * 고정 시간표 설정 저장 핸들러 (StudyStatusSection 패턴)
+	 * 고정 시간표 설정 저장 핸들러 - 배치 핸들러 사용
 	 */
 	const handleSaveSettings = async () => {
 		try {
-			// 현재 DB 데이터 가져오기
-			const currentDbData = await fixedScheduleSettingsApi.getAll(sessionId);
-			const currentDbIds = currentDbData.map(item => item.id);
+			await settingsHandler.saveAll();
+			// 성공 시 scheduleData 업데이트
+			if (settingsHandler.data.length > 0) {
+				const settings = settingsHandler.data[0];
+				const weeklySchedule: WeeklySchedule = {
+					id: settings.id,
+					userId: settings.userId,
+					sessionId: settings.sessionId,
+					name: settings.name,
+					startDate: settings.startDate,
+					endDate: settings.endDate,
+					createdAt: settings.createdAt,
+					updatedAt: settings.updatedAt,
+					timeSlots: scheduleData.timeSlots, // 기존 timeSlots 유지
+					dailyTimeSummaries: [] // 빈 배열로 초기화
+				};
 
-			// 새로운 설정 데이터
-			const newSettingsArray = [{
-				id: scheduleIdRef.current || `temp-${Date.now()}`,
-				scheduleName: scheduleNameRef.current,
-				...settingsData
-			}];
-
-			const newDataIds = newSettingsArray.map(item => item.id);
-
-			// 배치 작업 구성
-			const operations = {
-				create: [] as { name: string; startDate: Date; endDate: Date; sessionId: string }[],
-				update: [] as { id: string; data: { name: string; startDate: Date; endDate: Date } }[],
-				delete: [] as string[]
-			};
-
-			// 삭제할 항목들 (DB에는 있지만 현재 데이터에는 없음)
-			const itemsToDelete = currentDbIds.filter(id => !newDataIds.includes(id));
-			operations.delete = itemsToDelete;
-
-			// 추가/수정할 항목들
-			for (const item of newSettingsArray) {
-				const isNewItem = item.id.startsWith('temp-');
-
-				if (isNewItem) {
-					// 새 항목 생성
-					operations.create.push({
-						name: item.scheduleName,
-						startDate: new Date(item.startDate),
-						endDate: new Date(item.endDate),
-						sessionId
-					});
-				} else if (currentDbIds.includes(item.id)) {
-					// 기존 항목 수정
-					operations.update.push({
-						id: item.id,
-						data: {
-							name: item.scheduleName,
-							startDate: new Date(item.startDate),
-							endDate: new Date(item.endDate)
-						}
-					});
-				}
+				setScheduleData(prev => ({
+					...prev,
+					weeklySchedule
+				}));
 			}
-
-			// 배치 API 호출
-			if (operations.create.length > 0 || operations.update.length > 0 || operations.delete.length > 0) {
-				const batchResponse = await fixedScheduleSettingsApi.batch({
-					sessionId,
-					operations
-				});
-
-				// 응답 데이터로 scheduleData 업데이트
-				if (batchResponse.success) {
-					// 생성된 항목이 있으면 첫 번째 항목을 사용
-					const updatedSchedule = batchResponse.results.created[0] || batchResponse.results.updated[0];
-
-					if (updatedSchedule) {
-						scheduleIdRef.current = updatedSchedule.id;
-						scheduleNameRef.current = updatedSchedule.name || '';
-
-						// WeeklySchedule 형태로 변환
-						const weeklySchedule: WeeklySchedule = {
-							...updatedSchedule,
-							timeSlots: scheduleData.timeSlots, // 기존 timeSlots 유지
-							dailyTimeSummaries: [] // 빈 배열로 초기화
-						};
-
-						setScheduleData(prev => ({
-							...prev,
-							weeklySchedule
-						}));
-					}
-				}
-			}
-
-			toast.success('고정 스케줄 설정이 저장되었습니다.');
-
 		} catch (error) {
 			console.error('설정 저장 실패:', error);
 			toast.error('설정 저장 중 오류가 발생했습니다.');
@@ -1129,11 +1073,15 @@ export default function FixedScheduleSection({
 							{isEditMode && (
 								<Button
 									onClick={handleSaveSettings}
+									disabled={settingsHandler.isSaving}
 									variant="outline"
 									size="sm"
 									className="flex items-center space-x-2"
 								>
-									<span>저장</span>
+									{settingsHandler.isSaving ? (
+										<div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+									) : null}
+									<span>{settingsHandler.isSaving ? '저장 중...' : '저장'}</span>
 								</Button>
 							)}
 						</div>
@@ -1147,16 +1095,18 @@ export default function FixedScheduleSection({
 						</label>
 						{isEditMode ? (
 							<Input
-								defaultValue={scheduleNameRef.current}
+								value={settingsHandler.data[0]?.name || ''}
 								onChange={(e) => {
-									scheduleNameRef.current = e.target.value;
+									if (settingsHandler.data[0]) {
+										settingsHandler.updateItem(settingsHandler.data[0].id, { name: e.target.value });
+									}
 								}}
 								placeholder="나의 고정 시간 관리"
 								className="w-full"
 							/>
 						) : (
 							<div className="p-3 bg-gray-50 rounded-md text-gray-900">
-								{scheduleNameRef.current || '스케줄 이름이 설정되지 않았습니다'}
+								{settingsHandler.data[0]?.name || '스케줄 이름이 설정되지 않았습니다'}
 							</div>
 						)}
 					</div>
@@ -1170,18 +1120,19 @@ export default function FixedScheduleSection({
 							{isEditMode ? (
 								<div>
 									<DatePicker
-										value={settingsData.startDate}
-										onChange={(date) => setSettingsData(prev => ({
-											...prev,
-											startDate: date
-										}))}
+										value={settingsHandler.data[0]?.startDate ? new Date(settingsHandler.data[0].startDate).toISOString().split('T')[0] : ''}
+										onChange={(date) => {
+											if (settingsHandler.data[0]) {
+												settingsHandler.updateItem(settingsHandler.data[0].id, { startDate: new Date(date) });
+											}
+										}}
 										placeholder="시작일 선택"
 										minDate={new Date()} // 오늘 이후만 선택 가능
 									/>
 								</div>
 							) : (
 								<div className="p-3 bg-gray-50 rounded-md text-gray-900">
-									{settingsData.startDate || '시작일이 설정되지 않았습니다'}
+									{settingsHandler.data[0]?.startDate ? new Date(settingsHandler.data[0].startDate).toLocaleDateString() : '시작일이 설정되지 않았습니다'}
 								</div>
 							)}
 						</div>
@@ -1193,18 +1144,19 @@ export default function FixedScheduleSection({
 							{isEditMode ? (
 								<div>
 									<DatePicker
-										value={settingsData.endDate}
-										onChange={(date) => setSettingsData(prev => ({
-											...prev,
-											endDate: date
-										}))}
+										value={settingsHandler.data[0]?.endDate ? new Date(settingsHandler.data[0].endDate).toISOString().split('T')[0] : ''}
+										onChange={(date) => {
+											if (settingsHandler.data[0]) {
+												settingsHandler.updateItem(settingsHandler.data[0].id, { endDate: new Date(date) });
+											}
+										}}
 										placeholder="종료일 선택"
-										minDate={settingsData.startDate ? new Date(new Date(settingsData.startDate).getTime() + 24 * 60 * 60 * 1000) : new Date()} // 시작일 다음날부터 선택 가능
+										minDate={settingsHandler.data[0]?.startDate ? new Date(new Date(settingsHandler.data[0].startDate).getTime() + 24 * 60 * 60 * 1000) : new Date()} // 시작일 다음날부터 선택 가능
 									/>
 								</div>
 							) : (
 								<div className="p-3 bg-gray-50 rounded-md text-gray-900">
-									{settingsData.endDate || '종료일이 설정되지 않았습니다'}
+									{settingsHandler.data[0]?.endDate ? new Date(settingsHandler.data[0].endDate).toLocaleDateString() : '종료일이 설정되지 않았습니다'}
 								</div>
 							)}
 						</div>

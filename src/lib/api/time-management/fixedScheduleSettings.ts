@@ -3,6 +3,60 @@ import type {
 	FixedScheduleSettingsBatchOperationResponse
 } from '@/types/time-management';
 
+//===========================================
+// 기본 항목 생성 함수
+//===========================================
+export const createDefaultFixedScheduleSettings = (): FixedScheduleSettings => ({
+	id: `temp-${Date.now()}`,
+	userId: '',
+	sessionId: '',
+	name: '',
+	startDate: new Date(),
+	endDate: new Date(),
+	createdAt: new Date(),
+	updatedAt: new Date(),
+	timeSlots: []
+});
+
+//===========================================
+// 검증 함수
+//===========================================
+export const validateFixedScheduleSettings = (items: FixedScheduleSettings[]) => {
+	const hasData = items.length > 0;
+
+	if (!hasData) {
+		return {
+			hasData: false,
+			isValid: false,
+			missingItems: ['고정 스케줄 설정이 없습니다']
+		};
+	}
+
+	const missingItems: string[] = [];
+	let isValid = true;
+
+	items.forEach((item, index) => {
+		if (!item.name?.trim()) {
+			missingItems.push(`${index + 1}번째 스케줄의 이름`);
+			isValid = false;
+		}
+		if (!item.startDate) {
+			missingItems.push(`${index + 1}번째 스케줄의 시작일`);
+			isValid = false;
+		}
+		if (!item.endDate) {
+			missingItems.push(`${index + 1}번째 스케줄의 종료일`);
+			isValid = false;
+		}
+	});
+
+	return {
+		hasData,
+		isValid,
+		missingItems
+	};
+};
+
 const API_BASE = '/api/time-management/fixed-schedule-settings';
 
 export const fixedScheduleSettingsApi = {
@@ -34,7 +88,7 @@ export const fixedScheduleSettingsApi = {
 	 * 세션별 고정 스케줄 설정 전체 조회
 	 */
 	async getAll(sessionId: string): Promise<FixedScheduleSettings[]> {
-		return this.getBySession(sessionId);
+		return fixedScheduleSettingsApi.getBySession(sessionId);
 	},
 
 	/**
