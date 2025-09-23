@@ -21,12 +21,9 @@ import { DayOfWeek, WeeklySchedule } from '@/types/time-management';
 import {
 	Calendar
 } from 'lucide-react';
-import { useCallback, useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import FullCalendar from '@fullcalendar/react';
-import dayGridPlugin from '@fullcalendar/daygrid';
-import timeGridPlugin from '@fullcalendar/timegrid';
-import interactionPlugin from '@fullcalendar/interaction';
+import TimeSlotCalendar from '../../schedule/TimeSlotCalendar';
 
 // 확장된 TimeSlot 타입 (isFixed와 studyHours 포함)
 interface TimeSlot extends PrismaTimeSlot {
@@ -34,36 +31,6 @@ interface TimeSlot extends PrismaTimeSlot {
 	studyHours: number | null;
 }
 
-// FullCalendar 이벤트 인터페이스
-interface CalendarEvent {
-	id: string;
-	title: string;
-	start: string; // ISO 형식: "2023-12-25T09:00:00"
-	end: string;   // ISO 형식: "2023-12-25T10:00:00"
-	backgroundColor: string;
-	borderColor: string;
-	textColor: string;
-	extendedProps: {
-		timeSlotId: string;  // 원본 TimeSlot ID
-		isFixed: boolean;    // 고정/가용 구분
-		activity: string;    // 활동 내용
-		dayOfWeek: string;   // MONDAY, TUESDAY, etc.
-	};
-}
-
-// 색상 테마
-const EVENT_COLORS = {
-	fixed: {
-		backgroundColor: '#fef2f2',  // 연한 빨강
-		borderColor: '#ef4444',      // 빨강
-		textColor: '#991b1b'         // 진한 빨강
-	},
-	available: {
-		backgroundColor: '#eff6ff',  // 연한 파랑
-		borderColor: '#3b82f6',      // 파랑
-		textColor: '#1e40af'         // 진한 파랑
-	}
-};
 
 
 
@@ -112,11 +79,6 @@ export default function FixedScheduleSection({
 	// 주간 스케줄 정보만 별도 관리 (DailyTimeSummary 로딩용)
 	const [weeklySchedule, setWeeklySchedule] = useState<WeeklySchedule | null>(null);
 
-	// 새로운 FullCalendar 이벤트 상태 관리
-	const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
-
-	// FullCalendar 인스턴스 참조
-	const calendarRef = useRef<any>(null);
 
 	// FixedScheduleTable용 데이터 변환 (레거시, 제거 예정)
 	const [tableData, setTableData] = useState<TimeScheduleRow[]>([...FIXED_ROWS]);
@@ -126,75 +88,6 @@ export default function FixedScheduleSection({
 	// 순공시간 변경사항을 추적 (저장하지 않은 변경사항)
 	const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Partial<TimeScheduleRow>>({});
 
-	/**
-	 * 이번 주의 월요일 날짜를 구하는 함수
-	 */
-	const getThisWeekMonday = useCallback(() => {
-		const today = new Date();
-		const dayOfWeek = today.getDay(); // 0(일) ~ 6(토)
-		const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // 일요일이면 -6, 아니면 1-dayOfWeek
-		const monday = new Date(today);
-		monday.setDate(today.getDate() + mondayOffset);
-		return monday;
-	}, []);
-
-	/**
-	 * TimeSlot 데이터를 CalendarEvent로 변환하는 함수
-	 */
-	const convertTimeSlotsToCalendarEvents = useCallback((timeSlots: TimeSlot[]): CalendarEvent[] => {
-		const events: CalendarEvent[] = [];
-		const mondayDate = getThisWeekMonday();
-
-		// 요일 매핑
-		const dayMapping: { [key in DayOfWeek]: number } = {
-			'MONDAY': 0,
-			'TUESDAY': 1,
-			'WEDNESDAY': 2,
-			'THURSDAY': 3,
-			'FRIDAY': 4,
-			'SATURDAY': 5,
-			'SUNDAY': 6
-		};
-
-		timeSlots.forEach(slot => {
-			// 빈 활동은 제외
-			if (!slot.activity || slot.activity.trim() === '') return;
-
-			const dayOffset = dayMapping[slot.day];
-			const eventDate = new Date(mondayDate);
-			eventDate.setDate(mondayDate.getDate() + dayOffset);
-
-			// 날짜 문자열 생성 (YYYY-MM-DD)
-			const dateStr = eventDate.toISOString().split('T')[0];
-
-			// 시작/종료 시간 생성
-			const startDateTime = `${dateStr}T${slot.startTime}:00`;
-			const endDateTime = `${dateStr}T${slot.endTime}:00`;
-
-			// 색상 테마 선택
-			const colorTheme = slot.isFixed ? EVENT_COLORS.fixed : EVENT_COLORS.available;
-
-			const event: CalendarEvent = {
-				id: `${slot.id}-${slot.day}`,
-				title: slot.activity,
-				start: startDateTime,
-				end: endDateTime,
-				backgroundColor: colorTheme.backgroundColor,
-				borderColor: colorTheme.borderColor,
-				textColor: colorTheme.textColor,
-				extendedProps: {
-					timeSlotId: slot.id,
-					isFixed: slot.isFixed,
-					activity: slot.activity,
-					dayOfWeek: slot.day
-				}
-			};
-
-			events.push(event);
-		});
-
-		return events;
-	}, [getThisWeekMonday]);
 
 	// 모달 상태 (더 이상 사용하지 않음 - 달력에서 직접 추가)
 
@@ -422,11 +315,6 @@ export default function FixedScheduleSection({
 		setTableData(newTableData);
 	}, [timeSlotsHandler.data, convertTimeSlotsToTableData]);
 
-	// TimeSlot 데이터가 변경될 때마다 calendarEvents 업데이트 (새로운 방식)
-	useEffect(() => {
-		const newCalendarEvents = convertTimeSlotsToCalendarEvents(timeSlotsHandler.data);
-		setCalendarEvents(newCalendarEvents);
-	}, [timeSlotsHandler.data, convertTimeSlotsToCalendarEvents]);
 
 
 
@@ -939,95 +827,16 @@ export default function FixedScheduleSection({
 				</CardHeader>
 				<CardContent>
 					
-					<FullCalendar
-						ref={calendarRef}
-						plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-						initialView="timeGridWeek"
-						headerToolbar={{
-							left: 'prev,next today',
-							center: 'title',
-							right: 'dayGridMonth,timeGridWeek'
+					<TimeSlotCalendar
+						timeSlots={timeSlotsHandler.data}
+						isEditMode={isEditMode}
+						onUpdateTimeSlot={(id, updates) => {
+							timeSlotsHandler.updateItem(id, updates);
 						}}
-						height="auto"
-						slotMinTime="06:00:00"
-						slotMaxTime="24:00:00"
-						allDaySlot={false}
-						selectable={true}
-						editable={isEditMode}
-						events={calendarEvents}
-						eventClick={(info) => {
-							if (isEditMode) {
-								const { timeSlotId, activity } = info.event.extendedProps;
-
-								// Shift + 클릭이면 바로 삭제
-								if (info.jsEvent.shiftKey) {
-									if (confirm('이 시간 슬롯을 삭제하시겠습니까?')) {
-										timeSlotsHandler.deleteItem(timeSlotId);
-										toast.success('시간 슬롯이 삭제되었습니다.');
-									}
-									return;
-								}
-
-								// 일반 클릭이면 수정
-								const newActivity = prompt('활동 내용을 수정하세요:\n\n💡 팁: 빈 문자열로 입력하면 삭제됩니다.\n💡 팁: Shift + 클릭으로 바로 삭제할 수 있습니다.', activity);
-
-								if (newActivity !== null) {
-									if (newActivity.trim() === '') {
-										// 빈 문자열이면 삭제 확인
-										if (confirm('이 시간 슬롯을 삭제하시겠습니까?')) {
-											timeSlotsHandler.deleteItem(timeSlotId);
-											toast.success('시간 슬롯이 삭제되었습니다.');
-										}
-									} else {
-										// 활동 내용 업데이트
-										timeSlotsHandler.updateItem(timeSlotId, { activity: newActivity.trim() });
-										toast.success('시간 슬롯이 수정되었습니다.');
-									}
-								}
-							}
+						onDeleteTimeSlot={(id) => {
+							timeSlotsHandler.deleteItem(id);
 						}}
-						select={(info) => {
-							if (isEditMode) {
-								// 월간 뷰에서는 주간 뷰로 이동
-								const currentView = calendarRef.current?.getApi().view.type;
-								if (currentView === 'dayGridMonth') {
-									toast.info('시간 추가는 주간 뷰에서만 가능합니다. 주간 뷰로 이동합니다.');
-									calendarRef.current?.getApi().changeView('timeGridWeek', info.start);
-									return;
-								}
-
-								const startDate = new Date(info.start);
-								const endDate = new Date(info.end);
-
-								// 날짜를 DayOfWeek enum으로 변환
-								const dayOfWeekNum = startDate.getDay(); // 0(일) ~ 6(토)
-								const dayOfWeekMapping: DayOfWeek[] = [
-									'SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY',
-									'THURSDAY', 'FRIDAY', 'SATURDAY'
-								];
-								const dayOfWeek = dayOfWeekMapping[dayOfWeekNum];
-
-								// 시간 문자열 생성 (HH:MM 형식)
-								const startTime = startDate.toTimeString().substring(0, 5);
-								const endTime = endDate.toTimeString().substring(0, 5);
-
-								// 활동 내용 입력받기
-								const activity = prompt('새로운 활동 내용을 입력하세요:');
-
-								if (activity && activity.trim() !== '') {
-									// 고정/가용 시간 타입 선택
-									const isFixed = confirm('고정 시간으로 설정하시겠습니까?\n(취소하면 가용 시간으로 설정됩니다)');
-
-									handleAddTimeSlotToCalendar(
-										startTime,
-										endTime,
-										dayOfWeek,
-										isFixed ? 'fixed' : 'available',
-										activity.trim()
-									);
-								}
-							}
-						}}
+						onAddTimeSlot={handleAddTimeSlotToCalendar}
 					/>
 				</CardContent>
 			</Card>
