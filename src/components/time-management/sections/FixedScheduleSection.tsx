@@ -21,7 +21,7 @@ import { DayOfWeek, WeeklySchedule } from '@/types/time-management';
 import {
 	Calendar
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
@@ -114,6 +114,9 @@ export default function FixedScheduleSection({
 
 	// 새로운 FullCalendar 이벤트 상태 관리
 	const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+
+	// FullCalendar 인스턴스 참조
+	const calendarRef = useRef<any>(null);
 
 	// FixedScheduleTable용 데이터 변환 (레거시, 제거 예정)
 	const [tableData, setTableData] = useState<TimeScheduleRow[]>([...FIXED_ROWS]);
@@ -937,6 +940,7 @@ export default function FixedScheduleSection({
 				<CardContent>
 					
 					<FullCalendar
+						ref={calendarRef}
 						plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
 						initialView="timeGridWeek"
 						headerToolbar={{
@@ -955,8 +959,17 @@ export default function FixedScheduleSection({
 							if (isEditMode) {
 								const { timeSlotId, activity } = info.event.extendedProps;
 
-								// 이벤트 수정을 위한 프롬프트
-								const newActivity = prompt('활동 내용을 수정하세요:', activity);
+								// Shift + 클릭이면 바로 삭제
+								if (info.jsEvent.shiftKey) {
+									if (confirm('이 시간 슬롯을 삭제하시겠습니까?')) {
+										timeSlotsHandler.deleteItem(timeSlotId);
+										toast.success('시간 슬롯이 삭제되었습니다.');
+									}
+									return;
+								}
+
+								// 일반 클릭이면 수정
+								const newActivity = prompt('활동 내용을 수정하세요:\n\n💡 팁: 빈 문자열로 입력하면 삭제됩니다.\n💡 팁: Shift + 클릭으로 바로 삭제할 수 있습니다.', activity);
 
 								if (newActivity !== null) {
 									if (newActivity.trim() === '') {
@@ -975,6 +988,14 @@ export default function FixedScheduleSection({
 						}}
 						select={(info) => {
 							if (isEditMode) {
+								// 월간 뷰에서는 주간 뷰로 이동
+								const currentView = calendarRef.current?.getApi().view.type;
+								if (currentView === 'dayGridMonth') {
+									toast.info('시간 추가는 주간 뷰에서만 가능합니다. 주간 뷰로 이동합니다.');
+									calendarRef.current?.getApi().changeView('timeGridWeek', info.start);
+									return;
+								}
+
 								const startDate = new Date(info.start);
 								const endDate = new Date(info.end);
 
