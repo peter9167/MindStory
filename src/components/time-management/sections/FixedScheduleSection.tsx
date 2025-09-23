@@ -4,30 +4,66 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import DatePicker from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
-import { weeklyTimeTableApi } from '@/lib/api/time-management';
 import {
 	fixedScheduleSettingsApi,
 	createDefaultFixedScheduleSettings,
 	validateFixedScheduleSettings
 } from '@/lib/api/time-management/fixedScheduleSettings';
+import {
+	createDefaultTimeSlot,
+	validateTimeSlots,
+	timeSlotsApi
+} from '@/lib/api/time-management/timeSlots';
 import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
 import { FIXED_ROWS, TimeScheduleRow } from '@/types/schedule';
 import type { TimeSlot as PrismaTimeSlot } from '@/types/time-management';
 import { DayOfWeek, WeeklySchedule } from '@/types/time-management';
 import {
-	Calendar,
-	Plus
+	Calendar
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import AddTimeSlotModal from '../../schedule/AddTimeSlotModal';
-import FixedScheduleTable from '../../schedule/FixedScheduleTable';
+import FullCalendar from '@fullcalendar/react';
+import dayGridPlugin from '@fullcalendar/daygrid';
+import timeGridPlugin from '@fullcalendar/timegrid';
+import interactionPlugin from '@fullcalendar/interaction';
 
 // 확장된 TimeSlot 타입 (isFixed와 studyHours 포함)
 interface TimeSlot extends PrismaTimeSlot {
 	isFixed: boolean;
 	studyHours: number | null;
 }
+
+// FullCalendar 이벤트 인터페이스
+interface CalendarEvent {
+	id: string;
+	title: string;
+	start: string; // ISO 형식: "2023-12-25T09:00:00"
+	end: string;   // ISO 형식: "2023-12-25T10:00:00"
+	backgroundColor: string;
+	borderColor: string;
+	textColor: string;
+	extendedProps: {
+		timeSlotId: string;  // 원본 TimeSlot ID
+		isFixed: boolean;    // 고정/가용 구분
+		activity: string;    // 활동 내용
+		dayOfWeek: string;   // MONDAY, TUESDAY, etc.
+	};
+}
+
+// 색상 테마
+const EVENT_COLORS = {
+	fixed: {
+		backgroundColor: '#fef2f2',  // 연한 빨강
+		borderColor: '#ef4444',      // 빨강
+		textColor: '#991b1b'         // 진한 빨강
+	},
+	available: {
+		backgroundColor: '#eff6ff',  // 연한 파랑
+		borderColor: '#3b82f6',      // 파랑
+		textColor: '#1e40af'         // 진한 파랑
+	}
+};
 
 
 
@@ -56,21 +92,30 @@ export default function FixedScheduleSection({
 		loadData: fixedScheduleSettingsApi.getAll
 	});
 
-	// 시간표 데이터 상태 - 새로운 TimeSlot 구조
-	const [scheduleData, setScheduleData] = useState<{
-		weeklySchedule: WeeklySchedule | null;
-		timeSlots: TimeSlot[];
-		deletedTimeSlotIds: string[]; // 삭제된 TimeSlot ID들 추적
-	}>({
-		weeklySchedule: null,
-		timeSlots: [],
-		deletedTimeSlotIds: []
+	// 새로운 TimeSlot 배치 핸들러
+	const timeSlotsHandler = useBatchDataHandler({
+		apiEndpoint: '/api/time-management/time-slots/batch',
+		sessionId,
+		defaultItem: createDefaultTimeSlot,
+		modelName: 'TimeSlot',
+		validate: validateTimeSlots,
+		loadData: async (sessionId: string) => {
+			try {
+				return await timeSlotsApi.getAll(sessionId);
+			} catch (error) {
+				console.error('TimeSlots 로드 실패:', error);
+				return [];
+			}
+		}
 	});
 
-	// 원본 TimeSlot 데이터 (변경사항 감지용)
-	const [originalTimeSlots, setOriginalTimeSlots] = useState<TimeSlot[]>([]);
+	// 주간 스케줄 정보만 별도 관리 (DailyTimeSummary 로딩용)
+	const [weeklySchedule, setWeeklySchedule] = useState<WeeklySchedule | null>(null);
 
-	// FixedScheduleTable용 데이터 변환
+	// 새로운 FullCalendar 이벤트 상태 관리
+	const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+
+	// FixedScheduleTable용 데이터 변환 (레거시, 제거 예정)
 	const [tableData, setTableData] = useState<TimeScheduleRow[]>([...FIXED_ROWS]);
 
 	// 순공시간 데이터를 별도로 관리
@@ -78,17 +123,84 @@ export default function FixedScheduleSection({
 	// 순공시간 변경사항을 추적 (저장하지 않은 변경사항)
 	const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Partial<TimeScheduleRow>>({});
 
-	// 모달 상태
-	const [isAddTimeModalOpen, setIsAddTimeModalOpen] = useState(false);
+	/**
+	 * 이번 주의 월요일 날짜를 구하는 함수
+	 */
+	const getThisWeekMonday = useCallback(() => {
+		const today = new Date();
+		const dayOfWeek = today.getDay(); // 0(일) ~ 6(토)
+		const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // 일요일이면 -6, 아니면 1-dayOfWeek
+		const monday = new Date(today);
+		monday.setDate(today.getDate() + mondayOffset);
+		return monday;
+	}, []);
+
+	/**
+	 * TimeSlot 데이터를 CalendarEvent로 변환하는 함수
+	 */
+	const convertTimeSlotsToCalendarEvents = useCallback((timeSlots: TimeSlot[]): CalendarEvent[] => {
+		const events: CalendarEvent[] = [];
+		const mondayDate = getThisWeekMonday();
+
+		// 요일 매핑
+		const dayMapping: { [key in DayOfWeek]: number } = {
+			'MONDAY': 0,
+			'TUESDAY': 1,
+			'WEDNESDAY': 2,
+			'THURSDAY': 3,
+			'FRIDAY': 4,
+			'SATURDAY': 5,
+			'SUNDAY': 6
+		};
+
+		timeSlots.forEach(slot => {
+			// 빈 활동은 제외
+			if (!slot.activity || slot.activity.trim() === '') return;
+
+			const dayOffset = dayMapping[slot.day];
+			const eventDate = new Date(mondayDate);
+			eventDate.setDate(mondayDate.getDate() + dayOffset);
+
+			// 날짜 문자열 생성 (YYYY-MM-DD)
+			const dateStr = eventDate.toISOString().split('T')[0];
+
+			// 시작/종료 시간 생성
+			const startDateTime = `${dateStr}T${slot.startTime}:00`;
+			const endDateTime = `${dateStr}T${slot.endTime}:00`;
+
+			// 색상 테마 선택
+			const colorTheme = slot.isFixed ? EVENT_COLORS.fixed : EVENT_COLORS.available;
+
+			const event: CalendarEvent = {
+				id: `${slot.id}-${slot.day}`,
+				title: slot.activity,
+				start: startDateTime,
+				end: endDateTime,
+				backgroundColor: colorTheme.backgroundColor,
+				borderColor: colorTheme.borderColor,
+				textColor: colorTheme.textColor,
+				extendedProps: {
+					timeSlotId: slot.id,
+					isFixed: slot.isFixed,
+					activity: slot.activity,
+					dayOfWeek: slot.day
+				}
+			};
+
+			events.push(event);
+		});
+
+		return events;
+	}, [getThisWeekMonday]);
+
+	// 모달 상태 (더 이상 사용하지 않음 - 달력에서 직접 추가)
 
 	// 저장 상태 체크 함수
 	const checkSaveStatus = useCallback(async () => {
 		try {
 			const [settingsData, timeSlotsData] = await Promise.all([
 				fixedScheduleSettingsApi.getAll(sessionId),
-				scheduleData.weeklySchedule ?
-					fetch(`/api/time-management/weekly-time-table?sessionId=${sessionId}`).then(res => res.json()) :
-					Promise.resolve({ success: true, data: [] })
+				fetch(`/api/time-management/weekly-time-table?sessionId=${sessionId}`).then(res => res.json())
 			]);
 
 			const status = {
@@ -100,12 +212,12 @@ export default function FixedScheduleSection({
 			// 고정 스케줄 설정 확인
 			if (settingsData && settingsData.length > 0) {
 				const settings = settingsData[0];
-				if (settings.name?.trim() && settings.startDate && settings.endDate) {
+				if (settings && settings.name?.trim() && settings.startDate && settings.endDate) {
 					status.hasSettings = true;
 				} else {
-					if (!settings.name?.trim()) status.missingItems.push('스케줄 이름');
-					if (!settings.startDate) status.missingItems.push('시작일');
-					if (!settings.endDate) status.missingItems.push('종료일');
+					if (!settings?.name?.trim()) status.missingItems.push('스케줄 이름');
+					if (!settings?.startDate) status.missingItems.push('시작일');
+					if (!settings?.endDate) status.missingItems.push('종료일');
 				}
 			} else {
 				status.missingItems.push('고정 시간표 설정 (스케줄 이름, 시작일, 종료일)');
@@ -127,7 +239,7 @@ export default function FixedScheduleSection({
 				missingItems: ['저장 상태를 확인할 수 없습니다. 다시 시도해주세요.']
 			};
 		}
-	}, [sessionId, scheduleData.weeklySchedule]);
+	}, [sessionId]);
 
 	// DailyTimeSummary 로드 함수
 	const loadDailyTimeSummary = async (weeklyScheduleId: string) => {
@@ -167,19 +279,14 @@ export default function FixedScheduleSection({
 		}
 	};
 
-	// 데이터 로드 함수 - 새로운 TimeSlot 구조
-	const loadDataFromServer = useCallback(async () => {
+	// DailyTimeSummary 로드를 위한 설정 확인
+	const loadWeeklyScheduleInfo = useCallback(async () => {
 		try {
-
-			// 고정 스케줄 설정 로드
 			const settingsData = await fixedScheduleSettingsApi.getAll(sessionId);
-
-			// 고정 스케줄 설정 데이터 처리
-			let weeklySchedule: WeeklySchedule | null = null;
 			if (settingsData.length > 0) {
-				const setting = settingsData[0]; // 첫 번째 설정 사용
-				if (setting) {
-					weeklySchedule = {
+				const setting = settingsData[0];
+				if (setting?.id) {
+					setWeeklySchedule({
 						id: setting.id,
 						userId: setting.userId,
 						sessionId: setting.sessionId,
@@ -188,48 +295,16 @@ export default function FixedScheduleSection({
 						endDate: setting.endDate,
 						createdAt: setting.createdAt,
 						updatedAt: setting.updatedAt,
-						timeSlots: setting.timeSlots || [],
-						dailyTimeSummaries: [] // 일단 빈 배열로 설정
-					};
-					// 레거시 ref 제거됨 - settingsHandler가 데이터 관리
-
-					// 해당 스케줄의 TimeSlot들 로드 및 처리 (방어적 코딩 추가)
-					console.log('Setting data:', setting);
-					console.log('Setting timeSlots:', setting.timeSlots);
-
-					const rawTimeSlots = Array.isArray(setting.timeSlots) ? setting.timeSlots : [];
-					const timeSlots = rawTimeSlots.map((slot): TimeSlot => ({
-						...slot // 기존에 있던 timeSlots 과 똑같으면 안되기 때문에..
-					})).sort((a, b) => {
-						// 요일별, 시간별 정렬
-						const dayOrder = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-						const dayDiff = dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day);
-						if (dayDiff !== 0) return dayDiff;
-						return a.startTime.localeCompare(b.startTime);
+						timeSlots: [],
+						dailyTimeSummaries: []
 					});
-
-					setScheduleData({
-						weeklySchedule,
-						timeSlots,
-						deletedTimeSlotIds: [] // 서버에서 로드 시 삭제 목록 초기화
-					});
-
-					// 원본 데이터 저장 (변경사항 감지용)
-					setOriginalTimeSlots([...timeSlots]);
 
 					// DailyTimeSummary 로드
 					await loadDailyTimeSummary(setting.id);
 				}
-			} else {
-				setScheduleData({
-					weeklySchedule: null,
-					timeSlots: [],
-					deletedTimeSlotIds: []
-				});
 			}
 		} catch (error) {
-			console.error('데이터 로드 실패:', error);
-			toast.error('데이터를 불러올 수 없습니다.');
+			console.error('주간 스케줄 정보 로드 실패:', error);
 		}
 	}, [sessionId]);
 
@@ -240,10 +315,10 @@ export default function FixedScheduleSection({
 		}
 	}, []);
 
-	// 기존 데이터 로딩은 주간 시간표만 처리
+	// 주간 스케줄 정보 로딩
 	useEffect(() => {
-		loadDataFromServer();
-	}, [loadDataFromServer]);
+		loadWeeklyScheduleInfo();
+	}, [loadWeeklyScheduleInfo]);
 
 	// 체크 함수를 상위 컴포넌트에 전달
 	useEffect(() => {
@@ -266,17 +341,6 @@ export default function FixedScheduleSection({
 
 
 
-	/**
-	 * TimeSlot들을 요일별, 시간별로 정렬하는 헬퍼 함수
-	 */
-	const sortTimeSlots = useCallback((timeSlots: TimeSlot[]) => {
-		return timeSlots.sort((a, b) => {
-			const dayOrder = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-			const dayDiff = dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day);
-			if (dayDiff !== 0) return dayDiff;
-			return a.startTime.localeCompare(b.startTime);
-		});
-	}, []);
 
 	/**
 	 * TimeSlot을 TimeScheduleRow로 변환하는 함수
@@ -285,27 +349,14 @@ export default function FixedScheduleSection({
 		// 시간대별로 그룹화
 		const timeSlotGroups = new Map<string, { [key: string]: TimeSlot }>();
 
-		console.log("-----------------------")
-		console.log(timeSlots)
-		console.log("-----------------------")
 
 		// timeSlots가 배열인지 확인 (방어적 코딩)
 		if (!Array.isArray(timeSlots)) {
 			console.warn('timeSlots is not an array:', timeSlots);
-			console.log('timeSlots is not an array:', timeSlots);
 			return [];
 		}
 
 		timeSlots.forEach((slot, index) => {
-			console.log(`TimeSlot[${index}]:`, {
-				id: slot.id,
-				day: slot.day,
-				startTime: slot.startTime,
-				endTime: slot.endTime,
-				activity: slot.activity,
-				isFixed: slot.isFixed,
-				studyHours: slot.studyHours
-			});
 
 			// undefined 값 체크
 			if (!slot.startTime || !slot.endTime) {
@@ -359,138 +410,62 @@ export default function FixedScheduleSection({
 			return { ...fixedRow };
 		});
 
-		console.log('🔧 Using net-time data:', netTimeData);
 		return [...rows, ...finalFixedRows];
 	}, [netTimeData]);
 
-	// TimeSlot 데이터가 변경될 때마다 tableData 업데이트
+	// TimeSlot 데이터가 변경될 때마다 tableData 업데이트 (레거시)
 	useEffect(() => {
-		const newTableData = convertTimeSlotsToTableData(scheduleData.timeSlots);
+		const newTableData = convertTimeSlotsToTableData(timeSlotsHandler.data);
 		setTableData(newTableData);
-	}, [scheduleData.timeSlots, convertTimeSlotsToTableData]);
+	}, [timeSlotsHandler.data, convertTimeSlotsToTableData]);
+
+	// TimeSlot 데이터가 변경될 때마다 calendarEvents 업데이트 (새로운 방식)
+	useEffect(() => {
+		const newCalendarEvents = convertTimeSlotsToCalendarEvents(timeSlotsHandler.data);
+		setCalendarEvents(newCalendarEvents);
+	}, [timeSlotsHandler.data, convertTimeSlotsToCalendarEvents]);
 
 
 
-	/**
-	 * 시간 중복 체크 함수
-	 */
-	const checkTimeConflict = (newStartTime: string, newEndTime: string): boolean => {
-		return scheduleData.timeSlots.some(slot => {
-			// 같은 시간대가 이미 존재하는지 체크
-			return slot.startTime === newStartTime && slot.endTime === newEndTime;
-		});
-	};
 
 	/**
-	 * 새로운 시간 슬롯 추가 - 요일별로 생성
+	 * 달력에서 특정 요일에 새로운 시간 슬롯 추가
 	 */
-	const handleAddTimeSlot = (startTime: string, endTime: string, isFixed: boolean = false) => {
+	const handleAddTimeSlotToCalendar = (startTime: string, endTime: string, day: DayOfWeek, timeType: 'fixed' | 'available', activity: string) => {
 		// 임시 스케줄이라도 시간 슬롯 추가를 허용
-		if (!scheduleData.weeklySchedule && (!settingsHandler.data[0]?.name?.trim())) {
+		if (!weeklySchedule && (!settingsHandler.data[0]?.name?.trim())) {
 			toast.error('먼저 스케줄 이름을 입력해주세요.');
 			return;
 		}
 
-		// 중복 시간 체크
-		if (checkTimeConflict(startTime, endTime)) {
-			toast.error(`${startTime}-${endTime} 시간대가 이미 존재합니다.`);
-			return;
+		// 해당 시간대의 특정 요일 슬롯이 있는지 확인
+		const existingSlot = timeSlotsHandler.data.find(slot =>
+			slot.startTime === startTime && slot.endTime === endTime && slot.day === day
+		);
+
+		if (!existingSlot) {
+			// 해당 요일의 시간 슬롯이 없으면 새로 생성 (해당 요일만)
+			const uniqueId = `temp-${Date.now()}-${day}`;
+			timeSlotsHandler.addItem({
+				id: uniqueId,
+				day,
+				startTime,
+				endTime,
+				activity,
+				isFixed: timeType === 'fixed',
+				studyHours: null
+			});
+
+			toast.success(`${day} ${startTime}-${endTime} 시간 슬롯이 추가되었습니다.`);
+		} else {
+			// 시간 슬롯이 있으면 해당 요일만 업데이트
+			timeSlotsHandler.updateItem(existingSlot.id, {
+				activity,
+				isFixed: timeType === 'fixed'
+			});
+			toast.success(`${day} ${startTime}-${endTime} 시간 슬롯이 업데이트되었습니다.`);
 		}
-
-		// 임시 스케줄 생성 (아직 저장되지 않은 경우)
-		let currentSchedule = scheduleData.weeklySchedule;
-		if (!currentSchedule) {
-			currentSchedule = {
-				id: `temp-schedule-${Date.now()}`,
-				userId: 'temp-user',
-				sessionId,
-				name: settingsHandler.data[0]?.name || '',
-				startDate: settingsHandler.data[0]?.startDate || new Date(),
-				endDate: settingsHandler.data[0]?.endDate || new Date(),
-				createdAt: new Date(),
-				updatedAt: new Date(),
-				timeSlots: [],
-				dailyTimeSummaries: []
-			};
-			setScheduleData(prev => ({
-				...prev,
-				weeklySchedule: currentSchedule,
-				deletedTimeSlotIds: prev.deletedTimeSlotIds || []
-			}));
-		}
-
-		// 모든 요일에 대해 동일한 시간대 생성
-		const newTimeSlots: TimeSlot[] = [
-			'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'
-		].map((day) => ({
-			id: `temp-${day.toLowerCase()}-${Date.now()}`,
-			weeklyScheduleId: currentSchedule!.id,
-			day: day as DayOfWeek,
-			startTime,
-			endTime,
-			activity: '', // 비어있음
-			isFixed,
-			studyHours: null,
-			createdAt: new Date(),
-			updatedAt: new Date()
-		}));
-
-		const updatedTimeSlots = [...scheduleData.timeSlots, ...newTimeSlots];
-		const sortedTimeSlots = sortTimeSlots(updatedTimeSlots);
-
-		setScheduleData(prev => ({
-			...prev,
-			timeSlots: sortedTimeSlots,
-			deletedTimeSlotIds: prev.deletedTimeSlotIds || []
-		}));
-
-		setIsAddTimeModalOpen(false);
-		toast.success(`${startTime}-${endTime} ${isFixed ? '고정' : '가용'} 시간대가 추가되었습니다.`);
 	};
-
-	/**
-	 * TimeSlot 변경사항 감지 함수
-	 */
-	const hasTimeSlotModifications = useCallback(() => {
-		// 개수가 다르면 변경사항 있음
-		if (originalTimeSlots.length !== scheduleData.timeSlots.length) {
-			return true;
-		}
-
-		// 각 TimeSlot을 원본과 비교
-		for (const currentSlot of scheduleData.timeSlots) {
-			// 새로 추가된 항목 (temp- ID)
-			if (currentSlot.id.startsWith('temp-')) {
-				return true;
-			}
-
-			// 기존 항목의 경우 원본과 비교
-			const originalSlot = originalTimeSlots.find(slot => slot.id === currentSlot.id);
-			if (!originalSlot) {
-				return true; // 원본에 없는 항목
-			}
-
-			// 필드별 변경사항 체크
-			if (
-				originalSlot.activity !== currentSlot.activity ||
-				originalSlot.isFixed !== currentSlot.isFixed ||
-				originalSlot.studyHours !== currentSlot.studyHours ||
-				originalSlot.startTime !== currentSlot.startTime ||
-				originalSlot.endTime !== currentSlot.endTime ||
-				originalSlot.day !== currentSlot.day
-			) {
-				console.log('🔍 TimeSlot modification detected:', {
-					id: currentSlot.id,
-					original: originalSlot,
-					current: currentSlot
-				});
-				return true;
-			}
-		}
-
-		return false;
-	}, [originalTimeSlots, scheduleData.timeSlots]);
-
 
 	/**
 	 * 시간 슬롯의 실제 분 단위 시간 계산 함수
@@ -525,11 +500,6 @@ export default function FixedScheduleSection({
 			return total + calculateSlotDuration(row.timeSlot);
 		}, 0);
 
-		console.log(`⏱️ ${dayField} Fixed Time:`, {
-			totalMinutes,
-			fixedSlots: fixedSlots.length,
-			timeSlotRows: timeSlotRows.length
-		});
 
 		return totalMinutes;
 	}, [tableData, calculateSlotDuration]);
@@ -564,7 +534,7 @@ export default function FixedScheduleSection({
 		availableTimeMinutes: number;
 		netStudyTimeMinutes: number;
 	}[]) => {
-		if (!scheduleData.weeklySchedule) return;
+		if (!weeklySchedule) return;
 
 		try {
 			const response = await fetch('/api/time-management/daily-time-summary', {
@@ -573,7 +543,7 @@ export default function FixedScheduleSection({
 					'Content-Type': 'application/json',
 				},
 				body: JSON.stringify({
-					weeklyScheduleId: scheduleData.weeklySchedule.id,
+					weeklyScheduleId: weeklySchedule.id,
 					summaries: summaryData
 				}),
 			});
@@ -587,7 +557,7 @@ export default function FixedScheduleSection({
 			console.error('DailyTimeSummary 저장 실패:', error);
 			throw error;
 		}
-	}, [scheduleData.weeklySchedule]);
+	}, [weeklySchedule]);
 
 	/**
 	 * FixedScheduleTable용 행 업데이트 핸들러
@@ -610,13 +580,12 @@ export default function FixedScheduleSection({
 				const changedFields: Partial<TimeScheduleRow> = {};
 				Object.keys(updatedRow).forEach(key => {
 					if (updatedRow[key as keyof TimeScheduleRow] !== netTimeData[key as keyof TimeScheduleRow]) {
-						changedFields[key as keyof TimeScheduleRow] = updatedRow[key as keyof TimeScheduleRow] as any;
+						(changedFields as any)[key] = updatedRow[key as keyof TimeScheduleRow];
 					}
 				});
 
 				if (Object.keys(changedFields).length > 0) {
 					setPendingNetTimeChanges(prev => ({ ...prev, ...changedFields }));
-					console.log('📝 Net time changes tracked:', changedFields);
 				}
 			}
 
@@ -646,23 +615,15 @@ export default function FixedScheduleSection({
 			// 활동 내용 업데이트
 			if (updatedRow[dayKey as keyof TimeScheduleRow] !== undefined) {
 				const dayEnum = dayMapToEnum[dayKey];
-				const existingSlot = scheduleData.timeSlots.find(slot =>
+				const existingSlot = timeSlotsHandler.data.find(slot =>
 					slot.day === dayEnum && slot.startTime === startTime && slot.endTime === endTime
 				);
 
 				if (existingSlot) {
-					// 기존 슬롯 업데이트
-					setScheduleData(prev => ({
-						...prev,
-						timeSlots: prev.timeSlots.map(slot =>
-							slot.id === existingSlot.id
-								? {
-									...slot,
-									activity: updatedRow[dayKey as keyof TimeScheduleRow] as string || ''
-								}
-								: slot
-						)
-					}));
+					// timeSlotsHandler로 업데이트
+					timeSlotsHandler.updateItem(existingSlot.id, {
+						activity: updatedRow[dayKey as keyof TimeScheduleRow] as string || ''
+					});
 				}
 			}
 
@@ -670,29 +631,19 @@ export default function FixedScheduleSection({
 			const timeTypeKey = `${dayKey}TimeType` as keyof TimeScheduleRow;
 			if (updatedRow[timeTypeKey] !== undefined) {
 				const dayEnum = dayMapToEnum[dayKey];
-				const existingSlot = scheduleData.timeSlots.find(slot =>
+				const existingSlot = timeSlotsHandler.data.find(slot =>
 					slot.day === dayEnum && slot.startTime === startTime && slot.endTime === endTime
 				);
 
 				if (existingSlot) {
-					// 기존 슬롯의 isFixed 업데이트 (studyHours 보존)
-					setScheduleData(prev => ({
-						...prev,
-						timeSlots: prev.timeSlots.map(slot =>
-							slot.id === existingSlot.id
-								? {
-									...slot,
-									isFixed: updatedRow[timeTypeKey] === 'fixed',
-									// studyHours는 기존 값 유지
-									studyHours: slot.studyHours
-								}
-								: slot
-						)
-					}));
+					// timeSlotsHandler로 isFixed 업데이트
+					timeSlotsHandler.updateItem(existingSlot.id, {
+						isFixed: updatedRow[timeTypeKey] === 'fixed'
+					});
 				}
 			}
 		});
-	}, [tableData, scheduleData.timeSlots, calculateFixedTime, calculateAvailableTime, saveDailyTimeSummary, scheduleData.weeklySchedule]);
+	}, [tableData, timeSlotsHandler, netTimeData]);
 
 	/**
 	 * FixedScheduleTable용 행 삭제 핸들러
@@ -704,30 +655,15 @@ export default function FixedScheduleSection({
 		const timeKey = row.timeSlot;
 		const [startTime, endTime] = timeKey.split('-');
 
-		console.log(`🗑️ Deleting time slot: ${timeKey}`);
+		// 해당 시간대의 모든 TimeSlot을 timeSlotsHandler에서 삭제
+		const slotsToDelete = timeSlotsHandler.data.filter(slot =>
+			slot.startTime === startTime && slot.endTime === endTime
+		);
 
-		// 해당 시간대의 모든 TimeSlot 삭제 및 ID 추적
-		setScheduleData(prev => {
-			const slotsToDelete = prev.timeSlots.filter(slot =>
-				slot.startTime === startTime && slot.endTime === endTime
-			);
-
-			// 실제 DB에 있는 항목들의 ID만 deletedTimeSlotIds에 추가 (temp- 제외)
-			const realSlotIds = slotsToDelete
-				.filter(slot => !slot.id.startsWith('temp-'))
-				.map(slot => slot.id);
-
-			console.log(`🗑️ Adding to delete list:`, realSlotIds);
-
-			return {
-				...prev,
-				timeSlots: prev.timeSlots.filter(slot =>
-					!(slot.startTime === startTime && slot.endTime === endTime)
-				),
-				deletedTimeSlotIds: [...prev.deletedTimeSlotIds, ...realSlotIds]
-			};
+		slotsToDelete.forEach(slot => {
+			timeSlotsHandler.deleteItem(slot.id);
 		});
-	}, [tableData]);
+	}, [tableData, timeSlotsHandler]);
 
 
 	/**
@@ -736,26 +672,23 @@ export default function FixedScheduleSection({
 	const handleSaveSettings = async () => {
 		try {
 			await settingsHandler.saveAll();
-			// 성공 시 scheduleData 업데이트
+			// 성공 시 weeklySchedule 업데이트
 			if (settingsHandler.data.length > 0) {
 				const settings = settingsHandler.data[0];
-				const weeklySchedule: WeeklySchedule = {
-					id: settings.id,
-					userId: settings.userId,
-					sessionId: settings.sessionId,
-					name: settings.name,
-					startDate: settings.startDate,
-					endDate: settings.endDate,
-					createdAt: settings.createdAt,
-					updatedAt: settings.updatedAt,
-					timeSlots: scheduleData.timeSlots, // 기존 timeSlots 유지
-					dailyTimeSummaries: [] // 빈 배열로 초기화
-				};
-
-				setScheduleData(prev => ({
-					...prev,
-					weeklySchedule
-				}));
+				if (settings) {
+					setWeeklySchedule({
+						id: settings.id,
+						userId: settings.userId,
+						sessionId: settings.sessionId,
+						name: settings.name,
+						startDate: settings.startDate,
+						endDate: settings.endDate,
+						createdAt: settings.createdAt,
+						updatedAt: settings.updatedAt,
+						timeSlots: [],
+						dailyTimeSummaries: []
+					});
+				}
 			}
 		} catch (error) {
 			console.error('설정 저장 실패:', error);
@@ -764,208 +697,33 @@ export default function FixedScheduleSection({
 	};
 
 	/**
-	 * 주간 시간표 저장 핸들러 - 스케줄 설정과 시간표를 통합 저장
+	 * 주간 시간표 저장 핸들러 - useBatchDataHandler의 saveAll() 완전 활용
 	 */
 	const handleSaveTimeTable = async () => {
 		try {
-			if (!scheduleData.weeklySchedule || scheduleData.weeklySchedule.id.startsWith('temp-')) {
+			// 고정 스케줄 설정이 완료되었는지 확인
+			if (!settingsHandler.data[0]?.id || settingsHandler.data[0].id.startsWith('temp-')) {
 				toast.error('먼저 고정 시간표 설정을 완료해주세요.');
 				return;
 			}
 
-			// 변경사항이 있는지 확인
-			const hasTimeSlotChanges = hasTimeSlotModifications() || scheduleData.deletedTimeSlotIds.length > 0;
-			const hasNetTimeChanges = Object.keys(pendingNetTimeChanges).length > 0;
-
-			console.log('🔍 Change detection:', {
-				hasTimeSlotModifications: hasTimeSlotModifications(),
-				hasDeletedSlots: scheduleData.deletedTimeSlotIds.length > 0,
-				hasTimeSlotChanges,
-				hasNetTimeChanges,
-				pendingNetTimeChanges,
-				originalTimeSlotsCount: originalTimeSlots.length,
-				currentTimeSlotsCount: scheduleData.timeSlots.length
-			});
-
-			// 배치 작업 구성
-			const operations = {
-				create: [] as {
-					weeklyScheduleId: string;
-					day: DayOfWeek;
-					startTime: string;
-					endTime: string;
-					activity: string;
-					isFixed: boolean;
-					studyHours: number | null;
-				}[],
-				update: [] as {
-					id: string;
-					data: {
-						day?: DayOfWeek;
-						startTime?: string;
-						endTime?: string;
-						activity?: string;
-						isFixed?: boolean;
-						studyHours?: number | null;
-					};
-				}[],
-				delete: [...scheduleData.deletedTimeSlotIds] // 삭제된 ID들 추가
-			};
-
-			console.log('💾 Save operations:', {
-				create: operations.create.length,
-				update: operations.update.length,
-				delete: operations.delete
-			});
-
-			console.log('📊 Total TimeSlots to process:', scheduleData.timeSlots.length);
-
-			// TimeSlot들 처리 - 정확한 weeklyScheduleId 사용
-			console.log('🔄 Processing TimeSlots for save:', scheduleData.timeSlots);
-
-			for (const slot of scheduleData.timeSlots) {
-				console.log('Processing slot:', {
-					id: slot.id,
-					day: slot.day,
-					startTime: slot.startTime,
-					endTime: slot.endTime,
-					activity: slot.activity,
-					isFixed: slot.isFixed,
-					studyHours: slot.studyHours
-				});
-
-				// undefined 값 검증
-				if (!slot.day || !slot.startTime || !slot.endTime) {
-					console.error('❌ Slot has undefined required fields:', slot);
-					continue; // 이 슬롯은 건너뜀
-				}
-
-				const isNewItem = slot.id.startsWith('temp-');
-
-				if (isNewItem) {
-					// 새 항목 생성 - 현재 스케줄의 ID 사용
-					const createData = {
-						weeklyScheduleId: scheduleData.weeklySchedule.id,
-						day: slot.day,
-						startTime: slot.startTime,
-						endTime: slot.endTime,
-						activity: slot.activity || '',
-						isFixed: slot.isFixed,
-						studyHours: slot.studyHours
-					};
-					console.log('➕ Adding to create:', createData);
-					operations.create.push(createData);
-				} else {
-					// 기존 항목의 경우 원본과 비교해서 변경된 경우에만 업데이트
-					const originalSlot = originalTimeSlots.find(orig => orig.id === slot.id);
-
-					if (originalSlot) {
-						// 변경된 필드만 식별
-						const changedFields: any = {};
-						let hasChanges = false;
-
-						if (originalSlot.activity !== slot.activity) {
-							changedFields.activity = slot.activity || '';
-							hasChanges = true;
-						}
-						if (originalSlot.isFixed !== slot.isFixed) {
-							changedFields.isFixed = slot.isFixed;
-							hasChanges = true;
-						}
-						if (originalSlot.studyHours !== slot.studyHours) {
-							changedFields.studyHours = slot.studyHours;
-							hasChanges = true;
-						}
-						if (originalSlot.day !== slot.day) {
-							changedFields.day = slot.day;
-							hasChanges = true;
-						}
-						if (originalSlot.startTime !== slot.startTime) {
-							changedFields.startTime = slot.startTime;
-							hasChanges = true;
-						}
-						if (originalSlot.endTime !== slot.endTime) {
-							changedFields.endTime = slot.endTime;
-							hasChanges = true;
-						}
-
-						// 실제 변경사항이 있는 경우에만 업데이트 배열에 추가
-						if (hasChanges) {
-							const updateData = {
-								id: slot.id,
-								data: changedFields
-							};
-							console.log('✏️ Adding modified slot to update:', {
-								id: slot.id,
-								changes: changedFields
-							});
-							operations.update.push(updateData);
-						}
-					}
-				}
-			}
-
-
-
-
-
-
-
-
-
-			// 배치 API 호출 - 실제 변경사항이 있을 때만
-			if (hasTimeSlotChanges && (operations.create.length > 0 || operations.update.length > 0 || operations.delete.length > 0)) {
-				const { batchResult, freshData } = await weeklyTimeTableApi.batchWithRefetch({
-					sessionId,
-					weeklyScheduleId: scheduleData.weeklySchedule.id,
-					operations
-				});
-
-
-
-
-
-				// 최신 데이터로 전체 상태 업데이트 (refetch 방식)
-				if (batchResult.success && freshData.length > 0) {
-					console.log("🔄 Updating with fresh data:", freshData);
-
-					// freshData는 이제 TimeSlotWithSchedule[] 배열입니다
-					// scheduleData.weeklySchedule.id와 일치하는 timeSlots만 필터링
-					const relevantTimeSlots = freshData.filter(slot =>
-						slot.weeklyScheduleId === scheduleData.weeklySchedule?.id
-					);
-
-					console.log("✅ Relevant TimeSlots:", relevantTimeSlots);
-
-					if (relevantTimeSlots.length > 0) {
-						setScheduleData(prev => ({
-							...prev,
-							timeSlots: relevantTimeSlots,
-							deletedTimeSlotIds: [] // 저장 후 삭제 목록 초기화
-						}));
-
-						// 저장 성공 후 원본 데이터 업데이트
-						setOriginalTimeSlots([...relevantTimeSlots]);
-					}
-				}
-			} else if (!hasTimeSlotChanges) {
-				console.log('ℹ️ No TimeSlot changes detected, skipping batch operation');
-			}
+			// useBatchDataHandler의 saveAll()이 모든 배치 작업을 자동 처리
+			// - 변경사항 자동 감지
+			// - CREATE/UPDATE/DELETE 자동 분류
+			// - 배치 API 호출
+			// - 에러 처리 및 성공 메시지
+			await timeSlotsHandler.saveAll();
 
 			// 순공시간 변경사항이 있는 경우에만 DailyTimeSummary 저장
 			let netTimeSaveCount = 0;
-			if (hasNetTimeChanges) {
+			if (Object.keys(pendingNetTimeChanges).length > 0) {
 				try {
 					const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 					const dayEnums = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
-					// 현재 tableData에서 순공시간 행 찾기
-					const netTimeRow = tableData.find(row => row.id === 'net-time');
 
 					// 🎯 변경된 요일만 필터링해서 저장
 					const changedDayKeys = Object.keys(pendingNetTimeChanges);
-					console.log('📝 Changed day keys:', changedDayKeys);
-					console.log('📝 Pending changes:', pendingNetTimeChanges);
 
 					const summaries = changedDayKeys.map((dayKey) => {
 						const dayIndex = dayKeys.indexOf(dayKey);
@@ -980,9 +738,8 @@ export default function FixedScheduleSection({
 							availableTimeMinutes: calculateAvailableTime(dayKey),
 							netStudyTimeMinutes: changedValue || 0  // 변경된 값 사용
 						};
-					}).filter(Boolean); // null 값 제거
+					}).filter((item): item is { day: string; fixedTimeMinutes: number; availableTimeMinutes: number; netStudyTimeMinutes: number; } => item !== null); // null 값 제거
 
-					console.log('💾 Saving only changed summaries:', summaries);
 
 					// DailyTimeSummary 저장 (변경된 요일만)
 					if (summaries.length > 0) {
@@ -995,7 +752,6 @@ export default function FixedScheduleSection({
 					// netTimeData 업데이트
 					setNetTimeData(prev => ({ ...prev, ...pendingNetTimeChanges }));
 
-					console.log('✅ Net time changes saved:', pendingNetTimeChanges);
 				} catch (summaryError) {
 					console.error('DailyTimeSummary 저장 실패:', summaryError);
 					// DailyTimeSummary 저장 실패는 경고만 표시 (TimeSlot 저장은 성공)
@@ -1003,25 +759,12 @@ export default function FixedScheduleSection({
 				}
 			}
 
-			// 저장 완료 메시지 구성
-			if (hasTimeSlotChanges || hasNetTimeChanges) {
-				const messageParts: string[] = [];
-
-				if (hasTimeSlotChanges) {
-					messageParts.push(`시간표 (생성: ${operations.create.length}, 수정: ${operations.update.length}, 삭제: ${operations.delete.length})`);
-				}
-
-				if (hasNetTimeChanges) {
-					messageParts.push(`순공시간 (${netTimeSaveCount}개 필드 업데이트)`);
-				}
-
-				const summary = `저장 완료! ${messageParts.join(', ')}`;
-				toast.success(summary);
-				console.log('✅ Save completed:', summary);
-			} else {
-				toast.success('변경사항이 없습니다. 모든 데이터가 이미 저장되어 있습니다.');
-				console.log('ℹ️ No changes to save');
+			// 성공 메시지
+			const messageParts: string[] = ['시간표 저장'];
+			if (netTimeSaveCount > 0) {
+				messageParts.push(`순공시간 (${netTimeSaveCount}개 필드 업데이트)`);
 			}
+			toast.success(`저장 완료! ${messageParts.join(', ')}`);
 		} catch (error) {
 			console.error('주간 시간표 저장 실패:', error);
 			toast.error('주간 시간표 저장 중 오류가 발생했습니다.');
@@ -1188,40 +931,85 @@ export default function FixedScheduleSection({
 								</Button>
 							)}
 
-							{isEditMode && (
-								<div className="flex items-center space-x-2">
-									<Button
-										onClick={() => setIsAddTimeModalOpen(true)}
-										className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700"
-										size="sm"
-									>
-										<Plus className="h-4 w-4" />
-										<span>시간 추가</span>
-									</Button>
-								</div>
-							)}
 						</div>
 					</div>
 				</CardHeader>
 				<CardContent>
-					<FixedScheduleTable
-						data={tableData}
-						isEditMode={isEditMode}
-						onUpdate={handleUpdateRow}
-						onDelete={handleDeleteRow}
+					
+					<FullCalendar
+						plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+						initialView="timeGridWeek"
+						headerToolbar={{
+							left: 'prev,next today',
+							center: 'title',
+							right: 'dayGridMonth,timeGridWeek'
+						}}
+						height="auto"
+						slotMinTime="06:00:00"
+						slotMaxTime="24:00:00"
+						allDaySlot={false}
+						selectable={true}
+						editable={isEditMode}
+						events={calendarEvents}
+						eventClick={(info) => {
+							if (isEditMode) {
+								const { timeSlotId, activity } = info.event.extendedProps;
+
+								// 이벤트 수정을 위한 프롬프트
+								const newActivity = prompt('활동 내용을 수정하세요:', activity);
+
+								if (newActivity !== null) {
+									if (newActivity.trim() === '') {
+										// 빈 문자열이면 삭제 확인
+										if (confirm('이 시간 슬롯을 삭제하시겠습니까?')) {
+											timeSlotsHandler.deleteItem(timeSlotId);
+											toast.success('시간 슬롯이 삭제되었습니다.');
+										}
+									} else {
+										// 활동 내용 업데이트
+										timeSlotsHandler.updateItem(timeSlotId, { activity: newActivity.trim() });
+										toast.success('시간 슬롯이 수정되었습니다.');
+									}
+								}
+							}
+						}}
+						select={(info) => {
+							if (isEditMode) {
+								const startDate = new Date(info.start);
+								const endDate = new Date(info.end);
+
+								// 날짜를 DayOfWeek enum으로 변환
+								const dayOfWeekNum = startDate.getDay(); // 0(일) ~ 6(토)
+								const dayOfWeekMapping: DayOfWeek[] = [
+									'SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY',
+									'THURSDAY', 'FRIDAY', 'SATURDAY'
+								];
+								const dayOfWeek = dayOfWeekMapping[dayOfWeekNum];
+
+								// 시간 문자열 생성 (HH:MM 형식)
+								const startTime = startDate.toTimeString().substring(0, 5);
+								const endTime = endDate.toTimeString().substring(0, 5);
+
+								// 활동 내용 입력받기
+								const activity = prompt('새로운 활동 내용을 입력하세요:');
+
+								if (activity && activity.trim() !== '') {
+									// 고정/가용 시간 타입 선택
+									const isFixed = confirm('고정 시간으로 설정하시겠습니까?\n(취소하면 가용 시간으로 설정됩니다)');
+
+									handleAddTimeSlotToCalendar(
+										startTime,
+										endTime,
+										dayOfWeek,
+										isFixed ? 'fixed' : 'available',
+										activity.trim()
+									);
+								}
+							}
+						}}
 					/>
 				</CardContent>
 			</Card>
-
-
-			{/* 시간 추가 모달 */}
-			<AddTimeSlotModal
-				isOpen={isAddTimeModalOpen}
-				onClose={() => setIsAddTimeModalOpen(false)}
-				onSave={(startTime: string, endTime: string, isFixed: boolean) => {
-					handleAddTimeSlot(startTime, endTime, isFixed);
-				}}
-			/>
 		</div>
 	);
 }

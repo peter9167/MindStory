@@ -2,6 +2,13 @@ import type {
   WeeklyTimeTableBatchOperationResponse
 } from '@/types/time-management';
 
+// 새로운 TimeSlot API exports
+export {
+  createDefaultTimeSlot,
+  validateTimeSlots,
+  timeSlotsApi
+} from './timeSlots';
+
 const API_BASE = '/api/time-management/weekly-time-table';
 
 export const weeklyTimeTableApi = {
