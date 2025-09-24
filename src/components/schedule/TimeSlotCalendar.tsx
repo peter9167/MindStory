@@ -210,7 +210,7 @@ export default function TimeSlotCalendar({
 		`;
 
 		// 각 행의 라벨 생성
-		['고정시간', '가용시간', '순공시간'].forEach((label, index) => {
+		['고정', '가용', '순공'].forEach((label, index) => {
 			const labelDiv = document.createElement('div');
 			labelDiv.textContent = label;
 			labelDiv.style.cssText = `
@@ -218,11 +218,9 @@ export default function TimeSlotCalendar({
 				display: flex;
 				align-items: center;
 				justify-content: center;
-				font-size: 12px;
+				font-size: 14px;
 				font-weight: 600;
-				color: #374151;
 				border-bottom: ${index < 2 ? '1px solid #e5e7eb' : 'none'};
-				background: #f9fafb;
 			`;
 			timeLabelsContainer.appendChild(labelDiv);
 		});
