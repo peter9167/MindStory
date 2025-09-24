@@ -242,9 +242,8 @@ export default function TimeSlotCalendar({
 				border-bottom: ${rowIndex < 2 ? '1px solid #e5e7eb' : 'none'};
 			`;
 
-			// 요일별 셀 생성
-			const days: DayOfWeek[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-			days.forEach((day, dayIndex) => {
+			// 요일별 셀 생성 (7개)
+			for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
 				const cellDiv = document.createElement('div');
 				cellDiv.style.cssText = `
 					display: flex;
@@ -255,9 +254,9 @@ export default function TimeSlotCalendar({
 					color: ${type === 'fixed' ? '#dc2626' : type === 'available' ? '#2563eb' : '#16a34a'};
 					background: ${type === 'fixed' ? '#fef2f2' : type === 'available' ? '#eff6ff' : '#f0fdf4'};
 				`;
-				cellDiv.textContent = '0분'; // TODO: 실제 계산 로직
+				cellDiv.textContent = '0분';
 				rowDiv.appendChild(cellDiv);
-			});
+			}
 
 			dataContainer.appendChild(rowDiv);
 		});
@@ -267,7 +266,7 @@ export default function TimeSlotCalendar({
 
 		// 시간 그리드 하단에 추가
 		timeGridContainer.appendChild(summaryContainer);
-	}, [currentView, timeSlots]);
+	}, [currentView]);
 
 	// Summary 행들을 업데이트
 	useEffect(() => {
