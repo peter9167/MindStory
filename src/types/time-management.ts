@@ -252,21 +252,21 @@ export interface WeeklyPlanRowInterface {
   weekLabel: string;
   startDate?: string;
   endDate?: string;
-  monday: string;
-  tuesday: string;
-  wednesday: string;
-  thursday: string;
-  friday: string;
-  saturday: string;
-  sunday: string;
+  MONDAY: string;
+  TUESDAY: string;
+  WEDNESDAY: string;
+  THURSDAY: string;
+  FRIDAY: string;
+  SATURDAY: string;
+  SUNDAY: string;
   // 완료 상태
-  mondayCompleted?: boolean;
-  tuesdayCompleted?: boolean;
-  wednesdayCompleted?: boolean;
-  thursdayCompleted?: boolean;
-  fridayCompleted?: boolean;
-  saturdayCompleted?: boolean;
-  sundayCompleted?: boolean;
+  MONDAY_COMPLETED?: boolean;
+  TUESDAY_COMPLETED?: boolean;
+  WEDNESDAY_COMPLETED?: boolean;
+  THURSDAY_COMPLETED?: boolean;
+  FRIDAY_COMPLETED?: boolean;
+  SATURDAY_COMPLETED?: boolean;
+  SUNDAY_COMPLETED?: boolean;
 }
 
 // 변환 함수들을 위한 유틸리티 타입들
@@ -437,13 +437,13 @@ export interface FixedScheduleBatchOperationRequest {
         weekLabel: string;
         startDate: string;
         endDate: string;
-        monday: string;
-        tuesday: string;
-        wednesday: string;
-        thursday: string;
-        friday: string;
-        saturday: string;
-        sunday: string;
+        MONDAY: string;
+        TUESDAY: string;
+        WEDNESDAY: string;
+        THURSDAY: string;
+        FRIDAY: string;
+        SATURDAY: string;
+        SUNDAY: string;
       }>;
       delete: string[]; // weekLabel 배열
     };

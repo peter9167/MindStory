@@ -64,67 +64,67 @@ export interface TimeScheduleRow {
   timeSlot: string; // 예: "07:00-08:00"
   isFixed?: boolean; // 고정 행 여부 (고정시간, 가용시간 등)
   timeType?: 'fixed' | 'available' | 'study'; // 시간 유형 (고정시간, 가용시간, 학습시간)
-  monday?: string | boolean | number; // string for activities, boolean for fixed time checkbox, number for net time
-  tuesday?: string | boolean | number;
-  wednesday?: string | boolean | number;
-  thursday?: string | boolean | number;
-  friday?: string | boolean | number;
-  saturday?: string | boolean | number;
-  sunday?: string | boolean | number;
+  MONDAY?: string | boolean | number; // string for activities, boolean for fixed time checkbox, number for net time
+  TUESDAY?: string | boolean | number;
+  WEDNESDAY?: string | boolean | number;
+  THURSDAY?: string | boolean | number;
+  FRIDAY?: string | boolean | number;
+  SATURDAY?: string | boolean | number;
+  SUNDAY?: string | boolean | number;
   // 체크박스 상태를 별도로 관리
-  mondayChecked?: boolean;
-  tuesdayChecked?: boolean;
-  wednesdayChecked?: boolean;
-  thursdayChecked?: boolean;
-  fridayChecked?: boolean;
-  saturdayChecked?: boolean;
-  sundayChecked?: boolean;
+  MONDAY_CHECKED?: boolean;
+  TUESDAY_CHECKED?: boolean;
+  WEDNESDAY_CHECKED?: boolean;
+  THURSDAY_CHECKED?: boolean;
+  FRIDAY_CHECKED?: boolean;
+  SATURDAY_CHECKED?: boolean;
+  SUNDAY_CHECKED?: boolean;
   // 각 요일별 개별 시간 유형 관리
-  mondayTimeType?: 'fixed' | 'available' | 'study';
-  tuesdayTimeType?: 'fixed' | 'available' | 'study';
-  wednesdayTimeType?: 'fixed' | 'available' | 'study';
-  thursdayTimeType?: 'fixed' | 'available' | 'study';
-  fridayTimeType?: 'fixed' | 'available' | 'study';
-  saturdayTimeType?: 'fixed' | 'available' | 'study';
-  sundayTimeType?: 'fixed' | 'available' | 'study';
+  MONDAY_TIME_TYPE?: 'fixed' | 'available' | 'study';
+  TUESDAY_TIME_TYPE?: 'fixed' | 'available' | 'study';
+  WEDNESDAY_TIME_TYPE?: 'fixed' | 'available' | 'study';
+  THURSDAY_TIME_TYPE?: 'fixed' | 'available' | 'study';
+  FRIDAY_TIME_TYPE?: 'fixed' | 'available' | 'study';
+  SATURDAY_TIME_TYPE?: 'fixed' | 'available' | 'study';
+  SUNDAY_TIME_TYPE?: 'fixed' | 'available' | 'study';
 }
 
 // 고정 행 타입
 export const FIXED_ROWS: TimeScheduleRow[] = [
-  { 
-    id: 'fixed-time', 
-    timeSlot: '고정시간', 
-    isFixed: true, 
-    monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '',
-    mondayChecked: false, tuesdayChecked: false, wednesdayChecked: false, 
-    thursdayChecked: false, fridayChecked: false, saturdayChecked: false, sundayChecked: false
+  {
+    id: 'fixed-time',
+    timeSlot: '고정시간',
+    isFixed: true,
+    MONDAY: '', TUESDAY: '', WEDNESDAY: '', THURSDAY: '', FRIDAY: '', SATURDAY: '', SUNDAY: '',
+    MONDAY_CHECKED: false, TUESDAY_CHECKED: false, WEDNESDAY_CHECKED: false,
+    THURSDAY_CHECKED: false, FRIDAY_CHECKED: false, SATURDAY_CHECKED: false, SUNDAY_CHECKED: false
   },
-  { 
-    id: 'available-time', 
-    timeSlot: '가용시간', 
-    isFixed: true, 
-    monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '',
-    mondayChecked: false, tuesdayChecked: false, wednesdayChecked: false, 
-    thursdayChecked: false, fridayChecked: false, saturdayChecked: false, sundayChecked: false
+  {
+    id: 'available-time',
+    timeSlot: '가용시간',
+    isFixed: true,
+    MONDAY: '', TUESDAY: '', WEDNESDAY: '', THURSDAY: '', FRIDAY: '', SATURDAY: '', SUNDAY: '',
+    MONDAY_CHECKED: false, TUESDAY_CHECKED: false, WEDNESDAY_CHECKED: false,
+    THURSDAY_CHECKED: false, FRIDAY_CHECKED: false, SATURDAY_CHECKED: false, SUNDAY_CHECKED: false
   },
-  { 
-    id: 'net-time', 
-    timeSlot: '순공시간', 
-    isFixed: true, 
-    monday: 0, tuesday: 0, wednesday: 0, thursday: 0, friday: 0, saturday: 0, sunday: 0,
-    mondayChecked: false, tuesdayChecked: false, wednesdayChecked: false, 
-    thursdayChecked: false, fridayChecked: false, saturdayChecked: false, sundayChecked: false
+  {
+    id: 'net-time',
+    timeSlot: '순공시간',
+    isFixed: true,
+    MONDAY: 0, TUESDAY: 0, WEDNESDAY: 0, THURSDAY: 0, FRIDAY: 0, SATURDAY: 0, SUNDAY: 0,
+    MONDAY_CHECKED: false, TUESDAY_CHECKED: false, WEDNESDAY_CHECKED: false,
+    THURSDAY_CHECKED: false, FRIDAY_CHECKED: false, SATURDAY_CHECKED: false, SUNDAY_CHECKED: false
   }
 ];
 
 export const DAYS_OF_WEEK = [
-  { key: 'monday', label: '월', fullLabel: '월요일' },
-  { key: 'tuesday', label: '화', fullLabel: '화요일' },
-  { key: 'wednesday', label: '수', fullLabel: '수요일' },
-  { key: 'thursday', label: '목', fullLabel: '목요일' },
-  { key: 'friday', label: '금', fullLabel: '금요일' },
-  { key: 'saturday', label: '토', fullLabel: '토요일' },
-  { key: 'sunday', label: '일', fullLabel: '일요일' },
+  { key: 'MONDAY', label: '월', fullLabel: '월요일' },
+  { key: 'TUESDAY', label: '화', fullLabel: '화요일' },
+  { key: 'WEDNESDAY', label: '수', fullLabel: '수요일' },
+  { key: 'THURSDAY', label: '목', fullLabel: '목요일' },
+  { key: 'FRIDAY', label: '금', fullLabel: '금요일' },
+  { key: 'SATURDAY', label: '토', fullLabel: '토요일' },
+  { key: 'SUNDAY', label: '일', fullLabel: '일요일' },
 ] as const;
 
 export const TIME_SLOTS = [

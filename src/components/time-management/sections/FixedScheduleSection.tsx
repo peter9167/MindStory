@@ -1,19 +1,26 @@
 'use client';
 
+
+// UI 컴포넌트
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import DatePicker from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
+
+// 고정 스케줄 설정 관리 API
 import {
 	fixedScheduleSettingsApi,
 	createDefaultFixedScheduleSettings,
 	validateFixedScheduleSettings
 } from '@/lib/api/time-management/fixedScheduleSettings';
+
+// 시간 슬롯 관리 API
 import {
 	createDefaultTimeSlot,
 	validateTimeSlots,
 	timeSlotsApi
 } from '@/lib/api/time-management/timeSlots';
+
 import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
 import { FIXED_ROWS, TimeScheduleRow } from '@/types/schedule';
 import type { TimeSlot as PrismaTimeSlot } from '@/types/time-management';
@@ -30,9 +37,6 @@ interface TimeSlot extends PrismaTimeSlot {
 	isFixed: boolean;
 	studyHours: number | null;
 }
-
-
-
 
 interface FixedScheduleSectionProps {
 	isEditMode: boolean;
@@ -79,7 +83,6 @@ export default function FixedScheduleSection({
 	// 주간 스케줄 정보만 별도 관리 (DailyTimeSummary 로딩용)
 	const [weeklySchedule, setWeeklySchedule] = useState<WeeklySchedule | null>(null);
 
-
 	// FixedScheduleTable용 데이터 변환 (레거시, 제거 예정)
 	const [tableData, setTableData] = useState<TimeScheduleRow[]>([...FIXED_ROWS]);
 
@@ -88,8 +91,6 @@ export default function FixedScheduleSection({
 	// 순공시간 변경사항을 추적 (저장하지 않은 변경사항)
 	const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Partial<TimeScheduleRow>>({});
 
-
-	// 모달 상태 (더 이상 사용하지 않음 - 달력에서 직접 추가)
 
 	// 저장 상태 체크 함수
 	const checkSaveStatus = useCallback(async () => {
@@ -146,13 +147,12 @@ export default function FixedScheduleSection({
 				if (result.success) {
 					// DailyTimeSummary 데이터를 tableData에 반영
 					const summaries = result.data;
-					const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-					const dayEnums = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+					const dayKeys = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
 					// 순공시간 데이터 업데이트
 					const netTimeUpdate: Partial<TimeScheduleRow> = {};
 					dayKeys.forEach((dayKey, index) => {
-						const summary = summaries.find((s: { day: string; netStudyTimeMinutes: number }) => s.day === dayEnums[index]);
+						const summary = summaries.find((s: { day: string; netStudyTimeMinutes: number }) => s.day === dayKeys[index]);
 						if (summary) {
 							netTimeUpdate[dayKey as keyof TimeScheduleRow] = summary.netStudyTimeMinutes;
 						}
@@ -229,96 +229,6 @@ export default function FixedScheduleSection({
 		}
 	}, [checkSaveStatus, onCheckSaveStatus]);
 
-
-
-
-
-
-
-
-
-
-	/**
-	 * TimeSlot을 TimeScheduleRow로 변환하는 함수
-	 */
-	const convertTimeSlotsToTableData = useCallback((timeSlots: TimeSlot[]) => {
-		// 시간대별로 그룹화
-		const timeSlotGroups = new Map<string, { [key: string]: TimeSlot }>();
-
-
-		// timeSlots가 배열인지 확인 (방어적 코딩)
-		if (!Array.isArray(timeSlots)) {
-			console.warn('timeSlots is not an array:', timeSlots);
-			return [];
-		}
-
-		timeSlots.forEach((slot, index) => {
-
-			// undefined 값 체크
-			if (!slot.startTime || !slot.endTime) {
-				console.error(`❌ TimeSlot[${index}] has undefined startTime or endTime:`, slot);
-				return; // 이 슬롯은 건너뜀
-			}
-
-			const timeKey = `${slot.startTime}-${slot.endTime}`;
-			if (!timeSlotGroups.has(timeKey)) {
-				timeSlotGroups.set(timeKey, {});
-			}
-			const dayKey = slot.day.toLowerCase();
-			timeSlotGroups.get(timeKey)![dayKey] = slot;
-		});
-
-		// TimeScheduleRow 형태로 변환
-		const rows: TimeScheduleRow[] = [];
-
-		// 시간대별 행 생성
-		Array.from(timeSlotGroups.entries())
-			.sort(([a], [b]) => a.localeCompare(b))
-			.forEach(([timeKey, slots]) => {
-				const row: TimeScheduleRow = {
-					id: `time-${timeKey.replace(':', '').replace('-', '_')}`,
-					timeSlot: timeKey,
-					isFixed: false,
-					monday: slots.monday?.activity || '',
-					tuesday: slots.tuesday?.activity || '',
-					wednesday: slots.wednesday?.activity || '',
-					thursday: slots.thursday?.activity || '',
-					friday: slots.friday?.activity || '',
-					saturday: slots.saturday?.activity || '',
-					sunday: slots.sunday?.activity || '',
-					mondayTimeType: slots.monday?.isFixed ? 'fixed' : 'available',
-					tuesdayTimeType: slots.tuesday?.isFixed ? 'fixed' : 'available',
-					wednesdayTimeType: slots.wednesday?.isFixed ? 'fixed' : 'available',
-					thursdayTimeType: slots.thursday?.isFixed ? 'fixed' : 'available',
-					fridayTimeType: slots.friday?.isFixed ? 'fixed' : 'available',
-					saturdayTimeType: slots.saturday?.isFixed ? 'fixed' : 'available',
-					sundayTimeType: slots.sunday?.isFixed ? 'fixed' : 'available',
-				};
-				rows.push(row);
-			});
-
-		// 고정 행들 추가 - 순공시간 데이터는 별도 상태에서 가져옴
-		const finalFixedRows = FIXED_ROWS.map(fixedRow => {
-			if (fixedRow.id === 'net-time') {
-				// 별도로 관리되는 순공시간 데이터 적용
-				return { ...fixedRow, ...netTimeData };
-			}
-			return { ...fixedRow };
-		});
-
-		return [...rows, ...finalFixedRows];
-	}, [netTimeData]);
-
-	// TimeSlot 데이터가 변경될 때마다 tableData 업데이트 (레거시)
-	useEffect(() => {
-		const newTableData = convertTimeSlotsToTableData(timeSlotsHandler.data);
-		setTableData(newTableData);
-	}, [timeSlotsHandler.data, convertTimeSlotsToTableData]);
-
-
-
-
-
 	/**
 	 * 달력에서 특정 요일에 새로운 시간 슬롯 추가
 	 */
@@ -337,6 +247,10 @@ export default function FixedScheduleSection({
 		if (!existingSlot) {
 			// 해당 요일의 시간 슬롯이 없으면 새로 생성 (해당 요일만)
 			const uniqueId = `temp-${Date.now()}-${day}`;
+			// startTime과 endTime으로부터 실제 duration 계산
+			const timeSlotString = `${startTime}-${endTime}`;
+			const calculatedHours = calculateSlotDuration(timeSlotString);
+
 			timeSlotsHandler.addItem({
 				id: uniqueId,
 				day,
@@ -344,15 +258,19 @@ export default function FixedScheduleSection({
 				endTime,
 				activity,
 				isFixed: timeType === 'fixed',
-				studyHours: null
+				studyHours: calculatedHours
 			});
 
 			toast.success(`${day} ${startTime}-${endTime} 시간 슬롯이 추가되었습니다.`);
 		} else {
 			// 시간 슬롯이 있으면 해당 요일만 업데이트
+			const timeSlotString = `${startTime}-${endTime}`;
+			const calculatedHours = calculateSlotDuration(timeSlotString);
+
 			timeSlotsHandler.updateItem(existingSlot.id, {
 				activity,
-				isFixed: timeType === 'fixed'
+				isFixed: timeType === 'fixed',
+				studyHours: calculatedHours
 			});
 			toast.success(`${day} ${startTime}-${endTime} 시간 슬롯이 업데이트되었습니다.`);
 		}
@@ -379,42 +297,40 @@ export default function FixedScheduleSection({
 	/**
 	 * 고정시간 계산 함수 (고정 시간 유형인 시간 슬롯의 실제 시간 합계, 분 단위)
 	 */
+	// const calculateFixedTime = useCallback((dayField: string) => {
+	// 	// 비고정 시간 슬롯들 가져오기
+	// 	const timeSlotRows = tableData.filter(row => !row.isFixed);
+
+	// 	// 해당 요일의 고정 시간 유형인 시간 슬롯들의 실제 시간 합계
+	// 	const timeTypeFieldName = `${dayField}TimeType` as keyof TimeScheduleRow;
+
+	// 	const fixedSlots = timeSlotRows.filter(row => row[timeTypeFieldName] === 'fixed');
+	// 	const totalMinutes = fixedSlots.reduce((total, row) => {
+	// 		return total + calculateSlotDuration(row.timeSlot);
+	// 	}, 0);
+
+
+	// 	return totalMinutes;
+	// }, [tableData, calculateSlotDuration]);
 	const calculateFixedTime = useCallback((dayField: string) => {
-		// 비고정 시간 슬롯들 가져오기
-		const timeSlotRows = tableData.filter(row => !row.isFixed);
+		const fixedTimeSlots = timeSlotsHandler.data.filter(
+			(slot) => slot.isFixed === true && slot.day === dayField
+		);
 
-		// 해당 요일의 고정 시간 유형인 시간 슬롯들의 실제 시간 합계
-		const timeTypeFieldName = `${dayField}TimeType` as keyof TimeScheduleRow;
+		return fixedTimeSlots.reduce(
+			(total, slot) => total + (slot.studyHours || 0), 0
+		);
+	}, [timeSlotsHandler.data]);
 
-		const fixedSlots = timeSlotRows.filter(row => row[timeTypeFieldName] === 'fixed');
-		const totalMinutes = fixedSlots.reduce((total, row) => {
-			return total + calculateSlotDuration(row.timeSlot);
-		}, 0);
-
-
-		return totalMinutes;
-	}, [tableData, calculateSlotDuration]);
-
-	/**
-	 * 가용시간 계산 함수 (가용 시간 유형인 시간 슬롯의 실제 시간 합계, 분 단위)
-	 */
 	const calculateAvailableTime = useCallback((dayField: string) => {
-		// 비고정 시간 슬롯들 가져오기
-		const timeSlotRows = tableData.filter(row => !row.isFixed);
+		const availableTimeSlots = timeSlotsHandler.data.filter(
+			(slot) => slot.isFixed === false && slot.day === dayField
+		);
 
-		if (timeSlotRows.length === 0) return 0;
-
-		// 해당 요일의 가용 시간 유형인 시간 슬롯들의 실제 시간 합계
-		const timeTypeFieldName = `${dayField}TimeType` as keyof TimeScheduleRow;
-
-		const totalMinutes = timeSlotRows
-			.filter(row => row[timeTypeFieldName] === 'available')
-			.reduce((total, row) => {
-				return total + calculateSlotDuration(row.timeSlot);
-			}, 0);
-
-		return totalMinutes;
-	}, [tableData, calculateSlotDuration]);
+		return availableTimeSlots.reduce(
+			(total, slot) => total + (slot.studyHours || 0), 0
+		);
+	}, [timeSlotsHandler.data]);
 
 	/**
 	 * DailyTimeSummary 저장 함수
@@ -449,113 +365,6 @@ export default function FixedScheduleSection({
 			throw error;
 		}
 	}, [weeklySchedule]);
-
-	/**
-	 * FixedScheduleTable용 행 업데이트 핸들러
-	 */
-	const handleUpdateRow = useCallback((id: string, updatedRow: Partial<TimeScheduleRow>) => {
-		// 고정 행들은 그대로 업데이트
-		if (id === 'fixed-time' || id === 'available-time' || id === 'net-time') {
-			setTableData(prev => prev.map(row =>
-				row.id === id ? { ...row, ...updatedRow } : row
-			));
-
-			// 순공시간 데이터를 별도로 저장
-			if (id === 'net-time') {
-				setNetTimeData(prev => ({ ...prev, ...updatedRow }));
-			}
-
-			// 순공시간 행인 경우 변경사항만 추적 (즉시 저장하지 않음)
-			if (id === 'net-time') {
-				// 변경된 필드들만 pendingNetTimeChanges에 추가
-				const changedFields: Partial<TimeScheduleRow> = {};
-				Object.keys(updatedRow).forEach(key => {
-					if (updatedRow[key as keyof TimeScheduleRow] !== netTimeData[key as keyof TimeScheduleRow]) {
-						(changedFields as any)[key] = updatedRow[key as keyof TimeScheduleRow];
-					}
-				});
-
-				if (Object.keys(changedFields).length > 0) {
-					setPendingNetTimeChanges(prev => ({ ...prev, ...changedFields }));
-				}
-			}
-
-			return;
-		}
-
-		// 시간 슬롯 행의 경우 TimeSlot 데이터를 업데이트
-		const row = tableData.find(r => r.id === id);
-		if (!row) return;
-
-		const timeKey = row.timeSlot;
-		const [startTime, endTime] = timeKey.split('-');
-
-		// 각 요일별로 업데이트
-		const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-		const dayMapToEnum: { [key: string]: DayOfWeek } = {
-			monday: 'MONDAY',
-			tuesday: 'TUESDAY',
-			wednesday: 'WEDNESDAY',
-			thursday: 'THURSDAY',
-			friday: 'FRIDAY',
-			saturday: 'SATURDAY',
-			sunday: 'SUNDAY'
-		};
-
-		dayKeys.forEach(dayKey => {
-			// 활동 내용 업데이트
-			if (updatedRow[dayKey as keyof TimeScheduleRow] !== undefined) {
-				const dayEnum = dayMapToEnum[dayKey];
-				const existingSlot = timeSlotsHandler.data.find(slot =>
-					slot.day === dayEnum && slot.startTime === startTime && slot.endTime === endTime
-				);
-
-				if (existingSlot) {
-					// timeSlotsHandler로 업데이트
-					timeSlotsHandler.updateItem(existingSlot.id, {
-						activity: updatedRow[dayKey as keyof TimeScheduleRow] as string || ''
-					});
-				}
-			}
-
-			// 시간 타입 업데이트 (별도 처리) - studyHours 유지
-			const timeTypeKey = `${dayKey}TimeType` as keyof TimeScheduleRow;
-			if (updatedRow[timeTypeKey] !== undefined) {
-				const dayEnum = dayMapToEnum[dayKey];
-				const existingSlot = timeSlotsHandler.data.find(slot =>
-					slot.day === dayEnum && slot.startTime === startTime && slot.endTime === endTime
-				);
-
-				if (existingSlot) {
-					// timeSlotsHandler로 isFixed 업데이트
-					timeSlotsHandler.updateItem(existingSlot.id, {
-						isFixed: updatedRow[timeTypeKey] === 'fixed'
-					});
-				}
-			}
-		});
-	}, [tableData, timeSlotsHandler, netTimeData]);
-
-	/**
-	 * FixedScheduleTable용 행 삭제 핸들러
-	 */
-	const handleDeleteRow = useCallback((id: string) => {
-		const row = tableData.find(r => r.id === id);
-		if (!row || row.isFixed) return;
-
-		const timeKey = row.timeSlot;
-		const [startTime, endTime] = timeKey.split('-');
-
-		// 해당 시간대의 모든 TimeSlot을 timeSlotsHandler에서 삭제
-		const slotsToDelete = timeSlotsHandler.data.filter(slot =>
-			slot.startTime === startTime && slot.endTime === endTime
-		);
-
-		slotsToDelete.forEach(slot => {
-			timeSlotsHandler.deleteItem(slot.id);
-		});
-	}, [tableData, timeSlotsHandler]);
-
 
 	/**
 	 * 고정 시간표 설정 저장 핸들러 - 배치 핸들러 사용
@@ -609,9 +418,7 @@ export default function FixedScheduleSection({
 			let netTimeSaveCount = 0;
 			if (Object.keys(pendingNetTimeChanges).length > 0) {
 				try {
-					const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-					const dayEnums = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-
+					const dayKeys = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
 					// 🎯 변경된 요일만 필터링해서 저장
 					const changedDayKeys = Object.keys(pendingNetTimeChanges);
@@ -624,7 +431,7 @@ export default function FixedScheduleSection({
 						const changedValue = pendingNetTimeChanges[dayKey as keyof TimeScheduleRow] as number;
 
 						return {
-							day: dayEnums[dayIndex] as string,
+							day: dayKeys[dayIndex] as string,
 							fixedTimeMinutes: calculateFixedTime(dayKey),
 							availableTimeMinutes: calculateAvailableTime(dayKey),
 							netStudyTimeMinutes: changedValue || 0  // 변경된 값 사용
