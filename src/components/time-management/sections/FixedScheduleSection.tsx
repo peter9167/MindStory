@@ -91,7 +91,6 @@ export default function FixedScheduleSection({
 	// 순공시간 변경사항을 추적 (저장하지 않은 변경사항)
 	const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Partial<TimeScheduleRow>>({});
 
-
 	// 저장 상태 체크 함수
 	const checkSaveStatus = useCallback(async () => {
 		try {
@@ -294,24 +293,6 @@ export default function FixedScheduleSection({
 		return endTotalMinutes - startTotalMinutes;
 	}, []);
 
-	/**
-	 * 고정시간 계산 함수 (고정 시간 유형인 시간 슬롯의 실제 시간 합계, 분 단위)
-	 */
-	// const calculateFixedTime = useCallback((dayField: string) => {
-	// 	// 비고정 시간 슬롯들 가져오기
-	// 	const timeSlotRows = tableData.filter(row => !row.isFixed);
-
-	// 	// 해당 요일의 고정 시간 유형인 시간 슬롯들의 실제 시간 합계
-	// 	const timeTypeFieldName = `${dayField}TimeType` as keyof TimeScheduleRow;
-
-	// 	const fixedSlots = timeSlotRows.filter(row => row[timeTypeFieldName] === 'fixed');
-	// 	const totalMinutes = fixedSlots.reduce((total, row) => {
-	// 		return total + calculateSlotDuration(row.timeSlot);
-	// 	}, 0);
-
-
-	// 	return totalMinutes;
-	// }, [tableData, calculateSlotDuration]);
 	const calculateFixedTime = useCallback((dayField: string) => {
 		const fixedTimeSlots = timeSlotsHandler.data.filter(
 			(slot) => slot.isFixed === true && slot.day === dayField
@@ -633,7 +614,6 @@ export default function FixedScheduleSection({
 					</div>
 				</CardHeader>
 				<CardContent>
-					
 					<TimeSlotCalendar
 						timeSlots={timeSlotsHandler.data}
 						isEditMode={isEditMode}
