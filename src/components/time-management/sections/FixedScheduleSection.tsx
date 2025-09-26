@@ -250,8 +250,12 @@ export default function FixedScheduleSection({
 			const timeSlotString = `${startTime}-${endTime}`;
 			const calculatedHours = calculateSlotDuration(timeSlotString);
 
+			// weeklyScheduleId 설정 - weeklySchedule이 있으면 해당 ID 사용, 없으면 설정 ID 사용
+			const weeklyScheduleId = weeklySchedule?.id || settingsHandler.data[0]?.id || '';
+
 			timeSlotsHandler.addItem({
 				id: uniqueId,
+				weeklyScheduleId: weeklyScheduleId,
 				day,
 				startTime,
 				endTime,

@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     // sessionId로 WeeklySchedule을 먼저 찾고, 해당 스케줄의 TimeSlot들 조회
     const weeklySchedule = await prisma.weeklySchedule.findFirst({
       where: {
-        sessionId: sessionId,
+        sessionId,
         userId: authResult.user.id
       },
       include: {
@@ -38,7 +38,16 @@ export async function GET(request: NextRequest) {
           orderBy: [
             { day: 'asc' },
             { startTime: 'asc' }
-          ]
+          ],
+          include: {
+            weeklySchedule: {
+              select: {
+                startDate: true,
+                endDate: true,
+                name: true
+              }
+            }
+          }
         }
       }
     });

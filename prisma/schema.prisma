@@ -175,6 +175,9 @@ model OtherPlan {
   @@map("other_plans")
 }
 
+
+
+
 model WeeklySchedule {
   id                 String                 @id @default(uuid()) @db.Uuid
   userId             String                 @map("user_id") @db.Uuid
