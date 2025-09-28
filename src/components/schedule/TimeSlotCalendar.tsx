@@ -13,7 +13,7 @@ interface CalendarEvent {
 	id: string;
 	title: string;
 	start: string;
-	end: string;
+	end?: string;
 	allDay?: boolean;
 	editable?: boolean;
 	startEditable?: boolean;
@@ -38,6 +38,7 @@ interface TimeSlot {
 	endTime: string;
 	activity: string;
 	isFixed: boolean;
+	netStudyDuration?: number; // 순공 시간 (분 단위)
 	weeklySchedule?: {
 		startDate: Date;
 		endDate: Date;
@@ -91,7 +92,7 @@ export default function TimeSlotCalendar({
 	onAddTimeSlot
 }: TimeSlotCalendarProps) {
 	const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
-	const calendarRef = useRef<any>(null);
+	const calendarRef = useRef<FullCalendar>(null);
 
 	// 현재 뷰 날짜 기준으로 해당 주의 일요일 날짜를 구하는 함수 (시간대 문제 수정)
 	const getViewWeekSunday = useCallback((viewDate: Date) => {
@@ -107,14 +108,6 @@ export default function TimeSlotCalendar({
 		const sunday = new Date(baseDate);
 		sunday.setDate(baseDate.getDate() + sundayOffset);
 
-		console.log('getViewWeekSunday FIXED:', {
-			inputViewDate: viewDate.toString(),
-			baseDate: baseDate.toString(),
-			dayOfWeek,
-			sundayOffset,
-			resultSunday: sunday.toString()
-		});
-
 		return sunday;
 	}, []);
 
@@ -124,18 +117,13 @@ export default function TimeSlotCalendar({
 	const convertTimeSlotsToCalendarEvents = useCallback((timeSlots: TimeSlot[], currentView?: string): CalendarEvent[] => {
 		const events: CalendarEvent[] = [];
 		const sundayDate = getViewWeekSunday(currentViewDate);
-		console.log('=== convertTimeSlotsToCalendarEvents START ===');
-		console.log('Input timeSlots:', timeSlots);
-		console.log('Current view date:', currentViewDate, 'Sunday:', sundayDate);
-		console.log('timeSlots.length:', timeSlots.length);
 
 		// dayMapping을 상수로 사용
 		const dayMapping = DAY_TO_NUMBER_MAPPING;
 
 		const isMonthView = currentView === 'dayGridMonth';
 
-		timeSlots.forEach((slot, index) => {
-			console.log(`Processing slot ${index}:`, slot);
+		timeSlots.forEach((slot) => {
 			// 본문 빈 값 체크.
 			if (!slot.activity || slot.activity.trim() === '') return;
 
@@ -149,24 +137,7 @@ export default function TimeSlotCalendar({
 
 				// 현재 주가 스케줄 범위를 벗어나면 스킵
 				if (currentWeekEnd < scheduleStart || currentWeekStart > scheduleEnd) {
-					console.log(`TimeSlot ${slot.id} skipped: out of schedule range`, {
-						scheduleStart: scheduleStart.toISOString().split('T')[0],
-						scheduleEnd: scheduleEnd.toISOString().split('T')[0],
-						currentWeekStart: currentWeekStart.toISOString().split('T')[0],
-						currentWeekEnd: currentWeekEnd.toISOString().split('T')[0]
-					});
 					return; // 이 TimeSlot은 현재 주에 표시하지 않음
-				}
-			} else {
-				// weeklySchedule이 없는 경우 처리
-				// TODO(human)
-				if (slot.weeklyScheduleId && slot.weeklyScheduleId.trim() !== '') {
-					// weeklyScheduleId가 있지만 weeklySchedule 정보가 없는 임시 슬롯
-					// 이런 경우는 보통 새로 생성되었지만 아직 저장되지 않은 슬롯들
-					console.log(`TimeSlot ${slot.id} has weeklyScheduleId but no weeklySchedule - showing as temporary slot`);
-				} else {
-					// weeklyScheduleId도 없는 완전히 임시인 슬롯
-					console.log(`TimeSlot ${slot.id} has no weeklyScheduleId - showing as temporary slot`);
 				}
 			}
 
@@ -188,6 +159,8 @@ export default function TimeSlotCalendar({
 					id: `${slot.id}-${slot.day}`,
 					title: `${slot.activity} (${slot.startTime}-${slot.endTime})`,
 					start: dateStr,
+					end: dateStr,
+					allDay: true,
 					editable: true,
 					startEditable: true,
 					durationEditable: true,
@@ -198,9 +171,7 @@ export default function TimeSlotCalendar({
 						timeSlotId: slot.id,
 						isFixed: slot.isFixed,
 						activity: slot.activity,
-						dayOfWeek: slot.day,
-						originalStartTime: slot.startTime,
-						originalEndTime: slot.endTime
+						dayOfWeek: slot.day
 					}
 				};
 			} else {
@@ -231,16 +202,11 @@ export default function TimeSlotCalendar({
 			events.push(event);
 		});
 
-		console.log('=== convertTimeSlotsToCalendarEvents END ===');
-		console.log('Generated events:', events);
-		console.log('events.length:', events.length);
 		return events;
 	}, [getViewWeekSunday, currentViewDate]);
 
 	// 현재 뷰 상태 추가
 	const [currentView, setCurrentView] = useState('timeGridWeek');
-
-	// 현재 캘린더 뷰의 날짜 추적
 
 	// TimeSlot 데이터가 변경될 때마다 calendarEvents 업데이트
 	useEffect(() => {
@@ -248,16 +214,51 @@ export default function TimeSlotCalendar({
 		setCalendarEvents(newCalendarEvents);
 	}, [timeSlots, currentView, currentViewDate, convertTimeSlotsToCalendarEvents]);
 
+	// 시간 합계 계산 함수
+	const calculateDayTotals = useCallback((day: DayOfWeek) => {
+		const dayTimeSlots = timeSlots.filter(slot => slot.day === day);
 
+		let fixedMinutes = 0;
+		let availableMinutes = 0;
+		let netStudyMinutes = 0;
 
-	
+		dayTimeSlots.forEach(slot => {
+			// 기본 시간 계산 (startTime에서 endTime까지)
+			const startTimeParts = slot.startTime.split(':').map(Number);
+			const endTimeParts = slot.endTime.split(':').map(Number);
+
+			if (startTimeParts.length !== 2 || endTimeParts.length !== 2 ||
+				startTimeParts.some(isNaN) || endTimeParts.some(isNaN)) return;
+
+			const [startHour, startMin] = startTimeParts as [number, number];
+			const [endHour, endMin] = endTimeParts as [number, number];
+			const duration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
+
+			if (slot.isFixed) {
+				fixedMinutes += duration;
+			} else {
+				availableMinutes += duration;
+			}
+
+			// 순공 시간 합계 (netStudyDuration이 있는 경우만)
+			if (slot.netStudyDuration) {
+				netStudyMinutes += slot.netStudyDuration;
+			}
+		});
+
+		return {
+			fixed: Math.round(fixedMinutes),
+			available: Math.round(availableMinutes),
+			netStudy: Math.round(netStudyMinutes)
+		};
+	}, [timeSlots]);
 
 	// FullCalendar 그리드에 Summary 행들을 추가하는 함수
 	const addSummaryRowsToCalendar = useCallback(() => {
 		if (!calendarRef.current || currentView === 'dayGridMonth') return;
 
 		const calendarApi = calendarRef.current.getApi();
-		const calendarEl = calendarApi.el;
+		const calendarEl = (calendarApi as any).el;
 
 		// 기존 summary 행들 제거
 		const existingSummary = calendarEl.querySelector('.custom-summary-rows');
@@ -314,7 +315,7 @@ export default function TimeSlotCalendar({
 		`;
 
 		// 각 행 생성
-		['fixed', 'available', 'net'].forEach((type, rowIndex) => {
+		['fixed', 'available', 'netStudy'].forEach((type, rowIndex) => {
 			const rowDiv = document.createElement('div');
 			rowDiv.style.cssText = `
 				display: grid;
@@ -323,7 +324,8 @@ export default function TimeSlotCalendar({
 			`;
 
 			// 요일별 셀 생성 (7개)
-			for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
+			DAY_OF_WEEK_MAPPING.forEach((dayOfWeek, dayIndex) => {
+				const totals = calculateDayTotals(dayOfWeek);
 				const cellDiv = document.createElement('div');
 				cellDiv.style.cssText = `
 					display: flex;
@@ -334,9 +336,19 @@ export default function TimeSlotCalendar({
 					color: ${type === 'fixed' ? '#dc2626' : type === 'available' ? '#2563eb' : '#16a34a'};
 					background: ${type === 'fixed' ? '#fef2f2' : type === 'available' ? '#eff6ff' : '#f0fdf4'};
 				`;
-				cellDiv.textContent = '0분';
+
+				const minutes = type === 'fixed' ? totals.fixed : type === 'available' ? totals.available : totals.netStudy;
+				const hours = Math.floor(minutes / 60);
+				const mins = minutes % 60;
+
+				if (hours > 0) {
+					cellDiv.textContent = `${hours}h${mins > 0 ? ` ${mins}m` : ''}`;
+				} else {
+					cellDiv.textContent = `${mins}m`;
+				}
+
 				rowDiv.appendChild(cellDiv);
-			}
+			});
 
 			dataContainer.appendChild(rowDiv);
 		});
@@ -346,7 +358,7 @@ export default function TimeSlotCalendar({
 
 		// 시간 그리드 하단에 추가
 		timeGridContainer.appendChild(summaryContainer);
-	}, [currentView]);
+	}, [currentView, calculateDayTotals]);
 
 	// Summary 행들을 업데이트
 	useEffect(() => {
@@ -374,18 +386,17 @@ export default function TimeSlotCalendar({
 				events={calendarEvents}
 				viewDidMount={(info) => {
 					setCurrentView(info.view.type);
-					setCurrentViewDate(info.view.currentStart); // 현재 뷰의 시작 날짜 추적
-					// 뷰가 마운트된 후 Summary 행들 추가
+					setCurrentViewDate(info.view.currentStart);
 					setTimeout(() => addSummaryRowsToCalendar(), 100);
 				}}
 				datesSet={(dateInfo) => {
-					// prev/next 버튼이나 날짜 변경 시 호출
 					setCurrentViewDate(dateInfo.start);
-					console.log('Date changed:', dateInfo.start);
 				}}
 				eventResize={(info) => {
 					if (isEditMode) {
-						const { timeSlotId, activity, isFixed, originalStartTime, originalEndTime } = info.event.extendedProps;
+						if (!info.event.start || !info.event.end) return;
+
+						const { timeSlotId, activity, isFixed } = info.event.extendedProps;
 						const newStartDate = new Date(info.event.start);
 						const newEndDate = new Date(info.event.end);
 
@@ -395,9 +406,9 @@ export default function TimeSlotCalendar({
 							// 날짜 범위 계산
 							const dayOfWeekMapping = DAY_OF_WEEK_MAPPING;
 
-							// 원본 시간 정보 사용
-							const startTime = originalStartTime || '09:00';
-							const endTime = originalEndTime || '18:00';
+							// 기본 시간 정보 사용
+							const startTime = '09:00';
+							const endTime = '18:00';
 
 							// 기존 이벤트는 수정하고, 추가 날짜에는 새 이벤트 생성
 							const currentDate = new Date(newStartDate);
@@ -406,7 +417,7 @@ export default function TimeSlotCalendar({
 							while (currentDate < newEndDate) {
 								const dayOfWeek = dayOfWeekMapping[currentDate.getDay()];
 
-								if (isFirstDay) {
+								if (isFirstDay && dayOfWeek) {
 									// 첫 번째 날은 기존 이벤트 수정
 									onUpdateTimeSlot(timeSlotId, {
 										day: dayOfWeek,
@@ -414,7 +425,7 @@ export default function TimeSlotCalendar({
 										endTime
 									});
 									isFirstDay = false;
-								} else {
+								} else if (dayOfWeek) {
 									// 추가 날짜에는 새 이벤트 생성
 									onAddTimeSlot(
 										startTime,
@@ -437,18 +448,22 @@ export default function TimeSlotCalendar({
 							const dayOfWeekMapping = DAY_OF_WEEK_MAPPING;
 							const dayOfWeek = dayOfWeekMapping[newStartDate.getDay()];
 
-							onUpdateTimeSlot(timeSlotId, {
-								day: dayOfWeek,
-								startTime,
-								endTime
-							});
+							if (dayOfWeek) {
+								onUpdateTimeSlot(timeSlotId, {
+									day: dayOfWeek,
+									startTime,
+									endTime
+								});
 
-							toast.success('시간이 변경되었습니다.');
+								toast.success('시간이 변경되었습니다.');
+							}
 						}
 					}
 				}}
 				eventDrop={(info) => {
 					if (isEditMode) {
+						if (!info.event.start || !info.event.end) return;
+
 						const { timeSlotId } = info.event.extendedProps;
 						const newStartDate = new Date(info.event.start);
 						const newEndDate = new Date(info.event.end);
@@ -461,13 +476,15 @@ export default function TimeSlotCalendar({
 						const startTime = newStartDate.toTimeString().substring(0, 5);
 						const endTime = newEndDate.toTimeString().substring(0, 5);
 
-						onUpdateTimeSlot(timeSlotId, {
-							day: dayOfWeek,
-							startTime,
-							endTime
-						});
+						if (dayOfWeek) {
+							onUpdateTimeSlot(timeSlotId, {
+								day: dayOfWeek,
+								startTime,
+								endTime
+							});
 
-						toast.success('시간 슬롯이 이동되었습니다.');
+							toast.success('시간 슬롯이 이동되었습니다.');
+						}
 					}
 				}}
 				eventClick={(info) => {
@@ -517,7 +534,6 @@ export default function TimeSlotCalendar({
 
 						// dayOfWeek 유효성 검증
 						if (!dayOfWeek) {
-							console.error('Invalid day of week:', dayOfWeekNum);
 							toast.error('잘못된 요일입니다.');
 							return;
 						}
@@ -525,15 +541,6 @@ export default function TimeSlotCalendar({
 						// 시간 문자열 생성
 						const startTime = startDate.toTimeString().substring(0, 5);
 						const endTime = endDate.toTimeString().substring(0, 5);
-
-						console.log('Select event:', {
-							startDate,
-							endDate,
-							dayOfWeekNum,
-							dayOfWeek,
-							startTime,
-							endTime
-						});
 
 						// 활동 내용 입력받기
 						const activity = prompt('새로운 활동 내용을 입력하세요:');
@@ -549,9 +556,7 @@ export default function TimeSlotCalendar({
 									isFixed ? 'fixed' : 'available',
 									activity.trim()
 								);
-								console.log('onAddTimeSlot called successfully');
-							} catch (error) {
-								console.error('onAddTimeSlot error:', error);
+							} catch {
 								toast.error('시간 슬롯 추가 중 오류가 발생했습니다.');
 							}
 						}

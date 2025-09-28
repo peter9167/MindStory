@@ -96,7 +96,7 @@ export default function StudyStatusSection({
 							{/* 과목 추가 버튼 */}
 							{isEditMode && (
 								<Button
-									onClick={studyHandler.addItem}
+									onClick={() => studyHandler.addItem()}
 									disabled={studyHandler.isSaving}
 									className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 disabled:opacity-50"
 									size="sm"
@@ -113,7 +113,7 @@ export default function StudyStatusSection({
 							{/* 전체 저장 버튼 */}
 							{isEditMode && studyHandler.data.length > 0 && (
 								<Button
-									onClick={studyHandler.saveAll}
+									onClick={() => studyHandler.saveAll()}
 									disabled={studyHandler.isSaving}
 									className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
 									size="sm"

@@ -7,11 +7,9 @@ export type StudySubject = Prisma.StudySubjectGetPayload<{}>;
 export type WeeklySchedule = Prisma.WeeklyScheduleGetPayload<{
   include: {
     timeSlots: true;
-    dailyTimeSummaries: true;
   };
 }>;
 export type TimeSlot = Prisma.TimeSlotGetPayload<{}>;
-export type DailyTimeSummary = Prisma.DailyTimeSummaryGetPayload<{}>;
 // StudyTimeEntry 삭제됨 - TimeSlot으로 통합
 export type MonthlyPlan = Prisma.MonthlyPlanGetPayload<{
   include: {
@@ -46,8 +44,7 @@ export type WeeklyScheduleUpdateInput = Prisma.WeeklyScheduleUpdateInput;
 export type TimeSlotCreateInput = Prisma.TimeSlotCreateInput;
 export type TimeSlotUpdateInput = Prisma.TimeSlotUpdateInput;
 
-export type DailyTimeSummaryCreateInput = Prisma.DailyTimeSummaryCreateInput;
-export type DailyTimeSummaryUpdateInput = Prisma.DailyTimeSummaryUpdateInput;
+// DailyTimeSummary 타입들 제거됨
 
 // StudyTimeEntry 타입들 삭제됨
 

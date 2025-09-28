@@ -106,9 +106,20 @@ export function useBatchDataHandler<T extends { id: string }>(
 
   // 아이템 수정
   const updateItem = useCallback((id: string, updates: Partial<T>) => {
+    // 간단한 업데이트 - 안전한 타입만 허용
+    const sanitizedUpdates: Partial<T> = {};
+    for (const [key, value] of Object.entries(updates)) {
+      // 원시 타입과 Date 객체 허용
+      if (value === null || value === undefined ||
+          typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ||
+          value instanceof Date) {
+        (sanitizedUpdates as any)[key] = value;
+      }
+    }
+
     setData(prev =>
       prev.map(item =>
-        item.id === id ? { ...item, ...updates } : item
+        item.id === id ? { ...item, ...sanitizedUpdates } : item
       )
     );
   }, []);
@@ -185,6 +196,35 @@ export function useBatchDataHandler<T extends { id: string }>(
 
       // 배치 API 호출
       if (operations.create.length > 0 || operations.update.length > 0 || operations.delete.length > 0) {
+        // 간단한 데이터 정제 - 안전한 타입만 허용
+        const sanitizeData = (obj: any): any => {
+          // 원시 타입과 Date 객체는 그대로 반환
+          if (obj === null || obj === undefined ||
+              typeof obj === 'string' || typeof obj === 'number' || typeof obj === 'boolean' ||
+              obj instanceof Date) {
+            return obj;
+          }
+
+          // 배열 처리
+          if (Array.isArray(obj)) {
+            return obj.map(sanitizeData);
+          }
+
+          // 객체 처리 - plain object만 허용
+          if (obj && typeof obj === 'object' && obj.constructor === Object) {
+            const sanitized: any = {};
+            for (const [key, value] of Object.entries(obj)) {
+              sanitized[key] = sanitizeData(value);
+            }
+            return sanitized;
+          }
+
+          // DOM 요소, React 객체, 함수 등은 제외
+          return undefined;
+        };
+
+        const sanitizedOperations = sanitizeData(operations);
+
         const response = await fetch(config.apiEndpoint, {
           method: 'POST',
           headers: {
@@ -193,7 +233,7 @@ export function useBatchDataHandler<T extends { id: string }>(
           credentials: 'include',
           body: JSON.stringify({
             sessionId: config.sessionId,
-            operations
+            operations: sanitizedOperations
           }),
         });
 
