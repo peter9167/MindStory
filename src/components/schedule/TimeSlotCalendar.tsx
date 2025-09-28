@@ -26,6 +26,8 @@ interface CalendarEvent {
 		isFixed: boolean;
 		activity: string;
 		dayOfWeek: string;
+		originalStartTime: string;
+		originalEndTime: string;
 	};
 }
 
@@ -171,7 +173,9 @@ export default function TimeSlotCalendar({
 						timeSlotId: slot.id,
 						isFixed: slot.isFixed,
 						activity: slot.activity,
-						dayOfWeek: slot.day
+						dayOfWeek: slot.day,
+						originalStartTime: slot.startTime,
+						originalEndTime: slot.endTime
 					}
 				};
 			} else {
@@ -194,7 +198,9 @@ export default function TimeSlotCalendar({
 						timeSlotId: slot.id,
 						isFixed: slot.isFixed,
 						activity: slot.activity,
-						dayOfWeek: slot.day
+						dayOfWeek: slot.day,
+						originalStartTime: slot.startTime,
+						originalEndTime: slot.endTime
 					}
 				};
 			}
@@ -406,9 +412,10 @@ export default function TimeSlotCalendar({
 							// 날짜 범위 계산
 							const dayOfWeekMapping = DAY_OF_WEEK_MAPPING;
 
-							// 기본 시간 정보 사용
-							const startTime = '09:00';
-							const endTime = '18:00';
+							// 월간 뷰에서는 extendedProps에서 원본 시간 정보 가져오기
+							const { originalStartTime, originalEndTime } = info.event.extendedProps;
+							const startTime = originalStartTime || '09:00';
+							const endTime = originalEndTime || '18:00';
 
 							// 기존 이벤트는 수정하고, 추가 날짜에는 새 이벤트 생성
 							const currentDate = new Date(newStartDate);
