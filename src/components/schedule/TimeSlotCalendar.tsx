@@ -414,8 +414,8 @@ export default function TimeSlotCalendar({
 
 							// 월간 뷰에서는 extendedProps에서 원본 시간 정보 가져오기
 							const { originalStartTime, originalEndTime } = info.event.extendedProps;
-							const startTime = originalStartTime || '09:00';
-							const endTime = originalEndTime || '18:00';
+							const startTime = originalStartTime;
+							const endTime = originalEndTime;
 
 							// 기존 이벤트는 수정하고, 추가 날짜에는 새 이벤트 생성
 							const currentDate = new Date(newStartDate);
