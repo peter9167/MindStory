@@ -22,7 +22,7 @@ export const POST = createBatchApiHandler({
     return weeklySchedule;
   },
 
-  relationField: 'fixedScheduleSettings', // fixedScheduleId 필드 참조
+  relationField: 'fixedSchedule', // fixedScheduleId 필드 참조
 
   validate: (data, operation) => {
     if (operation === 'create') {

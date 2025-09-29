@@ -95,7 +95,7 @@ export async function POST(
 					const deleteResult = await (tx as any).timeSlot.deleteMany({
 						where: {
 							id: { in: operations.delete },
-							weeklySchedule: { userId } // 보안: 자신의 데이터만 삭제 가능
+							fixedScheduleSettings: { userId } // 보안: 자신의 데이터만 삭제 가능
 						}
 					});
 
@@ -214,7 +214,7 @@ export async function POST(
 						await (tx as any).timeSlot.update({
 							where: {
 								id,
-								weeklySchedule: { userId } // 보안: 자신의 데이터만 수정 가능
+								fixedScheduleSettings: { userId } // 보안: 자신의 데이터만 수정 가능
 							},
 							data: updateFields,
 						});

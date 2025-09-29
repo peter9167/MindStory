@@ -25,13 +25,13 @@ export async function GET(request: NextRequest): Promise<NextResponse<{ success:
     // 3. TimeSlot 실제 DB 조회 (WeeklySchedule과 관계 포함)
     const timeSlots = await prisma.timeSlot.findMany({
       where: {
-        weeklySchedule: {
+        fixedScheduleSettings: {
           userId: authResult.user.id,
           ...(sessionId && { sessionId })
         }
       },
       include: {
-        weeklySchedule: true
+        fixedScheduleSettings: true
       },
       orderBy: [
         { day: 'asc' },
