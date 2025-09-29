@@ -95,6 +95,8 @@ export default function FixedScheduleSection({
 	const [netTimeData, setNetTimeData] = useState<Partial<TimeScheduleRow>>({});
 	// 순공시간 변경사항을 추적 (저장하지 않은 변경사항)
 	const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Partial<TimeScheduleRow>>({});
+	// 달력에서 선택된 날짜 상태
+	const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
 	// 저장 상태 체크 함수
 	const checkSaveStatus = useCallback(async () => {
@@ -236,7 +238,7 @@ export default function FixedScheduleSection({
 	/**
 	 * 달력에서 특정 요일에 새로운 시간 슬롯 추가
 	 */
-	const handleAddTimeSlotToCalendar = (startTime: string, endTime: string, day: DayOfWeek, timeType: 'fixed' | 'available', activity: string) => {
+	const handleAddTimeSlotToCalendar = (startTime: string, endTime: string, day: DayOfWeek, timeType: 'fixed' | 'available', activity: string, selectedDate?: Date) => {
 		// 임시 스케줄이라도 시간 슬롯 추가를 허용
 		if (!fixedScheduleSettings && (!settingsHandler.data[0]?.name?.trim())) {
 			toast.error('먼저 스케줄 이름을 입력해주세요.');
@@ -258,16 +260,17 @@ export default function FixedScheduleSection({
 			// fixedScheduleId 설정 - fixedScheduleSettings가 있으면 해당 ID 사용, 없으면 설정 ID 사용
 			const fixedScheduleId = fixedScheduleSettings?.id || settingsHandler.data[0]?.id || '';
 
-			// 현재 주의 시작일(일요일)과 끝일(토요일) 계산
-			const getThisWeekSunday = () => {
-				const today = new Date();
-				const dayOfWeek = today.getDay(); // 0(일요일) ~ 6(토요일)
-				const sunday = new Date(today);
-				sunday.setDate(today.getDate() - dayOfWeek); // 일요일로 이동
+			// 선택된 날짜를 기준으로 주의 시작일(일요일) 계산
+			const getWeekSunday = (targetDate: Date) => {
+				const dayOfWeek = targetDate.getDay(); // 0(일요일) ~ 6(토요일)
+				const sunday = new Date(targetDate);
+				sunday.setDate(targetDate.getDate() - dayOfWeek); // 일요일로 이동
 				return sunday;
 			};
 
-			const currentWeekStart = getThisWeekSunday();
+			// 선택된 날짜 또는 현재 날짜를 기준으로 주간 범위 계산
+			const targetDate = selectedDate || new Date();
+			const currentWeekStart = getWeekSunday(targetDate);
 			const currentWeekEnd = new Date(currentWeekStart);
 			currentWeekEnd.setDate(currentWeekStart.getDate() + 6); // 토요일
 
@@ -629,6 +632,7 @@ export default function FixedScheduleSection({
 							timeSlotsHandler.deleteItem(id);
 						}}
 						onAddTimeSlot={handleAddTimeSlotToCalendar}
+						onDateSelect={setSelectedDate}
 					/>
 				</CardContent>
 			</Card>

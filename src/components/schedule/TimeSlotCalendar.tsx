@@ -84,7 +84,8 @@ interface TimeSlotCalendarProps {
 	isEditMode: boolean;
 	onUpdateTimeSlot: (id: string, updates: Partial<TimeSlot>) => void;
 	onDeleteTimeSlot: (id: string) => void;
-	onAddTimeSlot: (startTime: string, endTime: string, day: DayOfWeek, timeType: 'fixed' | 'available', activity: string) => void;
+	onAddTimeSlot: (startTime: string, endTime: string, day: DayOfWeek, timeType: 'fixed' | 'available', activity: string, selectedDate?: Date) => void;
+	onDateSelect?: (date: Date) => void;
 }
 
 export default function TimeSlotCalendar({
@@ -92,7 +93,8 @@ export default function TimeSlotCalendar({
 	isEditMode,
 	onUpdateTimeSlot,
 	onDeleteTimeSlot,
-	onAddTimeSlot
+	onAddTimeSlot,
+	onDateSelect
 }: TimeSlotCalendarProps) {
 	const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
 	const calendarRef = useRef<FullCalendar>(null);
@@ -440,7 +442,8 @@ export default function TimeSlotCalendar({
 										endTime,
 										dayOfWeek,
 										isFixed ? 'fixed' : 'available',
-										activity
+										activity,
+										currentDate
 									);
 								}
 
@@ -522,6 +525,12 @@ export default function TimeSlotCalendar({
 						}
 					}
 				}}
+				dateClick={(info) => {
+					// 날짜 선택 시 부모 컴포넌트에 알림
+					if (onDateSelect) {
+						onDateSelect(new Date(info.date));
+					}
+				}}
 				select={(info) => {
 					if (isEditMode) {
 						// 월간 뷰에서는 주간 뷰로 이동
@@ -562,7 +571,8 @@ export default function TimeSlotCalendar({
 									endTime,
 									dayOfWeek,
 									isFixed ? 'fixed' : 'available',
-									activity.trim()
+									activity.trim(),
+									startDate
 								);
 							} catch {
 								toast.error('시간 슬롯 추가 중 오류가 발생했습니다.');
