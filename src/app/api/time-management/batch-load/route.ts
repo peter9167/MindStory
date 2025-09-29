@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
       }),
 
       // 주간 일정표 (시간 슬롯 포함)
-      prisma.weeklySchedule.findMany({
+      prisma.fixedScheduleSettings.findMany({
         where: {
           userId: authResult.user.id,
           sessionId

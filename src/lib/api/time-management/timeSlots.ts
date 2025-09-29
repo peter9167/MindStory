@@ -1,6 +1,7 @@
 import type {
 	TimeSlot,
-	WeeklyTimeTableBatchOperationResponse
+	WeeklyTimeTableBatchOperationResponse,
+	WeeklyTimeTableBatchOperationRequest
 } from '@/types/time-management';
 
 //===========================================
@@ -8,13 +9,16 @@ import type {
 //===========================================
 export const createDefaultTimeSlot = (): TimeSlot => ({
 	id: `temp-${Date.now()}`,
-	weeklyScheduleId: '',
+	fixedScheduleId: '',
 	day: 'MONDAY',
 	startTime: '09:00',
 	endTime: '10:00',
 	activity: '',
 	isFixed: false,
 	studyHours: null,
+	netStudyDuration: 0,
+	scheduleStartDate: null,
+	scheduleEndDate: null,
 	createdAt: new Date(),
 	updatedAt: new Date()
 });
@@ -65,10 +69,45 @@ export const validateTimeSlots = (items: TimeSlot[]) => {
 			isValid = false;
 		}
 
-		// weeklyScheduleId 검증
-		if (!item.weeklyScheduleId?.trim()) {
-			missingItems.push(`${index + 1}번째 시간슬롯의 주간 스케줄 ID`);
+		// fixedScheduleId 검증
+		if (!item.fixedScheduleId?.trim()) {
+			missingItems.push(`${index + 1}번째 시간슬롯의 고정 스케줄 ID`);
 			isValid = false;
+		}
+
+		// netStudyDuration 검증
+		if (item.netStudyDuration !== null && item.netStudyDuration !== undefined) {
+			if (typeof item.netStudyDuration !== 'number' || item.netStudyDuration < 0 || !Number.isInteger(item.netStudyDuration)) {
+				missingItems.push(`${index + 1}번째 시간슬롯의 순공시간은 0 이상의 정수여야 합니다`);
+				isValid = false;
+			}
+		}
+
+		// 스케줄 날짜 검증
+		if (item.scheduleStartDate !== null && item.scheduleStartDate !== undefined) {
+			const startDate = new Date(item.scheduleStartDate);
+			if (isNaN(startDate.getTime())) {
+				missingItems.push(`${index + 1}번째 시간슬롯의 스케줄 시작 날짜가 유효하지 않습니다`);
+				isValid = false;
+			}
+		}
+
+		if (item.scheduleEndDate !== null && item.scheduleEndDate !== undefined) {
+			const endDate = new Date(item.scheduleEndDate);
+			if (isNaN(endDate.getTime())) {
+				missingItems.push(`${index + 1}번째 시간슬롯의 스케줄 종료 날짜가 유효하지 않습니다`);
+				isValid = false;
+			}
+		}
+
+		// 스케줄 날짜 순서 검증
+		if (item.scheduleStartDate && item.scheduleEndDate) {
+			const startDate = new Date(item.scheduleStartDate);
+			const endDate = new Date(item.scheduleEndDate);
+			if (startDate > endDate) {
+				missingItems.push(`${index + 1}번째 시간슬롯의 스케줄 종료 날짜는 시작 날짜보다 늦어야 합니다`);
+				isValid = false;
+			}
 		}
 	});
 
@@ -85,7 +124,7 @@ export const timeSlotsApi = {
 	/**
 	 * 시간슬롯 배치 저장
 	 */
-	async batch(request: { sessionId: string; operations: any }): Promise<WeeklyTimeTableBatchOperationResponse> {
+	async batch(request: { sessionId: string; operations: WeeklyTimeTableBatchOperationRequest['operations'] }): Promise<WeeklyTimeTableBatchOperationResponse> {
 		try {
 			const response = await fetch(`${API_BASE}/batch`, {
 				method: 'POST',

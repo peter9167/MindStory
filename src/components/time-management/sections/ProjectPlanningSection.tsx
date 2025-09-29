@@ -177,11 +177,11 @@ export default function ProjectPlanningSection({
 								<Button
 									onClick={async () => {
 										try {
-											// 기본 정보와 목표를 함께 저장
-											await Promise.all([
-												basicInfoHandler.saveAll(),
-												projectGoalHandler.saveAll()
-											]);
+											// 1. 기본 정보 먼저 저장 (ProjectPlan 생성)
+											await basicInfoHandler.saveAll();
+
+											// 2. 기본 정보 저장 성공 후 목표 저장
+											await projectGoalHandler.saveAll();
 										} catch (error) {
 											console.error('저장 실패:', error);
 										}

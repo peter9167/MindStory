@@ -24,7 +24,7 @@ import {
 import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
 import { FIXED_ROWS, TimeScheduleRow } from '@/types/schedule';
 import type { TimeSlot as PrismaTimeSlot } from '@/types/time-management';
-import { DayOfWeek, WeeklySchedule } from '@/types/time-management';
+import { DayOfWeek, FixedScheduleSettings } from '@/types/time-management';
 import {
 	Calendar
 } from 'lucide-react';
@@ -33,10 +33,14 @@ import { toast } from 'sonner';
 import TimeSlotCalendar from '../../schedule/TimeSlotCalendar';
 
 // 확장된 TimeSlot 타입 (isFixed와 studyHours 포함)
-interface TimeSlot extends PrismaTimeSlot {
+interface ExtendedTimeSlot extends PrismaTimeSlot {
 	isFixed: boolean;
 	studyHours: number | null;
 	netStudyDuration?: number;
+	weeklySchedule?: {
+		startDate: Date;
+		endDate: Date;
+	};
 }
 
 interface FixedScheduleSectionProps {
@@ -81,8 +85,8 @@ export default function FixedScheduleSection({
 		}
 	});
 
-	// 주간 스케줄 정보만 별도 관리 (DailyTimeSummary 로딩용)
-	const [weeklySchedule, setWeeklySchedule] = useState<WeeklySchedule | null>(null);
+	// 고정 스케줄 설정 정보만 별도 관리 (DailyTimeSummary 로딩용)
+	const [fixedScheduleSettings, setFixedScheduleSettings] = useState<FixedScheduleSettings | null>(null);
 
 	// FixedScheduleTable용 데이터 변환 (레거시, 제거 예정)
 	const [tableData, setTableData] = useState<TimeScheduleRow[]>([...FIXED_ROWS]);
@@ -139,9 +143,9 @@ export default function FixedScheduleSection({
 	}, [sessionId]);
 
 	// 순공시간 데이터 로드 함수 (TimeSlot의 netStudyDuration 사용)
-	const loadNetStudyTimes = async (weeklyScheduleId: string) => {
+	const loadNetStudyTimes = async () => {
 		try {
-			const response = await fetch(`/api/time-management/time-slots?weeklyScheduleId=${weeklyScheduleId}`);
+			const response = await fetch(`/api/time-management/time-slots?sessionId=${sessionId}`);
 			if (response.ok) {
 				const result = await response.json();
 				if (result.success) {
@@ -176,14 +180,14 @@ export default function FixedScheduleSection({
 		}
 	};
 
-	// 주간 스케줄 정보 로드를 위한 설정 확인
-	const loadWeeklyScheduleInfo = useCallback(async () => {
+	// 고정 스케줄 설정 정보 로드를 위한 설정 확인
+	const loadFixedScheduleInfo = useCallback(async () => {
 		try {
 			const settingsData = await fixedScheduleSettingsApi.getAll(sessionId);
 			if (settingsData.length > 0) {
 				const setting = settingsData[0];
 				if (setting?.id) {
-					setWeeklySchedule({
+					setFixedScheduleSettings({
 						id: setting.id,
 						userId: setting.userId,
 						sessionId: setting.sessionId,
@@ -196,11 +200,11 @@ export default function FixedScheduleSection({
 					});
 
 					// 순공시간 데이터 로드
-					await loadNetStudyTimes(setting.id);
+					await loadNetStudyTimes();
 				}
 			}
 		} catch (error) {
-			console.error('주간 스케줄 정보 로드 실패:', error);
+			console.error('고정 스케줄 설정 정보 로드 실패:', error);
 		}
 	}, [sessionId]);
 
@@ -211,10 +215,10 @@ export default function FixedScheduleSection({
 		}
 	}, []);
 
-	// 주간 스케줄 정보 로딩
+	// 고정 스케줄 설정 정보 로딩
 	useEffect(() => {
-		loadWeeklyScheduleInfo();
-	}, [loadWeeklyScheduleInfo]);
+		loadFixedScheduleInfo();
+	}, [loadFixedScheduleInfo]);
 
 	// 체크 함수를 상위 컴포넌트에 전달
 	useEffect(() => {
@@ -234,7 +238,7 @@ export default function FixedScheduleSection({
 	 */
 	const handleAddTimeSlotToCalendar = (startTime: string, endTime: string, day: DayOfWeek, timeType: 'fixed' | 'available', activity: string) => {
 		// 임시 스케줄이라도 시간 슬롯 추가를 허용
-		if (!weeklySchedule && (!settingsHandler.data[0]?.name?.trim())) {
+		if (!fixedScheduleSettings && (!settingsHandler.data[0]?.name?.trim())) {
 			toast.error('먼저 스케줄 이름을 입력해주세요.');
 			return;
 		}
@@ -251,19 +255,34 @@ export default function FixedScheduleSection({
 			const timeSlotString = `${startTime}-${endTime}`;
 			const calculatedHours = calculateSlotDuration(timeSlotString);
 
-			// weeklyScheduleId 설정 - weeklySchedule이 있으면 해당 ID 사용, 없으면 설정 ID 사용
-			const weeklyScheduleId = weeklySchedule?.id || settingsHandler.data[0]?.id || '';
+			// fixedScheduleId 설정 - fixedScheduleSettings가 있으면 해당 ID 사용, 없으면 설정 ID 사용
+			const fixedScheduleId = fixedScheduleSettings?.id || settingsHandler.data[0]?.id || '';
+
+			// 현재 주의 시작일(일요일)과 끝일(토요일) 계산
+			const getThisWeekSunday = () => {
+				const today = new Date();
+				const dayOfWeek = today.getDay(); // 0(일요일) ~ 6(토요일)
+				const sunday = new Date(today);
+				sunday.setDate(today.getDate() - dayOfWeek); // 일요일로 이동
+				return sunday;
+			};
+
+			const currentWeekStart = getThisWeekSunday();
+			const currentWeekEnd = new Date(currentWeekStart);
+			currentWeekEnd.setDate(currentWeekStart.getDate() + 6); // 토요일
 
 			timeSlotsHandler.addItem({
 				id: uniqueId,
-				weeklyScheduleId,
+				fixedScheduleId,
 				day,
 				startTime,
 				endTime,
 				activity,
 				isFixed: timeType === 'fixed',
-				studyHours: calculatedHours
-			});
+				studyHours: calculatedHours,
+				scheduleStartDate: currentWeekStart,
+				scheduleEndDate: currentWeekEnd
+			} as any);
 
 			toast.success(`${day} ${startTime}-${endTime} 시간 슬롯이 추가되었습니다.`);
 		} else {
@@ -303,7 +322,7 @@ export default function FixedScheduleSection({
 	 * 순공시간 저장 함수 (TimeSlot의 netStudyDuration 직접 업데이트)
 	 */
 	const saveNetStudyTimes = useCallback(async (netTimeChanges: Partial<TimeScheduleRow>) => {
-		if (!weeklySchedule) return;
+		if (!fixedScheduleSettings) return;
 
 		try {
 			// 각 요일별로 해당 TimeSlot들의 netStudyDuration을 업데이트
@@ -332,7 +351,7 @@ export default function FixedScheduleSection({
 			console.error('순공시간 저장 실패:', error);
 			throw error;
 		}
-	}, [weeklySchedule, timeSlotsHandler]);
+	}, [fixedScheduleSettings, timeSlotsHandler]);
 
 	/**
 	 * 고정 시간표 설정 저장 핸들러 - 배치 핸들러 사용
@@ -340,11 +359,11 @@ export default function FixedScheduleSection({
 	const handleSaveSettings = async () => {
 		try {
 			await settingsHandler.saveAll();
-			// 성공 시 weeklySchedule 업데이트
+			// 성공 시 fixedScheduleSettings 업데이트
 			if (settingsHandler.data.length > 0) {
 				const settings = settingsHandler.data[0];
 				if (settings) {
-					setWeeklySchedule({
+					setFixedScheduleSettings({
 						id: settings.id,
 						userId: settings.userId,
 						sessionId: settings.sessionId,
@@ -591,10 +610,17 @@ export default function FixedScheduleSection({
 				</CardHeader>
 				<CardContent>
 					<TimeSlotCalendar
-						timeSlots={timeSlotsHandler.data.map(slot => ({
-							...slot,
-							netStudyDuration: slot.netStudyDuration ?? undefined
-						}))}
+						timeSlots={timeSlotsHandler.data.map(slot => {
+							const slotAny = slot as any;
+							return {
+								...slot,
+								netStudyDuration: slot.netStudyDuration ?? undefined,
+								weeklySchedule: slotAny.scheduleStartDate && slotAny.scheduleEndDate ? {
+									startDate: slotAny.scheduleStartDate,
+									endDate: slotAny.scheduleEndDate
+								} : undefined
+							};
+						})}
 						isEditMode={isEditMode}
 						onUpdateTimeSlot={(id, updates) => {
 							timeSlotsHandler.updateItem(id, updates);

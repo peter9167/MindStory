@@ -1,11 +1,11 @@
 // 고정 시간 관리 관련 타입 정의
 // 새로운 DB 타입들과 호환성을 위해 기존 타입들을 확장
 
-import type { 
-  TimeSlot as DBTimeSlot, 
-  WeeklySchedule as DBWeeklySchedule,
+import type {
+  TimeSlot as DBTimeSlot,
+  FixedScheduleSettings as DBFixedScheduleSettings,
   ActivityCategory,
-  DayOfWeek as DBDayOfWeek 
+  DayOfWeek as DBDayOfWeek
 } from './time-management';
 
 // 레거시 인터페이스 (기존 컴포넌트와의 호환성 유지)
@@ -48,10 +48,10 @@ export const convertDBTimeSlotToFrontend = (dbTimeSlot: DBTimeSlot): TimeSlot =>
   activity: dbTimeSlot.activity,
 });
 
-export const convertDBWeeklyScheduleToFrontend = (dbSchedule: DBWeeklySchedule): WeeklySchedule => ({
+export const convertDBFixedScheduleToFrontend = (dbSchedule: DBFixedScheduleSettings): WeeklySchedule => ({
   id: dbSchedule.id,
   name: dbSchedule.name,
-  timeSlots: dbSchedule.timeSlots.map(convertDBTimeSlotToFrontend),
+  timeSlots: dbSchedule.timeSlots?.map(convertDBTimeSlotToFrontend) || [],
   startDate: dbSchedule.startDate,
   endDate: dbSchedule.endDate,
   createdAt: dbSchedule.createdAt,

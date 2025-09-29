@@ -4,7 +4,7 @@ import { Prisma, Priority, DayOfWeek, ActivityCategory } from '@prisma/client';
 
 // Prisma 생성 타입들
 export type StudySubject = Prisma.StudySubjectGetPayload<{}>;
-export type WeeklySchedule = Prisma.WeeklyScheduleGetPayload<{
+export type FixedScheduleSettings = Prisma.FixedScheduleSettingsGetPayload<{
   include: {
     timeSlots: true;
   };
@@ -38,8 +38,8 @@ export { Priority, DayOfWeek, ActivityCategory };
 export type StudySubjectCreateInput = Prisma.StudySubjectCreateInput;
 export type StudySubjectUpdateInput = Prisma.StudySubjectUpdateInput;
 
-export type WeeklyScheduleCreateInput = Prisma.WeeklyScheduleCreateInput;
-export type WeeklyScheduleUpdateInput = Prisma.WeeklyScheduleUpdateInput;
+export type FixedScheduleSettingsCreateInput = Prisma.FixedScheduleSettingsCreateInput;
+export type FixedScheduleSettingsUpdateInput = Prisma.FixedScheduleSettingsUpdateInput;
 
 export type TimeSlotCreateInput = Prisma.TimeSlotCreateInput;
 export type TimeSlotUpdateInput = Prisma.TimeSlotUpdateInput;
@@ -73,13 +73,13 @@ export interface StudySubjectListResponse {
 
 export interface WeeklyScheduleResponse {
   success: boolean;
-  data?: WeeklySchedule;
+  data?: FixedScheduleSettings;
   message?: string;
 }
 
 export interface WeeklyScheduleListResponse {
   success: boolean;
-  data?: WeeklySchedule[];
+  data?: FixedScheduleSettings[];
   message?: string;
 }
 
@@ -123,25 +123,15 @@ export interface TimeScheduleRow {
 
 /**
  * 1. 고정 시간표 설정 (WeeklySchedule 스키마 기반)
+ * Note: FixedScheduleSettings 타입은 Prisma에서 자동 생성됨
  */
-export interface FixedScheduleSettings {
-  id: string;
-  userId: string;
-  sessionId: string | null;
-  name: string;               // DB 스키마의 name 필드
-  startDate: Date;            // DB 스키마의 startDate 필드 (Date 타입)
-  endDate: Date;              // DB 스키마의 endDate 필드 (Date 타입)
-  createdAt: Date;
-  updatedAt: Date;
-  timeSlots?: TimeSlot[];     // 관계 필드 (옵셔널)
-}
 
 /**
  * 2. 주간 시간표 - TimeSlot으로 단순화
  * WeeklyTimeTable 모델 제거, StudyTimeEntry 삭제, TimeSlot만 사용
  */
 export interface WeeklyTimeTable {
-  weeklyScheduleId: string;   // WeeklySchedule의 ID
+  fixedScheduleId: string;   // FixedScheduleSettings의 ID
   timeSlots: TimeSlot[];      // TimeSlot 배열 (순공시간 포함)
 }
 
@@ -166,10 +156,10 @@ export interface FixedScheduleSettingsBatchOperationRequest {
  */
 export interface WeeklyTimeTableBatchOperationRequest {
   sessionId: string;
-  weeklyScheduleId: string; // TimeSlot들이 속할 WeeklySchedule ID
+  fixedScheduleId: string; // TimeSlot들이 속할 FixedScheduleSettings ID
   operations: {
     create?: Omit<TimeSlot, 'id' | 'createdAt' | 'updatedAt'>[];
-    update?: { id: string; data: Partial<Omit<TimeSlot, 'id' | 'weeklyScheduleId' | 'createdAt' | 'updatedAt'>> }[];
+    update?: { id: string; data: Partial<Omit<TimeSlot, 'id' | 'fixedScheduleId' | 'createdAt' | 'updatedAt'>> }[];
     delete?: string[]; // TimeSlot ID 배열
   };
 }
@@ -300,7 +290,7 @@ export interface StudyTimeStats {
   }>;
 }
 
-export interface WeeklyScheduleStats {
+export interface FixedScheduleStats {
   totalSchedules: number;
   activeSchedules: number;
   totalTimeSlots: number;
@@ -339,7 +329,7 @@ export interface MonthlyPlanFilter {
 
 // 정렬을 위한 타입들
 export type StudySubjectSortKey = 'subject' | 'priority' | 'weeklyHours' | 'createdAt';
-export type WeeklyScheduleSortKey = 'name' | 'startDate' | 'createdAt';
+export type FixedScheduleSortKey = 'name' | 'startDate' | 'createdAt';
 export type MonthlyPlanSortKey = 'title' | 'date' | 'createdAt';
 
 export interface SortOptions<T> {
@@ -453,7 +443,7 @@ export interface FixedScheduleBatchOperationRequest {
 export interface FixedScheduleBatchOperationResponse {
   success: boolean;
   results: {
-    weeklySchedule: WeeklySchedule | null;
+    weeklySchedule: FixedScheduleSettings | null;
     weeklyPlanRows: {
       created: any[];
       deleted: string[];

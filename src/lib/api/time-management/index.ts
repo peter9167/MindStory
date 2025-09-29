@@ -17,7 +17,7 @@ export const weeklyTimeTableApi = {
    */
   async batch(request: {
     sessionId: string;
-    weeklyScheduleId: string;
+    fixedScheduleId: string;
     operations: any
   }): Promise<WeeklyTimeTableBatchOperationResponse> {
     try {

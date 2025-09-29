@@ -141,7 +141,7 @@ export async function POST(
 						// TimeSlot 테이블에 생성
 						await (tx as any).timeSlot.create({
 							data: {
-								weeklyScheduleId: createData.weeklyScheduleId,
+								fixedScheduleId: createData.fixedScheduleId,
 								day: createData.day as DayOfWeek,
 								startTime: createData.startTime?.toString()?.trim() || '',
 								endTime: createData.endTime?.toString()?.trim() || '',
@@ -233,23 +233,23 @@ export async function POST(
 
 			// DailyTimeSummary 자동 계산 및 업데이트 (개선된 로직)
 		if (sessionId) {
-			// 1. 변경이 발생한 모든 weeklyScheduleId를 중복 없이 수집
+			// 1. 변경이 발생한 모든 fixedScheduleId를 중복 없이 수집
 			const affectedScheduleIds = Array.from(new Set([
-				...(operations.create?.map(item => item.weeklyScheduleId) || []),
-				// update 작업의 경우, 해당 weeklyScheduleId를 body에서 가져옴
-				...(operations.update?.length ? [body.weeklyScheduleId] : []) 
+				...(operations.create?.map(item => item.fixedScheduleId) || []),
+				// update 작업의 경우, 해당 fixedScheduleId를 body에서 가져옴
+				...(operations.update?.length ? [body.fixedScheduleId] : []) 
 			])).filter(Boolean) as string[];
 
 			// 2. 각 주간 시간표에 대해 요일별 통계를 재계산
-			for (const weeklyScheduleId of affectedScheduleIds) {
+			for (const fixedScheduleId of affectedScheduleIds) {
 				try {
 					// 3. 필요한 데이터를 한 번에 조회 (해당 주의 모든 TimeSlot과 기존 Summary)
 					const [timeSlots, existingSummaries] = await Promise.all([
 						tx.timeSlot.findMany({
-							where: { weeklyScheduleId }
+							where: { fixedScheduleId }
 						}),
 						tx.dailyTimeSummary.findMany({
-							where: { weeklyScheduleId }
+							where: { fixedScheduleId }
 						})
 					]);
 
@@ -283,7 +283,7 @@ export async function POST(
 						const data = summaryData[day]!;
 						await tx.dailyTimeSummary.upsert({
 							where: {
-								weeklyScheduleId_day: { weeklyScheduleId, day }
+								fixedScheduleId_day: { fixedScheduleId, day }
 							},
 							update: {
 								fixedTimeMinutes: data.fixedTimeMinutes,
@@ -291,7 +291,7 @@ export async function POST(
 								// netStudyTimeMinutes는 업데이트하지 않음 (기존값 보존)
 							},
 							create: {
-								weeklyScheduleId,
+								fixedScheduleId,
 								day,
 								fixedTimeMinutes: data.fixedTimeMinutes,
 								availableTimeMinutes: data.availableTimeMinutes,
@@ -301,7 +301,7 @@ export async function POST(
 					}
 
 				} catch (error) {
-					console.error(`DailyTimeSummary 계산 실패 (ID: ${weeklyScheduleId}):`, error);
+					console.error(`DailyTimeSummary 계산 실패 (ID: ${fixedScheduleId}):`, error);
 					// 에러가 발생해도 전체 트랜잭션을 중단시키지 않고 다음으로 넘어감
 				}
 			}

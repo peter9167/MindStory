@@ -5,7 +5,7 @@ import { createBatchApiHandler } from '@/lib/batch-api-handler';
  * 고정 시간표 설정 배치 처리 - 배치 API 가이드 패턴 적용
  */
 export const POST = createBatchApiHandler({
-  modelName: 'weeklySchedule',
+  modelName: 'fixedScheduleSettings',
 
   validate: (data, operation) => {
     if (operation === 'create') {

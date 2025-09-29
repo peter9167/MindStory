@@ -28,7 +28,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<{ success:
       whereClause.sessionId = sessionId;
     }
 
-    const fixedScheduleSettings = await prisma.weeklySchedule.findMany({
+    const fixedScheduleSettings = await prisma.fixedScheduleSettings.findMany({
       where: whereClause,
       include: {
         timeSlots: true

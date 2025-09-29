@@ -2,7 +2,7 @@
 
 import { apiRequest } from './common';
 import type {
-  WeeklySchedule,
+  FixedScheduleSettings,
   WeeklyScheduleListResponse,
   MonthlyPlan,
   MonthlyPlanListResponse,
@@ -33,8 +33,8 @@ export const weeklySchedulesApi = {
   },
 
   // 새 주간 일정표 추가
-  async create(data: any): Promise<WeeklySchedule> {
-    const response = await apiRequest<{ success: boolean; data?: WeeklySchedule; message?: string }>('/weekly-schedules', {
+  async create(data: any): Promise<FixedScheduleSettings> {
+    const response = await apiRequest<{ success: boolean; data?: FixedScheduleSettings; message?: string }>('/weekly-schedules', {
       method: 'POST',
       body: JSON.stringify(data),
     });
@@ -45,8 +45,8 @@ export const weeklySchedulesApi = {
   },
 
   // 주간 일정표 업데이트 (upsert 방식)
-  async update(data: any): Promise<WeeklySchedule> {
-    const response = await apiRequest<{ success: boolean; data?: WeeklySchedule; message?: string }>('/weekly-schedules', {
+  async update(data: any): Promise<FixedScheduleSettings> {
+    const response = await apiRequest<{ success: boolean; data?: FixedScheduleSettings; message?: string }>('/weekly-schedules', {
       method: 'PUT',
       body: JSON.stringify(data),
     });

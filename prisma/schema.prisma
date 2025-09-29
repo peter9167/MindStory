@@ -30,7 +30,7 @@ model User {
   strategicSubjectSelections StrategicSubjectSelection[]
   studySubjects              StudySubject[]
   timeManagementSessions     TimeManagementSession[]
-  weeklySchedules            WeeklySchedule[]
+  fixedScheduleSettings      FixedScheduleSettings[]
 
   @@unique([oauthProvider, oauthId])
   @@index([email])
@@ -74,7 +74,7 @@ model TimeManagementSession {
   strategicSubjectSelections StrategicSubjectSelection[]
   studySubjects              StudySubject[]
   user                       User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  weeklySchedules            WeeklySchedule[]
+  fixedScheduleSettings      FixedScheduleSettings[]
 
   @@index([userId])
   @@index([userId, isCompleted])
@@ -143,7 +143,6 @@ model ProjectGoal {
 model StudyPlan {
   id              String       @id @default(uuid()) @db.Uuid
   projectPlanId   String       @map("project_plan_id") @db.Uuid
-  projectGoalId   String?      @map("project_goal_id") @db.Uuid
   subject         String       @db.VarChar(100)
   learningContent String       @map("learning_content")
   targetGoal      String       @map("target_goal")
@@ -152,8 +151,9 @@ model StudyPlan {
   confirmed       Boolean      @default(false)
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  projectGoalId   String?      @map("project_goal_id") @db.Uuid
+  projectGoal     ProjectGoal? @relation(fields: [projectGoalId], references: [id])
   projectPlan     ProjectPlan  @relation(fields: [projectPlanId], references: [id], onDelete: Cascade)
-  projectGoal     ProjectGoal? @relation(fields: [projectGoalId], references: [id], onDelete: SetNull)
 
   @@index([projectPlanId])
   @@index([projectGoalId])
@@ -175,11 +175,8 @@ model OtherPlan {
   @@map("other_plans")
 }
 
-
-
-
-model WeeklySchedule {
-  id        String                 @id @default(uuid()) @db.Uuid
+model FixedScheduleSettings {
+  id        String                 @id(map: "weekly_schedules_pkey") @default(uuid()) @db.Uuid
   userId    String                 @map("user_id") @db.Uuid
   sessionId String?                @map("session_id") @db.Uuid
   name      String                 @db.VarChar(100)
@@ -187,37 +184,38 @@ model WeeklySchedule {
   endDate   DateTime               @map("end_date") @db.Date
   createdAt DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  session   TimeManagementSession? @relation(fields: [sessionId], references: [id], map: "weekly_schedules_session_id_fkey")
+  user      User                   @relation(fields: [userId], references: [id], onDelete: Cascade, map: "weekly_schedules_user_id_fkey")
   timeSlots TimeSlot[]
-  session   TimeManagementSession? @relation(fields: [sessionId], references: [id])
-  user      User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
-  @@index([sessionId])
-  @@index([userId, sessionId])
-  @@map("weekly_schedules")
+  @@index([sessionId], map: "weekly_schedules_session_id_idx")
+  @@index([userId], map: "weekly_schedules_user_id_idx")
+  @@index([userId, sessionId], map: "weekly_schedules_user_id_session_id_idx")
+  @@map("fixed_schedule_settings")
 }
 
 model TimeSlot {
-  id                 String         @id @default(uuid()) @db.Uuid
-  weeklyScheduleId   String         @map("weekly_schedule_id") @db.Uuid
-  day                DayOfWeek
-  startTime          String         @map("start_time") @db.VarChar(10)
-  endTime            String         @map("end_time") @db.VarChar(10)
-  activity           String         @db.VarChar(200)
-  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  isFixed            Boolean        @default(false) @map("is_fixed")
-  studyHours         Float?         @map("study_hours")
-  netStudyDuration   Int?           @default(0) @map("net_study_duration")
-  weeklySchedule     WeeklySchedule @relation(fields: [weeklyScheduleId], references: [id], onDelete: Cascade)
+  id                    String           @id @default(uuid()) @db.Uuid
+  fixedScheduleId       String           @map("weekly_schedule_id") @db.Uuid
+  day                   DayOfWeek
+  startTime             String           @map("start_time") @db.VarChar(10)
+  endTime               String           @map("end_time") @db.VarChar(10)
+  activity              String           @db.VarChar(200)
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  isFixed               Boolean          @default(false) @map("is_fixed")
+  studyHours            Float?           @map("study_hours")
+  netStudyDuration      Int?             @default(0) @map("net_study_duration")
+  scheduleEndDate       DateTime?        @map("schedule_end_date") @db.Date
+  scheduleStartDate     DateTime?        @map("schedule_start_date") @db.Date
+  fixedScheduleSettings FixedScheduleSettings @relation(fields: [fixedScheduleId], references: [id], onDelete: Cascade)
 
-  @@index([weeklyScheduleId])
-  @@index([weeklyScheduleId, day])
-  @@index([weeklyScheduleId, day, startTime])
+  @@index([fixedScheduleId])
+  @@index([fixedScheduleId, day])
+  @@index([fixedScheduleId, day, startTime])
   @@index([isFixed])
   @@map("time_slots")
 }
-
 
 model SelfObservation {
   id                     String                  @id @default(uuid()) @db.Uuid
@@ -252,17 +250,6 @@ model SelfObservationRecord {
   @@index([selfObservationId])
   @@map("self_observation_records")
 }
-
-
-
-
-
-
-
-
-
-
-
 
 model StrategicSubjectSelection {
   id                    String                 @id @default(uuid()) @db.Uuid
@@ -349,22 +336,6 @@ model ExamScope {
   @@index([strategicSelectionId])
   @@map("exam_scopes")
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 model LearningRoadmap {
   id               String                @id @default(uuid()) @db.Uuid
@@ -482,6 +453,7 @@ model SubjectContent {
   @@index([dailyStudyPlanId])
   @@map("subject_contents")
 }
+
 
 enum UserType {
   general

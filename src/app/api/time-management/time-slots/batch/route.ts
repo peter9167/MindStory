@@ -12,7 +12,7 @@ export const POST = createBatchApiHandler({
     const { prisma } = await import('@/lib/prisma');
 
     // sessionId로 WeeklySchedule 찾기
-    const weeklySchedule = await prisma.weeklySchedule.findFirst({
+    const weeklySchedule = await prisma.fixedScheduleSettings.findFirst({
       where: {
         sessionId: sessionId,
         userId: authResult.user!.id
@@ -22,7 +22,7 @@ export const POST = createBatchApiHandler({
     return weeklySchedule;
   },
 
-  relationField: 'weeklySchedule', // weeklyScheduleId 필드 참조
+  relationField: 'fixedScheduleSettings', // fixedScheduleId 필드 참조
 
   validate: (data, operation) => {
     if (operation === 'create') {
@@ -65,17 +65,20 @@ export const POST = createBatchApiHandler({
 
   mapCreateFields: (data, userId, sessionId, relationData) => {
     if (!relationData) {
-      throw new Error('WeeklySchedule을 찾을 수 없습니다. 먼저 고정 스케줄 설정을 완료해주세요.');
+      throw new Error('FixedScheduleSettings를 찾을 수 없습니다. 먼저 고정 스케줄 설정을 완료해주세요.');
     }
 
     return {
-      weeklyScheduleId: relationData.id,
+      fixedScheduleId: relationData.id,
       day: data.day,
       startTime: data.startTime?.trim() || '',
       endTime: data.endTime?.trim() || '',
       activity: data.activity || '',
       isFixed: data.isFixed || false,
-      studyHours: data.studyHours || null
+      studyHours: data.studyHours || null,
+      netStudyDuration: data.netStudyDuration || 0,
+      scheduleStartDate: data.scheduleStartDate || null,
+      scheduleEndDate: data.scheduleEndDate || null
     };
   },
 
@@ -92,6 +95,9 @@ export const POST = createBatchApiHandler({
     if (data.activity !== undefined) updateFields.activity = data.activity;
     if (data.isFixed !== undefined) updateFields.isFixed = data.isFixed;
     if (data.studyHours !== undefined) updateFields.studyHours = data.studyHours;
+    if (data.netStudyDuration !== undefined) updateFields.netStudyDuration = data.netStudyDuration;
+    if (data.scheduleStartDate !== undefined) updateFields.scheduleStartDate = data.scheduleStartDate;
+    if (data.scheduleEndDate !== undefined) updateFields.scheduleEndDate = data.scheduleEndDate;
 
     return updateFields;
   }

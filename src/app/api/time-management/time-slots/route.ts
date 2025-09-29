@@ -27,8 +27,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // sessionId로 WeeklySchedule을 먼저 찾고, 해당 스케줄의 TimeSlot들 조회
-    const weeklySchedule = await prisma.weeklySchedule.findFirst({
+    // sessionId로 FixedScheduleSettings를 먼저 찾고, 해당 스케줄의 TimeSlot들 조회
+    const fixedScheduleSettings = await prisma.fixedScheduleSettings.findFirst({
       where: {
         sessionId,
         userId: authResult.user.id
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
             { startTime: 'asc' }
           ],
           include: {
-            weeklySchedule: {
+            fixedScheduleSettings: {
               select: {
                 startDate: true,
                 endDate: true,
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
       }
     });
 
-    if (!weeklySchedule) {
+    if (!fixedScheduleSettings) {
       return NextResponse.json({
         success: true,
         data: []
@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data: weeklySchedule.timeSlots
+      data: fixedScheduleSettings.timeSlots
     });
 
   } catch (error) {

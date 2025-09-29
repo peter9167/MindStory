@@ -55,29 +55,28 @@ export default function BigCalendarTimeTable({
     timeType: 'available' as 'fixed' | 'available'
   });
 
-  // 현재 주의 월요일 날짜 계산
-  const getThisWeekMonday = useCallback(() => {
+  // 현재 주의 일요일 날짜 계산
+  const getThisWeekSunday = useCallback(() => {
     const today = new Date();
-    const dayOfWeek = today.getDay();
-    const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-    const monday = new Date(today);
-    monday.setDate(today.getDate() - daysToMonday);
-    return monday;
+    const dayOfWeek = today.getDay(); // 0(일요일) ~ 6(토요일)
+    const sunday = new Date(today);
+    sunday.setDate(today.getDate() - dayOfWeek); // 일요일로 이동
+    return sunday;
   }, []);
 
   // 요일을 날짜로 변환
   const dayToDate = useCallback((day: DayOfWeek): Date => {
-    const monday = getThisWeekMonday();
-    const dayIndex = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].indexOf(day);
-    const date = new Date(monday);
-    date.setDate(monday.getDate() + dayIndex);
+    const sunday = getThisWeekSunday();
+    const dayIndex = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'].indexOf(day);
+    const date = new Date(sunday);
+    date.setDate(sunday.getDate() + dayIndex);
     return date;
-  }, [getThisWeekMonday]);
+  }, [getThisWeekSunday]);
 
   // 날짜를 요일로 변환
   const dateToDay = useCallback((date: Date): DayOfWeek => {
     const days: DayOfWeek[] = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-    return days[date.getDay()];
+    return days[date.getDay()] as DayOfWeek;
   }, []);
 
   // TimeScheduleRow 데이터를 Calendar 이벤트로 변환
@@ -91,9 +90,9 @@ export default function BigCalendarTimeTable({
       const [startTime, endTime] = row.timeSlot.split('-');
       if (!startTime || !endTime) return;
 
-      // 각 요일별로 이벤트 생성
-      const dayFields = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-      const dayEnums: DayOfWeek[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+      // 각 요일별로 이벤트 생성 (일요일부터 시작)
+      const dayFields = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const dayEnums: DayOfWeek[] = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
       dayFields.forEach((dayField, dayIndex) => {
         const activity = row[dayField as keyof TimeScheduleRow] as string;
@@ -110,8 +109,12 @@ export default function BigCalendarTimeTable({
           const [startHour, startMinute] = startTime.split(':').map(Number);
           const [endHour, endMinute] = endTime.split(':').map(Number);
 
-          startDateTime.setHours(startHour, startMinute, 0, 0);
-          endDateTime.setHours(endHour, endMinute, 0, 0);
+          if (startHour !== undefined && startMinute !== undefined) {
+            startDateTime.setHours(startHour, startMinute, 0, 0);
+          }
+          if (endHour !== undefined && endMinute !== undefined) {
+            endDateTime.setHours(endHour, endMinute, 0, 0);
+          }
 
           calendarEvents.push({
             id: `${row.id}-${dayField}`,
@@ -121,7 +124,7 @@ export default function BigCalendarTimeTable({
             resource: {
               timeType,
               activity: activity || '',
-              day: dayEnums[dayIndex],
+              day: dayEnums[dayIndex] as DayOfWeek,
               originalStartTime: startTime,
               originalEndTime: endTime,
               rowId: row.id

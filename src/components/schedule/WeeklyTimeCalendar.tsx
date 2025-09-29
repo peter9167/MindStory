@@ -43,24 +43,23 @@ export default function WeeklyTimeCalendar({
 }: WeeklyTimeCalendarProps) {
   const [selectedEvent, setSelectedEvent] = useState<TimeSlotEvent | null>(null);
 
-  // 현재 주의 월요일 날짜 계산
-  const getThisWeekMonday = useCallback(() => {
+  // 현재 주의 일요일 날짜 계산
+  const getThisWeekSunday = useCallback(() => {
     const today = new Date();
-    const dayOfWeek = today.getDay();
-    const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // 일요일은 6일 전, 나머지는 해당 요일 - 1
-    const monday = new Date(today);
-    monday.setDate(today.getDate() - daysToMonday);
-    return monday;
+    const dayOfWeek = today.getDay(); // 0(일요일) ~ 6(토요일)
+    const sunday = new Date(today);
+    sunday.setDate(today.getDate() - dayOfWeek); // 일요일로 이동
+    return sunday;
   }, []);
 
   // 요일을 날짜로 변환
   const dayToDate = useCallback((day: DayOfWeek): Date => {
-    const monday = getThisWeekMonday();
-    const dayIndex = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].indexOf(day);
-    const date = new Date(monday);
-    date.setDate(monday.getDate() + dayIndex);
+    const sunday = getThisWeekSunday();
+    const dayIndex = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'].indexOf(day);
+    const date = new Date(sunday);
+    date.setDate(sunday.getDate() + dayIndex);
     return date;
-  }, [getThisWeekMonday]);
+  }, [getThisWeekSunday]);
 
   // 날짜를 요일로 변환
   const dateToDay = useCallback((date: Date): DayOfWeek => {
@@ -79,9 +78,9 @@ export default function WeeklyTimeCalendar({
       const [startTime, endTime] = row.timeSlot.split('-');
       if (!startTime || !endTime) return;
 
-      // 각 요일별로 이벤트 생성
-      const dayFields = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-      const dayEnums: DayOfWeek[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+      // 각 요일별로 이벤트 생성 (일요일부터 시작)
+      const dayFields = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const dayEnums: DayOfWeek[] = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
       dayFields.forEach((dayField, dayIndex) => {
         const activity = row[dayField as keyof TimeScheduleRow] as string;
@@ -98,8 +97,12 @@ export default function WeeklyTimeCalendar({
           const [startHour, startMinute] = startTime.split(':').map(Number);
           const [endHour, endMinute] = endTime.split(':').map(Number);
 
-          startDateTime.setHours(startHour, startMinute, 0, 0);
-          endDateTime.setHours(endHour, endMinute, 0, 0);
+          if (startHour !== undefined && startMinute !== undefined) {
+            startDateTime.setHours(startHour, startMinute, 0, 0);
+          }
+          if (endHour !== undefined && endMinute !== undefined) {
+            endDateTime.setHours(endHour, endMinute, 0, 0);
+          }
 
           // 색상 설정
           const colors = timeType === 'fixed'
@@ -116,7 +119,7 @@ export default function WeeklyTimeCalendar({
             extendedProps: {
               timeType,
               activity: activity || '',
-              day: dayEnums[dayIndex],
+              day: dayEnums[dayIndex] as DayOfWeek,
               originalStartTime: startTime,
               originalEndTime: endTime
             }
@@ -192,8 +195,8 @@ export default function WeeklyTimeCalendar({
     const availableRow = data.find(row => row.id === 'available-time');
     const netRow = data.find(row => row.id === 'net-time');
 
-    const dayFields = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-    const dayLabels = ['월', '화', '수', '목', '금', '토', '일'];
+    const dayFields = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const dayLabels = ['일', '월', '화', '수', '목', '금', '토'];
 
     return dayFields.map((dayField, index) => ({
       day: dayLabels[index],
@@ -254,7 +257,7 @@ export default function WeeklyTimeCalendar({
                 right: ''
               }}
               locale="ko"
-              firstDay={1} // 월요일부터 시작
+              firstDay={0} // 일요일부터 시작
               slotMinTime="06:00:00"
               slotMaxTime="24:00:00"
               slotDuration="01:00:00"

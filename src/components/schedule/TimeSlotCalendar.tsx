@@ -34,17 +34,18 @@ interface CalendarEvent {
 // TimeSlot 타입 (실제 DB 스키마 반영)
 interface TimeSlot {
 	id: string;
-	weeklyScheduleId: string;
+	fixedScheduleId: string;
 	day: DayOfWeek;
 	startTime: string;
 	endTime: string;
 	activity: string;
 	isFixed: boolean;
 	netStudyDuration?: number; // 순공 시간 (분 단위)
-	weeklySchedule?: {
+	scheduleStartDate: Date;
+	scheduleEndDate: Date;
+	fixedScheduleSettings?: {
 		startDate: Date;
 		endDate: Date;
-		name: string;
 	};
 }
 
@@ -128,20 +129,19 @@ export default function TimeSlotCalendar({
 		timeSlots.forEach((slot) => {
 			// 본문 빈 값 체크.
 			if (!slot.activity || slot.activity.trim() === '') return;
+			console.log(slot)
+			const scheduleStart = new Date(slot.scheduleStartDate);
+			const scheduleEnd = new Date(slot.scheduleEndDate);
+			const currentWeekStart = sundayDate;
+			const currentWeekEnd = new Date(sundayDate);
+			currentWeekEnd.setDate(sundayDate.getDate() + 6); // 토요일까지
+			console.log(scheduleStart, scheduleEnd)
 
-			// WeeklySchedule 날짜 범위 검증 (weeklySchedule이 있는 경우만)
-			if (slot.weeklySchedule) {
-				const scheduleStart = new Date(slot.weeklySchedule.startDate);
-				const scheduleEnd = new Date(slot.weeklySchedule.endDate);
-				const currentWeekStart = sundayDate;
-				const currentWeekEnd = new Date(sundayDate);
-				currentWeekEnd.setDate(sundayDate.getDate() + 6); // 토요일까지
-
-				// 현재 주가 스케줄 범위를 벗어나면 스킵
-				if (currentWeekEnd < scheduleStart || currentWeekStart > scheduleEnd) {
-					return; // 이 TimeSlot은 현재 주에 표시하지 않음
-				}
+			// 현재 주가 스케줄 범위를 벗어나면 스킵
+			if (currentWeekEnd < scheduleStart || currentWeekStart > scheduleEnd) {
+				return; // 이 TimeSlot은 현재 주에 표시하지 않음
 			}
+			
 
 			const dayOffset = dayMapping[slot.day];
 			const eventDate = new Date(sundayDate);
@@ -216,6 +216,7 @@ export default function TimeSlotCalendar({
 
 	// TimeSlot 데이터가 변경될 때마다 calendarEvents 업데이트
 	useEffect(() => {
+		console.log(currentView)
 		const newCalendarEvents = convertTimeSlotsToCalendarEvents(timeSlots, currentView);
 		setCalendarEvents(newCalendarEvents);
 	}, [timeSlots, currentView, currentViewDate, convertTimeSlotsToCalendarEvents]);
