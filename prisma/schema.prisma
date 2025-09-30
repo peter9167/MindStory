@@ -197,22 +197,19 @@ model FixedScheduleSettings {
 model TimeSlot {
   id                    String           @id @default(uuid()) @db.Uuid
   fixedScheduleId       String           @map("weekly_schedule_id") @db.Uuid
-  day                   DayOfWeek
-  startTime             String           @map("start_time") @db.VarChar(10)
-  endTime               String           @map("end_time") @db.VarChar(10)
+  startDateTime         DateTime         @map("start_date_time") @db.Timestamptz(6)
+  endDateTime           DateTime         @map("end_date_time") @db.Timestamptz(6)
   activity              String           @db.VarChar(200)
   createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
   isFixed               Boolean          @default(false) @map("is_fixed")
   studyHours            Float?           @map("study_hours")
   netStudyDuration      Int?             @default(0) @map("net_study_duration")
-  scheduleEndDate       DateTime?        @map("schedule_end_date") @db.Date
-  scheduleStartDate     DateTime?        @map("schedule_start_date") @db.Date
   fixedScheduleSettings FixedScheduleSettings @relation(fields: [fixedScheduleId], references: [id], onDelete: Cascade)
 
   @@index([fixedScheduleId])
-  @@index([fixedScheduleId, day])
-  @@index([fixedScheduleId, day, startTime])
+  @@index([fixedScheduleId, startDateTime])
+  @@index([startDateTime, endDateTime])
   @@index([isFixed])
   @@map("time_slots")
 }

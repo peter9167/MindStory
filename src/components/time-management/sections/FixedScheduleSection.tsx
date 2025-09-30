@@ -9,16 +9,16 @@ import { Input } from '@/components/ui/input';
 
 // 고정 스케줄 설정 관리 API
 import {
-	fixedScheduleSettingsApi,
 	createDefaultFixedScheduleSettings,
+	fixedScheduleSettingsApi,
 	validateFixedScheduleSettings
 } from '@/lib/api/time-management/fixedScheduleSettings';
 
 // 시간 슬롯 관리 API
 import {
 	createDefaultTimeSlot,
-	validateTimeSlots,
-	timeSlotsApi
+	timeSlotsApi,
+	validateTimeSlots
 } from '@/lib/api/time-management/timeSlots';
 
 import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
@@ -238,68 +238,32 @@ export default function FixedScheduleSection({
 	/**
 	 * 달력에서 특정 요일에 새로운 시간 슬롯 추가
 	 */
-	const handleAddTimeSlotToCalendar = (startTime: string, endTime: string, day: DayOfWeek, timeType: 'fixed' | 'available', activity: string, selectedDate?: Date) => {
+	const handleAddTimeSlotToCalendar = (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available', activity: string) => {
 		// 임시 스케줄이라도 시간 슬롯 추가를 허용
 		if (!fixedScheduleSettings && (!settingsHandler.data[0]?.name?.trim())) {
 			toast.error('먼저 스케줄 이름을 입력해주세요.');
 			return;
 		}
 
-		// 해당 시간대의 특정 요일 슬롯이 있는지 확인
-		const existingSlot = timeSlotsHandler.data.find(slot =>
-			slot.startTime === startTime && slot.endTime === endTime && slot.day === day
-		);
+		// fixedScheduleId 설정
+		const fixedScheduleId = fixedScheduleSettings?.id || settingsHandler.data[0]?.id || '';
 
-		if (!existingSlot) {
-			// 해당 요일의 시간 슬롯이 없으면 새로 생성 (해당 요일만)
-			const uniqueId = `temp-${Date.now()}-${day}`;
-			// startTime과 endTime으로부터 실제 duration 계산
-			const timeSlotString = `${startTime}-${endTime}`;
-			const calculatedHours = calculateSlotDuration(timeSlotString);
+		// duration 계산
+		const durationMinutes = (endDateTime.getTime() - startDateTime.getTime()) / (1000 * 60);
 
-			// fixedScheduleId 설정 - fixedScheduleSettings가 있으면 해당 ID 사용, 없으면 설정 ID 사용
-			const fixedScheduleId = fixedScheduleSettings?.id || settingsHandler.data[0]?.id || '';
+		// 새로운 시간 슬롯 추가
+		const uniqueId = `temp-${Date.now()}`;
+		timeSlotsHandler.addItem({
+			id: uniqueId,
+			fixedScheduleId,
+			startDateTime,
+			endDateTime,
+			activity,
+			isFixed: timeType === 'fixed',
+			studyHours: durationMinutes
+		} as any);
 
-			// 선택된 날짜를 기준으로 주의 시작일(일요일) 계산
-			const getWeekSunday = (targetDate: Date) => {
-				const dayOfWeek = targetDate.getDay(); // 0(일요일) ~ 6(토요일)
-				const sunday = new Date(targetDate);
-				sunday.setDate(targetDate.getDate() - dayOfWeek); // 일요일로 이동
-				return sunday;
-			};
-
-			// 선택된 날짜 또는 현재 날짜를 기준으로 주간 범위 계산
-			const targetDate = selectedDate || new Date();
-			const currentWeekStart = getWeekSunday(targetDate);
-			const currentWeekEnd = new Date(currentWeekStart);
-			currentWeekEnd.setDate(currentWeekStart.getDate() + 6); // 토요일
-
-			timeSlotsHandler.addItem({
-				id: uniqueId,
-				fixedScheduleId,
-				day,
-				startTime,
-				endTime,
-				activity,
-				isFixed: timeType === 'fixed',
-				studyHours: calculatedHours,
-				scheduleStartDate: currentWeekStart,
-				scheduleEndDate: currentWeekEnd
-			} as any);
-
-			toast.success(`${day} ${startTime}-${endTime} 시간 슬롯이 추가되었습니다.`);
-		} else {
-			// 시간 슬롯이 있으면 해당 요일만 업데이트
-			const timeSlotString = `${startTime}-${endTime}`;
-			const calculatedHours = calculateSlotDuration(timeSlotString);
-
-			timeSlotsHandler.updateItem(existingSlot.id, {
-				activity,
-				isFixed: timeType === 'fixed',
-				studyHours: calculatedHours
-			});
-			toast.success(`${day} ${startTime}-${endTime} 시간 슬롯이 업데이트되었습니다.`);
-		}
+		toast.success(`시간 슬롯이 추가되었습니다.`);
 	};
 
 	/**
@@ -614,13 +578,12 @@ export default function FixedScheduleSection({
 				<CardContent>
 					<TimeSlotCalendar
 						timeSlots={timeSlotsHandler.data.map(slot => {
-							const slotAny = slot as any;
 							return {
 								...slot,
 								netStudyDuration: slot.netStudyDuration ?? undefined,
-								weeklySchedule: slotAny.scheduleStartDate && slotAny.scheduleEndDate ? {
-									startDate: slotAny.scheduleStartDate,
-									endDate: slotAny.scheduleEndDate
+								weeklySchedule: slot.scheduleStartDate && slot.scheduleEndDate ? {
+									startDate: slot.scheduleStartDate,
+									endDate: slot.scheduleEndDate
 								} : undefined
 							};
 						})}

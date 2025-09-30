@@ -34,8 +34,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<{ success:
         fixedScheduleSettings: true
       },
       orderBy: [
-        { day: 'asc' },
-        { startTime: 'asc' }
+        { startDateTime: 'asc' }
       ]
     });
 

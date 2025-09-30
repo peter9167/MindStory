@@ -1,4 +1,5 @@
 import { createBatchApiHandler } from '@/lib/batch-api-handler';
+import dayjs from '@/utils/dayjs';
 
 /**
  * POST /api/time-management/time-slots/batch
@@ -26,36 +27,19 @@ export const POST = createBatchApiHandler({
 
   validate: (data, operation) => {
     if (operation === 'create') {
-      // 시간 형식 검증
-      const timePattern = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
-
-      if (!data.startTime?.trim()) {
+      // startDateTime과 endDateTime 검증
+      if (!data.startDateTime) {
         return '시작 시간은 필수입니다.';
       }
-      if (!data.endTime?.trim()) {
+      if (!data.endDateTime) {
         return '종료 시간은 필수입니다.';
       }
 
-      if (!timePattern.test(data.startTime.trim())) {
-        return '올바른 시작 시간 형식이 아닙니다. (예: 09:00)';
-      }
-      if (!timePattern.test(data.endTime.trim())) {
-        return '올바른 종료 시간 형식이 아닙니다. (예: 10:00)';
-      }
-
-      // 요일 검증
-      const validDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-      if (!validDays.includes(data.day)) {
-        return '올바른 요일이 아닙니다.';
-      }
-
       // 시간 순서 검증
-      const [startHour, startMin] = data.startTime.split(':').map(Number);
-      const [endHour, endMin] = data.endTime.split(':').map(Number);
-      const startMinutes = startHour * 60 + startMin;
-      const endMinutes = endHour * 60 + endMin;
+      const start = new Date(data.startDateTime);
+      const end = new Date(data.endDateTime);
 
-      if (startMinutes >= endMinutes) {
+      if (start >= end) {
         return '종료 시간은 시작 시간보다 늦어야 합니다.';
       }
     }
@@ -68,36 +52,37 @@ export const POST = createBatchApiHandler({
       throw new Error('FixedScheduleSettings를 찾을 수 없습니다. 먼저 고정 스케줄 설정을 완료해주세요.');
     }
 
+    // 프론트에서 전송된 ISO string을 그대로 Date로 변환
+    const startDateTime = dayjs(data.startDateTime).toDate();
+    const endDateTime = dayjs(data.endDateTime).toDate();
+
     return {
       fixedScheduleId: relationData.id,
-      day: data.day,
-      startTime: data.startTime?.trim() || '',
-      endTime: data.endTime?.trim() || '',
+      startDateTime,
+      endDateTime,
       activity: data.activity || '',
       isFixed: data.isFixed || false,
       studyHours: data.studyHours || null,
-      netStudyDuration: data.netStudyDuration || 0,
-      scheduleStartDate: data.scheduleStartDate || null,
-      scheduleEndDate: data.scheduleEndDate || null
+      netStudyDuration: data.netStudyDuration || 0
     };
   },
 
   mapUpdateFields: (data) => {
     const updateFields: any = {};
 
-    if (data.day !== undefined) updateFields.day = data.day;
-    if (data.startTime !== undefined) {
-      updateFields.startTime = data.startTime?.trim?.() || data.startTime;
+    // DateTime 업데이트 - 프론트에서 전송된 ISO string을 그대로 Date로 변환
+    if (data.startDateTime !== undefined) {
+      updateFields.startDateTime = dayjs(data.startDateTime).toDate();
     }
-    if (data.endTime !== undefined) {
-      updateFields.endTime = data.endTime?.trim?.() || data.endTime;
+
+    if (data.endDateTime !== undefined) {
+      updateFields.endDateTime = dayjs(data.endDateTime).toDate();
     }
+
     if (data.activity !== undefined) updateFields.activity = data.activity;
     if (data.isFixed !== undefined) updateFields.isFixed = data.isFixed;
     if (data.studyHours !== undefined) updateFields.studyHours = data.studyHours;
     if (data.netStudyDuration !== undefined) updateFields.netStudyDuration = data.netStudyDuration;
-    if (data.scheduleStartDate !== undefined) updateFields.scheduleStartDate = data.scheduleStartDate;
-    if (data.scheduleEndDate !== undefined) updateFields.scheduleEndDate = data.scheduleEndDate;
 
     return updateFields;
   }

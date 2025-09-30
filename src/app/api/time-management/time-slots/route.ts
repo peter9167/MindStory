@@ -35,10 +35,6 @@ export async function GET(request: NextRequest) {
       },
       include: {
         timeSlots: {
-          orderBy: [
-            { day: 'asc' },
-            { startTime: 'asc' }
-          ],
           include: {
             fixedScheduleSettings: {
               select: {
@@ -59,6 +55,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    // TimeSlot 데이터를 그대로 반환 (DB 스키마와 일치)
     return NextResponse.json({
       success: true,
       data: fixedScheduleSettings.timeSlots

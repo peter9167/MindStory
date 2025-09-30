@@ -75,10 +75,12 @@ CREATE TABLE "public"."study_subjects" (
     "purpose" TEXT NOT NULL,
     "priority" "public"."Priority" NOT NULL DEFAULT '보통',
     "weekly_hours" INTEGER NOT NULL DEFAULT 0,
-    "period" VARCHAR(100) NOT NULL,
     "role_performance" VARCHAR(50) NOT NULL,
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(6) NOT NULL,
+    "period_start_date" DATE,
+    "period_end_date" DATE,
+    "progress_status" VARCHAR(20) NOT NULL DEFAULT '현재까지',
 
     CONSTRAINT "study_subjects_pkey" PRIMARY KEY ("id")
 );
@@ -89,7 +91,7 @@ CREATE TABLE "public"."project_plans" (
     "session_id" UUID NOT NULL,
     "user_id" UUID NOT NULL,
     "project_name" VARCHAR(200) NOT NULL,
-    "strategy" TEXT,
+    "strategy" TEXT NOT NULL,
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(6) NOT NULL,
 
@@ -115,11 +117,13 @@ CREATE TABLE "public"."study_plans" (
     "project_plan_id" UUID NOT NULL,
     "subject" VARCHAR(100) NOT NULL,
     "learning_content" TEXT NOT NULL,
-    "resources" TEXT,
-    "expected_hours" INTEGER NOT NULL DEFAULT 0,
+    "target_goal" TEXT NOT NULL,
+    "resources" TEXT NOT NULL,
+    "expected_hours" INTEGER NOT NULL,
     "confirmed" BOOLEAN NOT NULL DEFAULT false,
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(6) NOT NULL,
+    "project_goal_id" UUID,
 
     CONSTRAINT "study_plans_pkey" PRIMARY KEY ("id")
 );
@@ -139,14 +143,13 @@ CREATE TABLE "public"."other_plans" (
 );
 
 -- CreateTable
-CREATE TABLE "public"."weekly_schedules" (
+CREATE TABLE "public"."fixed_schedule_settings" (
     "id" UUID NOT NULL,
     "user_id" UUID NOT NULL,
     "session_id" UUID,
     "name" VARCHAR(100) NOT NULL,
     "start_date" DATE NOT NULL,
     "end_date" DATE NOT NULL,
-    "is_active" BOOLEAN NOT NULL DEFAULT true,
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(6) NOT NULL,
 
@@ -157,15 +160,14 @@ CREATE TABLE "public"."weekly_schedules" (
 CREATE TABLE "public"."time_slots" (
     "id" UUID NOT NULL,
     "weekly_schedule_id" UUID NOT NULL,
-    "day" "public"."DayOfWeek" NOT NULL,
-    "start_time" VARCHAR(10) NOT NULL,
-    "end_time" VARCHAR(10) NOT NULL,
-    "activity" VARCHAR(100) NOT NULL,
-    "category" "public"."ActivityCategory" NOT NULL DEFAULT 'study',
-    "color" VARCHAR(10),
-    "description" TEXT,
+    "start_date_time" TIMESTAMPTZ(6) NOT NULL,
+    "end_date_time" TIMESTAMPTZ(6) NOT NULL,
+    "activity" VARCHAR(200) NOT NULL,
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(6) NOT NULL,
+    "is_fixed" BOOLEAN NOT NULL DEFAULT false,
+    "study_hours" DOUBLE PRECISION,
+    "net_study_duration" INTEGER DEFAULT 0,
 
     CONSTRAINT "time_slots_pkey" PRIMARY KEY ("id")
 );
@@ -175,7 +177,6 @@ CREATE TABLE "public"."self_observations" (
     "id" UUID NOT NULL,
     "session_id" UUID NOT NULL,
     "user_id" UUID NOT NULL,
-    "observation_name" VARCHAR(200) NOT NULL,
     "observation_date" DATE NOT NULL,
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(6) NOT NULL,
@@ -424,25 +425,31 @@ CREATE INDEX "project_goals_project_plan_id_idx" ON "public"."project_goals"("pr
 CREATE INDEX "study_plans_project_plan_id_idx" ON "public"."study_plans"("project_plan_id");
 
 -- CreateIndex
+CREATE INDEX "study_plans_project_goal_id_idx" ON "public"."study_plans"("project_goal_id");
+
+-- CreateIndex
 CREATE INDEX "other_plans_project_plan_id_idx" ON "public"."other_plans"("project_plan_id");
 
 -- CreateIndex
-CREATE INDEX "weekly_schedules_user_id_idx" ON "public"."weekly_schedules"("user_id");
+CREATE INDEX "weekly_schedules_session_id_idx" ON "public"."fixed_schedule_settings"("session_id");
 
 -- CreateIndex
-CREATE INDEX "weekly_schedules_session_id_idx" ON "public"."weekly_schedules"("session_id");
+CREATE INDEX "weekly_schedules_user_id_idx" ON "public"."fixed_schedule_settings"("user_id");
 
 -- CreateIndex
-CREATE INDEX "weekly_schedules_user_id_session_id_idx" ON "public"."weekly_schedules"("user_id", "session_id");
-
--- CreateIndex
-CREATE INDEX "weekly_schedules_user_id_is_active_idx" ON "public"."weekly_schedules"("user_id", "is_active");
+CREATE INDEX "weekly_schedules_user_id_session_id_idx" ON "public"."fixed_schedule_settings"("user_id", "session_id");
 
 -- CreateIndex
 CREATE INDEX "time_slots_weekly_schedule_id_idx" ON "public"."time_slots"("weekly_schedule_id");
 
 -- CreateIndex
-CREATE INDEX "time_slots_weekly_schedule_id_day_idx" ON "public"."time_slots"("weekly_schedule_id", "day");
+CREATE INDEX "time_slots_weekly_schedule_id_start_date_time_idx" ON "public"."time_slots"("weekly_schedule_id", "start_date_time");
+
+-- CreateIndex
+CREATE INDEX "time_slots_start_date_time_end_date_time_idx" ON "public"."time_slots"("start_date_time", "end_date_time");
+
+-- CreateIndex
+CREATE INDEX "time_slots_is_fixed_idx" ON "public"."time_slots"("is_fixed");
 
 -- CreateIndex
 CREATE INDEX "self_observations_user_id_idx" ON "public"."self_observations"("user_id");
@@ -520,10 +527,10 @@ ALTER TABLE "public"."refresh_tokens" ADD CONSTRAINT "refresh_tokens_user_id_fke
 ALTER TABLE "public"."time_management_sessions" ADD CONSTRAINT "time_management_sessions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."study_subjects" ADD CONSTRAINT "study_subjects_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "public"."study_subjects" ADD CONSTRAINT "study_subjects_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "public"."time_management_sessions"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."study_subjects" ADD CONSTRAINT "study_subjects_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "public"."time_management_sessions"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "public"."study_subjects" ADD CONSTRAINT "study_subjects_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."project_plans" ADD CONSTRAINT "project_plans_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "public"."time_management_sessions"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -535,19 +542,22 @@ ALTER TABLE "public"."project_plans" ADD CONSTRAINT "project_plans_user_id_fkey"
 ALTER TABLE "public"."project_goals" ADD CONSTRAINT "project_goals_project_plan_id_fkey" FOREIGN KEY ("project_plan_id") REFERENCES "public"."project_plans"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "public"."study_plans" ADD CONSTRAINT "study_plans_project_goal_id_fkey" FOREIGN KEY ("project_goal_id") REFERENCES "public"."project_goals"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "public"."study_plans" ADD CONSTRAINT "study_plans_project_plan_id_fkey" FOREIGN KEY ("project_plan_id") REFERENCES "public"."project_plans"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."other_plans" ADD CONSTRAINT "other_plans_project_plan_id_fkey" FOREIGN KEY ("project_plan_id") REFERENCES "public"."project_plans"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."weekly_schedules" ADD CONSTRAINT "weekly_schedules_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "public"."fixed_schedule_settings" ADD CONSTRAINT "weekly_schedules_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "public"."time_management_sessions"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."weekly_schedules" ADD CONSTRAINT "weekly_schedules_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "public"."time_management_sessions"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "public"."fixed_schedule_settings" ADD CONSTRAINT "weekly_schedules_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."time_slots" ADD CONSTRAINT "time_slots_weekly_schedule_id_fkey" FOREIGN KEY ("weekly_schedule_id") REFERENCES "public"."weekly_schedules"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "public"."time_slots" ADD CONSTRAINT "time_slots_weekly_schedule_id_fkey" FOREIGN KEY ("weekly_schedule_id") REFERENCES "public"."fixed_schedule_settings"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."self_observations" ADD CONSTRAINT "self_observations_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "public"."time_management_sessions"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -592,10 +602,10 @@ ALTER TABLE "public"."subject_learnings" ADD CONSTRAINT "subject_learnings_roadm
 ALTER TABLE "public"."other_plan_metas" ADD CONSTRAINT "other_plan_metas_roadmap_id_fkey" FOREIGN KEY ("roadmap_id") REFERENCES "public"."learning_roadmaps"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."monthly_plans" ADD CONSTRAINT "monthly_plans_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "public"."monthly_plans" ADD CONSTRAINT "monthly_plans_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "public"."time_management_sessions"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."monthly_plans" ADD CONSTRAINT "monthly_plans_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "public"."time_management_sessions"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "public"."monthly_plans" ADD CONSTRAINT "monthly_plans_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."daily_study_plans" ADD CONSTRAINT "daily_study_plans_monthly_plan_id_fkey" FOREIGN KEY ("monthly_plan_id") REFERENCES "public"."monthly_plans"("id") ON DELETE CASCADE ON UPDATE CASCADE;

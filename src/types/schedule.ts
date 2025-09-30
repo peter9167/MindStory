@@ -40,13 +40,31 @@ export interface WeeklySchedule {
 }
 
 // DB 타입에서 프론트엔드 타입으로 변환하는 함수들
-export const convertDBTimeSlotToFrontend = (dbTimeSlot: DBTimeSlot): TimeSlot => ({
-  id: dbTimeSlot.id,
-  day: dbTimeSlot.day,
-  startTime: dbTimeSlot.startTime,
-  endTime: dbTimeSlot.endTime,
-  activity: dbTimeSlot.activity,
-});
+export const convertDBTimeSlotToFrontend = (dbTimeSlot: DBTimeSlot): TimeSlot => {
+  const startDateTime = new Date(dbTimeSlot.startDateTime);
+  const endDateTime = new Date(dbTimeSlot.endDateTime);
+
+  // 요일 계산 (0=일요일, 1=월요일, ..., 6=토요일)
+  const dayOfWeek = startDateTime.getDay();
+  const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+
+  // 시간 포맷 (HH:MM)
+  const formatTime = (date: Date) => {
+    return date.toLocaleTimeString('ko-KR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
+  };
+
+  return {
+    id: dbTimeSlot.id,
+    day: dayNames[dayOfWeek],
+    startTime: formatTime(startDateTime),
+    endTime: formatTime(endDateTime),
+    activity: dbTimeSlot.activity,
+  };
+};
 
 export const convertDBFixedScheduleToFrontend = (dbSchedule: DBFixedScheduleSettings): WeeklySchedule => ({
   id: dbSchedule.id,
