@@ -26,6 +26,8 @@ interface CalendarEvent {
 		timeSlotId: string;
 		isFixed: boolean;
 		activity: string;
+		originalStartDateTime: string; // 원본 시간 정보 보존 (ISO string)
+		originalEndDateTime: string;   // 원본 시간 정보 보존 (ISO string)
 	};
 }
 
@@ -92,10 +94,11 @@ export default function TimeSlotCalendar({
 	onDateSelect
 }: TimeSlotCalendarProps) {
 	const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+	const [currentView, setCurrentView] = useState<'timeGridWeek' | 'dayGridMonth'>('timeGridWeek');
 	const calendarRef = useRef<FullCalendar>(null);
 
 	// TimeSlot 데이터를 CalendarEvent로 변환하는 함수
-	const convertTimeSlotsToCalendarEvents = useCallback((timeSlots: TimeSlot[]): CalendarEvent[] => {
+	const convertTimeSlotsToCalendarEvents = useCallback((timeSlots: TimeSlot[], viewType: 'timeGridWeek' | 'dayGridMonth'): CalendarEvent[] => {
 		const events: CalendarEvent[] = [];
 
 		timeSlots.forEach((slot) => {
@@ -114,6 +117,7 @@ export default function TimeSlotCalendar({
 				title: `${slot.activity} (${startDateTime.format('HH:mm')}-${endDateTime.format('HH:mm')})`,
 				start: startDateTime.toISOString(),
 				end: endDateTime.toISOString(),
+				allDay: viewType === 'dayGridMonth', // Month 뷰에서만 allDay로 설정
 				editable: true,
 				startEditable: true,
 				durationEditable: true,
@@ -123,7 +127,9 @@ export default function TimeSlotCalendar({
 				extendedProps: {
 					timeSlotId: slot.id,
 					isFixed: slot.isFixed,
-					activity: slot.activity
+					activity: slot.activity,
+					originalStartDateTime: startDateTime.toISOString(), // 원본 시간 보존
+					originalEndDateTime: endDateTime.toISOString()      // 원본 시간 보존
 				}
 			};
 
@@ -134,9 +140,9 @@ export default function TimeSlotCalendar({
 
 	// TimeSlot 데이터가 변경될 때마다 calendarEvents 업데이트
 	useEffect(() => {
-		const newCalendarEvents = convertTimeSlotsToCalendarEvents(timeSlots);
+		const newCalendarEvents = convertTimeSlotsToCalendarEvents(timeSlots, currentView);
 		setCalendarEvents(newCalendarEvents);
-	}, [timeSlots, convertTimeSlotsToCalendarEvents]);
+	}, [timeSlots, currentView, convertTimeSlotsToCalendarEvents]);
 
 	// 시간 합계 계산 함수
 	const calculateDayTotals = useCallback((day: DayOfWeek) => {
@@ -303,59 +309,68 @@ export default function TimeSlotCalendar({
 					right: 'dayGridMonth,timeGridWeek'
 				}}
 				height="auto"
-				allDaySlot={false}
+				allDaySlot={currentView === 'dayGridMonth'}
 				selectable={true}
 				editable={isEditMode}
 				events={calendarEvents}
+				datesSet={(arg) => {
+					const newView = arg.view.type as 'timeGridWeek' | 'dayGridMonth';
+					setCurrentView(newView);
+				}}
 				eventResize={(info) => {
 					if (isEditMode) {
 						if (!info.event.start || !info.event.end) return;
 
-						const { timeSlotId, activity, isFixed } = info.event.extendedProps;
+						const { timeSlotId, activity, isFixed, originalStartDateTime, originalEndDateTime } = info.event.extendedProps;
 						const newStartDate = new Date(info.event.start);
 						const newEndDate = new Date(info.event.end);
 
 						// 월간 뷰에서 multi-day resize 처리
 						const currentView = calendarRef.current?.getApi().view.type;
 						if (currentView === 'dayGridMonth') {
-							// 날짜 범위 계산
-							const dayOfWeekMapping = DAY_OF_WEEK_MAPPING;
+							// extendedProps에서 원본 시간 정보 가져오기
+							const originalStart = dayjs(originalStartDateTime);
+							const originalEnd = dayjs(originalEndDateTime);
 
-							// 월간 뷰에서는 extendedProps에서 원본 시간 정보 가져오기
-							const originalStartTime = info.event.start;
-							const originalEndTime = info.event.end;
-							const startTime = originalStartTime;
-							const endTime = originalEndTime;
+							// 원본 이벤트의 시간(HH:mm:ss)만 추출
+							const startHour = originalStart.hour();
+							const startMinute = originalStart.minute();
+							const startSecond = originalStart.second();
+							const endHour = originalEnd.hour();
+							const endMinute = originalEnd.minute();
+							const endSecond = originalEnd.second();
 
-							// 기존 이벤트는 수정하고, 추가 날짜에는 새 이벤트 생성
-							const currentDate = new Date(newStartDate);
-							let isFirstDay = true;
+							// 첫 날은 이미 존재하므로 다음 날부터 시작
+							const currentDate = dayjs(newStartDate).add(1, 'day');
+							const endDate = dayjs(newEndDate);
+							let addedCount = 0;
 
-							while (currentDate < newEndDate) {
-								const dayOfWeek = dayOfWeekMapping[currentDate.getDay()];
+							// 추가 날짜에 새 이벤트 생성
+							let iterDate = currentDate;
+							while (iterDate.isBefore(endDate, 'day')) {
+								// 해당 날짜에 원본 시간을 조합
+								const newStartDateTime = iterDate
+									.hour(startHour)
+									.minute(startMinute)
+									.second(startSecond);
+								const newEndDateTime = iterDate
+									.hour(endHour)
+									.minute(endMinute)
+									.second(endSecond);
 
-								if (isFirstDay && dayOfWeek) {
-									// 첫 번째 날은 기존 이벤트 수정
-									onUpdateTimeSlot(timeSlotId, {
-										startTime,
-										endTime
-									});
-									isFirstDay = false;
-								} else if (dayOfWeek) {
-									// 추가 날짜에는 새 이벤트 생성
-									onAddTimeSlot(
-										startTime,
-										endTime,
-										dayOfWeek,
-										isFixed ? 'fixed' : 'available',
-									);
-								}
+								// 새 이벤트 생성
+								onAddTimeSlot(
+									newStartDateTime.toDate(),
+									newEndDateTime.toDate(),
+									isFixed ? 'fixed' : 'available',
+									activity
+								);
 
-								currentDate.setDate(currentDate.getDate() + 1);
+								addedCount++;
+								iterDate = iterDate.add(1, 'day');
 							}
 
-							const dayCount = Math.ceil((newEndDate.getTime() - newStartDate.getTime()) / (1000 * 60 * 60 * 24));
-							toast.success(`이벤트가 ${dayCount}일로 확장되었습니다.`);
+							toast.success(`이벤트가 ${addedCount}일 추가되었습니다.`);
 						} else {
 							// 주간 뷰에서는 시간 변경
 							const startDateTime = dayjs(newStartDate);
