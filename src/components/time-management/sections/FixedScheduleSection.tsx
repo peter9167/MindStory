@@ -32,17 +32,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import TimeSlotCalendar from '../../schedule/TimeSlotCalendar';
 
-// 확장된 TimeSlot 타입 (isFixed와 studyHours 포함)
-interface ExtendedTimeSlot extends PrismaTimeSlot {
-	isFixed: boolean;
-	studyHours: number | null;
-	netStudyDuration?: number;
-	weeklySchedule?: {
-		startDate: Date;
-		endDate: Date;
-	};
-}
-
 interface FixedScheduleSectionProps {
 	isEditMode: boolean;
 	sessionId: string;
@@ -88,15 +77,8 @@ export default function FixedScheduleSection({
 	// 고정 스케줄 설정 정보만 별도 관리 (DailyTimeSummary 로딩용)
 	const [fixedScheduleSettings, setFixedScheduleSettings] = useState<FixedScheduleSettings | null>(null);
 
-	// FixedScheduleTable용 데이터 변환 (레거시, 제거 예정)
-	const [tableData, setTableData] = useState<TimeScheduleRow[]>([...FIXED_ROWS]);
-
-	// 순공시간 데이터를 별도로 관리
-	const [netTimeData, setNetTimeData] = useState<Partial<TimeScheduleRow>>({});
 	// 순공시간 변경사항을 추적 (저장하지 않은 변경사항)
 	const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Partial<TimeScheduleRow>>({});
-	// 달력에서 선택된 날짜 상태
-	const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
 	// 저장 상태 체크 함수
 	const checkSaveStatus = useCallback(async () => {
@@ -164,17 +146,8 @@ export default function FixedScheduleSection({
 						netTimeUpdate[dayKey as keyof TimeScheduleRow] = totalNetTime;
 					});
 
-					setNetTimeData(prev => ({ ...prev, ...netTimeUpdate }));
-
 					// 서버에서 데이터를 새로 로드했으므로 pending changes 클리어
 					setPendingNetTimeChanges({});
-
-					setTableData(prev => prev.map(row => {
-						if (row.id === 'net-time') {
-							return { ...row, ...netTimeUpdate };
-						}
-						return row;
-					}));
 				}
 			}
 		} catch (error) {
@@ -265,25 +238,6 @@ export default function FixedScheduleSection({
 
 		toast.success(`시간 슬롯이 추가되었습니다.`);
 	};
-
-	/**
-	 * 시간 슬롯의 실제 분 단위 시간 계산 함수
-	 */
-	const calculateSlotDuration = useCallback((timeSlot: string): number => {
-		if (!timeSlot || !timeSlot.includes('-')) return 0;
-
-		const [startTime, endTime] = timeSlot.split('-');
-		if (!startTime || !endTime) return 0;
-
-		const [startHour, startMinute] = startTime.split(':').map(Number);
-		const [endHour, endMinute] = endTime.split(':').map(Number);
-
-		const startTotalMinutes = (startHour || 0) * 60 + (startMinute || 0);
-		const endTotalMinutes = (endHour || 0) * 60 + (endMinute || 0);
-
-		return endTotalMinutes - startTotalMinutes;
-	}, []);
-
 
 	/**
 	 * 순공시간 저장 함수 (TimeSlot의 netStudyDuration 직접 업데이트)
@@ -377,8 +331,6 @@ export default function FixedScheduleSection({
 
 					// 저장 성공 후 변경사항 목록 클리어
 					setPendingNetTimeChanges({});
-					// netTimeData 업데이트
-					setNetTimeData(prev => ({ ...prev, ...pendingNetTimeChanges }));
 
 				} catch (summaryError) {
 					console.error('순공시간 저장 실패:', summaryError);
