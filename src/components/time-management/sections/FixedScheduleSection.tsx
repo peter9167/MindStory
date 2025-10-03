@@ -21,6 +21,13 @@ import {
 	validateTimeSlots
 } from '@/lib/api/time-management/timeSlots';
 
+// 순공시간 관리 API
+import {
+	createDefaultNetStudyTime,
+	netStudyTimesApi,
+	validateNetStudyTimes
+} from '@/lib/api/time-management/netStudyTimes';
+
 import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
 import { FIXED_ROWS, TimeScheduleRow } from '@/types/schedule';
 import type { TimeSlot as PrismaTimeSlot } from '@/types/time-management';
@@ -74,11 +81,35 @@ export default function FixedScheduleSection({
 		}
 	});
 
+	// NetStudyTime 배치 핸들러
+	const netStudyTimesHandler = useBatchDataHandler({
+		apiEndpoint: '/api/time-management/net-study-times/batch',
+		sessionId: '', // NetStudyTime은 sessionId가 필요 없음 (날짜 기반)
+		defaultItem: createDefaultNetStudyTime,
+		modelName: 'NetStudyTime',
+		validate: validateNetStudyTimes,
+		loadData: async () => {
+			try {
+				// 고정 스케줄의 시작/종료 날짜를 기준으로 NetStudyTime 로드
+				if (!fixedScheduleSettings?.startDate || !fixedScheduleSettings?.endDate) {
+					return [];
+				}
+				return await netStudyTimesApi.getByDateRange(
+					new Date(fixedScheduleSettings.startDate),
+					new Date(fixedScheduleSettings.endDate)
+				);
+			} catch (error) {
+				console.error('NetStudyTimes 로드 실패:', error);
+				return [];
+			}
+		}
+	});
+
 	// 고정 스케줄 설정 정보만 별도 관리 (DailyTimeSummary 로딩용)
 	const [fixedScheduleSettings, setFixedScheduleSettings] = useState<FixedScheduleSettings | null>(null);
 
-	// 순공시간 변경사항을 추적 (저장하지 않은 변경사항)
-	const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Partial<TimeScheduleRow>>({});
+	// 순공시간 변경사항을 추적 (저장하지 않은 변경사항) - 날짜별로 관리
+	const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Record<string, number>>({});
 
 	// 저장 상태 체크 함수
 	const checkSaveStatus = useCallback(async () => {
@@ -126,34 +157,7 @@ export default function FixedScheduleSection({
 		}
 	}, [sessionId]);
 
-	// 순공시간 데이터 로드 함수 (TimeSlot의 netStudyDuration 사용)
-	const loadNetStudyTimes = async () => {
-		try {
-			const response = await fetch(`/api/time-management/time-slots?sessionId=${sessionId}`);
-			if (response.ok) {
-				const result = await response.json();
-				if (result.success) {
-					const timeSlots = result.data;
-					const dayKeys = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-
-					// 각 요일별로 순공시간 합계 계산
-					const netTimeUpdate: Partial<TimeScheduleRow> = {};
-					dayKeys.forEach((dayKey) => {
-						const daySlots = timeSlots.filter((slot: any) => slot.day === dayKey);
-						const totalNetTime = daySlots.reduce((sum: number, slot: any) => {
-							return sum + (slot.netStudyDuration || 0);
-						}, 0);
-						netTimeUpdate[dayKey as keyof TimeScheduleRow] = totalNetTime;
-					});
-
-					// 서버에서 데이터를 새로 로드했으므로 pending changes 클리어
-					setPendingNetTimeChanges({});
-				}
-			}
-		} catch (error) {
-			console.error('순공시간 데이터 로드 실패:', error);
-		}
-	};
+	// 순공시간 데이터 로드 함수 제거 - netStudyTimesHandler가 자동으로 처리
 
 	// 고정 스케줄 설정 정보 로드를 위한 설정 확인
 	const loadFixedScheduleInfo = useCallback(async () => {
@@ -173,9 +177,6 @@ export default function FixedScheduleSection({
 						updatedAt: setting.updatedAt,
 						timeSlots: []
 					});
-
-					// 순공시간 데이터 로드
-					await loadNetStudyTimes();
 				}
 			}
 		} catch (error) {
@@ -239,40 +240,7 @@ export default function FixedScheduleSection({
 		toast.success(`시간 슬롯이 추가되었습니다.`);
 	};
 
-	/**
-	 * 순공시간 저장 함수 (TimeSlot의 netStudyDuration 직접 업데이트)
-	 */
-	const saveNetStudyTimes = useCallback(async (netTimeChanges: Partial<TimeScheduleRow>) => {
-		if (!fixedScheduleSettings) return;
-
-		try {
-			// 각 요일별로 해당 TimeSlot들의 netStudyDuration을 업데이트
-			const dayKeys = Object.keys(netTimeChanges);
-			const updatePromises = dayKeys.map(async (dayKey) => {
-				const netTime = netTimeChanges[dayKey as keyof TimeScheduleRow] as number;
-
-				// 해당 요일의 첫 번째 TimeSlot을 찾아서 netStudyDuration 업데이트
-				// (간단화를 위해 요일별로 첫 번째 슬롯에만 저장)
-				const daySlots = timeSlotsHandler.data.filter(slot => slot.day === dayKey);
-				if (daySlots.length > 0) {
-					const firstSlot = daySlots[0];
-					if (firstSlot) {
-						timeSlotsHandler.updateItem(firstSlot.id, { netStudyDuration: netTime });
-					}
-				}
-			});
-
-			await Promise.all(updatePromises);
-
-			// TimeSlot 데이터 저장
-			await timeSlotsHandler.saveAll();
-
-			return { success: true };
-		} catch (error) {
-			console.error('순공시간 저장 실패:', error);
-			throw error;
-		}
-	}, [fixedScheduleSettings, timeSlotsHandler]);
+	// 순공시간 저장 함수 제거 - netStudyTimesHandler.saveAll()로 대체
 
 	/**
 	 * 고정 시간표 설정 저장 핸들러 - 배치 핸들러 사용
@@ -325,8 +293,23 @@ export default function FixedScheduleSection({
 			let netTimeSaveCount = 0;
 			if (Object.keys(pendingNetTimeChanges).length > 0) {
 				try {
-					// 순공시간 데이터 저장
-					await saveNetStudyTimes(pendingNetTimeChanges);
+					// pendingNetTimeChanges를 NetStudyTime 항목으로 변환
+					Object.entries(pendingNetTimeChanges).forEach(([dateStr, duration]) => {
+						const existingItem = netStudyTimesHandler.data.find(
+							item => new Date(item.date).toISOString().split('T')[0] === dateStr
+						);
+
+						if (existingItem) {
+							// 기존 항목 업데이트
+							netStudyTimesHandler.updateItem(existingItem.id, { duration });
+						} else {
+							// 새 항목 추가
+							netStudyTimesHandler.addItem({ date: new Date(dateStr), duration });
+						}
+					});
+
+					// NetStudyTime 데이터 저장
+					await netStudyTimesHandler.saveAll();
 					netTimeSaveCount = Object.keys(pendingNetTimeChanges).length;
 
 					// 저장 성공 후 변경사항 목록 클리어
@@ -342,7 +325,7 @@ export default function FixedScheduleSection({
 			// 성공 메시지
 			const messageParts: string[] = ['시간표 저장'];
 			if (netTimeSaveCount > 0) {
-				messageParts.push(`순공시간 (${netTimeSaveCount}개 필드 업데이트)`);
+				messageParts.push(`순공시간 (${netTimeSaveCount}개 날짜 업데이트)`);
 			}
 			toast.success(`저장 완료! ${messageParts.join(', ')}`);
 		} catch (error) {
@@ -529,16 +512,7 @@ export default function FixedScheduleSection({
 				</CardHeader>
 				<CardContent>
 					<TimeSlotCalendar
-						timeSlots={timeSlotsHandler.data.map(slot => {
-							return {
-								...slot,
-								netStudyDuration: slot.netStudyDuration ?? undefined,
-								weeklySchedule: slot.scheduleStartDate && slot.scheduleEndDate ? {
-									startDate: slot.scheduleStartDate,
-									endDate: slot.scheduleEndDate
-								} : undefined
-							};
-						})}
+						timeSlots={timeSlotsHandler.data}
 						isEditMode={isEditMode}
 						onUpdateTimeSlot={(id, updates) => {
 							timeSlotsHandler.updateItem(id, updates);
@@ -547,7 +521,6 @@ export default function FixedScheduleSection({
 							timeSlotsHandler.deleteItem(id);
 						}}
 						onAddTimeSlot={handleAddTimeSlotToCalendar}
-						onDateSelect={setSelectedDate}
 					/>
 				</CardContent>
 			</Card>

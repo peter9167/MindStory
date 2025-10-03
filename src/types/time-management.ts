@@ -9,7 +9,12 @@ export type FixedScheduleSettings = Prisma.FixedScheduleSettingsGetPayload<{
     timeSlots: true;
   };
 }>;
-export type TimeSlot = Prisma.TimeSlotGetPayload<{}>;
+export type TimeSlot = Prisma.TimeSlotGetPayload<{
+  include: {
+    netStudyTime: true;
+  };
+}>;
+export type NetStudyTime = Prisma.NetStudyTimeGetPayload<{}>;
 // StudyTimeEntry 삭제됨 - TimeSlot으로 통합
 export type MonthlyPlan = Prisma.MonthlyPlanGetPayload<{
   include: {
@@ -43,6 +48,9 @@ export type FixedScheduleSettingsUpdateInput = Prisma.FixedScheduleSettingsUpdat
 
 export type TimeSlotCreateInput = Prisma.TimeSlotCreateInput;
 export type TimeSlotUpdateInput = Prisma.TimeSlotUpdateInput;
+
+export type NetStudyTimeCreateInput = Prisma.NetStudyTimeCreateInput;
+export type NetStudyTimeUpdateInput = Prisma.NetStudyTimeUpdateInput;
 
 // DailyTimeSummary 타입들 제거됨
 

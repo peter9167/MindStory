@@ -39,11 +39,11 @@ interface TimeSlot {
 	endDateTime: Date;
 	activity: string;
 	isFixed: boolean;
-	netStudyDuration?: number; // 순공 시간 (분 단위)
-	fixedScheduleSettings?: {
-		startDate: Date;
-		endDate: Date;
-	};
+	netStudyTimeId?: string | null; // NetStudyTime 관계
+	netStudyTime?: {
+		date: Date;
+		duration: number;
+	} | null;
 }
 
 // 요일 매핑 상수들
@@ -170,16 +170,15 @@ export default function TimeSlotCalendar({
 				availableMinutes += duration;
 			}
 
-			// 순공 시간 합계 (netStudyDuration이 있는 경우만)
-			if (slot.netStudyDuration) {
-				netStudyMinutes += slot.netStudyDuration;
-			}
+			// 순공 시간은 netStudyTime 관계에서 가져옴
+			// 주의: 여기서는 요일별 합계이므로, netStudyTime은 날짜별이라 직접 합산 불가
+			// 나중에 FixedScheduleSection에서 날짜별로 처리할 예정
 		});
 
 		return {
 			fixed: Math.round(fixedMinutes),
 			available: Math.round(availableMinutes),
-			netStudy: Math.round(netStudyMinutes)
+			netStudy: Math.round(netStudyMinutes) // 현재는 0으로 유지
 		};
 	}, [timeSlots]);
 

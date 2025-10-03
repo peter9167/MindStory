@@ -10,15 +10,13 @@ import type {
 export const createDefaultTimeSlot = (): TimeSlot => ({
 	id: `temp-${Date.now()}`,
 	fixedScheduleId: '',
-	day: 'MONDAY',
-	startTime: '09:00',
-	endTime: '10:00',
+	startDateTime: new Date(),
+	endDateTime: new Date(),
 	activity: '',
 	isFixed: false,
 	studyHours: null,
-	netStudyDuration: 0,
-	scheduleStartDate: null,
-	scheduleEndDate: null,
+	netStudyTimeId: null,
+	netStudyTime: null,
 	createdAt: new Date(),
 	updatedAt: new Date()
 });
@@ -41,73 +39,43 @@ export const validateTimeSlots = (items: TimeSlot[]) => {
 	let isValid = true;
 
 	items.forEach((item, index) => {
-		// 시간 검증
-		if (!item.startTime?.trim()) {
+		// DateTime 검증
+		if (!item.startDateTime) {
 			missingItems.push(`${index + 1}번째 시간슬롯의 시작 시간`);
 			isValid = false;
+		} else {
+			const startDate = new Date(item.startDateTime);
+			if (isNaN(startDate.getTime())) {
+				missingItems.push(`${index + 1}번째 시간슬롯의 유효한 시작 시간`);
+				isValid = false;
+			}
 		}
-		if (!item.endTime?.trim()) {
+
+		if (!item.endDateTime) {
 			missingItems.push(`${index + 1}번째 시간슬롯의 종료 시간`);
 			isValid = false;
+		} else {
+			const endDate = new Date(item.endDateTime);
+			if (isNaN(endDate.getTime())) {
+				missingItems.push(`${index + 1}번째 시간슬롯의 유효한 종료 시간`);
+				isValid = false;
+			}
 		}
 
-		// 시간 형식 검증 (HH:MM)
-		const timePattern = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
-		if (item.startTime && !timePattern.test(item.startTime.trim())) {
-			missingItems.push(`${index + 1}번째 시간슬롯의 올바른 시작 시간 형식 (예: 09:00)`);
-			isValid = false;
-		}
-		if (item.endTime && !timePattern.test(item.endTime.trim())) {
-			missingItems.push(`${index + 1}번째 시간슬롯의 올바른 종료 시간 형식 (예: 10:00)`);
-			isValid = false;
-		}
-
-		// 요일 검증
-		const validDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-		if (!validDays.includes(item.day)) {
-			missingItems.push(`${index + 1}번째 시간슬롯의 올바른 요일`);
-			isValid = false;
+		// 시간 순서 검증
+		if (item.startDateTime && item.endDateTime) {
+			const startDate = new Date(item.startDateTime);
+			const endDate = new Date(item.endDateTime);
+			if (startDate >= endDate) {
+				missingItems.push(`${index + 1}번째 시간슬롯의 종료 시간은 시작 시간보다 늦어야 합니다`);
+				isValid = false;
+			}
 		}
 
 		// fixedScheduleId 검증
 		if (!item.fixedScheduleId?.trim()) {
 			missingItems.push(`${index + 1}번째 시간슬롯의 고정 스케줄 ID`);
 			isValid = false;
-		}
-
-		// netStudyDuration 검증
-		if (item.netStudyDuration !== null && item.netStudyDuration !== undefined) {
-			if (typeof item.netStudyDuration !== 'number' || item.netStudyDuration < 0 || !Number.isInteger(item.netStudyDuration)) {
-				missingItems.push(`${index + 1}번째 시간슬롯의 순공시간은 0 이상의 정수여야 합니다`);
-				isValid = false;
-			}
-		}
-
-		// 스케줄 날짜 검증
-		if (item.scheduleStartDate !== null && item.scheduleStartDate !== undefined) {
-			const startDate = new Date(item.scheduleStartDate);
-			if (isNaN(startDate.getTime())) {
-				missingItems.push(`${index + 1}번째 시간슬롯의 스케줄 시작 날짜가 유효하지 않습니다`);
-				isValid = false;
-			}
-		}
-
-		if (item.scheduleEndDate !== null && item.scheduleEndDate !== undefined) {
-			const endDate = new Date(item.scheduleEndDate);
-			if (isNaN(endDate.getTime())) {
-				missingItems.push(`${index + 1}번째 시간슬롯의 스케줄 종료 날짜가 유효하지 않습니다`);
-				isValid = false;
-			}
-		}
-
-		// 스케줄 날짜 순서 검증
-		if (item.scheduleStartDate && item.scheduleEndDate) {
-			const startDate = new Date(item.scheduleStartDate);
-			const endDate = new Date(item.scheduleEndDate);
-			if (startDate > endDate) {
-				missingItems.push(`${index + 1}번째 시간슬롯의 스케줄 종료 날짜는 시작 날짜보다 늦어야 합니다`);
-				isValid = false;
-			}
 		}
 	});
 

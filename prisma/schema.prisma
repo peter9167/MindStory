@@ -195,23 +195,37 @@ model FixedScheduleSettings {
 }
 
 model TimeSlot {
-  id                    String           @id @default(uuid()) @db.Uuid
-  fixedScheduleId       String           @map("weekly_schedule_id") @db.Uuid
-  startDateTime         DateTime         @map("start_date_time") @db.Timestamptz(6)
-  endDateTime           DateTime         @map("end_date_time") @db.Timestamptz(6)
-  activity              String           @db.VarChar(200)
-  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  isFixed               Boolean          @default(false) @map("is_fixed")
-  studyHours            Float?           @map("study_hours")
-  netStudyDuration      Int?             @default(0) @map("net_study_duration")
-  fixedScheduleSettings FixedScheduleSettings @relation(fields: [fixedScheduleId], references: [id], onDelete: Cascade)
+  id                    String                 @id @default(uuid()) @db.Uuid
+  fixedScheduleId       String                 @map("weekly_schedule_id") @db.Uuid
+  startDateTime         DateTime               @map("start_date_time") @db.Timestamptz(6)
+  endDateTime           DateTime               @map("end_date_time") @db.Timestamptz(6)
+  activity              String                 @db.VarChar(200)
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  isFixed               Boolean                @default(false) @map("is_fixed")
+  studyHours            Float?                 @map("study_hours")
+  netStudyTimeId        String?                @map("net_study_time_id") @db.Uuid
+  fixedScheduleSettings FixedScheduleSettings  @relation(fields: [fixedScheduleId], references: [id], onDelete: Cascade)
+  netStudyTime          NetStudyTime?          @relation(fields: [netStudyTimeId], references: [id])
 
   @@index([fixedScheduleId])
   @@index([fixedScheduleId, startDateTime])
   @@index([startDateTime, endDateTime])
   @@index([isFixed])
+  @@index([netStudyTimeId])
   @@map("time_slots")
+}
+
+model NetStudyTime {
+  id        String     @id @default(uuid()) @db.Uuid
+  date      DateTime   @unique @db.Date
+  duration  Int
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  timeSlots TimeSlot[]
+
+  @@index([date])
+  @@map("net_study_times")
 }
 
 model SelfObservation {

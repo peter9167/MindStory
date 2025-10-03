@@ -63,7 +63,7 @@ export const POST = createBatchApiHandler({
       activity: data.activity || '',
       isFixed: data.isFixed || false,
       studyHours: data.studyHours || null,
-      netStudyDuration: data.netStudyDuration || 0
+      netStudyTimeId: data.netStudyTimeId || null
     };
   },
 
@@ -82,7 +82,7 @@ export const POST = createBatchApiHandler({
     if (data.activity !== undefined) updateFields.activity = data.activity;
     if (data.isFixed !== undefined) updateFields.isFixed = data.isFixed;
     if (data.studyHours !== undefined) updateFields.studyHours = data.studyHours;
-    if (data.netStudyDuration !== undefined) updateFields.netStudyDuration = data.netStudyDuration;
+    if (data.netStudyTimeId !== undefined) updateFields.netStudyTimeId = data.netStudyTimeId;
 
     return updateFields;
   }
