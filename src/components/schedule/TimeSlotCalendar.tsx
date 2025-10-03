@@ -1,6 +1,6 @@
 'use client';
 
-import type { DayOfWeek } from '@/types/time-management';
+// DayOfWeek import 제거됨 - 날짜 기반으로 변경
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import FullCalendar from '@fullcalendar/react';
@@ -46,21 +46,7 @@ interface TimeSlot {
 	} | null;
 }
 
-// 요일 매핑 상수들
-const DAY_OF_WEEK_MAPPING: DayOfWeek[] = [
-	'SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY',
-	'THURSDAY', 'FRIDAY', 'SATURDAY'
-];
-
-const DAY_TO_NUMBER_MAPPING: { [key in DayOfWeek]: number } = {
-	'SUNDAY': 0,
-	'MONDAY': 1,
-	'TUESDAY': 2,
-	'WEDNESDAY': 3,
-	'THURSDAY': 4,
-	'FRIDAY': 5,
-	'SATURDAY': 6,
-};
+// 요일 매핑 상수들 (사용하지 않음 - 날짜 기반으로 변경됨)
 
 // 색상 테마
 const EVENT_COLORS = {
@@ -83,6 +69,9 @@ interface TimeSlotCalendarProps {
 	onDeleteTimeSlot: (id: string) => void;
 	onAddTimeSlot: (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available', activity: string) => void;
 	onDateSelect?: (date: Date) => void;
+	// 순공시간 관련
+	netStudyTimes?: Record<string, number>; // 날짜(YYYY-MM-DD) -> 분 단위 순공시간
+	onUpdateNetStudyTime?: (date: string, duration: number) => void;
 }
 
 export default function TimeSlotCalendar({
@@ -91,7 +80,9 @@ export default function TimeSlotCalendar({
 	onUpdateTimeSlot,
 	onDeleteTimeSlot,
 	onAddTimeSlot,
-	onDateSelect
+	onDateSelect,
+	netStudyTimes = {},
+	onUpdateNetStudyTime
 }: TimeSlotCalendarProps) {
 	const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
 	const [currentView, setCurrentView] = useState<'timeGridWeek' | 'dayGridMonth'>('timeGridWeek');
@@ -144,22 +135,20 @@ export default function TimeSlotCalendar({
 		setCalendarEvents(newCalendarEvents);
 	}, [timeSlots, currentView, convertTimeSlotsToCalendarEvents]);
 
-	// 시간 합계 계산 함수
-	const calculateDayTotals = useCallback((day: DayOfWeek) => {
-		const targetDayNum = DAY_TO_NUMBER_MAPPING[day];
+	// 특정 날짜의 시간 합계 계산 함수
+	const calculateDateTotals = useCallback((date: Date) => {
+		const dateStr = dayjs(date).format('YYYY-MM-DD');
 
-		// startDateTime에서 요일을 추출해서 필터링
-		const dayTimeSlots = timeSlots.filter(slot => {
-			const slotDay = dayjs(slot.startDateTime).day();
-			return slotDay === targetDayNum;
+		// 해당 날짜의 TimeSlot들 필터링
+		const dateTimeSlots = timeSlots.filter(slot => {
+			const slotDate = dayjs(slot.startDateTime).format('YYYY-MM-DD');
+			return slotDate === dateStr;
 		});
 
 		let fixedMinutes = 0;
 		let availableMinutes = 0;
-		let netStudyMinutes = 0;
 
-		dayTimeSlots.forEach(slot => {
-			// startDateTime과 endDateTime에서 duration 계산
+		dateTimeSlots.forEach(slot => {
 			const startDT = dayjs(slot.startDateTime);
 			const endDT = dayjs(slot.endDateTime);
 			const duration = endDT.diff(startDT, 'minute');
@@ -169,18 +158,17 @@ export default function TimeSlotCalendar({
 			} else {
 				availableMinutes += duration;
 			}
-
-			// 순공 시간은 netStudyTime 관계에서 가져옴
-			// 주의: 여기서는 요일별 합계이므로, netStudyTime은 날짜별이라 직접 합산 불가
-			// 나중에 FixedScheduleSection에서 날짜별로 처리할 예정
 		});
+
+		// 순공시간은 netStudyTimes에서 가져옴
+		const netStudyMinutes = netStudyTimes[dateStr] || 0;
 
 		return {
 			fixed: Math.round(fixedMinutes),
 			available: Math.round(availableMinutes),
-			netStudy: Math.round(netStudyMinutes) // 현재는 0으로 유지
+			netStudy: Math.round(netStudyMinutes)
 		};
-	}, [timeSlots]);
+	}, [timeSlots, netStudyTimes]);
 
 	// FullCalendar 그리드에 Summary 행들을 추가하는 함수
 	const addSummaryRowsToCalendar = useCallback(() => {
@@ -199,6 +187,17 @@ export default function TimeSlotCalendar({
 		const timeGridContainer = calendarEl.querySelector('.fc-timegrid-body');
 		if (!timeGridContainer) return;
 
+		// 현재 보이는 주의 날짜들 가져오기
+		const view = calendarApi.view;
+		const startDate = dayjs(view.currentStart);
+		const endDate = dayjs(view.currentEnd);
+		const weekDates: Date[] = [];
+		let currentDate = startDate;
+		while (currentDate.isBefore(endDate, 'day')) {
+			weekDates.push(currentDate.toDate());
+			currentDate = currentDate.add(1, 'day');
+		}
+
 		// Summary 행들을 담을 컨테이너 생성
 		const summaryContainer = document.createElement('div');
 		summaryContainer.className = 'custom-summary-rows';
@@ -207,6 +206,8 @@ export default function TimeSlotCalendar({
 			grid-template-columns: auto 1fr;
 			border-top: 1px solid #e5e7eb;
 			background: white;
+			position: relative;
+			z-index: 10;
 		`;
 
 		// 시간 라벨 컬럼 (왼쪽)
@@ -252,9 +253,10 @@ export default function TimeSlotCalendar({
 				border-bottom: ${rowIndex < 2 ? '1px solid #e5e7eb' : 'none'};
 			`;
 
-			// 요일별 셀 생성 (7개)
-			DAY_OF_WEEK_MAPPING.forEach((dayOfWeek, dayIndex) => {
-				const totals = calculateDayTotals(dayOfWeek);
+			// 날짜별 셀 생성 (7개)
+			weekDates.forEach((date, dayIndex) => {
+				const totals = calculateDateTotals(date);
+				const dateStr = dayjs(date).format('YYYY-MM-DD');
 				const cellDiv = document.createElement('div');
 				cellDiv.style.cssText = `
 					display: flex;
@@ -264,16 +266,68 @@ export default function TimeSlotCalendar({
 					border-right: ${dayIndex < 6 ? '1px solid #e5e7eb' : 'none'};
 					color: ${type === 'fixed' ? '#dc2626' : type === 'available' ? '#2563eb' : '#16a34a'};
 					background: ${type === 'fixed' ? '#fef2f2' : type === 'available' ? '#eff6ff' : '#f0fdf4'};
+					padding: 4px;
+					position: relative;
+					z-index: ${type === 'netStudy' ? '20' : '10'};
 				`;
 
 				const minutes = type === 'fixed' ? totals.fixed : type === 'available' ? totals.available : totals.netStudy;
-				const hours = Math.floor(minutes / 60);
-				const mins = minutes % 60;
 
-				if (hours > 0) {
-					cellDiv.textContent = `${hours}h${mins > 0 ? ` ${mins}m` : ''}`;
+				// 순공시간 행에는 편집 모드일 때 입력 필드 추가
+				console.log('[NetStudyTime] Cell creation:', {
+					type,
+					isEditMode,
+					hasCallback: !!onUpdateNetStudyTime,
+					dateStr,
+					minutes,
+					totals
+				});
+
+				if (type === 'netStudy' && isEditMode && onUpdateNetStudyTime) {
+					console.log('[NetStudyTime] Creating input field for:', dateStr);
+					const input = document.createElement('input');
+					input.type = 'number';
+					input.min = '0';
+					input.step = '1';
+					input.value = String(minutes);
+					input.placeholder = '분';
+					input.style.cssText = `
+						width: 100%;
+						padding: 2px 4px;
+						border: 1px solid #d1d5db;
+						border-radius: 4px;
+						font-size: 12px;
+						text-align: center;
+						background: white;
+						cursor: pointer;
+						position: relative;
+						z-index: 30;
+						pointer-events: auto;
+					`;
+					input.addEventListener('click', (e) => {
+						console.log('[NetStudyTime] Input clicked:', dateStr);
+						e.stopPropagation();
+					});
+					input.addEventListener('focus', () => {
+						console.log('[NetStudyTime] Input focused:', dateStr);
+					});
+					input.addEventListener('change', (e) => {
+						const newValue = parseInt((e.target as HTMLInputElement).value) || 0;
+						console.log('[NetStudyTime] Value changed:', { dateStr, oldValue: minutes, newValue });
+						onUpdateNetStudyTime(dateStr, newValue);
+					});
+					cellDiv.appendChild(input);
+					console.log('[NetStudyTime] Input appended to cell');
 				} else {
-					cellDiv.textContent = `${mins}m`;
+					// 읽기 모드 또는 고정/가용 시간 행
+					const hours = Math.floor(minutes / 60);
+					const mins = minutes % 60;
+
+					if (hours > 0) {
+						cellDiv.textContent = `${hours}h${mins > 0 ? ` ${mins}m` : ''}`;
+					} else {
+						cellDiv.textContent = `${mins}m`;
+					}
 				}
 
 				rowDiv.appendChild(cellDiv);
@@ -287,7 +341,7 @@ export default function TimeSlotCalendar({
 
 		// 시간 그리드 하단에 추가
 		timeGridContainer.appendChild(summaryContainer);
-	}, [calculateDayTotals]);
+	}, [calculateDateTotals, isEditMode, onUpdateNetStudyTime]);
 
 	// Summary 행들을 업데이트
 	useEffect(() => {
@@ -448,17 +502,6 @@ export default function TimeSlotCalendar({
 						// fullcalendar timeZone="local"이므로 그대로 사용
 						const startDate = dayjs(info.start);
 						const endDate = dayjs(info.end);
-
-						// 날짜를 DayOfWeek enum으로 변환
-						const dayOfWeekNum = startDate.day();
-						const dayOfWeekMapping = DAY_OF_WEEK_MAPPING;
-						const dayOfWeek = dayOfWeekMapping[dayOfWeekNum];
-
-						// dayOfWeek 유효성 검증
-						if (!dayOfWeek) {
-							toast.error('잘못된 요일입니다.');
-							return;
-						}
 
 						// 활동 내용 입력받기
 						const activity = prompt('새로운 활동 내용을 입력하세요:');

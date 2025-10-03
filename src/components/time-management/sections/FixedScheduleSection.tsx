@@ -521,6 +521,40 @@ export default function FixedScheduleSection({
 							timeSlotsHandler.deleteItem(id);
 						}}
 						onAddTimeSlot={handleAddTimeSlotToCalendar}
+						netStudyTimes={(() => {
+							// NetStudyTime 배열을 Record<날짜, 분>으로 변환
+							const result = netStudyTimesHandler.data.reduce((acc, item) => {
+								const dateStr = new Date(item.date).toISOString().split('T')[0];
+								acc[dateStr] = item.duration;
+								return acc;
+							}, {} as Record<string, number>);
+							console.log('[FixedScheduleSection] Passing netStudyTimes:', result);
+							console.log('[FixedScheduleSection] isEditMode:', isEditMode);
+							return result;
+						})()}
+						onUpdateNetStudyTime={(date, duration) => {
+							console.log('[FixedScheduleSection] onUpdateNetStudyTime called:', { date, duration });
+							// 변경사항 추적
+							setPendingNetTimeChanges(prev => ({
+								...prev,
+								[date]: duration
+							}));
+
+							// 즉시 netStudyTimesHandler에 반영
+							const existingItem = netStudyTimesHandler.data.find(
+								item => new Date(item.date).toISOString().split('T')[0] === date
+							);
+
+							if (existingItem) {
+								console.log('[FixedScheduleSection] Updating existing item:', existingItem.id);
+								// 기존 항목 업데이트
+								netStudyTimesHandler.updateItem(existingItem.id, { duration });
+							} else {
+								console.log('[FixedScheduleSection] Adding new item for date:', date);
+								// 새 항목 추가
+								netStudyTimesHandler.addItem({ date: new Date(date), duration });
+							}
+						}}
 					/>
 				</CardContent>
 			</Card>
