@@ -1,4 +1,4 @@
-import { requireAuth } from '@/lib/auth/check-auth';
+import { verifyTokenFromRequest } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -8,7 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
  */
 export async function GET(req: NextRequest) {
 	try {
-		const authResult = await requireAuth(req);
+		const authResult = await verifyTokenFromRequest(req);
 		if (!authResult.success || !authResult.user) {
 			return NextResponse.json({ success: false, error: authResult.error }, { status: 401 });
 		}

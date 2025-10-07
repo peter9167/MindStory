@@ -36,13 +36,15 @@ import {
 	validateNetStudyTimes
 } from '@/lib/api/time-management/netStudyTimes';
 
+import { NetStudyTimePicker } from '@/components/ui/net-study-time-picker';
+
 import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
 import type { TimeSlotUpdateFields } from '@/types/time-management';
 import { FixedScheduleSettings } from '@/types/time-management';
 import {
 	Calendar
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import TimeSlotCalendar from '../../schedule/TimeSlotCalendar';
 
@@ -88,30 +90,6 @@ export default function FixedScheduleSection({
 		}
 	});
 
-	// NetStudyTime 배치 핸들러
-	const netStudyTimesHandler = useBatchDataHandler({
-		apiEndpoint: '/api/time-management/net-study-times/batch',
-		sessionId: '', // NetStudyTime은 sessionId가 필요 없음 (날짜 기반)
-		defaultItem: createDefaultNetStudyTime,
-		modelName: 'NetStudyTime',
-		validate: validateNetStudyTimes,
-		loadData: async () => {
-			try {
-				// 고정 스케줄의 시작/종료 날짜를 기준으로 NetStudyTime 로드
-				if (!fixedScheduleSettings?.startDate || !fixedScheduleSettings?.endDate) {
-					return [];
-				}
-				return await netStudyTimesApi.getByDateRange(
-					new Date(fixedScheduleSettings.startDate),
-					new Date(fixedScheduleSettings.endDate)
-				);
-			} catch (error) {
-				console.error('NetStudyTimes 로드 실패:', error);
-				return [];
-			}
-		}
-	});
-
 	// 고정 스케줄 설정 정보만 별도 관리 (DailyTimeSummary 로딩용)
 	const [fixedScheduleSettings, setFixedScheduleSettings] = useState<FixedScheduleSettings | null>(null);
 
@@ -121,6 +99,38 @@ export default function FixedScheduleSection({
 	// 캘린더 뷰 및 날짜 범위 추적
 	const [currentView, setCurrentView] = useState<'timeGridWeek' | 'dayGridMonth' | null>(null);
 	const [currentDateRange, setCurrentDateRange] = useState<{ start: Date; end: Date } | null>(null);
+
+	// currentDateRange를 ref로 관리하여 loadData에서 최신 값 참조
+	const currentDateRangeRef = useRef<{ start: Date; end: Date } | null>(null);
+	currentDateRangeRef.current = currentDateRange;
+
+	// NetStudyTime 배치 핸들러 - currentDateRange에 따라 동적으로 로드
+	const netStudyTimesHandler = useBatchDataHandler({
+		apiEndpoint: '/api/time-management/net-study-times/batch',
+		sessionId: '', // 빈 문자열 (수동 reload 사용)
+		defaultItem: createDefaultNetStudyTime,
+		modelName: 'NetStudyTime',
+		validate: validateNetStudyTimes,
+		loadData: async () => {
+			try {
+				// 현재 보고 있는 주간 범위의 NetStudyTime 로드 (ref 사용)
+				console.log('[NetStudyTime loadData] currentDateRange:', currentDateRangeRef.current);
+				if (!currentDateRangeRef.current) {
+					console.log('[NetStudyTime loadData] currentDateRange 없음 - 빈 배열 반환');
+					return [];
+				}
+				const result = await netStudyTimesApi.getByDateRange(
+					currentDateRangeRef.current.start,
+					currentDateRangeRef.current.end
+				);
+				console.log('[NetStudyTime loadData] 로드 완료:', result);
+				return result;
+			} catch (error) {
+				console.error('[NetStudyTime loadData] 로드 실패:', error);
+				return [];
+			}
+		}
+	});
 
 	// 저장 상태 체크 함수
 	const checkSaveStatus = useCallback(async () => {
@@ -207,6 +217,16 @@ export default function FixedScheduleSection({
 		loadFixedScheduleInfo();
 	}, [loadFixedScheduleInfo]);
 
+	// currentDateRange 변경 시 NetStudyTime 리로드
+	useEffect(() => {
+		console.log('[useEffect] currentDateRange 변경됨:', currentDateRange);
+		if (currentDateRange) {
+			console.log('[useEffect] NetStudyTime reload 호출');
+			netStudyTimesHandler.reload();
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [currentDateRange]);
+
 	// 체크 함수를 상위 컴포넌트에 전달
 	useEffect(() => {
 		if (onCheckSaveStatus) {
@@ -251,8 +271,6 @@ export default function FixedScheduleSection({
 		toast.success(`시간 슬롯이 추가되었습니다.`);
 	};
 
-	// 순공시간 저장 함수 제거 - netStudyTimesHandler.saveAll()로 대체
-
 	/**
 	 * 고정 시간표 설정 저장 핸들러 - 배치 핸들러 사용
 	 */
@@ -283,6 +301,21 @@ export default function FixedScheduleSection({
 	};
 
 	/**
+	 * 순공시간 변경 핸들러
+	 */
+	const handleNetStudyTimeChange = (dateStr: string, durationMinutes: number) => {
+		console.log('[순공시간 변경]', { dateStr, durationMinutes });
+		setPendingNetTimeChanges(prev => {
+			const updated = {
+				...prev,
+				[dateStr]: durationMinutes
+			};
+			console.log('[pendingNetTimeChanges 업데이트됨]', updated);
+			return updated;
+		});
+	};
+
+	/**
 	 * 주간 시간표 저장 핸들러 - useBatchDataHandler의 saveAll() 완전 활용
 	 */
 	const handleSaveTimeTable = async () => {
@@ -304,27 +337,70 @@ export default function FixedScheduleSection({
 			let netTimeSaveCount = 0;
 			if (Object.keys(pendingNetTimeChanges).length > 0) {
 				try {
-					// pendingNetTimeChanges를 NetStudyTime 항목으로 변환
+					console.log('[순공시간 저장 시작]', pendingNetTimeChanges);
+					console.log('[현재 netStudyTimesHandler.data]', netStudyTimesHandler.data);
+
+					// pendingNetTimeChanges를 create/update 작업으로 분류
+					const createItems: Array<{ date: Date; duration: number }> = [];
+					const updateItems: Array<{ id: string; data: { duration: number } }> = [];
+
 					Object.entries(pendingNetTimeChanges).forEach(([dateStr, duration]) => {
 						const existingItem = netStudyTimesHandler.data.find(
 							item => new Date(item.date).toISOString().split('T')[0] === dateStr
 						);
 
+						console.log(`[날짜 ${dateStr}] existingItem:`, existingItem);
+
 						if (existingItem) {
 							// 기존 항목 업데이트
-							netStudyTimesHandler.updateItem(existingItem.id, { duration });
+							console.log(`[날짜 ${dateStr}] 기존 항목 업데이트`, { id: existingItem.id, duration });
+							updateItems.push({ id: existingItem.id, data: { duration } });
 						} else {
 							// 새 항목 추가
-							netStudyTimesHandler.addItem({ date: new Date(dateStr), duration });
+							console.log(`[날짜 ${dateStr}] 새 항목 추가`, { date: dateStr, duration });
+							createItems.push({ date: new Date(dateStr), duration });
 						}
 					});
 
-					// NetStudyTime 데이터 저장
-					await netStudyTimesHandler.saveAll();
+					console.log('[Batch 요청 준비]', { createItems, updateItems });
+
+					// Batch API 직접 호출
+					const batchRequest = {
+						sessionId: sessionId || 'default', // sessionId 추가
+						operations: {
+							create: createItems,
+							update: updateItems,
+							delete: []
+						}
+					};
+
+					console.log('[Batch API 호출]', batchRequest);
+
+					const response = await fetch('/api/time-management/net-study-times/batch', {
+						method: 'POST',
+						headers: {
+							'Content-Type': 'application/json'
+						},
+						credentials: 'include',
+						body: JSON.stringify(batchRequest)
+					});
+
+					if (!response.ok) {
+						throw new Error(`HTTP error! status: ${response.status}`);
+					}
+
+					const result = await response.json();
+					console.log('[Batch API 응답]', result);
+
 					netTimeSaveCount = Object.keys(pendingNetTimeChanges).length;
+					console.log('[순공시간 저장 완료]', netTimeSaveCount);
 
 					// 저장 성공 후 변경사항 목록 클리어
 					setPendingNetTimeChanges({});
+
+					// 저장 후 데이터 리로드
+					await netStudyTimesHandler.reload();
+					console.log('[리로드 후 netStudyTimesHandler.data]', netStudyTimesHandler.data);
 
 				} catch (summaryError) {
 					console.error('순공시간 저장 실패:', summaryError);
@@ -353,74 +429,6 @@ export default function FixedScheduleSection({
 		if (mins === 0) return `${hours}시간`;
 		return `${hours}시간 ${mins}분`;
 	};
-
-	// 주차별 시간 현황 계산
-	const weeklyTimeStats = useMemo(() => {
-		if (!fixedScheduleSettings?.startDate || !fixedScheduleSettings?.endDate) {
-			return [];
-		}
-
-		const startDate = new Date(fixedScheduleSettings.startDate);
-		const endDate = new Date(fixedScheduleSettings.endDate);
-		const weeks: Array<{
-			weekNumber: number;
-			startDate: Date;
-			endDate: Date;
-			fixedMinutes: number;
-			availableMinutes: number;
-			netStudyMinutes: number;
-		}> = [];
-
-		let currentWeekStart = new Date(startDate);
-		let weekNumber = 1;
-
-		while (currentWeekStart <= endDate) {
-			// 현재 주의 종료일 계산 (7일 후 또는 전체 종료일 중 빠른 것)
-			const currentWeekEnd = new Date(currentWeekStart);
-			currentWeekEnd.setDate(currentWeekEnd.getDate() + 6);
-			const actualWeekEnd = currentWeekEnd > endDate ? endDate : currentWeekEnd;
-
-			// 이 주에 속하는 TimeSlot 필터링 및 시간 계산
-			let fixedMinutes = 0;
-			let availableMinutes = 0;
-
-			timeSlotsHandler.data.forEach(slot => {
-				const slotDate = new Date(slot.startDateTime);
-				if (slotDate >= currentWeekStart && slotDate <= actualWeekEnd) {
-					const duration = (new Date(slot.endDateTime).getTime() - new Date(slot.startDateTime).getTime()) / (1000 * 60);
-					if (slot.isFixed) {
-						fixedMinutes += duration;
-					} else {
-						availableMinutes += duration;
-					}
-				}
-			});
-
-			// 이 주에 속하는 NetStudyTime 계산
-			let netStudyMinutes = 0;
-			netStudyTimesHandler.data.forEach(netTime => {
-				const netDate = new Date(netTime.date);
-				if (netDate >= currentWeekStart && netDate <= actualWeekEnd) {
-					netStudyMinutes += netTime.duration;
-				}
-			});
-
-			weeks.push({
-				weekNumber,
-				startDate: new Date(currentWeekStart),
-				endDate: new Date(actualWeekEnd),
-				fixedMinutes: Math.round(fixedMinutes),
-				availableMinutes: Math.round(availableMinutes),
-				netStudyMinutes: Math.round(netStudyMinutes)
-			});
-
-			// 다음 주로 이동
-			currentWeekStart.setDate(currentWeekStart.getDate() + 7);
-			weekNumber++;
-		}
-
-		return weeks;
-	}, [fixedScheduleSettings, timeSlotsHandler.data, netStudyTimesHandler.data]);
 
 	// 날짜별 시간 통계 (Week 뷰용)
 	const dailyTimeStats = useMemo(() => {
@@ -678,22 +686,40 @@ export default function FixedScheduleSection({
 								<TableHeader>
 									<TableRow>
 										<TableHead>날짜</TableHead>
-										<TableHead className="text-right">고정시간</TableHead>
-										<TableHead className="text-right">가용시간</TableHead>
-										<TableHead className="text-right">순공시간</TableHead>
+										<TableHead className="text-center">고정시간</TableHead>
+										<TableHead className="text-center">가용시간</TableHead>
+										<TableHead className="text-center">순공시간</TableHead>
 									</TableRow>
 								</TableHeader>
 								<TableBody>
-									{dailyTimeStats.map((stat, idx) => (
-										<TableRow key={idx}>
-											<TableCell className="font-medium">
-												{stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
-											</TableCell>
-											<TableCell className="text-right">{formatMinutes(stat.fixedMinutes)}</TableCell>
-											<TableCell className="text-right">{formatMinutes(stat.availableMinutes)}</TableCell>
-											<TableCell className="text-right">{formatMinutes(stat.netStudyMinutes)}</TableCell>
-										</TableRow>
-									))}
+									{dailyTimeStats.map((stat, idx) => {
+										const dateStr = stat.date.toISOString().split('T')[0];
+										const currentNetStudyMinutes = pendingNetTimeChanges[dateStr] ?? stat.netStudyMinutes;
+
+										return (
+											<TableRow key={idx}>
+												<TableCell className="font-medium">
+													{stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
+												</TableCell>
+												<TableCell className="text-center">{formatMinutes(stat.fixedMinutes)}</TableCell>
+												<TableCell className="text-center">{formatMinutes(stat.availableMinutes)}</TableCell>
+												<TableCell>
+													{isEditMode ? (
+														<div className="flex justify-center items-center">
+															<NetStudyTimePicker
+																durationMinutes={currentNetStudyMinutes}
+																onChange={(minutes) => handleNetStudyTimeChange(dateStr, minutes)}
+															/>
+														</div>
+													) : (
+														<div className="text-center">
+															{formatMinutes(currentNetStudyMinutes)}
+														</div>
+													)}
+												</TableCell>
+											</TableRow>
+										);
+									})}
 								</TableBody>
 							</Table>
 						</div>

@@ -80,6 +80,7 @@ export const netStudyTimesApi = {
 				headers: {
 					'Content-Type': 'application/json'
 				},
+				credentials: 'include',
 				body: JSON.stringify(request)
 			});
 
@@ -107,7 +108,8 @@ export const netStudyTimesApi = {
 				method: 'GET',
 				headers: {
 					'Content-Type': 'application/json'
-				}
+				},
+				credentials: 'include'
 			}
 		);
 
@@ -129,7 +131,8 @@ export const netStudyTimesApi = {
 			method: 'GET',
 			headers: {
 				'Content-Type': 'application/json'
-			}
+			},
+			credentials: 'include'
 		});
 
 		if (!response.ok) {
