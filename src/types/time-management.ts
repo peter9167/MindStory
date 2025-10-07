@@ -49,6 +49,9 @@ export type FixedScheduleSettingsUpdateInput = Prisma.FixedScheduleSettingsUpdat
 export type TimeSlotCreateInput = Prisma.TimeSlotCreateInput;
 export type TimeSlotUpdateInput = Prisma.TimeSlotUpdateInput;
 
+// TimeSlot 업데이트용 간소화 타입 (nested 관계 제외)
+export type TimeSlotUpdateFields = Partial<Omit<TimeSlot, 'id' | 'createdAt' | 'updatedAt' | 'netStudyTime' | 'fixedSchedule'>>;
+
 export type NetStudyTimeCreateInput = Prisma.NetStudyTimeCreateInput;
 export type NetStudyTimeUpdateInput = Prisma.NetStudyTimeUpdateInput;
 

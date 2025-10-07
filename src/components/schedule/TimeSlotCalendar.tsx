@@ -8,6 +8,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import dayjs from '@/utils/dayjs';
+import type { TimeSlot, TimeSlotUpdateFields } from '@/types/time-management';
 
 // FullCalendar 이벤트 인터페이스
 interface CalendarEvent {
@@ -31,21 +32,6 @@ interface CalendarEvent {
 	};
 }
 
-// TimeSlot 타입 (실제 DB 스키마 반영)
-interface TimeSlot {
-	id: string;
-	fixedScheduleId: string;
-	startDateTime: Date;
-	endDateTime: Date;
-	activity: string;
-	isFixed: boolean;
-	netStudyTimeId?: string | null; // NetStudyTime 관계
-	netStudyTime?: {
-		date: Date;
-		duration: number;
-	} | null;
-}
-
 // 요일 매핑 상수들 (사용하지 않음 - 날짜 기반으로 변경됨)
 
 // 색상 테마
@@ -65,13 +51,10 @@ const EVENT_COLORS = {
 interface TimeSlotCalendarProps {
 	timeSlots: TimeSlot[];
 	isEditMode: boolean;
-	onUpdateTimeSlot: (id: string, updates: Partial<TimeSlot>) => void;
+	onUpdateTimeSlot: (id: string, updates: TimeSlotUpdateFields) => void;
 	onDeleteTimeSlot: (id: string) => void;
 	onAddTimeSlot: (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available', activity: string) => void;
 	onDateSelect?: (date: Date) => void;
-	// 순공시간 관련
-	netStudyTimes?: Record<string, number>; // 날짜(YYYY-MM-DD) -> 분 단위 순공시간
-	onUpdateNetStudyTime?: (date: string, duration: number) => void;
 }
 
 export default function TimeSlotCalendar({
@@ -81,8 +64,6 @@ export default function TimeSlotCalendar({
 	onDeleteTimeSlot,
 	onAddTimeSlot,
 	onDateSelect,
-	netStudyTimes = {},
-	onUpdateNetStudyTime
 }: TimeSlotCalendarProps) {
 	const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
 	const [currentView, setCurrentView] = useState<'timeGridWeek' | 'dayGridMonth'>('timeGridWeek');
@@ -135,229 +116,15 @@ export default function TimeSlotCalendar({
 		setCalendarEvents(newCalendarEvents);
 	}, [timeSlots, currentView, convertTimeSlotsToCalendarEvents]);
 
-	// 특정 날짜의 시간 합계 계산 함수
-	const calculateDateTotals = useCallback((date: Date) => {
-		const dateStr = dayjs(date).format('YYYY-MM-DD');
-
-		// 해당 날짜의 TimeSlot들 필터링
-		const dateTimeSlots = timeSlots.filter(slot => {
-			const slotDate = dayjs(slot.startDateTime).format('YYYY-MM-DD');
-			return slotDate === dateStr;
-		});
-
-		let fixedMinutes = 0;
-		let availableMinutes = 0;
-
-		dateTimeSlots.forEach(slot => {
-			const startDT = dayjs(slot.startDateTime);
-			const endDT = dayjs(slot.endDateTime);
-			const duration = endDT.diff(startDT, 'minute');
-
-			if (slot.isFixed) {
-				fixedMinutes += duration;
-			} else {
-				availableMinutes += duration;
-			}
-		});
-
-		// 순공시간은 netStudyTimes에서 가져옴
-		const netStudyMinutes = netStudyTimes[dateStr] || 0;
-
-		return {
-			fixed: Math.round(fixedMinutes),
-			available: Math.round(availableMinutes),
-			netStudy: Math.round(netStudyMinutes)
-		};
-	}, [timeSlots, netStudyTimes]);
-
-	// FullCalendar 그리드에 Summary 행들을 추가하는 함수
-	const addSummaryRowsToCalendar = useCallback(() => {
-		if (!calendarRef.current) return;
-
-		const calendarApi = calendarRef.current.getApi();
-		const calendarEl = (calendarApi as any).el;
-
-		// 기존 summary 행들 제거
-		const existingSummary = calendarEl.querySelector('.custom-summary-rows');
-		if (existingSummary) {
-			existingSummary.remove();
-		}
-
-		// 시간 그리드 컨테이너 찾기
-		const timeGridContainer = calendarEl.querySelector('.fc-timegrid-body');
-		if (!timeGridContainer) return;
-
-		// 현재 보이는 주의 날짜들 가져오기
-		const view = calendarApi.view;
-		const startDate = dayjs(view.currentStart);
-		const endDate = dayjs(view.currentEnd);
-		const weekDates: Date[] = [];
-		let currentDate = startDate;
-		while (currentDate.isBefore(endDate, 'day')) {
-			weekDates.push(currentDate.toDate());
-			currentDate = currentDate.add(1, 'day');
-		}
-
-		// Summary 행들을 담을 컨테이너 생성
-		const summaryContainer = document.createElement('div');
-		summaryContainer.className = 'custom-summary-rows';
-		summaryContainer.style.cssText = `
-			display: grid;
-			grid-template-columns: auto 1fr;
-			border-top: 1px solid #e5e7eb;
-			background: white;
-			position: relative;
-			z-index: 10;
-		`;
-
-		// 시간 라벨 컬럼 (왼쪽)
-		const timeLabelsContainer = document.createElement('div');
-		timeLabelsContainer.className = 'summary-time-labels';
-		timeLabelsContainer.style.cssText = `
-			display: flex;
-			flex-direction: column;
-			width: 50px;
-			border-right: 1px solid #e5e7eb;
-		`;
-
-		// 각 행의 라벨 생성
-		['고정', '가용', '순공'].forEach((label, index) => {
-			const labelDiv = document.createElement('div');
-			labelDiv.textContent = label;
-			labelDiv.style.cssText = `
-				height: 40px;
-				display: flex;
-				align-items: center;
-				justify-content: center;
-				font-size: 14px;
-				font-weight: 600;
-				border-bottom: ${index < 2 ? '1px solid #e5e7eb' : 'none'};
-			`;
-			timeLabelsContainer.appendChild(labelDiv);
-		});
-
-		// 요일 데이터 컨테이너 (오른쪽)
-		const dataContainer = document.createElement('div');
-		dataContainer.className = 'summary-data-container';
-		dataContainer.style.cssText = `
-			display: grid;
-			grid-template-rows: repeat(3, 40px);
-		`;
-
-		// 각 행 생성
-		['fixed', 'available', 'netStudy'].forEach((type, rowIndex) => {
-			const rowDiv = document.createElement('div');
-			rowDiv.style.cssText = `
-				display: grid;
-				grid-template-columns: repeat(7, 1fr);
-				border-bottom: ${rowIndex < 2 ? '1px solid #e5e7eb' : 'none'};
-			`;
-
-			// 날짜별 셀 생성 (7개)
-			weekDates.forEach((date, dayIndex) => {
-				const totals = calculateDateTotals(date);
-				const dateStr = dayjs(date).format('YYYY-MM-DD');
-				const cellDiv = document.createElement('div');
-				cellDiv.style.cssText = `
-					display: flex;
-					align-items: center;
-					justify-content: center;
-					font-size: 12px;
-					border-right: ${dayIndex < 6 ? '1px solid #e5e7eb' : 'none'};
-					color: ${type === 'fixed' ? '#dc2626' : type === 'available' ? '#2563eb' : '#16a34a'};
-					background: ${type === 'fixed' ? '#fef2f2' : type === 'available' ? '#eff6ff' : '#f0fdf4'};
-					padding: 4px;
-					position: relative;
-					z-index: ${type === 'netStudy' ? '20' : '10'};
-				`;
-
-				const minutes = type === 'fixed' ? totals.fixed : type === 'available' ? totals.available : totals.netStudy;
-
-				// 순공시간 행에는 편집 모드일 때 입력 필드 추가
-				console.log('[NetStudyTime] Cell creation:', {
-					type,
-					isEditMode,
-					hasCallback: !!onUpdateNetStudyTime,
-					dateStr,
-					minutes,
-					totals
-				});
-
-				if (type === 'netStudy' && isEditMode && onUpdateNetStudyTime) {
-					console.log('[NetStudyTime] Creating input field for:', dateStr);
-					const input = document.createElement('input');
-					input.type = 'number';
-					input.min = '0';
-					input.step = '1';
-					input.value = String(minutes);
-					input.placeholder = '분';
-					input.style.cssText = `
-						width: 100%;
-						padding: 2px 4px;
-						border: 1px solid #d1d5db;
-						border-radius: 4px;
-						font-size: 12px;
-						text-align: center;
-						background: white;
-						cursor: pointer;
-						position: relative;
-						z-index: 30;
-						pointer-events: auto;
-					`;
-					input.addEventListener('click', (e) => {
-						console.log('[NetStudyTime] Input clicked:', dateStr);
-						e.stopPropagation();
-					});
-					input.addEventListener('focus', () => {
-						console.log('[NetStudyTime] Input focused:', dateStr);
-					});
-					input.addEventListener('change', (e) => {
-						const newValue = parseInt((e.target as HTMLInputElement).value) || 0;
-						console.log('[NetStudyTime] Value changed:', { dateStr, oldValue: minutes, newValue });
-						onUpdateNetStudyTime(dateStr, newValue);
-					});
-					cellDiv.appendChild(input);
-					console.log('[NetStudyTime] Input appended to cell');
-				} else {
-					// 읽기 모드 또는 고정/가용 시간 행
-					const hours = Math.floor(minutes / 60);
-					const mins = minutes % 60;
-
-					if (hours > 0) {
-						cellDiv.textContent = `${hours}h${mins > 0 ? ` ${mins}m` : ''}`;
-					} else {
-						cellDiv.textContent = `${mins}m`;
-					}
-				}
-
-				rowDiv.appendChild(cellDiv);
-			});
-
-			dataContainer.appendChild(rowDiv);
-		});
-
-		summaryContainer.appendChild(timeLabelsContainer);
-		summaryContainer.appendChild(dataContainer);
-
-		// 시간 그리드 하단에 추가
-		timeGridContainer.appendChild(summaryContainer);
-	}, [calculateDateTotals, isEditMode, onUpdateNetStudyTime]);
-
-	// Summary 행들을 업데이트
-	useEffect(() => {
-		const timer = setTimeout(() => addSummaryRowsToCalendar(), 100);
-		return () => clearTimeout(timer);
-	}, [addSummaryRowsToCalendar]);
-
 	return (
-		<div className="time-calendar-wrapper">
+		<div className="fullcalendar-container">
 			<FullCalendar
 				ref={calendarRef}
 				plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
 				initialView="timeGridWeek"
 				timeZone="local"
 				headerToolbar={{
-					left: 'prev,next today',
+					left: 'prev,next',
 					center: 'title',
 					right: 'dayGridMonth,timeGridWeek'
 				}}
@@ -370,6 +137,7 @@ export default function TimeSlotCalendar({
 					const newView = arg.view.type as 'timeGridWeek' | 'dayGridMonth';
 					setCurrentView(newView);
 				}}
+				
 				eventResize={(info) => {
 					if (isEditMode) {
 						if (!info.event.start || !info.event.end) return;

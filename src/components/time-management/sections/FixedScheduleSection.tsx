@@ -6,6 +6,16 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import DatePicker from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 // 고정 스케줄 설정 관리 API
 import {
@@ -29,13 +39,12 @@ import {
 } from '@/lib/api/time-management/netStudyTimes';
 
 import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
-import { FIXED_ROWS, TimeScheduleRow } from '@/types/schedule';
-import type { TimeSlot as PrismaTimeSlot } from '@/types/time-management';
-import { DayOfWeek, FixedScheduleSettings } from '@/types/time-management';
+import type { TimeSlotUpdateFields } from '@/types/time-management';
+import { FixedScheduleSettings } from '@/types/time-management';
 import {
 	Calendar
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import TimeSlotCalendar from '../../schedule/TimeSlotCalendar';
 
@@ -334,6 +343,82 @@ export default function FixedScheduleSection({
 		}
 	};
 
+	// 분 단위를 "Xh Ym" 형식으로 변환
+	const formatMinutes = (minutes: number): string => {
+		const hours = Math.floor(minutes / 60);
+		const mins = minutes % 60;
+		if (hours === 0) return `${mins}분`;
+		if (mins === 0) return `${hours}시간`;
+		return `${hours}시간 ${mins}분`;
+	};
+
+	// 주차별 시간 현황 계산
+	const weeklyTimeStats = useMemo(() => {
+		if (!fixedScheduleSettings?.startDate || !fixedScheduleSettings?.endDate) {
+			return [];
+		}
+
+		const startDate = new Date(fixedScheduleSettings.startDate);
+		const endDate = new Date(fixedScheduleSettings.endDate);
+		const weeks: Array<{
+			weekNumber: number;
+			startDate: Date;
+			endDate: Date;
+			fixedMinutes: number;
+			availableMinutes: number;
+			netStudyMinutes: number;
+		}> = [];
+
+		let currentWeekStart = new Date(startDate);
+		let weekNumber = 1;
+
+		while (currentWeekStart <= endDate) {
+			// 현재 주의 종료일 계산 (7일 후 또는 전체 종료일 중 빠른 것)
+			const currentWeekEnd = new Date(currentWeekStart);
+			currentWeekEnd.setDate(currentWeekEnd.getDate() + 6);
+			const actualWeekEnd = currentWeekEnd > endDate ? endDate : currentWeekEnd;
+
+			// 이 주에 속하는 TimeSlot 필터링 및 시간 계산
+			let fixedMinutes = 0;
+			let availableMinutes = 0;
+
+			timeSlotsHandler.data.forEach(slot => {
+				const slotDate = new Date(slot.startDateTime);
+				if (slotDate >= currentWeekStart && slotDate <= actualWeekEnd) {
+					const duration = (new Date(slot.endDateTime).getTime() - new Date(slot.startDateTime).getTime()) / (1000 * 60);
+					if (slot.isFixed) {
+						fixedMinutes += duration;
+					} else {
+						availableMinutes += duration;
+					}
+				}
+			});
+
+			// 이 주에 속하는 NetStudyTime 계산
+			let netStudyMinutes = 0;
+			netStudyTimesHandler.data.forEach(netTime => {
+				const netDate = new Date(netTime.date);
+				if (netDate >= currentWeekStart && netDate <= actualWeekEnd) {
+					netStudyMinutes += netTime.duration;
+				}
+			});
+
+			weeks.push({
+				weekNumber,
+				startDate: new Date(currentWeekStart),
+				endDate: new Date(actualWeekEnd),
+				fixedMinutes: Math.round(fixedMinutes),
+				availableMinutes: Math.round(availableMinutes),
+				netStudyMinutes: Math.round(netStudyMinutes)
+			});
+
+			// 다음 주로 이동
+			currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+			weekNumber++;
+		}
+
+		return weeks;
+	}, [fixedScheduleSettings, timeSlotsHandler.data, netStudyTimesHandler.data]);
 
 	return (
 		<div className="space-y-6">
@@ -514,48 +599,42 @@ export default function FixedScheduleSection({
 					<TimeSlotCalendar
 						timeSlots={timeSlotsHandler.data}
 						isEditMode={isEditMode}
-						onUpdateTimeSlot={(id, updates) => {
+						onUpdateTimeSlot={(id, updates: TimeSlotUpdateFields) => {
 							timeSlotsHandler.updateItem(id, updates);
 						}}
 						onDeleteTimeSlot={(id) => {
 							timeSlotsHandler.deleteItem(id);
 						}}
 						onAddTimeSlot={handleAddTimeSlotToCalendar}
-						netStudyTimes={(() => {
-							// NetStudyTime 배열을 Record<날짜, 분>으로 변환
-							const result = netStudyTimesHandler.data.reduce((acc, item) => {
-								const dateStr = new Date(item.date).toISOString().split('T')[0];
-								acc[dateStr] = item.duration;
-								return acc;
-							}, {} as Record<string, number>);
-							console.log('[FixedScheduleSection] Passing netStudyTimes:', result);
-							console.log('[FixedScheduleSection] isEditMode:', isEditMode);
-							return result;
-						})()}
-						onUpdateNetStudyTime={(date, duration) => {
-							console.log('[FixedScheduleSection] onUpdateNetStudyTime called:', { date, duration });
-							// 변경사항 추적
-							setPendingNetTimeChanges(prev => ({
-								...prev,
-								[date]: duration
-							}));
-
-							// 즉시 netStudyTimesHandler에 반영
-							const existingItem = netStudyTimesHandler.data.find(
-								item => new Date(item.date).toISOString().split('T')[0] === date
-							);
-
-							if (existingItem) {
-								console.log('[FixedScheduleSection] Updating existing item:', existingItem.id);
-								// 기존 항목 업데이트
-								netStudyTimesHandler.updateItem(existingItem.id, { duration });
-							} else {
-								console.log('[FixedScheduleSection] Adding new item for date:', date);
-								// 새 항목 추가
-								netStudyTimesHandler.addItem({ date: new Date(date), duration });
-							}
-						}}
 					/>
+
+					<Table>
+						<TableCaption>A list of your recent invoices.</TableCaption>
+						<TableHeader>
+							<TableRow>
+							<TableHead className="w-[100px]">Invoice</TableHead>
+							<TableHead>Status</TableHead>
+							<TableHead>Method</TableHead>
+							<TableHead className="text-right">Amount</TableHead>
+							</TableRow>
+						</TableHeader>
+						{/* <TableBody>
+							{invoices.map((invoice) => (
+							<TableRow key={invoice.invoice}>
+								<TableCell className="font-medium">{invoice.invoice}</TableCell>
+								<TableCell>{invoice.paymentStatus}</TableCell>
+								<TableCell>{invoice.paymentMethod}</TableCell>
+								<TableCell className="text-right">{invoice.totalAmount}</TableCell>
+							</TableRow>
+							))}
+						</TableBody> */}
+						<TableFooter>
+							<TableRow>
+							<TableCell colSpan={3}>Total</TableCell>
+							<TableCell className="text-right">$2,500.00</TableCell>
+							</TableRow>
+						</TableFooter>
+					</Table>
 				</CardContent>
 			</Card>
 		</div>
