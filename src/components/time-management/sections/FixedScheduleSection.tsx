@@ -1,5 +1,6 @@
 'use client';
 
+import dayjs from 'dayjs';
 
 // UI 컴포넌트
 import { Button } from '@/components/ui/button';
@@ -346,7 +347,7 @@ export default function FixedScheduleSection({
 
 					Object.entries(pendingNetTimeChanges).forEach(([dateStr, duration]) => {
 						const existingItem = netStudyTimesHandler.data.find(
-							item => new Date(item.date).toISOString().split('T')[0] === dateStr
+							item => dayjs(item.date).format('YYYY-MM-DD') === dateStr
 						);
 
 						console.log(`[날짜 ${dateStr}] existingItem:`, existingItem);
@@ -356,9 +357,10 @@ export default function FixedScheduleSection({
 							console.log(`[날짜 ${dateStr}] 기존 항목 업데이트`, { id: existingItem.id, duration });
 							updateItems.push({ id: existingItem.id, data: { duration } });
 						} else {
-							// 새 항목 추가
-							console.log(`[날짜 ${dateStr}] 새 항목 추가`, { date: dateStr, duration });
-							createItems.push({ date: new Date(dateStr), duration });
+							// 새 항목 추가 - dayjs를 사용하여 로컬 시간대 기준으로 Date 생성
+							const localDate = dayjs(dateStr).toDate();
+							console.log(`[날짜 ${dateStr}] 새 항목 추가`, { date: localDate, dateStr, duration });
+							createItems.push({ date: localDate, duration });
 						}
 					});
 
@@ -448,14 +450,14 @@ export default function FixedScheduleSection({
 
 		// 7일간 순회 (일~토)
 		for (let i = 0; i < 7; i++) {
-			const dateStr = currentDate.toISOString().split('T')[0];
+			const dateStr = dayjs(currentDate).format('YYYY-MM-DD');
 
 			// 해당 날짜의 TimeSlot 필터링 및 합계
 			let fixedMinutes = 0;
 			let availableMinutes = 0;
 
 			timeSlotsHandler.data.forEach(slot => {
-				const slotDate = new Date(slot.startDateTime).toISOString().split('T')[0];
+				const slotDate = dayjs(slot.startDateTime).format('YYYY-MM-DD');
 				if (slotDate === dateStr) {
 					const duration = (new Date(slot.endDateTime).getTime() - new Date(slot.startDateTime).getTime()) / (1000 * 60);
 					if (slot.isFixed) {
@@ -468,7 +470,7 @@ export default function FixedScheduleSection({
 
 			// 해당 날짜의 NetStudyTime 찾기
 			const netTime = netStudyTimesHandler.data.find(
-				nt => new Date(nt.date).toISOString().split('T')[0] === dateStr
+				nt => dayjs(nt.date).format('YYYY-MM-DD') === dateStr
 			);
 
 			// 요일 이름 배열
@@ -584,7 +586,7 @@ export default function FixedScheduleSection({
 							{isEditMode ? (
 								<div>
 									<DatePicker
-										value={settingsHandler.data[0]?.startDate ? new Date(settingsHandler.data[0].startDate).toISOString().split('T')[0] : ''}
+										value={settingsHandler.data[0]?.startDate ? dayjs(settingsHandler.data[0].startDate).format('YYYY-MM-DD') : ''}
 										onChange={(date) => {
 											const firstItem = settingsHandler.data[0];
 											if (firstItem) {
@@ -612,7 +614,7 @@ export default function FixedScheduleSection({
 							{isEditMode ? (
 								<div>
 									<DatePicker
-										value={settingsHandler.data[0]?.endDate ? new Date(settingsHandler.data[0].endDate).toISOString().split('T')[0] : ''}
+										value={settingsHandler.data[0]?.endDate ? dayjs(settingsHandler.data[0].endDate).format('YYYY-MM-DD') : ''}
 										onChange={(date) => {
 											const firstItem = settingsHandler.data[0];
 											if (firstItem) {
@@ -693,7 +695,7 @@ export default function FixedScheduleSection({
 								</TableHeader>
 								<TableBody>
 									{dailyTimeStats.map((stat, idx) => {
-										const dateStr = stat.date.toISOString().split('T')[0];
+										const dateStr = dayjs(stat.date).format('YYYY-MM-DD');
 										const currentNetStudyMinutes = pendingNetTimeChanges[dateStr] ?? stat.netStudyMinutes;
 
 										return (
