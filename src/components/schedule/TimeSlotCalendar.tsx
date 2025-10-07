@@ -55,6 +55,8 @@ interface TimeSlotCalendarProps {
 	onDeleteTimeSlot: (id: string) => void;
 	onAddTimeSlot: (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available', activity: string) => void;
 	onDateSelect?: (date: Date) => void;
+	onViewChange?: (view: 'timeGridWeek' | 'dayGridMonth') => void;
+	onDateRangeChange?: (start: Date, end: Date) => void;
 }
 
 export default function TimeSlotCalendar({
@@ -64,6 +66,8 @@ export default function TimeSlotCalendar({
 	onDeleteTimeSlot,
 	onAddTimeSlot,
 	onDateSelect,
+	onViewChange,
+	onDateRangeChange,
 }: TimeSlotCalendarProps) {
 	const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
 	const [currentView, setCurrentView] = useState<'timeGridWeek' | 'dayGridMonth'>('timeGridWeek');
@@ -136,8 +140,18 @@ export default function TimeSlotCalendar({
 				datesSet={(arg) => {
 					const newView = arg.view.type as 'timeGridWeek' | 'dayGridMonth';
 					setCurrentView(newView);
+
+					// 뷰 변경 콜백 호출
+					if (onViewChange) {
+						onViewChange(newView);
+					}
+
+					// 날짜 범위 콜백 호출
+					if (onDateRangeChange) {
+						onDateRangeChange(arg.start, arg.end);
+					}
 				}}
-				
+
 				eventResize={(info) => {
 					if (isEditMode) {
 						if (!info.event.start || !info.event.end) return;

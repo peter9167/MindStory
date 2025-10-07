@@ -9,9 +9,7 @@ import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
-  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -119,6 +117,10 @@ export default function FixedScheduleSection({
 
 	// 순공시간 변경사항을 추적 (저장하지 않은 변경사항) - 날짜별로 관리
 	const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Record<string, number>>({});
+
+	// 캘린더 뷰 및 날짜 범위 추적
+	const [currentView, setCurrentView] = useState<'timeGridWeek' | 'dayGridMonth' | null>(null);
+	const [currentDateRange, setCurrentDateRange] = useState<{ start: Date; end: Date } | null>(null);
 
 	// 저장 상태 체크 함수
 	const checkSaveStatus = useCallback(async () => {
@@ -420,6 +422,64 @@ export default function FixedScheduleSection({
 		return weeks;
 	}, [fixedScheduleSettings, timeSlotsHandler.data, netStudyTimesHandler.data]);
 
+	// 날짜별 시간 통계 (Week 뷰용)
+	const dailyTimeStats = useMemo(() => {
+		if (!currentDateRange || currentView !== 'timeGridWeek') {
+			return [];
+		}
+
+		const stats: Array<{
+			date: Date;
+			dayOfWeek: string;
+			fixedMinutes: number;
+			availableMinutes: number;
+			netStudyMinutes: number;
+		}> = [];
+
+		const currentDate = new Date(currentDateRange.start);
+
+		// 7일간 순회 (일~토)
+		for (let i = 0; i < 7; i++) {
+			const dateStr = currentDate.toISOString().split('T')[0];
+
+			// 해당 날짜의 TimeSlot 필터링 및 합계
+			let fixedMinutes = 0;
+			let availableMinutes = 0;
+
+			timeSlotsHandler.data.forEach(slot => {
+				const slotDate = new Date(slot.startDateTime).toISOString().split('T')[0];
+				if (slotDate === dateStr) {
+					const duration = (new Date(slot.endDateTime).getTime() - new Date(slot.startDateTime).getTime()) / (1000 * 60);
+					if (slot.isFixed) {
+						fixedMinutes += duration;
+					} else {
+						availableMinutes += duration;
+					}
+				}
+			});
+
+			// 해당 날짜의 NetStudyTime 찾기
+			const netTime = netStudyTimesHandler.data.find(
+				nt => new Date(nt.date).toISOString().split('T')[0] === dateStr
+			);
+
+			// 요일 이름 배열
+			const dayNames = ['일', '월', '화', '수', '목', '금', '토'] as const;
+
+			stats.push({
+				date: new Date(currentDate),
+				dayOfWeek: dayNames[currentDate.getDay()] as string,
+				fixedMinutes: Math.round(fixedMinutes),
+				availableMinutes: Math.round(availableMinutes),
+				netStudyMinutes: netTime?.duration || 0
+			});
+
+			currentDate.setDate(currentDate.getDate() + 1);
+		}
+
+		return stats;
+	}, [currentDateRange, currentView, timeSlotsHandler.data, netStudyTimesHandler.data]);
+
 	return (
 		<div className="space-y-6">
 			{/* 활동 목표 및 방법 안내 카드 */}
@@ -606,35 +666,38 @@ export default function FixedScheduleSection({
 							timeSlotsHandler.deleteItem(id);
 						}}
 						onAddTimeSlot={handleAddTimeSlotToCalendar}
+						onViewChange={setCurrentView}
+						onDateRangeChange={(start, end) => setCurrentDateRange({ start, end })}
 					/>
 
-					<Table>
-						<TableCaption>A list of your recent invoices.</TableCaption>
-						<TableHeader>
-							<TableRow>
-							<TableHead className="w-[100px]">Invoice</TableHead>
-							<TableHead>Status</TableHead>
-							<TableHead>Method</TableHead>
-							<TableHead className="text-right">Amount</TableHead>
-							</TableRow>
-						</TableHeader>
-						{/* <TableBody>
-							{invoices.map((invoice) => (
-							<TableRow key={invoice.invoice}>
-								<TableCell className="font-medium">{invoice.invoice}</TableCell>
-								<TableCell>{invoice.paymentStatus}</TableCell>
-								<TableCell>{invoice.paymentMethod}</TableCell>
-								<TableCell className="text-right">{invoice.totalAmount}</TableCell>
-							</TableRow>
-							))}
-						</TableBody> */}
-						<TableFooter>
-							<TableRow>
-							<TableCell colSpan={3}>Total</TableCell>
-							<TableCell className="text-right">$2,500.00</TableCell>
-							</TableRow>
-						</TableFooter>
-					</Table>
+					{/* 주간 시간 통계 테이블 (Week 뷰에서만 표시) */}
+					{currentView === 'timeGridWeek' && dailyTimeStats.length > 0 && (
+						<div className="mt-6">
+							<h3 className="text-lg font-semibold text-gray-800 mb-3">주간 시간 통계</h3>
+							<Table>
+								<TableHeader>
+									<TableRow>
+										<TableHead>날짜</TableHead>
+										<TableHead className="text-right">고정시간</TableHead>
+										<TableHead className="text-right">가용시간</TableHead>
+										<TableHead className="text-right">순공시간</TableHead>
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{dailyTimeStats.map((stat, idx) => (
+										<TableRow key={idx}>
+											<TableCell className="font-medium">
+												{stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
+											</TableCell>
+											<TableCell className="text-right">{formatMinutes(stat.fixedMinutes)}</TableCell>
+											<TableCell className="text-right">{formatMinutes(stat.availableMinutes)}</TableCell>
+											<TableCell className="text-right">{formatMinutes(stat.netStudyMinutes)}</TableCell>
+										</TableRow>
+									))}
+								</TableBody>
+							</Table>
+						</div>
+					)}
 				</CardContent>
 			</Card>
 		</div>
