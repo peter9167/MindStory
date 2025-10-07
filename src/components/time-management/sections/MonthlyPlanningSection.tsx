@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import MonthlyPlanning from '../../self-observation/MonthlyPlanning';
 // 자동 저장 기능 제거 - 수동 저장만 사용
 
@@ -24,8 +24,8 @@ interface MonthlyPlanningSectionProps {
   isAutoSaving?: boolean;
 }
 
-export default function MonthlyPlanningSection({ 
-  isEditMode, 
+export default function MonthlyPlanningSection({
+  isEditMode,
   onDataChange,
   sessionId,
   sessionData,
@@ -41,6 +41,12 @@ export default function MonthlyPlanningSection({
 
   const [isLoading, setIsLoading] = useState(false);
 
+  // onDataChange를 ref로 관리하여 무한 루프 방지
+  const onDataChangeRef = useRef(onDataChange);
+  useEffect(() => {
+    onDataChangeRef.current = onDataChange;
+  }, [onDataChange]);
+
   // 자동 저장 제거 - MonthlyPlanning 컴포넌트에서 수동 저장 처리
 
   // MonthlyPlanning 컴포넌트에서 데이터 변경 시 처리
@@ -50,7 +56,7 @@ export default function MonthlyPlanningSection({
       events: data.events || [],
       dailyPlans: data.dailyPlans || []
     };
-    
+
     // 데이터가 실제로 변경된 경우에만 업데이트
     setPlanningData(prev => {
       if (JSON.stringify(prev) === JSON.stringify(newData)) {
@@ -63,9 +69,10 @@ export default function MonthlyPlanningSection({
   // 데이터 변경 시 부모에게 알림 (초기 로딩 제외)
   useEffect(() => {
     if (!isLoading) {
-      onDataChange(planningData);
+      onDataChangeRef.current(planningData);
     }
-  }, [planningData, isLoading, onDataChange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planningData, isLoading]);
 
   return (
     <div className="space-y-6">

@@ -40,7 +40,7 @@ import {
   type RoadmapOtherPlan
 } from '@/lib/api/learning-roadmap';
 import { strategicSubjectPlanApi } from '@/lib/api/strategic-subject-plans';
-import TimeRangeSelectorButton from '@/components/ui/time-range-selector-button';
+import SimpleTimeSelector from '@/components/ui/simple-time-selector';
 import DatePicker from '../../ui/date-picker';
 
 interface EmbeddedLearningRoadmapProps {
@@ -588,14 +588,18 @@ export default function EmbeddedLearningRoadmap({
                     {/* 학습시간 */}
                     <TableCell>
                       {isEditMode ? (
-                        <TimeRangeSelectorButton
-                          value={row.studyTime}
-                          onChange={(timeRange) => subjectStudiesHandler.updateItem(row.id, { studyTime: timeRange })}
-                          placeholder="시간 선택"
-                          size="sm"
-                          className="w-full h-9"
-                          title="과목별 학습시간 선택"
-                          description="해당 과목의 학습시간을 선택해주세요"
+                        <SimpleTimeSelector
+                          startTime={row.studyTime?.split('-')[0]?.trim() || ''}
+                          endTime={row.studyTime?.split('-')[1]?.trim() || ''}
+                          onStartTimeChange={(time) => {
+                            const endTime = row.studyTime?.split('-')[1]?.trim() || '';
+                            subjectStudiesHandler.updateItem(row.id, { studyTime: endTime ? `${time}-${endTime}` : time });
+                          }}
+                          onEndTimeChange={(time) => {
+                            const startTime = row.studyTime?.split('-')[0]?.trim() || '';
+                            subjectStudiesHandler.updateItem(row.id, { studyTime: startTime ? `${startTime}-${time}` : time });
+                          }}
+                          className="justify-center"
                         />
                       ) : (
                         <div className="text-center text-sm">

@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
-import { Input } from '@/components/ui/input';
+import React, { useRef, useEffect, useMemo } from 'react';
+import { Label } from '@/components/ui/label';
+import { TimePickerInput } from '@/components/ui/time-picker-input';
 import { cn } from '@/lib/utils';
 
 interface SimpleTimeSelectorProps {
@@ -19,50 +20,98 @@ export default function SimpleTimeSelector({
   onEndTimeChange,
   className
 }: SimpleTimeSelectorProps) {
+  const startMinuteRef = useRef<HTMLInputElement>(null);
+  const startHourRef = useRef<HTMLInputElement>(null);
+  const endMinuteRef = useRef<HTMLInputElement>(null);
+  const endHourRef = useRef<HTMLInputElement>(null);
 
-  const formatTimeInput = (time: string): string => {
-    // HH:MM 형식으로 변환
-    if (!time) return '';
-
-    // 이미 올바른 형식이면 그대로 반환
-    if (/^\d{2}:\d{2}$/.test(time)) return time;
-
-    // 숫자만 입력된 경우 자동으로 포맷팅
-    const numbers = time.replace(/\D/g, '');
-
-    if (numbers.length <= 2) {
-      return numbers;
-    } else if (numbers.length <= 4) {
-      return `${numbers.slice(0, 2)}:${numbers.slice(2)}`;
+  // prop을 Date로 변환 (useMemo 사용하여 재계산 방지)
+  const startDate = useMemo(() => {
+    if (startTime && startTime.includes(':')) {
+      const [hour, minute] = startTime.split(':');
+      const newDate = new Date();
+      newDate.setHours(parseInt(hour, 10));
+      newDate.setMinutes(parseInt(minute, 10));
+      newDate.setSeconds(0);
+      newDate.setMilliseconds(0);
+      return newDate;
     }
+    return undefined;
+  }, [startTime]);
 
-    return time;
+  const endDate = useMemo(() => {
+    if (endTime && endTime.includes(':')) {
+      const [hour, minute] = endTime.split(':');
+      const newDate = new Date();
+      newDate.setHours(parseInt(hour, 10));
+      newDate.setMinutes(parseInt(minute, 10));
+      newDate.setSeconds(0);
+      newDate.setMilliseconds(0);
+      return newDate;
+    }
+    return undefined;
+  }, [endTime]);
+
+  // Date를 HH:MM 형식으로 변환해서 parent에 전달
+  const handleStartDateChange = (date: Date | undefined) => {
+    if (date) {
+      const hours = date.getHours().toString().padStart(2, '0');
+      const minutes = date.getMinutes().toString().padStart(2, '0');
+      onStartTimeChange(`${hours}:${minutes}`);
+    } else {
+      onStartTimeChange('');
+    }
   };
 
-  const handleTimeChange = (value: string, onChange: (time: string) => void) => {
-    const formatted = formatTimeInput(value);
-    onChange(formatted);
+  const handleEndDateChange = (date: Date | undefined) => {
+    if (date) {
+      const hours = date.getHours().toString().padStart(2, '0');
+      const minutes = date.getMinutes().toString().padStart(2, '0');
+      onEndTimeChange(`${hours}:${minutes}`);
+    } else {
+      onEndTimeChange('');
+    }
   };
 
   return (
-    <div className={cn("flex items-center space-x-2", className)}>
-      <Input
-        type="text"
-        placeholder="09:00"
-        value={startTime}
-        onChange={(e) => handleTimeChange(e.target.value, onStartTimeChange)}
-        className="w-20 text-center text-sm"
-        maxLength={5}
-      />
-      <span className="text-gray-400 text-sm">~</span>
-      <Input
-        type="text"
-        placeholder="10:00"
-        value={endTime}
-        onChange={(e) => handleTimeChange(e.target.value, onEndTimeChange)}
-        className="w-20 text-center text-sm"
-        maxLength={5}
-      />
+    <div className={cn("flex items-center gap-2", className)}>
+      <div className="flex items-center gap-1">
+        <TimePickerInput
+          picker="hours"
+          date={startDate}
+          setDate={handleStartDateChange}
+          ref={startHourRef}
+          onRightFocus={() => startMinuteRef.current?.focus()}
+        />
+        <span className="text-gray-600">:</span>
+        <TimePickerInput
+          picker="minutes"
+          date={startDate}
+          setDate={handleStartDateChange}
+          ref={startMinuteRef}
+          onLeftFocus={() => startHourRef.current?.focus()}
+          onRightFocus={() => endHourRef.current?.focus()}
+        />
+      </div>
+      <span className="text-gray-400 text-sm">-</span>
+      <div className="flex items-center gap-1">
+        <TimePickerInput
+          picker="hours"
+          date={endDate}
+          setDate={handleEndDateChange}
+          ref={endHourRef}
+          onRightFocus={() => endMinuteRef.current?.focus()}
+          onLeftFocus={() => startMinuteRef.current?.focus()}
+        />
+        <span className="text-gray-600">:</span>
+        <TimePickerInput
+          picker="minutes"
+          date={endDate}
+          setDate={handleEndDateChange}
+          ref={endMinuteRef}
+          onLeftFocus={() => endHourRef.current?.focus()}
+        />
+      </div>
     </div>
   );
 }

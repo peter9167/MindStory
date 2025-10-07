@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { TimePickerInput } from '@/components/ui/time-picker-input';
 import { Clock, ArrowRight } from 'lucide-react';
 
 interface TimeRangeSelectionModalProps {
@@ -30,10 +31,13 @@ export default function TimeRangeSelectionModal({
   title = '시간 범위 선택',
   description = '시작 시간과 종료 시간을 선택해주세요'
 }: TimeRangeSelectionModalProps) {
-  const [startHour, setStartHour] = useState('');
-  const [startMinute, setStartMinute] = useState('');
-  const [endHour, setEndHour] = useState('');
-  const [endMinute, setEndMinute] = useState('');
+  const [startDate, setStartDate] = useState<Date | undefined>(undefined);
+  const [endDate, setEndDate] = useState<Date | undefined>(undefined);
+
+  const startMinuteRef = useRef<HTMLInputElement>(null);
+  const startHourRef = useRef<HTMLInputElement>(null);
+  const endMinuteRef = useRef<HTMLInputElement>(null);
+  const endHourRef = useRef<HTMLInputElement>(null);
 
   // 모달이 열릴 때마다 현재 시간 범위로 초기화
   useEffect(() => {
@@ -42,12 +46,21 @@ export default function TimeRangeSelectionModal({
         // "09:00-18:00" 또는 "오전 9시 - 오후 6시" 같은 형식 파싱
         const timeRangePattern = /(\d{1,2}):?(\d{0,2})\s*[-~]\s*(\d{1,2}):?(\d{0,2})/;
         const match = currentTimeRange.match(timeRangePattern);
-        
+
         if (match) {
-          setStartHour(match[1].padStart(2, '0'));
-          setStartMinute((match[2] || '00').padStart(2, '0'));
-          setEndHour(match[3].padStart(2, '0'));
-          setEndMinute((match[4] || '00').padStart(2, '0'));
+          const newStartDate = new Date();
+          newStartDate.setHours(parseInt(match[1], 10));
+          newStartDate.setMinutes(parseInt(match[2] || '0', 10));
+          newStartDate.setSeconds(0);
+          newStartDate.setMilliseconds(0);
+          setStartDate(newStartDate);
+
+          const newEndDate = new Date();
+          newEndDate.setHours(parseInt(match[3], 10));
+          newEndDate.setMinutes(parseInt(match[4] || '0', 10));
+          newEndDate.setSeconds(0);
+          newEndDate.setMilliseconds(0);
+          setEndDate(newEndDate);
         } else {
           // 파싱 실패 시 초기화
           resetValues();
@@ -59,17 +72,20 @@ export default function TimeRangeSelectionModal({
   }, [isOpen, currentTimeRange]);
 
   const resetValues = () => {
-    setStartHour('');
-    setStartMinute('');
-    setEndHour('');
-    setEndMinute('');
-  };
+    const newStartDate = new Date();
+    newStartDate.setHours(9);
+    newStartDate.setMinutes(0);
+    newStartDate.setSeconds(0);
+    newStartDate.setMilliseconds(0);
+    setStartDate(newStartDate);
 
-  // 시간 옵션 생성 (0-23)
-  const hours = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'));
-  
-  // 분 옵션 생성 (00, 15, 30, 45 - 일반적인 시간 단위)
-  const minutes = ['00', '15', '30', '45'];
+    const newEndDate = new Date();
+    newEndDate.setHours(18);
+    newEndDate.setMinutes(0);
+    newEndDate.setSeconds(0);
+    newEndDate.setMilliseconds(0);
+    setEndDate(newEndDate);
+  };
 
   // 빠른 설정 옵션들
   const quickOptions = [
@@ -84,26 +100,41 @@ export default function TimeRangeSelectionModal({
   const handleQuickSelect = (start: string, end: string) => {
     const [startH, startM] = start.split(':');
     const [endH, endM] = end.split(':');
-    setStartHour(startH);
-    setStartMinute(startM);
-    setEndHour(endH);
-    setEndMinute(endM);
+
+    const newStartDate = new Date();
+    newStartDate.setHours(parseInt(startH, 10));
+    newStartDate.setMinutes(parseInt(startM, 10));
+    newStartDate.setSeconds(0);
+    newStartDate.setMilliseconds(0);
+    setStartDate(newStartDate);
+
+    const newEndDate = new Date();
+    newEndDate.setHours(parseInt(endH, 10));
+    newEndDate.setMinutes(parseInt(endM, 10));
+    newEndDate.setSeconds(0);
+    newEndDate.setMilliseconds(0);
+    setEndDate(newEndDate);
   };
 
   const handleSave = () => {
     // 모든 필드가 선택되었는지 확인
-    if (!startHour || !startMinute || !endHour || !endMinute) {
+    if (!startDate || !endDate) {
       return;
     }
 
     // 시작 시간이 종료 시간보다 늦은지 확인
-    const startTime = parseInt(startHour) * 60 + parseInt(startMinute);
-    const endTime = parseInt(endHour) * 60 + parseInt(endMinute);
-    
+    const startTime = startDate.getHours() * 60 + startDate.getMinutes();
+    const endTime = endDate.getHours() * 60 + endDate.getMinutes();
+
     if (startTime >= endTime) {
       alert('시작 시간은 종료 시간보다 빨라야 합니다.');
       return;
     }
+
+    const startHour = startDate.getHours().toString().padStart(2, '0');
+    const startMinute = startDate.getMinutes().toString().padStart(2, '0');
+    const endHour = endDate.getHours().toString().padStart(2, '0');
+    const endMinute = endDate.getMinutes().toString().padStart(2, '0');
 
     const timeRange = `${startHour}:${startMinute}-${endHour}:${endMinute}`;
     onSave(timeRange);
@@ -111,7 +142,6 @@ export default function TimeRangeSelectionModal({
   };
 
   const handleCancel = () => {
-    resetValues();
     onClose();
   };
 
@@ -127,7 +157,7 @@ export default function TimeRangeSelectionModal({
             {description}
           </DialogDescription>
         </DialogHeader>
-        
+
         <div className="py-6 space-y-6">
           {/* 빠른 설정 */}
           <div>
@@ -150,36 +180,37 @@ export default function TimeRangeSelectionModal({
           {/* 시간 선택 */}
           <div>
             <h4 className="text-sm font-medium text-gray-700 mb-3">상세 설정</h4>
-            <div className="flex items-center justify-center space-x-4">
+            <div className="flex items-center justify-center gap-4">
               {/* 시작 시간 */}
-              <div className="flex flex-col items-center space-y-2">
-                <label className="text-sm font-medium text-gray-700">시작 시간</label>
-                <div className="flex items-center space-x-2">
-                  <Select value={startHour} onValueChange={setStartHour}>
-                    <SelectTrigger className="w-[80px]">
-                      <SelectValue placeholder="시" />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-[200px]">
-                      {hours.map((hour) => (
-                        <SelectItem key={hour} value={hour}>
-                          {hour}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <span className="text-gray-600">:</span>
-                  <Select value={startMinute} onValueChange={setStartMinute}>
-                    <SelectTrigger className="w-[80px]">
-                      <SelectValue placeholder="분" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {minutes.map((minute) => (
-                        <SelectItem key={minute} value={minute}>
-                          {minute}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+              <div className="flex flex-col items-center">
+                <label className="text-sm font-medium text-gray-700 mb-2">시작 시간</label>
+                <div className="flex items-center gap-2">
+                  <div className="grid gap-1 text-center">
+                    <Label htmlFor="start-hours" className="text-xs">
+                      시
+                    </Label>
+                    <TimePickerInput
+                      picker="hours"
+                      date={startDate}
+                      setDate={setStartDate}
+                      ref={startHourRef}
+                      onRightFocus={() => startMinuteRef.current?.focus()}
+                    />
+                  </div>
+                  <div className="text-lg font-bold text-gray-600 pt-5">:</div>
+                  <div className="grid gap-1 text-center">
+                    <Label htmlFor="start-minutes" className="text-xs">
+                      분
+                    </Label>
+                    <TimePickerInput
+                      picker="minutes"
+                      date={startDate}
+                      setDate={setStartDate}
+                      ref={startMinuteRef}
+                      onLeftFocus={() => startHourRef.current?.focus()}
+                      onRightFocus={() => endHourRef.current?.focus()}
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -189,34 +220,35 @@ export default function TimeRangeSelectionModal({
               </div>
 
               {/* 종료 시간 */}
-              <div className="flex flex-col items-center space-y-2">
-                <label className="text-sm font-medium text-gray-700">종료 시간</label>
-                <div className="flex items-center space-x-2">
-                  <Select value={endHour} onValueChange={setEndHour}>
-                    <SelectTrigger className="w-[80px]">
-                      <SelectValue placeholder="시" />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-[200px]">
-                      {hours.map((hour) => (
-                        <SelectItem key={hour} value={hour}>
-                          {hour}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <span className="text-gray-600">:</span>
-                  <Select value={endMinute} onValueChange={setEndMinute}>
-                    <SelectTrigger className="w-[80px]">
-                      <SelectValue placeholder="분" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {minutes.map((minute) => (
-                        <SelectItem key={minute} value={minute}>
-                          {minute}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+              <div className="flex flex-col items-center">
+                <label className="text-sm font-medium text-gray-700 mb-2">종료 시간</label>
+                <div className="flex items-center gap-2">
+                  <div className="grid gap-1 text-center">
+                    <Label htmlFor="end-hours" className="text-xs">
+                      시
+                    </Label>
+                    <TimePickerInput
+                      picker="hours"
+                      date={endDate}
+                      setDate={setEndDate}
+                      ref={endHourRef}
+                      onRightFocus={() => endMinuteRef.current?.focus()}
+                      onLeftFocus={() => startMinuteRef.current?.focus()}
+                    />
+                  </div>
+                  <div className="text-lg font-bold text-gray-600 pt-5">:</div>
+                  <div className="grid gap-1 text-center">
+                    <Label htmlFor="end-minutes" className="text-xs">
+                      분
+                    </Label>
+                    <TimePickerInput
+                      picker="minutes"
+                      date={endDate}
+                      setDate={setEndDate}
+                      ref={endMinuteRef}
+                      onLeftFocus={() => endHourRef.current?.focus()}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -224,14 +256,14 @@ export default function TimeRangeSelectionModal({
 
           {/* 선택된 시간 범위 표시 */}
           <div className="text-center">
-            {startHour && startMinute && endHour && endMinute ? (
+            {startDate && endDate ? (
               <div className="inline-flex items-center px-4 py-3 bg-blue-50 rounded-lg">
                 <Clock className="h-5 w-5 text-blue-600 mr-3" />
                 <span className="text-lg font-medium text-blue-800">
-                  {startHour}:{startMinute} - {endHour}:{endMinute}
+                  {startDate.getHours().toString().padStart(2, '0')}:{startDate.getMinutes().toString().padStart(2, '0')} - {endDate.getHours().toString().padStart(2, '0')}:{endDate.getMinutes().toString().padStart(2, '0')}
                 </span>
                 <span className="ml-3 text-sm text-blue-600">
-                  ({Math.floor((parseInt(endHour) * 60 + parseInt(endMinute) - parseInt(startHour) * 60 - parseInt(startMinute)) / 60)}시간 {(parseInt(endHour) * 60 + parseInt(endMinute) - parseInt(startHour) * 60 - parseInt(startMinute)) % 60}분)
+                  ({Math.floor((endDate.getHours() * 60 + endDate.getMinutes() - startDate.getHours() * 60 - startDate.getMinutes()) / 60)}시간 {(endDate.getHours() * 60 + endDate.getMinutes() - startDate.getHours() * 60 - startDate.getMinutes()) % 60}분)
                 </span>
               </div>
             ) : (
@@ -244,10 +276,10 @@ export default function TimeRangeSelectionModal({
           <Button variant="outline" onClick={handleCancel}>
             취소
           </Button>
-          <Button 
+          <Button
             onClick={handleSave}
             className="bg-blue-600 hover:bg-blue-700"
-            disabled={!startHour || !startMinute || !endHour || !endMinute}
+            disabled={!startDate || !endDate}
           >
             선택 완료
           </Button>

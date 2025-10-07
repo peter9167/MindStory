@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { TimePickerInput } from '@/components/ui/time-picker-input';
 import { Clock } from 'lucide-react';
 
 interface TimeSelectionModalProps {
@@ -26,48 +27,44 @@ export default function TimeSelectionModal({
   onSave,
   currentTime = ''
 }: TimeSelectionModalProps) {
-  const [selectedHour, setSelectedHour] = useState('');
-  const [selectedMinute, setSelectedMinute] = useState('');
+  const [date, setDate] = useState<Date | undefined>(undefined);
+  const minuteRef = useRef<HTMLInputElement>(null);
+  const hourRef = useRef<HTMLInputElement>(null);
 
   // 모달이 열릴 때마다 현재 시간으로 초기화
   useEffect(() => {
     if (isOpen) {
       if (currentTime && currentTime.includes(':')) {
         const [hour, minute] = currentTime.split(':');
-        setSelectedHour(hour || '');
-        setSelectedMinute(minute || '');
+        const newDate = new Date();
+        newDate.setHours(parseInt(hour, 10));
+        newDate.setMinutes(parseInt(minute, 10));
+        newDate.setSeconds(0);
+        newDate.setMilliseconds(0);
+        setDate(newDate);
       } else {
-        setSelectedHour('');
-        setSelectedMinute('');
+        const newDate = new Date();
+        newDate.setHours(9);
+        newDate.setMinutes(0);
+        newDate.setSeconds(0);
+        newDate.setMilliseconds(0);
+        setDate(newDate);
       }
     }
   }, [isOpen, currentTime]);
 
-  // 시간 옵션 생성 (0-23)
-  const hours = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'));
-  
-  // 분 옵션 생성 (00-59)
-  const minutes = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'));
-
   const handleSave = () => {
-    // 시간과 분이 모두 선택되었는지 확인
-    if (!selectedHour || !selectedMinute) {
-      return; // 선택되지 않았으면 저장하지 않음
+    if (!date) {
+      return;
     }
-    const time = `${selectedHour}:${selectedMinute}`;
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    const time = `${hours}:${minutes}`;
     onSave(time);
     onClose();
   };
 
   const handleCancel = () => {
-    // 초기값으로 리셋
-    if (currentTime) {
-      setSelectedHour(currentTime.split(':')[0] || '');
-      setSelectedMinute(currentTime.split(':')[1] || '');
-    } else {
-      setSelectedHour('');
-      setSelectedMinute('');
-    }
     onClose();
   };
 
@@ -83,53 +80,46 @@ export default function TimeSelectionModal({
             관찰 시간대를 선택해주세요
           </DialogDescription>
         </DialogHeader>
-        
+
         <div className="py-6">
-          <div className="flex items-center justify-center space-x-4">
-            {/* 시간 선택 */}
-            <div className="flex flex-col items-center space-y-2">
-              <label className="text-sm font-medium text-gray-700">시</label>
-              <Select value={selectedHour} onValueChange={setSelectedHour}>
-                <SelectTrigger className="w-[100px]">
-                  <SelectValue placeholder="선택" />
-                </SelectTrigger>
-                <SelectContent className="max-h-[200px]">
-                  {hours.map((hour) => (
-                    <SelectItem key={hour} value={hour}>
-                      {hour}시
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          <div className="flex items-center justify-center gap-2">
+            <div className="grid gap-1 text-center">
+              <Label htmlFor="hours" className="text-xs">
+                시
+              </Label>
+              <TimePickerInput
+                picker="hours"
+                date={date}
+                setDate={setDate}
+                ref={hourRef}
+                onRightFocus={() => minuteRef.current?.focus()}
+              />
             </div>
-
-            <div className="text-2xl font-bold text-gray-600 pt-6">:</div>
-
-            {/* 분 선택 */}
-            <div className="flex flex-col items-center space-y-2">
-              <label className="text-sm font-medium text-gray-700">분</label>
-              <Select value={selectedMinute} onValueChange={setSelectedMinute}>
-                <SelectTrigger className="w-[100px]">
-                  <SelectValue placeholder="선택" />
-                </SelectTrigger>
-                <SelectContent className="max-h-[200px]">
-                  {minutes.map((minute) => (
-                    <SelectItem key={minute} value={minute}>
-                      {minute}분
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="text-2xl font-bold text-gray-600 pt-5">:</div>
+            <div className="grid gap-1 text-center">
+              <Label htmlFor="minutes" className="text-xs">
+                분
+              </Label>
+              <TimePickerInput
+                picker="minutes"
+                date={date}
+                setDate={setDate}
+                ref={minuteRef}
+                onLeftFocus={() => hourRef.current?.focus()}
+              />
+            </div>
+            <div className="flex h-10 items-center pt-5">
+              <Clock className="ml-2 h-4 w-4 text-purple-600" />
             </div>
           </div>
 
           {/* 선택된 시간 표시 */}
           <div className="mt-6 text-center">
-            {selectedHour && selectedMinute ? (
+            {date ? (
               <div className="inline-flex items-center px-4 py-2 bg-purple-50 rounded-lg">
                 <Clock className="h-4 w-4 text-purple-600 mr-2" />
                 <span className="text-lg font-medium text-purple-800">
-                  {selectedHour}:{selectedMinute}
+                  {date.getHours().toString().padStart(2, '0')}:{date.getMinutes().toString().padStart(2, '0')}
                 </span>
               </div>
             ) : (
@@ -142,10 +132,10 @@ export default function TimeSelectionModal({
           <Button variant="outline" onClick={handleCancel}>
             취소
           </Button>
-          <Button 
+          <Button
             onClick={handleSave}
             className="bg-purple-600 hover:bg-purple-700"
-            disabled={!selectedHour || !selectedMinute}
+            disabled={!date}
           >
             선택 완료
           </Button>

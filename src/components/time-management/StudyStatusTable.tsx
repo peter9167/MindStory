@@ -1,15 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
+import { Label } from '@/components/ui/label';
+import { TimePickerInput } from '@/components/ui/time-picker-input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
 } from '@/components/ui/select';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -236,41 +238,10 @@ export default function StudyStatusTable({
                 {/* 주간 평균시간 */}
                 <td className="border border-gray-200 px-3 py-3">
                   {isEditMode ? (
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-1">
-                        <Input
-                          type="number"
-                          min="0"
-                          max="999"
-                          value={Math.floor(displayData.weeklyHours) === 0 ? '' : Math.floor(displayData.weeklyHours)}
-                          onChange={(e) => {
-                            const hours = parseInt(e.target.value) || 0;
-                            const currentMinutes = Math.round((displayData.weeklyHours % 1) * 60);
-                            handleEditChange(item.id, 'weeklyHours', hours + currentMinutes / 60);
-                          }}
-                          className="w-16 text-sm text-center"
-                          placeholder="0"
-                        />
-                        <span className="text-sm text-gray-600 whitespace-nowrap">시간</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Input
-                          type="number"
-                          min="0"
-                          max="999"
-                          value={Math.round((displayData.weeklyHours % 1) * 60) === 0 ? '' : Math.round((displayData.weeklyHours % 1) * 60)}
-                          onChange={(e) => {
-                            const hours = Math.floor(displayData.weeklyHours);
-                            const minutes = parseInt(e.target.value) || 0;
-                            // 분 값을 그대로 저장 (60분 이상이어도 시간으로 변환하지 않음)
-                            handleEditChange(item.id, 'weeklyHours', hours + minutes / 60);
-                          }}
-                          className="w-16 text-sm text-center"
-                          placeholder="0"
-                        />
-                        <span className="text-sm text-gray-600 whitespace-nowrap">분</span>
-                      </div>
-                    </div>
+                    <WeeklyHoursInput
+                      weeklyHours={displayData.weeklyHours}
+                      onChange={(newHours) => handleEditChange(item.id, 'weeklyHours', newHours)}
+                    />
                   ) : (
                     <div className="text-sm text-gray-700">
                       {Math.floor(displayData.weeklyHours)}시간{Math.round((displayData.weeklyHours % 1) * 60) > 0 ? ` ${Math.round((displayData.weeklyHours % 1) * 60)}분` : ''}
