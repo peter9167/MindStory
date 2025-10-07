@@ -22,7 +22,6 @@ model User {
   profileCompleted           Boolean                     @default(false) @map("profile_completed")
   createdAt                  DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                  DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(6)
-  learningRoadmaps           LearningRoadmap[]
   monthlyPlans               MonthlyPlan[]
   projectPlans               ProjectPlan[]
   refreshTokens              RefreshToken[]
@@ -31,6 +30,9 @@ model User {
   studySubjects              StudySubject[]
   timeManagementSessions     TimeManagementSession[]
   fixedScheduleSettings      FixedScheduleSettings[]
+  studyGoals                 StudyGoal[]
+  subjectStudies             SubjectStudy[]
+  roadmapOtherPlans          RoadmapOtherPlan[]
 
   @@unique([oauthProvider, oauthId])
   @@index([email])
@@ -67,7 +69,6 @@ model TimeManagementSession {
   monthlyPlanningCompleted   Boolean                     @default(false) @map("monthly_planning_completed")
   createdAt                  DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                  DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(6)
-  learningRoadmaps           LearningRoadmap[]
   monthlyPlans               MonthlyPlan[]
   projectPlans               ProjectPlan[]
   selfObservations           SelfObservation[]
@@ -75,6 +76,9 @@ model TimeManagementSession {
   studySubjects              StudySubject[]
   user                       User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
   fixedScheduleSettings      FixedScheduleSettings[]
+  studyGoals                 StudyGoal[]
+  subjectStudies             SubjectStudy[]
+  roadmapOtherPlans          RoadmapOtherPlan[]
 
   @@index([userId])
   @@index([userId, isCompleted])
@@ -348,74 +352,65 @@ model ExamScope {
   @@map("exam_scopes")
 }
 
-model LearningRoadmap {
-  id               String                @id @default(uuid()) @db.Uuid
-  sessionId        String                @map("session_id") @db.Uuid
-  userId           String                @map("user_id") @db.Uuid
-  roadmapTitle     String                @map("roadmap_title") @db.VarChar(200)
-  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  session          TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  otherPlanMetas   OtherPlanMeta[]
-  studyPeriods     StudyPeriod[]
-  subjectLearnings SubjectLearning[]
+model StudyGoal {
+  id                     String                 @id @default(uuid()) @db.Uuid
+  sessionId              String                 @map("session_id") @db.Uuid
+  userId                 String                 @map("user_id") @db.Uuid
+  targetRank             String                 @default("") @map("target_rank") @db.VarChar(100)
+  totalSubjectScore      String                 @default("") @map("total_subject_score") @db.VarChar(100)
+  strategicSubjectScore  String                 @default("") @map("strategic_subject_score") @db.VarChar(100)
+  createdAt              DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  session                TimeManagementSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user                   User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId])
+  @@index([userId])
+  @@index([sessionId])
+  @@index([userId, sessionId])
+  @@map("study_goals")
+}
+
+model SubjectStudy {
+  id              String                 @id @default(uuid()) @db.Uuid
+  sessionId       String                 @map("session_id") @db.Uuid
+  userId          String                 @map("user_id") @db.Uuid
+  subject         String                 @db.VarChar(100)
+  isCustomSubject Boolean                @default(false) @map("is_custom_subject")
+  studyContent    String                 @map("study_content")
+  studyAmount     String                 @map("study_amount")
+  studyTime       String                 @map("study_time")
+  dailyGoal       String                 @map("daily_goal")
+  studyDate       String                 @map("study_date")
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  session         TimeManagementSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user            User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([sessionId])
   @@index([userId, sessionId])
-  @@map("learning_roadmaps")
+  @@map("subject_studies")
 }
 
-model StudyPeriod {
-  id                   String          @id @default(uuid()) @db.Uuid
-  roadmapId            String          @map("roadmap_id") @db.Uuid
-  periodType           String          @map("period_type") @db.VarChar(100)
-  dayOfWeek            DayOfWeek       @map("day_of_week")
-  studyHours           Int             @map("study_hours")
-  totalSubjects        String?         @map("total_subjects")
-  totalTargetScore     String?         @map("total_target_score")
-  firstHalfSubjects    String?         @map("first_half_subjects")
-  firstHalfTargetScore String?         @map("first_half_target_score")
-  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
-  roadmap              LearningRoadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+model RoadmapOtherPlan {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  sessionId           String                 @map("session_id") @db.Uuid
+  userId              String                 @map("user_id") @db.Uuid
+  plan                String
+  expectedTime        String                 @map("expected_time")
+  focusItems          String                 @map("focus_items")
+  achievementStrategy String                 @map("achievement_strategy")
+  thingsToGiveUp      String                 @map("things_to_give_up")
+  createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  session             TimeManagementSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user                User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([roadmapId])
-  @@map("study_periods")
-}
-
-model SubjectLearning {
-  id               String          @id @default(uuid()) @db.Uuid
-  roadmapId        String          @map("roadmap_id") @db.Uuid
-  subjectName      String          @map("subject_name") @db.VarChar(100)
-  learningMaterial String          @map("learning_material")
-  learningAmount   String          @map("learning_amount")
-  learningTime     String          @map("learning_time")
-  learningGoal     String          @map("learning_goal")
-  learningDate     DateTime        @map("learning_date") @db.Date
-  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
-  roadmap          LearningRoadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
-
-  @@index([roadmapId])
-  @@map("subject_learnings")
-}
-
-model OtherPlanMeta {
-  id                  String          @id @default(uuid()) @db.Uuid
-  roadmapId           String          @map("roadmap_id") @db.Uuid
-  planName            String          @map("plan_name") @db.VarChar(200)
-  expectedTiming      String          @map("expected_timing")
-  keyPoints           String?         @map("key_points")
-  achievementStrategy String?         @map("achievement_strategy")
-  desiredOutcomes     String?         @map("desired_outcomes")
-  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
-  roadmap             LearningRoadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
-
-  @@index([roadmapId])
-  @@map("other_plan_metas")
+  @@index([userId])
+  @@index([sessionId])
+  @@index([userId, sessionId])
+  @@map("roadmap_other_plans")
 }
 
 model MonthlyPlan {

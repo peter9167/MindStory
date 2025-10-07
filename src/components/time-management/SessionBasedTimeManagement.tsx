@@ -231,6 +231,15 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
       } else if (sectionKey === 'selfObservation') {
         // 자기 관찰 분석은 내부에서 저장을 처리하므로 별도 저장 로직이 필요 없음
         toast.success('자기 관찰 분석은 섹션 내부에서 저장됩니다.');
+      } else if (sectionKey === 'strategicSubjects') {
+        // 전략 과목 선택은 내부에서 저장을 처리하므로 별도 저장 로직이 필요 없음
+        toast.success('전략 과목 선택은 섹션 내부에서 저장됩니다.');
+      } else if (sectionKey === 'learningRoadmap') {
+        // 학습 로드맵은 내부에서 저장을 처리하므로 별도 저장 로직이 필요 없음
+        toast.success('학습 로드맵은 섹션 내부에서 저장됩니다.');
+      } else if (sectionKey === 'monthlyPlanning') {
+        // 월간 계획은 내부에서 저장을 처리하므로 별도 저장 로직이 필요 없음
+        toast.success('월간 계획은 섹션 내부에서 저장됩니다.');
       } else {
         // 다른 섹션들은 아직 개별 API로 마이그레이션 대기 중
         toast.info('해당 섹션의 저장 기능이 아직 구현되지 않았습니다.');
