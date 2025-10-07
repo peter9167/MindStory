@@ -1,0 +1,154 @@
+export interface StrategicSubject {
+  id: string;
+  strategicSelectionId: string;
+  subjectName: string;
+  score: number | null;
+  gradeLevel: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CreateStrategicSubjectData {
+  subjectName: string;
+  score?: number | null;
+  gradeLevel?: string;
+}
+
+const BASE_URL = '/api/time-management/strategic-subjects';
+
+export const strategicSubjectApi = {
+  /**
+   * 세션의 모든 StrategicSubject 조회
+   */
+  async getAll(sessionId: string): Promise<StrategicSubject[]> {
+    const response = await fetch(`${BASE_URL}?sessionId=${sessionId}`, {
+      method: 'GET',
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      console.error('StrategicSubject 조회 실패:', response.status);
+      return []; // 에러 시 빈 배열 반환
+    }
+
+    const result = await response.json();
+    return result.data || [];
+  },
+
+  /**
+   * 개별 StrategicSubject 조회
+   */
+  async getById(id: string): Promise<StrategicSubject> {
+    const response = await fetch(`${BASE_URL}/${id}`, {
+      method: 'GET',
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      throw new Error('StrategicSubject 조회 실패');
+    }
+
+    const result = await response.json();
+    return result.data;
+  },
+
+  /**
+   * StrategicSubject 생성
+   */
+  async create(data: CreateStrategicSubjectData & { sessionId: string }): Promise<StrategicSubject> {
+    const response = await fetch(BASE_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      throw new Error('StrategicSubject 생성 실패');
+    }
+
+    const result = await response.json();
+    return result.data;
+  },
+
+  /**
+   * StrategicSubject 수정
+   */
+  async update(id: string, data: Partial<CreateStrategicSubjectData>): Promise<StrategicSubject> {
+    const response = await fetch(`${BASE_URL}/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      throw new Error('StrategicSubject 수정 실패');
+    }
+
+    const result = await response.json();
+    return result.data;
+  },
+
+  /**
+   * StrategicSubject 삭제
+   */
+  async delete(id: string): Promise<void> {
+    const response = await fetch(`${BASE_URL}/${id}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      throw new Error('StrategicSubject 삭제 실패');
+    }
+  }
+};
+
+/**
+ * 기본 StrategicSubject 생성 함수
+ */
+export function createDefaultStrategicSubject(): StrategicSubject {
+  return {
+    id: `temp-${Date.now()}-${Math.random()}`,
+    strategicSelectionId: '',
+    subjectName: '',
+    score: null,
+    gradeLevel: '',
+    createdAt: new Date(),
+    updatedAt: new Date()
+  };
+}
+
+/**
+ * StrategicSubject 검증 함수
+ */
+export function validateStrategicSubjects(items: StrategicSubject[]): {
+  hasData: boolean;
+  isValid: boolean;
+  missingItems: string[];
+} {
+  const hasData = items.length > 0;
+  const missingItems: string[] = [];
+
+  if (!hasData) {
+    missingItems.push('최소 1개 이상의 과목이 필요합니다.');
+    return { hasData: false, isValid: false, missingItems };
+  }
+
+  items.forEach((item, index) => {
+    if (!item.subjectName?.trim()) {
+      missingItems.push(`${index + 1}번째 행: 과목명이 필요합니다.`);
+    }
+  });
+
+  return {
+    hasData,
+    isValid: missingItems.length === 0,
+    missingItems
+  };
+}

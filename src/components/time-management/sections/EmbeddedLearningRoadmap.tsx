@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -140,12 +140,18 @@ export default function EmbeddedLearningRoadmap({
 }: EmbeddedLearningRoadmapProps) {
   // 전체 데이터 상태
   const [data, setData] = useState<LearningRoadmapData>(DEFAULT_DATA);
-  
+
   // AI 생성 상태
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
-  
+
   // 로딩 상태
   const [isSaving, setIsSaving] = useState(false);
+
+  // onDataChange 콜백을 ref에 저장하여 무한 루프 방지
+  const onDataChangeRef = useRef(onDataChange);
+  useEffect(() => {
+    onDataChangeRef.current = onDataChange;
+  }, [onDataChange]);
 
   // 자동 저장 제거 - 수동 저장만 사용
 
@@ -154,10 +160,10 @@ export default function EmbeddedLearningRoadmap({
     loadLearningRoadmapData();
   }, []);
 
-  // 데이터 변경 시 부모에게 알림
+  // 데이터 변경 시 부모에게 알림 (ref를 사용하여 무한 루프 방지)
   useEffect(() => {
-    onDataChange(data);
-  }, [data, onDataChange]);
+    onDataChangeRef.current(data);
+  }, [data]);
 
   const loadLearningRoadmapData = async () => {
     try {

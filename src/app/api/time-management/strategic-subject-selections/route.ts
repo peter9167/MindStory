@@ -1,0 +1,122 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { verifyTokenFromRequest } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+
+// GET: StrategicSubjectSelection 조회
+export async function GET(request: NextRequest) {
+  try {
+    const authResult = await verifyTokenFromRequest(request);
+
+    if (!authResult.success || !authResult.user) {
+      return NextResponse.json(
+        { success: false, message: '인증이 필요합니다.' },
+        { status: 401 }
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+    const sessionId = searchParams.get('sessionId');
+
+    if (!sessionId) {
+      return NextResponse.json(
+        { success: false, message: 'sessionId가 필요합니다.' },
+        { status: 400 }
+      );
+    }
+
+    const selection = await prisma.strategicSubjectSelection.findFirst({
+      where: {
+        userId: authResult.user.id,
+        sessionId
+      }
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: selection
+    });
+
+  } catch (error) {
+    console.error('StrategicSubjectSelection 조회 실패:', error);
+    return NextResponse.json(
+      { success: false, message: '서버 오류가 발생했습니다.' },
+      { status: 500 }
+    );
+  }
+}
+
+// POST: StrategicSubjectSelection 생성 또는 수정
+export async function POST(request: NextRequest) {
+  try {
+    const authResult = await verifyTokenFromRequest(request);
+
+    if (!authResult.success || !authResult.user) {
+      return NextResponse.json(
+        { success: false, message: '인증이 필요합니다.' },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json();
+    const { sessionId, gradeLevel, semester, examType, educationStage, ratingSystem } = body;
+
+    if (!sessionId) {
+      return NextResponse.json(
+        { success: false, message: 'sessionId가 필요합니다.' },
+        { status: 400 }
+      );
+    }
+
+    // 기존 데이터 확인
+    const existing = await prisma.strategicSubjectSelection.findFirst({
+      where: {
+        userId: authResult.user.id,
+        sessionId
+      }
+    });
+
+    let selection;
+
+    if (existing) {
+      // 업데이트
+      selection = await prisma.strategicSubjectSelection.update({
+        where: {
+          id: existing.id
+        },
+        data: {
+          gradeLevel,
+          semester,
+          examType,
+          educationStage,
+          ratingSystem
+        }
+      });
+    } else {
+      // 생성
+      selection = await prisma.strategicSubjectSelection.create({
+        data: {
+          userId: authResult.user.id,
+          sessionId,
+          gradeLevel,
+          semester,
+          examType,
+          educationStage,
+          ratingSystem
+        }
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      data: selection,
+      message: existing ? '전략과목 선정 기본 정보가 수정되었습니다.' : '전략과목 선정 기본 정보가 생성되었습니다.'
+    });
+
+  } catch (error) {
+    console.error('StrategicSubjectSelection 저장 실패:', error);
+    return NextResponse.json(
+      { success: false, message: '서버 오류가 발생했습니다.' },
+      { status: 500 }
+    );
+  }
+}
