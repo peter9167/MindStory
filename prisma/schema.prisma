@@ -414,19 +414,23 @@ model RoadmapOtherPlan {
 }
 
 model MonthlyPlan {
-  id              String                 @id @default(uuid()) @db.Uuid
-  userId          String                 @map("user_id") @db.Uuid
-  sessionId       String?                @map("session_id") @db.Uuid
-  title           String                 @db.VarChar(200)
-  date            DateTime               @db.Date
-  description     String?
-  backgroundColor String?                @map("background_color") @db.VarChar(10)
-  borderColor     String?                @map("border_color") @db.VarChar(10)
-  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
-  dailyStudyPlan  DailyStudyPlan?
-  session         TimeManagementSession? @relation(fields: [sessionId], references: [id])
-  user            User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String                 @id @default(uuid()) @db.Uuid
+  userId           String                 @map("user_id") @db.Uuid
+  sessionId        String?                @map("session_id") @db.Uuid
+  date             DateTime               @db.Date
+  studyAmount      String?                @map("study_amount") @db.VarChar(100)
+  previewScore     Int?                   @map("preview_score") @db.SmallInt
+  noteScore        Int?                   @map("note_score") @db.SmallInt
+  reviewScore      Int?                   @map("review_score") @db.SmallInt
+  understandScore  Int?                   @map("understand_score") @db.SmallInt
+  rememberScore    Int?                   @map("remember_score") @db.SmallInt
+  mediaScore       Int?                   @map("media_score") @db.SmallInt
+  reflection       String?
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  subjectContents  SubjectContent[]
+  session          TimeManagementSession? @relation(fields: [sessionId], references: [id])
+  user             User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([sessionId])
@@ -435,28 +439,19 @@ model MonthlyPlan {
   @@map("monthly_plans")
 }
 
-model DailyStudyPlan {
-  id              String           @id @default(uuid()) @db.Uuid
-  monthlyPlanId   String           @unique @map("monthly_plan_id") @db.Uuid
-  meta            String?
-  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  monthlyPlan     MonthlyPlan      @relation(fields: [monthlyPlanId], references: [id], onDelete: Cascade)
-  subjectContents SubjectContent[]
-
-  @@map("daily_study_plans")
-}
-
 model SubjectContent {
-  id               String         @id @default(uuid()) @db.Uuid
-  dailyStudyPlanId String         @map("daily_study_plan_id") @db.Uuid
-  subject          String         @db.VarChar(100)
-  content          String
-  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  dailyStudyPlan   DailyStudyPlan @relation(fields: [dailyStudyPlanId], references: [id], onDelete: Cascade)
+  id             String      @id @default(uuid()) @db.Uuid
+  monthlyPlanId  String      @map("monthly_plan_id") @db.Uuid
+  subject        String      @db.VarChar(100)
+  studyAmount    String?     @map("study_amount") @db.VarChar(100)
+  executionOrder Int?        @map("execution_order") @db.SmallInt
+  startTime      String?     @map("start_time") @db.VarChar(10)
+  endTime        String?     @map("end_time") @db.VarChar(10)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  monthlyPlan    MonthlyPlan @relation(fields: [monthlyPlanId], references: [id], onDelete: Cascade)
 
-  @@index([dailyStudyPlanId])
+  @@index([monthlyPlanId])
   @@map("subject_contents")
 }
 
