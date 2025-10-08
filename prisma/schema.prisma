@@ -418,7 +418,6 @@ model MonthlyPlan {
   userId           String                 @map("user_id") @db.Uuid
   sessionId        String?                @map("session_id") @db.Uuid
   date             DateTime               @db.Date
-  studyAmount      String?                @map("study_amount") @db.VarChar(100)
   previewScore     Int?                   @map("preview_score") @db.SmallInt
   noteScore        Int?                   @map("note_score") @db.SmallInt
   reviewScore      Int?                   @map("review_score") @db.SmallInt

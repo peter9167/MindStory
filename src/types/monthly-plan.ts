@@ -21,7 +21,6 @@ export interface MonthlyPlan {
   userId: string;
   sessionId?: string | null;
   date: string; // YYYY-MM-DD 또는 Date 객체
-  studyAmount?: string | null; // 학습 분량
 
   // 학습태도 점수 (1-5점)
   previewScore?: number | null; // 예습
@@ -54,7 +53,6 @@ export interface LearningAttitudeScores {
 export interface CreateMonthlyPlanRequest {
   sessionId?: string;
   date: string;
-  studyAmount?: string;
   previewScore?: number;
   noteScore?: number;
   reviewScore?: number;
@@ -85,13 +83,12 @@ export interface MonthlyPlanListResponse {
 // FullCalendar 이벤트용 타입
 export interface MonthlyPlanCalendarEvent {
   id: string;
-  title: string; // 학습 분량을 표시
+  title: string; // 과목명 요약 표시
   date: string; // YYYY-MM-DD
   backgroundColor?: string;
   borderColor?: string;
   extendedProps?: {
     monthlyPlanId: string;
-    studyAmount?: string;
     hasReflection: boolean;
     subjectCount: number;
     averageAttitudeScore?: number; // 학습태도 평균 점수

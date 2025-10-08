@@ -93,7 +93,6 @@ export async function POST(request: NextRequest) {
     const {
       sessionId,
       date,
-      studyAmount,
       previewScore,
       noteScore,
       reviewScore,
@@ -129,7 +128,6 @@ export async function POST(request: NextRequest) {
           userId: authResult.user!.id,
           sessionId: sessionId || null,
           date: planDate,
-          studyAmount: studyAmount?.trim() || null,
           previewScore: previewScore || null,
           noteScore: noteScore || null,
           reviewScore: reviewScore || null,

@@ -47,22 +47,25 @@ export default function MonthlyCalendar({
       dateClick={handleDateClick}
       eventClick={handleEventClick}
       height="auto"
+      contentHeight="auto"
       headerToolbar={{
-        left: 'prev,next today',
+        left: 'prev,next',
         center: 'title',
-        right: 'dayGridMonth,listWeek',
+        right: 'today dayGridMonth,listWeek',
       }}
       buttonText={{
         today: '오늘',
         dayGridMonth: '월간',
-        listWeek: '주간 목록',
+        listWeek: '목록',
       }}
       eventDisplay="block"
       dayMaxEvents={3}
       moreLinkText="개 더 보기"
+      dayHeaderFormat={{ weekday: 'short' }}
+      titleFormat={{ year: 'numeric', month: 'short' }}
       eventContent={(arg) => {
         const { event, view } = arg;
-        const studyAmount = event.extendedProps?.studyAmount || '';
+        const title = event.title || '학습 계획';
         const subjectCount = event.extendedProps?.subjectCount || 0;
         const avgScore = event.extendedProps?.averageAttitudeScore;
         const hasReflection = event.extendedProps?.hasReflection;
@@ -72,7 +75,7 @@ export default function MonthlyCalendar({
           return (
             <div className="px-2 py-1">
               <div className="font-semibold text-sm mb-1">
-                {studyAmount || '학습 계획'}
+                {title}
               </div>
               <div className="text-xs text-gray-600 space-y-0.5">
                 {subjectCount > 0 && <div>📚 과목: {subjectCount}개</div>}
@@ -86,7 +89,7 @@ export default function MonthlyCalendar({
         // dayGridMonth 뷰에서는 간단히 표시
         return (
           <div className="px-1 py-0.5 text-xs">
-            <div className="font-semibold truncate">{studyAmount || '학습 계획'}</div>
+            <div className="font-semibold truncate">{title}</div>
           </div>
         );
       }}

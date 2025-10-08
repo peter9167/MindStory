@@ -50,9 +50,6 @@ export async function PUT(
         where: { id },
         data: {
           ...(monthlyPlanData.date && { date: new Date(monthlyPlanData.date) }),
-          ...(monthlyPlanData.studyAmount !== undefined && {
-            studyAmount: monthlyPlanData.studyAmount?.trim() || null
-          }),
           ...(monthlyPlanData.previewScore !== undefined && { previewScore: monthlyPlanData.previewScore || null }),
           ...(monthlyPlanData.noteScore !== undefined && { noteScore: monthlyPlanData.noteScore || null }),
           ...(monthlyPlanData.reviewScore !== undefined && { reviewScore: monthlyPlanData.reviewScore || null }),
