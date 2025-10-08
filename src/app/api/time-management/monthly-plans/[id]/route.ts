@@ -9,7 +9,7 @@ export async function PUT(
 ) {
   try {
     const authResult = await verifyTokenFromRequest(request);
-    
+
     if (!authResult.success || !authResult.user) {
       return NextResponse.json(
         { success: false, message: '인증이 필요합니다.' },
@@ -19,17 +19,13 @@ export async function PUT(
 
     const { id } = await params;
     const body = await request.json();
+    const { subjectContents, ...monthlyPlanData } = body;
 
     // 기존 월간 계획 조회 및 권한 확인
     const existingPlan = await prisma.monthlyPlan.findUnique({
       where: { id },
       include: {
-        dailyStudyPlan: {
-          include: {
-            learningAttitudes: true,
-            subjectContents: true,
-          },
-        },
+        subjectContents: true,
       },
     });
 
@@ -47,23 +43,61 @@ export async function PUT(
       );
     }
 
-    const updatedPlan = await prisma.monthlyPlan.update({
-      where: { id },
-      data: {
-        ...(body.title && { title: body.title }),
-        ...(body.date && { date: new Date(body.date) }),
-        ...(body.description !== undefined && { description: body.description }),
-        ...(body.backgroundColor && { backgroundColor: body.backgroundColor }),
-        ...(body.borderColor && { borderColor: body.borderColor }),
-      },
-      include: {
-        dailyStudyPlan: {
-          include: {
-            learningAttitudes: true,
-            subjectContents: true,
+    // 트랜잭션으로 월간 계획과 과목별 학습 내용을 함께 수정
+    const updatedPlan = await prisma.$transaction(async (prisma) => {
+      // 월간 계획 업데이트
+      const plan = await prisma.monthlyPlan.update({
+        where: { id },
+        data: {
+          ...(monthlyPlanData.date && { date: new Date(monthlyPlanData.date) }),
+          ...(monthlyPlanData.studyAmount !== undefined && {
+            studyAmount: monthlyPlanData.studyAmount?.trim() || null
+          }),
+          ...(monthlyPlanData.previewScore !== undefined && { previewScore: monthlyPlanData.previewScore || null }),
+          ...(monthlyPlanData.noteScore !== undefined && { noteScore: monthlyPlanData.noteScore || null }),
+          ...(monthlyPlanData.reviewScore !== undefined && { reviewScore: monthlyPlanData.reviewScore || null }),
+          ...(monthlyPlanData.understandScore !== undefined && { understandScore: monthlyPlanData.understandScore || null }),
+          ...(monthlyPlanData.rememberScore !== undefined && { rememberScore: monthlyPlanData.rememberScore || null }),
+          ...(monthlyPlanData.mediaScore !== undefined && { mediaScore: monthlyPlanData.mediaScore || null }),
+          ...(monthlyPlanData.reflection !== undefined && {
+            reflection: monthlyPlanData.reflection?.trim() || null
+          }),
+        },
+      });
+
+      // 과목별 학습 내용 업데이트 (기존 것 삭제 후 재생성)
+      if (subjectContents !== undefined) {
+        // 기존 과목별 학습 내용 삭제
+        await prisma.subjectContent.deleteMany({
+          where: { monthlyPlanId: id },
+        });
+
+        // 새로운 과목별 학습 내용 생성
+        if (subjectContents && subjectContents.length > 0) {
+          await prisma.subjectContent.createMany({
+            data: subjectContents.map((content: any, index: number) => ({
+              monthlyPlanId: id,
+              subject: content.subject.trim(),
+              studyAmount: content.studyAmount?.trim() || null,
+              executionOrder: content.executionOrder ?? index + 1,
+              startTime: content.startTime || null,
+              endTime: content.endTime || null,
+            })),
+          });
+        }
+      }
+
+      // 업데이트된 계획 반환
+      return prisma.monthlyPlan.findUnique({
+        where: { id },
+        include: {
+          subjectContents: {
+            orderBy: {
+              executionOrder: 'asc',
+            },
           },
         },
-      },
+      });
     });
 
     return NextResponse.json({

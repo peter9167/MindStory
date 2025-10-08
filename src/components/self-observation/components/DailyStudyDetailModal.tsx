@@ -1,0 +1,340 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Plus, Trash2 } from 'lucide-react';
+import type { MonthlyPlan, SubjectContent } from '@/types/monthly-plan';
+
+interface DailyStudyDetailModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (data: Partial<MonthlyPlan>) => void;
+  selectedDate: string; // YYYY-MM-DD
+  existingPlan?: MonthlyPlan;
+}
+
+interface SubjectContentForm extends Omit<SubjectContent, 'id' | 'monthlyPlanId' | 'createdAt' | 'updatedAt'> {
+  tempId: string;
+}
+
+export default function DailyStudyDetailModal({
+  isOpen,
+  onClose,
+  onSave,
+  selectedDate,
+  existingPlan,
+}: DailyStudyDetailModalProps) {
+  // 기본 정보
+  const [studyAmount, setStudyAmount] = useState('');
+
+  // 학습태도 점수 (1-5)
+  const [previewScore, setPreviewScore] = useState<number | null>(null);
+  const [noteScore, setNoteScore] = useState<number | null>(null);
+  const [reviewScore, setReviewScore] = useState<number | null>(null);
+  const [understandScore, setUnderstandScore] = useState<number | null>(null);
+  const [rememberScore, setRememberScore] = useState<number | null>(null);
+  const [mediaScore, setMediaScore] = useState<number | null>(null);
+
+  // 과목별 학습 내용
+  const [subjectContents, setSubjectContents] = useState<SubjectContentForm[]>([]);
+
+  // 공부 후 성찰
+  const [reflection, setReflection] = useState('');
+
+  // 기존 계획이 있으면 데이터 로드
+  useEffect(() => {
+    if (existingPlan) {
+      setStudyAmount(existingPlan.studyAmount || '');
+      setPreviewScore(existingPlan.previewScore || null);
+      setNoteScore(existingPlan.noteScore || null);
+      setReviewScore(existingPlan.reviewScore || null);
+      setUnderstandScore(existingPlan.understandScore || null);
+      setRememberScore(existingPlan.rememberScore || null);
+      setMediaScore(existingPlan.mediaScore || null);
+      setReflection(existingPlan.reflection || '');
+
+      if (existingPlan.subjectContents) {
+        setSubjectContents(
+          existingPlan.subjectContents.map((sc) => ({
+            tempId: sc.id,
+            subject: sc.subject,
+            studyAmount: sc.studyAmount || '',
+            executionOrder: sc.executionOrder || 0,
+            startTime: sc.startTime || '',
+            endTime: sc.endTime || '',
+          }))
+        );
+      }
+    } else {
+      // 초기화
+      resetForm();
+    }
+  }, [existingPlan, isOpen]);
+
+  const resetForm = () => {
+    setStudyAmount('');
+    setPreviewScore(null);
+    setNoteScore(null);
+    setReviewScore(null);
+    setUnderstandScore(null);
+    setRememberScore(null);
+    setMediaScore(null);
+    setSubjectContents([]);
+    setReflection('');
+  };
+
+  // 과목 추가
+  const handleAddSubject = () => {
+    const newSubject: SubjectContentForm = {
+      tempId: `temp-${Date.now()}`,
+      subject: '',
+      studyAmount: '',
+      executionOrder: subjectContents.length + 1,
+      startTime: '',
+      endTime: '',
+    };
+    setSubjectContents([...subjectContents, newSubject]);
+  };
+
+  // 과목 삭제
+  const handleRemoveSubject = (tempId: string) => {
+    setSubjectContents(subjectContents.filter((sc) => sc.tempId !== tempId));
+  };
+
+  // 과목 업데이트
+  const handleUpdateSubject = (tempId: string, field: string, value: any) => {
+    setSubjectContents(
+      subjectContents.map((sc) =>
+        sc.tempId === tempId ? { ...sc, [field]: value } : sc
+      )
+    );
+  };
+
+  // 저장
+  const handleSave = () => {
+    const planData: Partial<MonthlyPlan> = {
+      date: selectedDate,
+      studyAmount: studyAmount.trim() || null,
+      previewScore,
+      noteScore,
+      reviewScore,
+      understandScore,
+      rememberScore,
+      mediaScore,
+      reflection: reflection.trim() || null,
+      subjectContents: subjectContents.map((sc, index) => ({
+        id: sc.tempId.startsWith('temp-') ? '' : sc.tempId,
+        monthlyPlanId: existingPlan?.id || '',
+        subject: sc.subject,
+        studyAmount: sc.studyAmount || '',
+        executionOrder: index + 1,
+        startTime: sc.startTime || '',
+        endTime: sc.endTime || '',
+      })),
+    };
+
+    onSave(planData);
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {selectedDate} 일일 학습 계획
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          {/* 학습 분량 */}
+          <div>
+            <Label htmlFor="studyAmount">학습 분량</Label>
+            <Input
+              id="studyAmount"
+              value={studyAmount}
+              onChange={(e) => setStudyAmount(e.target.value)}
+              placeholder="예: 수학 10쪽, 영어 5쪽"
+            />
+          </div>
+
+          {/* 학습태도 점수 (1-5점) */}
+          <div>
+            <Label className="text-base font-semibold mb-3 block">
+              학습태도 점수 (1-5점)
+            </Label>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {[
+                { label: '예습', value: previewScore, setter: setPreviewScore },
+                { label: '필기', value: noteScore, setter: setNoteScore },
+                { label: '복습', value: reviewScore, setter: setReviewScore },
+                { label: '이해', value: understandScore, setter: setUnderstandScore },
+                { label: '기억', value: rememberScore, setter: setRememberScore },
+                { label: '미디어', value: mediaScore, setter: setMediaScore },
+              ].map((attitude) => (
+                <div key={attitude.label}>
+                  <Label className="text-sm text-gray-600">{attitude.label}</Label>
+                  <Select
+                    value={attitude.value?.toString() || 'none'}
+                    onValueChange={(val) => attitude.setter(val === 'none' ? null : parseInt(val))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="점수 선택" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">선택 안 함</SelectItem>
+                      {[1, 2, 3, 4, 5].map((score) => (
+                        <SelectItem key={score} value={score.toString()}>
+                          {score}점
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 과목별 학습 내용 */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <Label className="text-base font-semibold">과목별 학습 내용</Label>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleAddSubject}
+              >
+                <Plus className="w-4 h-4 mr-1" />
+                과목 추가
+              </Button>
+            </div>
+
+            {subjectContents.length > 0 ? (
+              <div className="border rounded-md">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[50px]">순서</TableHead>
+                      <TableHead>과목</TableHead>
+                      <TableHead>학습분량</TableHead>
+                      <TableHead className="w-[100px]">시작시간</TableHead>
+                      <TableHead className="w-[100px]">끝시간</TableHead>
+                      <TableHead className="w-[50px]"></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {subjectContents.map((subject, index) => (
+                      <TableRow key={subject.tempId}>
+                        <TableCell className="text-center">
+                          {index + 1}
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            value={subject.subject}
+                            onChange={(e) =>
+                              handleUpdateSubject(subject.tempId, 'subject', e.target.value)
+                            }
+                            placeholder="예: 수학"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            value={subject.studyAmount || ''}
+                            onChange={(e) =>
+                              handleUpdateSubject(subject.tempId, 'studyAmount', e.target.value)
+                            }
+                            placeholder="예: 10쪽"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            type="time"
+                            value={subject.startTime || ''}
+                            onChange={(e) =>
+                              handleUpdateSubject(subject.tempId, 'startTime', e.target.value)
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            type="time"
+                            value={subject.endTime || ''}
+                            onChange={(e) =>
+                              handleUpdateSubject(subject.tempId, 'endTime', e.target.value)
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleRemoveSubject(subject.tempId)}
+                          >
+                            <Trash2 className="w-4 h-4 text-red-500" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              <div className="text-center py-8 text-gray-500 border rounded-md">
+                과목을 추가해주세요.
+              </div>
+            )}
+          </div>
+
+          {/* 공부 후 성찰 */}
+          <div>
+            <Label htmlFor="reflection">
+              공부 후 느낌 / 다짐 / 각오 / 소감
+            </Label>
+            <Textarea
+              id="reflection"
+              value={reflection}
+              onChange={(e) => setReflection(e.target.value)}
+              placeholder="오늘 학습한 내용에 대한 느낌, 다짐, 각오, 소감을 자유롭게 작성하세요..."
+              rows={5}
+            />
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            취소
+          </Button>
+          <Button type="button" onClick={handleSave}>
+            저장
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

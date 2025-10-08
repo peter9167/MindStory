@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyTokenFromRequest } from '@/lib/auth';
-import type { MonthlyPlanListResponse } from '@/types/time-management';
+import type { MonthlyPlanListResponse } from '@/types/monthly-plan';
 
 // GET /api/time-management/monthly-plans - 월간 계획 목록 조회
 export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPlanListResponse>> {
   try {
     const authResult = await verifyTokenFromRequest(request);
-    
+
     if (!authResult.success || !authResult.user) {
       return NextResponse.json(
         { success: false, message: '인증이 필요합니다.' },
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPla
 
     // WHERE 조건 구성
     const whereClause: any = { userId: authResult.user.id };
-    
+
     // 세션별 필터링 추가
     if (sessionId) {
       whereClause.sessionId = sessionId;
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPla
       // 특정 년월의 계획들 조회
       const startDate = new Date(parseInt(year), parseInt(month) - 1, 1);
       const endDate = new Date(parseInt(year), parseInt(month), 0);
-      
+
       whereClause.date = {
         gte: startDate,
         lte: endDate,
@@ -52,10 +52,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPla
     const monthlyPlans = await prisma.monthlyPlan.findMany({
       where: whereClause,
       include: {
-        dailyStudyPlan: {
-          include: {
-            learningAttitudes: true,
-            subjectContents: true,
+        subjectContents: {
+          orderBy: {
+            executionOrder: 'asc',
           },
         },
       },
@@ -82,7 +81,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPla
 export async function POST(request: NextRequest) {
   try {
     const authResult = await verifyTokenFromRequest(request);
-    
+
     if (!authResult.success || !authResult.user) {
       return NextResponse.json(
         { success: false, message: '인증이 필요합니다.' },
@@ -91,20 +90,24 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { 
-      title, 
-      date, 
-      description, 
-      backgroundColor, 
-      borderColor,
-      dailyStudyPlan,
-      sessionId
+    const {
+      sessionId,
+      date,
+      studyAmount,
+      previewScore,
+      noteScore,
+      reviewScore,
+      understandScore,
+      rememberScore,
+      mediaScore,
+      reflection,
+      subjectContents = [],
     } = body;
 
     // 입력 검증
-    if (!title || !date) {
+    if (!date) {
       return NextResponse.json(
-        { success: false, message: '제목과 날짜를 입력해주세요.' },
+        { success: false, message: '날짜를 입력해주세요.' },
         { status: 400 }
       );
     }
@@ -118,63 +121,46 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 트랜잭션으로 월간 계획과 일일 학습 계획을 함께 생성
+    // 트랜잭션으로 월간 계획과 과목별 학습 내용을 함께 생성
     const monthlyPlan = await prisma.$transaction(async (prisma) => {
       // 월간 계획 생성
       const plan = await prisma.monthlyPlan.create({
         data: {
           userId: authResult.user!.id,
           sessionId: sessionId || null,
-          title: title.trim(),
           date: planDate,
-          description: description?.trim(),
-          backgroundColor,
-          borderColor,
+          studyAmount: studyAmount?.trim() || null,
+          previewScore: previewScore || null,
+          noteScore: noteScore || null,
+          reviewScore: reviewScore || null,
+          understandScore: understandScore || null,
+          rememberScore: rememberScore || null,
+          mediaScore: mediaScore || null,
+          reflection: reflection?.trim() || null,
         },
       });
 
-      // 일일 학습 계획이 있다면 함께 생성
-      if (dailyStudyPlan) {
-        const studyPlan = await prisma.dailyStudyPlan.create({
-          data: {
+      // 과목별 학습 내용 생성
+      if (subjectContents && subjectContents.length > 0) {
+        await prisma.subjectContent.createMany({
+          data: subjectContents.map((content: any, index: number) => ({
             monthlyPlanId: plan.id,
-            meta: dailyStudyPlan.meta,
-          },
+            subject: content.subject.trim(),
+            studyAmount: content.studyAmount?.trim() || null,
+            executionOrder: content.executionOrder ?? index + 1,
+            startTime: content.startTime || null,
+            endTime: content.endTime || null,
+          })),
         });
-
-        // 학습 태도 데이터 생성
-        if (dailyStudyPlan.attitudes && dailyStudyPlan.attitudes.length > 0) {
-          await prisma.learningAttitude.createMany({
-            data: dailyStudyPlan.attitudes.map((attitude: any) => ({
-              dailyStudyPlanId: studyPlan.id,
-              type: attitude.type,
-              isChecked: attitude.isChecked || false,
-              startTime: attitude.startTime,
-              endTime: attitude.endTime,
-            })),
-          });
-        }
-
-        // 과목별 학습 내용 생성
-        if (dailyStudyPlan.subjectContents && dailyStudyPlan.subjectContents.length > 0) {
-          await prisma.subjectContent.createMany({
-            data: dailyStudyPlan.subjectContents.map((content: any) => ({
-              dailyStudyPlanId: studyPlan.id,
-              subject: content.subject.trim(),
-              content: content.content.trim(),
-            })),
-          });
-        }
       }
 
       // 생성된 계획을 모든 관련 데이터와 함께 반환
       return prisma.monthlyPlan.findUnique({
         where: { id: plan.id },
         include: {
-          dailyStudyPlan: {
-            include: {
-              learningAttitudes: true,
-              subjectContents: true,
+          subjectContents: {
+            orderBy: {
+              executionOrder: 'asc',
             },
           },
         },
