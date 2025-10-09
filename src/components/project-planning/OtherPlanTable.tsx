@@ -76,9 +76,9 @@ export default function OtherPlanTable({
         </thead>
         <tbody>
           {data.map((plan, index) => (
-            <tr key={plan.id} className="hover:bg-gray-50">
+            <tr key={plan.id} className="hover">
               {/* 계획 내용 */}
-              <td className="border-r border-gray-200 px-4 py-3">
+              <td className="border-r border-gray-200 px-4 py-3 rounded-bl-lg">
                 {isEditMode ? (
                   <Textarea
                     value={plan.planContent || ''}

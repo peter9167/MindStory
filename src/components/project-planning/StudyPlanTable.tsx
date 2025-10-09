@@ -102,9 +102,9 @@ export default function StudyPlanTable({
 				</thead>
 				<tbody>
 					{data.map((plan, index) => (
-						<tr key={plan.id} className="hover:bg-gray-50">
+						<tr key={plan.id} className="hover">
 							{/* 과목 */}
-							<td className="border-r border-gray-200 px-4 py-3 first:border-l-0">
+							<td className="border-r border-gray-200 px-4 py-3 first:border-l-0 rounded-bl-lg">
 								{isEditMode ? (
 									<div className="flex h-full">
 										<Input

@@ -146,10 +146,16 @@ export default function ProjectPlanningSection({
 					{/* 활동방법 섹션 */}
 					<div>
 						<h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-						<div className="bg-gray-50 p-4 rounded-lg">
+						<div className="bg-gray-50 p-4 rounded-lg space-y-2">
 							<p className="text-sm text-gray-700 font-semibold">
 								프로젝트명, 목표, 전략을 명확히 정의하고, 학습 내용과 기타 계획을 구체적으로 작성하여 실행 가능한 계획을 수립한다.
 							</p>
+							<div className="pt-2 border-t border-gray-200">
+								<p className="text-xs text-gray-600 font-medium">※ 필수 입력 항목</p>
+								<ul className="text-xs text-gray-600 mt-1 space-y-0.5 ml-4">
+									<li>• 프로젝트명, 이번 계획의 전략, 카테고리, 목표, 과목, 학습 내용, 도달 목표, 활용 자원, 연결된 목표, 예상시간, 계획 내용, 예상 시기</li>
+								</ul>
+							</div>
 						</div>
 					</div>
 				</CardContent>
