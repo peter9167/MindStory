@@ -4,11 +4,17 @@ import { convertToTimeType } from '@/lib/time-utils';
 export const POST = createBatchApiHandler({
   modelName: 'studySubject',
   validate: (data, operation) => {
-    if (operation === 'create' && !data.subject?.trim()) {
-      return '과목명은 필수입니다.';
+    if (operation === 'create') {
+      if (!data.subject?.trim()) return '과목명은 필수입니다.';
+      if (!data.priority) return '우선순위는 필수입니다.';
+      if (!data.weeklyHours) return '주간 평균시간은 필수입니다.';
+      if (!data.rolePerformance) return '역할 수행은 필수입니다.';
     }
-    if (operation === 'update' && data.subject !== undefined && !data.subject?.trim()) {
-      return '과목명은 필수입니다.';
+    if (operation === 'update') {
+      if (data.subject !== undefined && !data.subject?.trim()) return '과목명은 필수입니다.';
+      if (data.priority !== undefined && !data.priority) return '우선순위는 필수입니다.';
+      if (data.weeklyHours !== undefined && !data.weeklyHours) return '주간 평균시간은 필수입니다.';
+      if (data.rolePerformance !== undefined && !data.rolePerformance) return '역할 수행은 필수입니다.';
     }
     return null;
   },

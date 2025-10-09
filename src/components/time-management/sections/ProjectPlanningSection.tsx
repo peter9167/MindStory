@@ -19,11 +19,8 @@ import {
 	validateStudyPlans
 } from '@/lib/api/project-planning';
 import {
-	BookOpen,
-	Calendar,
 	Plus,
-	Save,
-	Target
+	Save
 } from 'lucide-react';
 import { useCallback, useEffect } from 'react';
 import OtherPlanTable from '../../project-planning/OtherPlanTable';
@@ -130,7 +127,7 @@ export default function ProjectPlanningSection({
 	})
 
 	return (
-		<div className="space-y-6">
+		<div className="space-y-6 sm:space-y-8">
 			{/* 활동 목표 및 방법 안내 카드 */}
 			<Card>
 				<CardContent className="pt-6 space-y-4">
@@ -163,9 +160,6 @@ export default function ProjectPlanningSection({
 				<CardHeader>
 					<div className="flex items-center justify-between">
 						<CardTitle className="flex items-center space-x-3">
-							<div className="p-2 rounded-lg bg-gray-600 text-white">
-								<Target className="h-5 w-5" />
-							</div>
 							<div>
 								<h3 className="text-lg font-semibold">프로젝트 기본 정보</h3>
 								<p className="text-sm text-gray-500 font-normal">프로젝트의 핵심 정보를 설정합니다</p>
@@ -202,7 +196,7 @@ export default function ProjectPlanningSection({
 						</div>
 					</div>
 				</CardHeader>
-				<CardContent className="space-y-6">
+				<CardContent className="space-y-4 sm:space-y-6">
 					{/* 프로젝트 기본 정보 */}
 					<ProjectBasicInfoForm
 						data={basicInfoHandler.data}
@@ -224,18 +218,12 @@ export default function ProjectPlanningSection({
 			{/* 학습 계획 섹션 */}
 			<Card>
 				<CardHeader>
-					<div className="flex items-center justify-between">
-						<CardTitle className="flex items-center space-x-3">
-							<div className="p-2 rounded-lg bg-gray-600 text-white">
-								<BookOpen className="h-5 w-5" />
-							</div>
-							<div>
-								<h3 className="text-lg font-semibold">학습 계획</h3>
-								<p className="text-sm text-gray-500 font-normal">구체적인 학습 내용과 자원을 계획합니다</p>
-							</div>
+					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+						<CardTitle className="text-base sm:text-lg font-semibold text-gray-800">
+							학습 계획
 						</CardTitle>
 
-						<div className="flex items-center space-x-3">
+						<div className="flex items-center gap-2">
 							{/* 저장 버튼 */}
 							{isEditMode && (
 								<Button
@@ -282,18 +270,12 @@ export default function ProjectPlanningSection({
 			{/* 기타 계획 섹션 */}
 			<Card>
 				<CardHeader>
-					<div className="flex items-center justify-between">
-						<CardTitle className="flex items-center space-x-3">
-							<div className="p-2 rounded-lg bg-gray-600 text-white">
-								<Calendar className="h-5 w-5" />
-							</div>
-							<div>
-								<h3 className="text-lg font-semibold">그밖에 계획</h3>
-								<p className="text-sm text-gray-500 font-normal">공부 외의 다른 계획들을 관리합니다</p>
-							</div>
+					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+						<CardTitle className="text-base sm:text-lg font-semibold text-gray-800">
+							그밖에 계획
 						</CardTitle>
 
-						<div className="flex items-center space-x-3">
+						<div className="flex items-center gap-2">
 							{/* 저장 버튼 */}
 							{isEditMode && (
 								<Button

@@ -18,6 +18,7 @@ import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { parseTimeType, formatTimeForApi } from '@/lib/time-utils';
+import { cn } from '@/lib/utils';
 
 /**
  * StudyStatusTable 컴포넌트 Props
@@ -122,13 +123,13 @@ export default function StudyStatusTable({
 								목적 <span className="text-red-500">*</span>
 							</th>
 							<th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
-								우선순위
+								우선순위 <span className="text-red-500">*</span>
 							</th>
 							<th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[120px]">
-								주간 평균시간
+								주간 평균시간 <span className="text-red-500">*</span>
 							</th>
 							<th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
-								역할 수행
+								역할 수행 <span className="text-red-500">*</span>
 							</th>
 							<th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[200px]">
 								진행과정 <span className="text-red-500">*</span>
@@ -152,7 +153,10 @@ export default function StudyStatusTable({
 											<Input
 												value={displayData.subject}
 												onChange={(e) => handleEditChange(item.id, 'subject', e.target.value)}
-												className="min-w-[90px] text-sm"
+												className={cn(
+													"min-w-[90px] text-sm",
+													!displayData.subject?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
+												)}
 												placeholder="과목명"
 											/>
 										) : (
@@ -168,7 +172,10 @@ export default function StudyStatusTable({
 											<Input
 												value={displayData.textbook}
 												onChange={(e) => handleEditChange(item.id, 'textbook', e.target.value)}
-												className="min-w-[110px] text-sm"
+												className={cn(
+													"min-w-[110px] text-sm",
+													!displayData.textbook?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
+												)}
 												placeholder="교재명"
 											/>
 										) : (
@@ -184,7 +191,10 @@ export default function StudyStatusTable({
 											<Input
 												value={displayData.purpose}
 												onChange={(e) => handleEditChange(item.id, 'purpose', e.target.value)}
-												className="min-w-[130px] text-sm"
+												className={cn(
+													"min-w-[130px] text-sm",
+													!displayData.purpose?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
+												)}
 												placeholder="학습 목적"
 											/>
 										) : (
@@ -201,7 +211,10 @@ export default function StudyStatusTable({
 												value={displayData.priority}
 												onValueChange={(value) => handleEditChange(item.id, 'priority', value as '높음' | '보통' | '낮음')}
 											>
-												<SelectTrigger className="min-w-[90px] text-sm">
+												<SelectTrigger className={cn(
+													"min-w-[90px] text-sm",
+													!displayData.priority && "border-red-300 focus:border-red-500 focus:ring-red-500"
+												)}>
 													<SelectValue />
 												</SelectTrigger>
 												<SelectContent>
@@ -220,10 +233,15 @@ export default function StudyStatusTable({
 									{/* 주간 평균시간 */}
 									<td className="border border-gray-200 px-3 py-3">
 										{isEditMode ? (
-											<HoursTimePicker
-												date={parseTimeType(displayData.weeklyHours)}
-												setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', formatTimeForApi(newDate))}
-											/>
+											<div className={cn(
+												"rounded-md",
+												!displayData.weeklyHours && "ring-2 ring-red-300"
+											)}>
+												<HoursTimePicker
+													date={parseTimeType(displayData.weeklyHours)}
+													setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', formatTimeForApi(newDate))}
+												/>
+											</div>
 										) : (
 											<div className="text-sm text-gray-700">
 												{displayData.weeklyHours
@@ -243,7 +261,10 @@ export default function StudyStatusTable({
 												value={displayData.rolePerformance}
 												onValueChange={(value) => handleEditChange(item.id, 'rolePerformance', value)}
 											>
-												<SelectTrigger className="min-w-[90px] text-sm">
+												<SelectTrigger className={cn(
+													"min-w-[90px] text-sm",
+													!displayData.rolePerformance && "border-red-300 focus:border-red-500 focus:ring-red-500"
+												)}>
 													<SelectValue />
 												</SelectTrigger>
 												<SelectContent>
@@ -272,7 +293,10 @@ export default function StudyStatusTable({
 													value={displayData.progressStatus || ''}
 													onValueChange={(value) => handleEditChange(item.id, 'progressStatus', value as '현재까지' | '종료')}
 												>
-													<SelectTrigger className="min-w-[120px] text-sm">
+													<SelectTrigger className={cn(
+														"min-w-[120px] text-sm",
+														!displayData.progressStatus && "border-red-300 focus:border-red-500 focus:ring-red-500"
+													)}>
 														<SelectValue placeholder="진행상태" />
 													</SelectTrigger>
 													<SelectContent>
@@ -358,7 +382,7 @@ export default function StudyStatusTable({
 			</div>
 
 			{/* 모바일 카드 뷰 */}
-			<div className="block md:hidden space-y-4">
+			<div className="block md:hidden space-y-3 sm:space-y-4">
 				{data.length === 0 ? (
 					<div className="text-center py-8 text-gray-500">
 						<p>등록된 학습 현황이 없습니다.</p>
@@ -371,7 +395,7 @@ export default function StudyStatusTable({
 						const displayData = getDisplayData(item);
 
 						return (
-							<div key={item.id} className="border border-gray-200 rounded-lg p-4 space-y-3 bg-white">
+							<div key={item.id} className="border border-gray-200 rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
 								{/* 과목 */}
 								<div>
 									<Label className="text-xs text-gray-600 mb-1">
@@ -381,7 +405,10 @@ export default function StudyStatusTable({
 										<Input
 											value={displayData.subject}
 											onChange={(e) => handleEditChange(item.id, 'subject', e.target.value)}
-											className="text-sm"
+											className={cn(
+												"text-sm",
+												!displayData.subject?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
+											)}
 											placeholder="과목명"
 										/>
 									) : (
@@ -400,7 +427,10 @@ export default function StudyStatusTable({
 										<Input
 											value={displayData.textbook}
 											onChange={(e) => handleEditChange(item.id, 'textbook', e.target.value)}
-											className="text-sm"
+											className={cn(
+												"text-sm",
+												!displayData.textbook?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
+											)}
 											placeholder="교재명"
 										/>
 									) : (
@@ -419,7 +449,10 @@ export default function StudyStatusTable({
 										<Input
 											value={displayData.purpose}
 											onChange={(e) => handleEditChange(item.id, 'purpose', e.target.value)}
-											className="text-sm"
+											className={cn(
+												"text-sm",
+												!displayData.purpose?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
+											)}
 											placeholder="학습 목적"
 										/>
 									) : (
@@ -431,13 +464,16 @@ export default function StudyStatusTable({
 
 								{/* 우선순위 */}
 								<div>
-									<Label className="text-xs text-gray-600 mb-1">우선순위</Label>
+									<Label className="text-xs text-gray-600 mb-1">우선순위 <span className="text-red-500">*</span></Label>
 									{isEditMode ? (
 										<Select
 											value={displayData.priority}
 											onValueChange={(value) => handleEditChange(item.id, 'priority', value as '높음' | '보통' | '낮음')}
 										>
-											<SelectTrigger className="text-sm">
+											<SelectTrigger className={cn(
+												"text-sm",
+												!displayData.priority && "border-red-300 focus:border-red-500 focus:ring-red-500"
+											)}>
 												<SelectValue />
 											</SelectTrigger>
 											<SelectContent>
@@ -455,12 +491,17 @@ export default function StudyStatusTable({
 
 								{/* 주간 평균시간 */}
 								<div>
-									<Label className="text-xs text-gray-600 mb-1">주간 평균시간</Label>
+									<Label className="text-xs text-gray-600 mb-1">주간 평균시간 <span className="text-red-500">*</span></Label>
 									{isEditMode ? (
-										<HoursTimePicker
-											date={parseTimeType(displayData.weeklyHours)}
-											setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', formatTimeForApi(newDate))}
-										/>
+										<div className={cn(
+											"rounded-md",
+											!displayData.weeklyHours && "ring-2 ring-red-300"
+										)}>
+											<HoursTimePicker
+												date={parseTimeType(displayData.weeklyHours)}
+												setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', formatTimeForApi(newDate))}
+											/>
+										</div>
 									) : (
 										<div className="text-sm text-gray-700">
 											{displayData.weeklyHours
@@ -475,13 +516,16 @@ export default function StudyStatusTable({
 
 								{/* 역할 수행 */}
 								<div>
-									<Label className="text-xs text-gray-600 mb-1">역할 수행</Label>
+									<Label className="text-xs text-gray-600 mb-1">역할 수행 <span className="text-red-500">*</span></Label>
 									{isEditMode ? (
 										<Select
 											value={displayData.rolePerformance}
 											onValueChange={(value) => handleEditChange(item.id, 'rolePerformance', value)}
 										>
-											<SelectTrigger className="text-sm">
+											<SelectTrigger className={cn(
+												"text-sm",
+												!displayData.rolePerformance && "border-red-300 focus:border-red-500 focus:ring-red-500"
+											)}>
 												<SelectValue />
 											</SelectTrigger>
 											<SelectContent>
@@ -513,7 +557,10 @@ export default function StudyStatusTable({
 												value={displayData.progressStatus || ''}
 												onValueChange={(value) => handleEditChange(item.id, 'progressStatus', value as '현재까지' | '종료')}
 											>
-												<SelectTrigger className="text-sm">
+												<SelectTrigger className={cn(
+													"text-sm",
+													!displayData.progressStatus && "border-red-300 focus:border-red-500 focus:ring-red-500"
+												)}>
 													<SelectValue placeholder="진행상태" />
 												</SelectTrigger>
 												<SelectContent>
@@ -562,7 +609,7 @@ export default function StudyStatusTable({
 
 								{/* 삭제 버튼 (편집 모드에서만 표시) */}
 								{isEditMode && (
-									<div className="pt-2 border-t border-gray-200">
+									<div className="pt-1.5 sm:pt-2 border-t border-gray-200">
 										<Button
 											onClick={() => handleDelete(item.id)}
 											size="sm"

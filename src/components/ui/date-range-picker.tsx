@@ -130,7 +130,7 @@ export default function DateRangePicker({
   // displayText는 더 이상 사용하지 않음 (각 버튼이 개별 표시)
 
   return (
-    <div className={cn("flex items-center space-x-2", className)}>
+    <div className={cn("flex flex-col sm:flex-row sm:items-center gap-2", className)}>
       {/* 시작일 선택 */}
       <div className="flex-1">
         <Popover open={isStartOpen} onOpenChange={setIsStartOpen}>
@@ -159,7 +159,7 @@ export default function DateRangePicker({
         </Popover>
       </div>
 
-      <span className="text-gray-500">~</span>
+      <span className="hidden sm:block text-gray-500">~</span>
 
       {/* 종료일 선택 */}
       <div className="flex-1">

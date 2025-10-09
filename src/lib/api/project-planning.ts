@@ -155,6 +155,7 @@ export const validateStudyPlans = (items: StudyPlan[]) => {
     if (!item.targetGoal?.trim()) missingItems.push(`${index + 1}번째 계획의 도달 목표`);
     if (!item.resources?.trim()) missingItems.push(`${index + 1}번째 계획의 활용 자원`);
     if (!item.expectedHours) missingItems.push(`${index + 1}번째 계획의 예상 시간`);
+    if (!item.projectGoalId) missingItems.push(`${index + 1}번째 계획의 연결된 목표`);
   });
 
   return {
@@ -169,23 +170,23 @@ export const validateOtherPlans = (items: OtherPlan[]) => {
   const missingItems: string[] = [];
 
   items.forEach((item, index) => {
-    if (item.planContent?.trim() || item.expectedPeriodStartDate || item.expectedPeriodEndDate) {
-      if (!item.planContent?.trim()) missingItems.push(`${index + 1}번째 계획의 내용`);
+    if (!item.planContent?.trim()) missingItems.push(`${index + 1}번째 계획의 내용`);
+    if (!item.expectedPeriodStartDate) missingItems.push(`${index + 1}번째 계획의 시작일`);
+    if (!item.expectedPeriodEndDate) missingItems.push(`${index + 1}번째 계획의 종료일`);
 
-      // 날짜 유효성 체크
-      if (item.expectedPeriodStartDate && item.expectedPeriodEndDate) {
-        const startDate = new Date(item.expectedPeriodStartDate);
-        const endDate = new Date(item.expectedPeriodEndDate);
-        if (startDate > endDate) {
-          missingItems.push(`${index + 1}번째 계획의 날짜 범위 오류`);
-        }
+    // 날짜 유효성 체크
+    if (item.expectedPeriodStartDate && item.expectedPeriodEndDate) {
+      const startDate = new Date(item.expectedPeriodStartDate);
+      const endDate = new Date(item.expectedPeriodEndDate);
+      if (startDate > endDate) {
+        missingItems.push(`${index + 1}번째 계획의 날짜 범위 오류`);
       }
     }
   });
 
   return {
     hasData,
-    isValid: missingItems.length === 0,
+    isValid: hasData && missingItems.length === 0,
     missingItems
   };
 };

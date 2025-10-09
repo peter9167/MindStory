@@ -8,9 +8,13 @@ export const POST = createBatchApiHandler({
 
     if (operation === 'create') {
       if (!data.planContent?.trim()) errors.push('계획 내용');
+      if (!data.expectedPeriodStartDate) errors.push('시작일');
+      if (!data.expectedPeriodEndDate) errors.push('종료일');
     }
     if (operation === 'update') {
       if (data.planContent !== undefined && !data.planContent?.trim()) errors.push('계획 내용');
+      if (data.expectedPeriodStartDate !== undefined && !data.expectedPeriodStartDate) errors.push('시작일');
+      if (data.expectedPeriodEndDate !== undefined && !data.expectedPeriodEndDate) errors.push('종료일');
     }
 
     // 날짜 유효성 체크
