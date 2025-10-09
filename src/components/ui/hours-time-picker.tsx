@@ -35,6 +35,7 @@ export default function HoursTimePicker({ date, setDate }: HoursTimePickerProps)
 				ref={hourRef}
 				onRightFocus={() => minuteRef.current?.focus()}
 			/>
+			<span className="text-sm">:</span>
 			<TimePickerInput
 				picker="minutes"
 				date={date || undefined}

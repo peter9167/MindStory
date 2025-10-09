@@ -39,11 +39,13 @@ interface DateRangePickerProps {
 
 /**
  * 날짜 범위 선택 컴포넌트
- * 
+ *
  * 기능:
  * - 시작일과 종료일을 각각 달력에서 선택
  * - "2024.03 ~ 2024.12" 형태로 표시
  * - 한국어 로케일 지원
+ * - 시작일: 오늘 날짜 이후만 선택 가능
+ * - 종료일: 시작일 이후만 선택 가능
  */
 export default function DateRangePicker({
   value,
@@ -56,6 +58,13 @@ export default function DateRangePicker({
   const [endDate, setEndDate] = React.useState<Date | undefined>();
   const [isStartOpen, setIsStartOpen] = React.useState(false);
   const [isEndOpen, setIsEndOpen] = React.useState(false);
+
+  // 오늘 날짜 (시간 제외)
+  const today = React.useMemo(() => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    return date;
+  }, []);
 
   // value prop에서 날짜 범위 파싱
   React.useEffect(() => {
@@ -154,6 +163,11 @@ export default function DateRangePicker({
               onSelect={handleStartDateChange}
               locale={ko}
               initialFocus
+              disabled={(date) => {
+                const normalizedDate = new Date(date);
+                normalizedDate.setHours(0, 0, 0, 0);
+                return normalizedDate < today;
+              }}
             />
           </PopoverContent>
         </Popover>
@@ -184,7 +198,17 @@ export default function DateRangePicker({
               onSelect={handleEndDateChange}
               locale={ko}
               initialFocus
-              disabled={(date) => startDate ? date < startDate : false}
+              disabled={(date) => {
+                const normalizedDate = new Date(date);
+                normalizedDate.setHours(0, 0, 0, 0);
+
+                if (startDate) {
+                  const normalizedStart = new Date(startDate);
+                  normalizedStart.setHours(0, 0, 0, 0);
+                  return normalizedDate < normalizedStart;
+                }
+                return normalizedDate < today;
+              }}
             />
           </PopoverContent>
         </Popover>

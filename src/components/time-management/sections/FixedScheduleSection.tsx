@@ -511,10 +511,16 @@ export default function FixedScheduleSection({
 					{/* 활동방법 섹션 */}
 					<div>
 						<h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-						<div className="bg-gray-50 p-4 rounded-lg">
+						<div className="bg-gray-50 p-4 rounded-lg space-y-2">
 							<p className="text-sm text-gray-700 font-semibold">
 								시작일과 종료일을 설정하고, 주간 시간표에 고정적으로 반복되는 활동들(수업, 식사, 수면 등)을 배치하여 체계적인 일정 관리 기반을 마련한다.
 							</p>
+							<div className="pt-2 border-t border-gray-200">
+								<p className="text-xs text-gray-600 font-medium">※ 필수 입력 항목</p>
+								<ul className="text-xs text-gray-600 mt-1 space-y-0.5 ml-4">
+									<li>• 스케줄 이름, 시작일, 종료일</li>
+								</ul>
+							</div>
 						</div>
 					</div>
 				</CardContent>
@@ -534,7 +540,12 @@ export default function FixedScheduleSection({
 							{isEditMode && (
 								<Button
 									onClick={handleSaveSettings}
-									disabled={settingsHandler.isSaving}
+									disabled={
+										settingsHandler.isSaving ||
+										!settingsHandler.data[0]?.name?.trim() ||
+										!settingsHandler.data[0]?.startDate ||
+										!settingsHandler.data[0]?.endDate
+									}
 									variant="outline"
 									size="sm"
 									className="flex items-center space-x-2"
@@ -552,7 +563,7 @@ export default function FixedScheduleSection({
 					{/* 스케줄 이름 */}
 					<div>
 						<label className="block text-sm font-medium text-gray-700 mb-2">
-							스케줄 이름
+							스케줄 이름 <span className="text-red-500">*</span>
 						</label>
 						{/* TODO(human): 디버깅 로그 추가 - isEditMode, settingsHandler 상태 확인 */}
 						{isEditMode ? (
@@ -581,7 +592,7 @@ export default function FixedScheduleSection({
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 						<div>
 							<label className="block text-sm font-medium text-gray-700 mb-2">
-								시작일
+								시작일 <span className="text-red-500">*</span>
 							</label>
 							{isEditMode ? (
 								<div>
@@ -597,7 +608,6 @@ export default function FixedScheduleSection({
 											}
 										}}
 										placeholder="시작일 선택"
-										minDate={new Date()} // 오늘 이후만 선택 가능
 									/>
 								</div>
 							) : (
@@ -609,7 +619,7 @@ export default function FixedScheduleSection({
 
 						<div>
 							<label className="block text-sm font-medium text-gray-700 mb-2">
-								종료일
+								종료일 <span className="text-red-500">*</span>
 							</label>
 							{isEditMode ? (
 								<div>
@@ -625,7 +635,7 @@ export default function FixedScheduleSection({
 											}
 										}}
 										placeholder="종료일 선택"
-										minDate={settingsHandler.data[0]?.startDate ? new Date(new Date(settingsHandler.data[0].startDate).getTime() + 24 * 60 * 60 * 1000) : new Date()} // 시작일 다음날부터 선택 가능
+										minDate={settingsHandler.data[0]?.startDate || undefined}
 									/>
 								</div>
 							) : (
@@ -680,50 +690,91 @@ export default function FixedScheduleSection({
 						onDateRangeChange={(start, end) => setCurrentDateRange({ start, end })}
 					/>
 
-					{/* 주간 시간 통계 테이블 (Week 뷰에서만 표시) */}
+					{/* 주간 시간 통계 (Week 뷰에서만 표시) */}
 					{currentView === 'timeGridWeek' && dailyTimeStats.length > 0 && (
 						<div className="mt-6">
 							<h3 className="text-lg font-semibold text-gray-800 mb-3">주간 시간 통계</h3>
-							<Table>
-								<TableHeader>
-									<TableRow>
-										<TableHead>날짜</TableHead>
-										<TableHead className="text-center">고정시간</TableHead>
-										<TableHead className="text-center">가용시간</TableHead>
-										<TableHead className="text-center">순공시간</TableHead>
-									</TableRow>
-								</TableHeader>
-								<TableBody>
-									{dailyTimeStats.map((stat, idx) => {
-										const dateStr = dayjs(stat.date).format('YYYY-MM-DD');
-										const currentNetStudyMinutes = pendingNetTimeChanges[dateStr] ?? stat.netStudyMinutes;
 
-										return (
-											<TableRow key={idx}>
-												<TableCell className="font-medium">
-													{stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
-												</TableCell>
-												<TableCell className="text-center">{formatMinutes(stat.fixedMinutes)}</TableCell>
-												<TableCell className="text-center">{formatMinutes(stat.availableMinutes)}</TableCell>
-												<TableCell>
+							{/* 데스크톱: 테이블 형태 */}
+							<div className="hidden md:block">
+								<Table>
+									<TableHeader>
+										<TableRow className="hover:bg-transparent">
+											<TableHead>날짜</TableHead>
+											<TableHead className="text-center">고정시간</TableHead>
+											<TableHead className="text-center">가용시간</TableHead>
+											<TableHead className="text-center">순공시간</TableHead>
+										</TableRow>
+									</TableHeader>
+									<TableBody>
+										{dailyTimeStats.map((stat, idx) => {
+											const dateStr = dayjs(stat.date).format('YYYY-MM-DD');
+											const currentNetStudyMinutes = pendingNetTimeChanges[dateStr] ?? stat.netStudyMinutes;
+
+											return (
+												<TableRow key={idx} className="hover:bg-transparent">
+													<TableCell className="font-medium">
+														{stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
+													</TableCell>
+													<TableCell className="text-center">{formatMinutes(stat.fixedMinutes)}</TableCell>
+													<TableCell className="text-center">{formatMinutes(stat.availableMinutes)}</TableCell>
+													<TableCell>
+														{isEditMode ? (
+															<div className="flex justify-center items-center">
+																<NetStudyTimePicker
+																	durationMinutes={currentNetStudyMinutes}
+																	onChange={(minutes) => handleNetStudyTimeChange(dateStr, minutes)}
+																/>
+															</div>
+														) : (
+															<div className="text-center">
+																{formatMinutes(currentNetStudyMinutes)}
+															</div>
+														)}
+													</TableCell>
+												</TableRow>
+											);
+										})}
+									</TableBody>
+								</Table>
+							</div>
+
+							{/* 모바일: 카드 형태 */}
+							<div className="md:hidden space-y-3">
+								{dailyTimeStats.map((stat, idx) => {
+									const dateStr = dayjs(stat.date).format('YYYY-MM-DD');
+									const currentNetStudyMinutes = pendingNetTimeChanges[dateStr] ?? stat.netStudyMinutes;
+
+									return (
+										<div key={idx} className="border rounded-lg p-4 bg-white">
+											<div className="font-semibold text-gray-900 mb-3">
+												{stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
+											</div>
+											<div className="space-y-2">
+												<div className="flex justify-between items-center">
+													<span className="text-sm text-gray-600">고정시간</span>
+													<span className="text-sm font-medium">{formatMinutes(stat.fixedMinutes)}</span>
+												</div>
+												<div className="flex justify-between items-center">
+													<span className="text-sm text-gray-600">가용시간</span>
+													<span className="text-sm font-medium">{formatMinutes(stat.availableMinutes)}</span>
+												</div>
+												<div className="flex justify-between items-center">
+													<span className="text-sm text-gray-600">순공시간</span>
 													{isEditMode ? (
-														<div className="flex justify-center items-center">
-															<NetStudyTimePicker
-																durationMinutes={currentNetStudyMinutes}
-																onChange={(minutes) => handleNetStudyTimeChange(dateStr, minutes)}
-															/>
-														</div>
+														<NetStudyTimePicker
+															durationMinutes={currentNetStudyMinutes}
+															onChange={(minutes) => handleNetStudyTimeChange(dateStr, minutes)}
+														/>
 													) : (
-														<div className="text-center">
-															{formatMinutes(currentNetStudyMinutes)}
-														</div>
+														<span className="text-sm font-medium">{formatMinutes(currentNetStudyMinutes)}</span>
 													)}
-												</TableCell>
-											</TableRow>
-										);
-									})}
-								</TableBody>
-							</Table>
+												</div>
+											</div>
+										</div>
+									);
+								})}
+							</div>
 						</div>
 					)}
 				</CardContent>

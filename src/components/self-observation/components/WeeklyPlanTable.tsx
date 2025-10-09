@@ -114,6 +114,7 @@ export default function WeeklyPlanTable({
                         value={plan.endDate ? formatDateToString(new Date(plan.endDate)) : undefined}
                         onChange={(dateStr) => onPlanChange(index, 'endDate', dateStr)}
                         placeholder="종료"
+                        minDate={plan.startDate ? new Date(plan.startDate) : undefined}
                       />
                     </div>
                   ) : (

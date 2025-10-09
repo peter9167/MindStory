@@ -192,6 +192,7 @@ export default function EventEditModal({
                       value={endDate ? formatDateToString(endDate) : undefined}
                       onChange={(dateStr) => setEndDate(dateStr ? new Date(dateStr) : undefined)}
                       placeholder="종료 날짜"
+                      minDate={startDate || undefined}
                     />
                   </div>
                 </div>
