@@ -5,7 +5,7 @@ export interface StudySubject {
   textbook: string;
   purpose: string;
   priority: '높음' | '보통' | '낮음';
-  weeklyHours: number;
+  weeklyHours: Date | null;
   periodStartDate: Date | null;
   periodEndDate: Date | null;
   progressStatus: '' | '현재까지' | '종료';
@@ -34,7 +34,13 @@ export const studySubjectApi = {
         throw new Error(result.message || '학습 현황을 불러오는데 실패했습니다.');
       }
 
-      return result.data;
+      // Date 필드 변환
+      return result.data.map((item: any) => ({
+        ...item,
+        weeklyHours: item.weeklyHours ? new Date(item.weeklyHours) : null,
+        periodStartDate: item.periodStartDate ? new Date(item.periodStartDate) : null,
+        periodEndDate: item.periodEndDate ? new Date(item.periodEndDate) : null
+      }));
     } catch (error) {
       console.error('StudySubject 로드 실패:', error);
       return [];
@@ -49,7 +55,7 @@ export const createDefaultStudySubject = (): StudySubject => ({
   textbook: '',
   purpose: '',
   priority: '보통',
-  weeklyHours: 0,
+  weeklyHours: null,
   periodStartDate: new Date(),
   periodEndDate: null,
   progressStatus: '현재까지',
@@ -66,7 +72,10 @@ export const validateStudySubjects = (items: StudySubject[]) => {
     if (!item.textbook?.trim()) missingItems.push(`${index + 1}번째 항목의 교재명`);
     if (!item.purpose?.trim()) missingItems.push(`${index + 1}번째 항목의 목적`);
     if (!item.periodStartDate) missingItems.push(`${index + 1}번째 항목의 시작일`);
-    if (!item.periodEndDate) missingItems.push(`${index + 1}번째 항목의 종료일`);
+    // 종료일은 진행상태가 '종료'일 때만 필수
+    if (item.progressStatus === '종료' && !item.periodEndDate) {
+      missingItems.push(`${index + 1}번째 항목의 종료일`);
+    }
   });
 
   return {

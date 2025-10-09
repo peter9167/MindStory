@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyTokenFromRequest } from '@/lib/auth';
+import { convertToTimeType } from '@/lib/time-utils';
 
 // PUT /api/time-management/monthly-plans/[id] - 월간 계획 수정
 export async function PUT(
@@ -77,8 +78,8 @@ export async function PUT(
               subject: content.subject.trim(),
               studyAmount: content.studyAmount?.trim() || null,
               executionOrder: content.executionOrder ?? index + 1,
-              startTime: content.startTime || null,
-              endTime: content.endTime || null,
+              startTime: convertToTimeType(content.startTime),
+              endTime: convertToTimeType(content.endTime),
             })),
           });
         }

@@ -11,7 +11,7 @@ export interface StudyGoal {
   updatedAt: Date;
 }
 
-export interface SubjectStudy {
+export interface DailySubjectStudy {
   id: string;
   sessionId: string;
   userId: string;
@@ -19,12 +19,16 @@ export interface SubjectStudy {
   isCustomSubject: boolean;
   studyContent: string;
   studyAmount: string;
-  studyTime: string;
+  studyStartTime: Date | null;
+  studyEndTime: Date | null;
   dailyGoal: string;
   studyDate: string;
   createdAt: Date;
   updatedAt: Date;
 }
+
+// 하위 호환성을 위한 alias
+export type SubjectStudy = DailySubjectStudy;
 
 export interface RoadmapOtherPlan {
   id: string;
@@ -89,22 +93,22 @@ export const studyGoalApi = {
   }
 };
 
-// ==================== Subject Study API (배열) ====================
+// ==================== Daily Subject Study API (배열) ====================
 
-const SUBJECT_STUDY_BASE = '/api/time-management/learning-roadmap/subject-studies';
+const DAILY_SUBJECT_STUDY_BASE = '/api/time-management/learning-roadmap/daily-subject-studies';
 
-export const subjectStudyApi = {
+export const dailySubjectStudyApi = {
   /**
-   * 세션의 모든 Subject Study 조회
+   * 세션의 모든 Daily Subject Study 조회
    */
-  async getAll(sessionId: string): Promise<SubjectStudy[]> {
-    const response = await fetch(`${SUBJECT_STUDY_BASE}?sessionId=${sessionId}`, {
+  async getAll(sessionId: string): Promise<DailySubjectStudy[]> {
+    const response = await fetch(`${DAILY_SUBJECT_STUDY_BASE}?sessionId=${sessionId}`, {
       method: 'GET',
       credentials: 'include',
     });
 
     if (!response.ok) {
-      console.error('Subject Study 조회 실패:', response.status);
+      console.error('Daily Subject Study 조회 실패:', response.status);
       return [];
     }
 
@@ -113,10 +117,13 @@ export const subjectStudyApi = {
   }
 };
 
+// 하위 호환성을 위한 alias
+export const subjectStudyApi = dailySubjectStudyApi;
+
 /**
- * 기본 Subject Study 생성 함수
+ * 기본 DailySubjectStudy 생성 함수
  */
-export function createDefaultSubjectStudy(): SubjectStudy {
+export function createDefaultSubjectStudy(): DailySubjectStudy {
   return {
     id: `temp-${Date.now()}-${Math.random()}`,
     sessionId: '',
@@ -125,7 +132,8 @@ export function createDefaultSubjectStudy(): SubjectStudy {
     isCustomSubject: false,
     studyContent: '',
     studyAmount: '',
-    studyTime: '',
+    studyStartTime: null,
+    studyEndTime: null,
     dailyGoal: '',
     studyDate: '',
     createdAt: new Date(),

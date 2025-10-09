@@ -73,10 +73,10 @@ export default function EmbeddedLearningRoadmap({
 
   // 2개의 배치 핸들러
   const subjectStudiesHandler = useBatchDataHandler<SubjectStudy>({
-    apiEndpoint: '/api/time-management/learning-roadmap/subject-studies/batch',
+    apiEndpoint: '/api/time-management/learning-roadmap/daily-subject-studies/batch',
     sessionId,
     defaultItem: createDefaultSubjectStudy,
-    modelName: 'SubjectStudy',
+    modelName: 'DailySubjectStudy',
     validate: validateSubjectStudies,
     loadData: subjectStudyApi.getAll
   });
@@ -589,21 +589,27 @@ export default function EmbeddedLearningRoadmap({
                     <TableCell>
                       {isEditMode ? (
                         <SimpleTimeSelector
-                          startTime={row.studyTime?.split('-')[0]?.trim() || ''}
-                          endTime={row.studyTime?.split('-')[1]?.trim() || ''}
+                          startTime={row.studyStartTime ? new Date(row.studyStartTime).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }) : ''}
+                          endTime={row.studyEndTime ? new Date(row.studyEndTime).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }) : ''}
                           onStartTimeChange={(time) => {
-                            const endTime = row.studyTime?.split('-')[1]?.trim() || '';
-                            subjectStudiesHandler.updateItem(row.id, { studyTime: endTime ? `${time}-${endTime}` : time });
+                            const [hours, minutes] = time.split(':');
+                            const date = new Date();
+                            date.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+                            subjectStudiesHandler.updateItem(row.id, { studyStartTime: date });
                           }}
                           onEndTimeChange={(time) => {
-                            const startTime = row.studyTime?.split('-')[0]?.trim() || '';
-                            subjectStudiesHandler.updateItem(row.id, { studyTime: startTime ? `${startTime}-${time}` : time });
+                            const [hours, minutes] = time.split(':');
+                            const date = new Date();
+                            date.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+                            subjectStudiesHandler.updateItem(row.id, { studyEndTime: date });
                           }}
                           className="justify-center"
                         />
                       ) : (
                         <div className="text-center text-sm">
-                          {row.studyTime || '-'}
+                          {row.studyStartTime && row.studyEndTime
+                            ? `${new Date(row.studyStartTime).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })} - ${new Date(row.studyEndTime).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}`
+                            : '-'}
                         </div>
                       )}
                     </TableCell>

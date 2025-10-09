@@ -1,11 +1,13 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import HoursTimePicker from '@/components/ui/hours-time-picker';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Trash2, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { parseTimeType, formatTimeForApi } from '@/lib/time-utils';
 
 /**
  * 프로젝트 목표 데이터 구조
@@ -26,7 +28,7 @@ interface StudyPlan {
   targetGoal: string;
   projectGoalId?: string;
   resources: string;
-  expectedHours: number;
+  expectedHours: Date | string | null;
   confirmed: boolean;
 }
 
@@ -205,18 +207,18 @@ export default function StudyPlanTable({
               {/* 예상시간 */}
               <td className="border-r border-gray-200 px-4 py-3 border-b">
                 {isEditMode ? (
-                  <Input
-                    type="number"
-                    min="0"
-                    max="1000"
-                    value={plan.expectedHours === 0 ? '' : plan.expectedHours}
-                    onChange={(e) => onUpdate(plan.id, { expectedHours: parseInt(e.target.value) || 0 })}
-                    className="w-full border-gray-300 rounded-md"
-                    placeholder="0"
+                  <HoursTimePicker
+                    date={parseTimeType(plan.expectedHours)}
+                    setDate={(newDate) => onUpdate(plan.id, { expectedHours: formatTimeForApi(newDate) })}
                   />
                 ) : (
                   <span className="text-sm text-gray-700">
-                    {plan.expectedHours}
+                    {plan.expectedHours
+                      ? (() => {
+                          const time = parseTimeType(plan.expectedHours);
+                          return time ? `${time.getHours()}시간 ${time.getMinutes()}분` : '-';
+                        })()
+                      : '-'}
                   </span>
                 )}
               </td>

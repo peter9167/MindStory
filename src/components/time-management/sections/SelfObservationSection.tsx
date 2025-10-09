@@ -332,11 +332,11 @@ export default function SelfObservationSection({
           {/* 활동목표 섹션 */}
           <div>
             <h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-            <div className="bg-orange-50 p-4 rounded-lg">
-              <p className="text-sm text-gray-700 leading-relaxed">
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-700 leading-relaxed font-semibold">
                 ① 학습 과정을 관찰하고 분석하여 개선점을 찾고 더 효율적인 학습 방법을 개발할 수 있다.
               </p>
-              <p className="text-sm text-gray-700 leading-relaxed mt-2">
+              <p className="text-sm text-gray-700 leading-relaxed mt-2 font-semibold">
                 ② 시간대별 활동과 방해 요인을 기록하여 학습 패턴을 분석하고 개선 방안을 도출할 수 있다.
               </p>
             </div>
@@ -345,8 +345,8 @@ export default function SelfObservationSection({
           {/* 활동방법 섹션 */}
           <div>
             <h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <p className="text-sm text-gray-700">
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-700 font-semibold">
                 하루 동안의 시간대별 활동을 상세하게 기록하고, 각 활동에서 발생한 방해 요인, 만족도, 그리고 개선 방안을 분석하여 자신의 학습 패턴을 파악한다.
               </p>
             </div>
@@ -405,7 +405,7 @@ export default function SelfObservationSection({
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <BarChart3 className="h-5 w-5 text-orange-600" />
+              <BarChart3 className="h-5 w-5 text-gray-600" />
               <CardTitle className="text-xl font-semibold text-gray-800">
                 시간대별 자기 관찰 기록
               </CardTitle>
@@ -428,7 +428,7 @@ export default function SelfObservationSection({
                 <div className="flex items-center space-x-2">
                   <Button
                     onClick={handleAddRow}
-                    className="flex items-center space-x-2 bg-orange-600 hover:bg-orange-700"
+                    className="flex items-center space-x-2"
                     size="sm"
                   >
                     <Plus className="h-4 w-4" />
@@ -442,7 +442,7 @@ export default function SelfObservationSection({
         <CardContent>
           {isLoading ? (
             <div className="flex justify-center items-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600" />
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600" />
               <span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
             </div>
           ) : (

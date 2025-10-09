@@ -21,7 +21,7 @@ export interface StudyPlan {
   targetGoal: string;
   projectGoalId?: string;
   resources: string;
-  expectedHours: number;
+  expectedHours: Date | null;
   confirmed: boolean;
 }
 
@@ -116,7 +116,7 @@ export const createDefaultStudyPlan = (): StudyPlan => ({
   targetGoal: '',
   projectGoalId: undefined,
   resources: '',
-  expectedHours: 0,
+  expectedHours: null,
   confirmed: false
 });
 
@@ -154,7 +154,7 @@ export const validateStudyPlans = (items: StudyPlan[]) => {
     if (!item.learningContent?.trim()) missingItems.push(`${index + 1}번째 계획의 학습 내용`);
     if (!item.targetGoal?.trim()) missingItems.push(`${index + 1}번째 계획의 도달 목표`);
     if (!item.resources?.trim()) missingItems.push(`${index + 1}번째 계획의 활용 자원`);
-    if (!item.expectedHours || item.expectedHours <= 0) missingItems.push(`${index + 1}번째 계획의 예상 시간(0시간 이상)`);
+    if (!item.expectedHours) missingItems.push(`${index + 1}번째 계획의 예상 시간`);
   });
 
   return {

@@ -1,4 +1,5 @@
 import { createBatchApiHandler } from '@/lib/batch-api-handler';
+import { convertToTimeType } from '@/lib/time-utils';
 
 export const POST = createBatchApiHandler({
   modelName: 'studySubject',
@@ -18,7 +19,7 @@ export const POST = createBatchApiHandler({
     textbook: data.textbook?.trim() || '',
     purpose: data.purpose?.trim() || '',
     priority: data.priority || '보통',
-    weeklyHours: data.weeklyHours || 0,
+    weeklyHours: convertToTimeType(data.weeklyHours),
     periodStartDate: data.periodStartDate ? new Date(data.periodStartDate) : null,
     periodEndDate: data.periodEndDate ? new Date(data.periodEndDate) : null,
     progressStatus: data.progressStatus || '현재까지',
@@ -26,6 +27,9 @@ export const POST = createBatchApiHandler({
   }),
   mapUpdateFields: (data) => {
     const updateData: any = { ...data };
+    if (data.weeklyHours !== undefined) {
+      updateData.weeklyHours = convertToTimeType(data.weeklyHours);
+    }
     if (data.periodStartDate !== undefined) {
       updateData.periodStartDate = data.periodStartDate ? new Date(data.periodStartDate) : null;
     }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import type { MonthlyPlanListResponse } from '@/types/monthly-plan';
+import { convertToTimeType } from '@/lib/time-utils';
 
 // GET /api/time-management/monthly-plans - 월간 계획 목록 조회
 export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPlanListResponse>> {
@@ -146,8 +147,8 @@ export async function POST(request: NextRequest) {
             subject: content.subject.trim(),
             studyAmount: content.studyAmount?.trim() || null,
             executionOrder: content.executionOrder ?? index + 1,
-            startTime: content.startTime || null,
-            endTime: content.endTime || null,
+            startTime: convertToTimeType(content.startTime),
+            endTime: convertToTimeType(content.endTime),
           })),
         });
       }

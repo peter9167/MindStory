@@ -137,11 +137,11 @@ export default function ProjectPlanningSection({
 					{/* 활동목표 섹션 */}
 					<div>
 						<h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-						<div className="bg-purple-50 p-4 rounded-lg">
-							<p className="text-sm text-gray-700 leading-relaxed">
+						<div className="bg-gray-50 p-4 rounded-lg">
+							<p className="text-sm text-gray-700 leading-relaxed font-semibold">
 								① 구체적이고 실행 가능한 프로젝트 계획을 수립하여 학습 목표 달성을 위한 체계적인 접근이 가능하다.
 							</p>
-							<p className="text-sm text-gray-700 leading-relaxed mt-2">
+							<p className="text-sm text-gray-700 leading-relaxed mt-2 font-semibold">
 								② 학습과 기타 활동을 통합적으로 계획하여 균형 잡힌 시간 관리와 목표 달성을 실현할 수 있다.
 							</p>
 						</div>
@@ -149,8 +149,8 @@ export default function ProjectPlanningSection({
 					{/* 활동방법 섹션 */}
 					<div>
 						<h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-						<div className="bg-pink-50 p-4 rounded-lg">
-							<p className="text-sm text-gray-700">
+						<div className="bg-gray-50 p-4 rounded-lg">
+							<p className="text-sm text-gray-700 font-semibold">
 								프로젝트명, 목표, 전략을 명확히 정의하고, 학습 내용과 기타 계획을 구체적으로 작성하여 실행 가능한 계획을 수립한다.
 							</p>
 						</div>
@@ -163,7 +163,7 @@ export default function ProjectPlanningSection({
 				<CardHeader>
 					<div className="flex items-center justify-between">
 						<CardTitle className="flex items-center space-x-3">
-							<div className="p-2 rounded-lg bg-purple-500 text-white">
+							<div className="p-2 rounded-lg bg-gray-600 text-white">
 								<Target className="h-5 w-5" />
 							</div>
 							<div>
@@ -192,7 +192,7 @@ export default function ProjectPlanningSection({
 									className="flex items-center space-x-2"
 								>
 									{(basicInfoHandler.isSaving || projectGoalHandler.isSaving) ? (
-										<div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+										<div className="animate-spin rounded-full h-4 w-4 border border-gray-600 border-t-transparent" />
 									) : (
 										<Save className="h-4 w-4" />
 									)}
@@ -226,7 +226,7 @@ export default function ProjectPlanningSection({
 				<CardHeader>
 					<div className="flex items-center justify-between">
 						<CardTitle className="flex items-center space-x-3">
-							<div className="p-2 rounded-lg bg-blue-500 text-white">
+							<div className="p-2 rounded-lg bg-gray-600 text-white">
 								<BookOpen className="h-5 w-5" />
 							</div>
 							<div>
@@ -246,7 +246,7 @@ export default function ProjectPlanningSection({
 									className="flex items-center space-x-2"
 								>
 									{studyPlanHandler.isSaving ? (
-										<div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+										<div className="animate-spin rounded-full h-4 w-4 border border-gray-600 border-t-transparent" />
 									) : (
 										<Save className="h-4 w-4" />
 									)}
@@ -258,7 +258,7 @@ export default function ProjectPlanningSection({
 							{isEditMode && (
 								<Button
 									onClick={() => studyPlanHandler.addItem()}
-									className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700"
+									className="flex items-center space-x-2"
 									size="sm"
 								>
 									<Plus className="h-4 w-4" />
@@ -284,7 +284,7 @@ export default function ProjectPlanningSection({
 				<CardHeader>
 					<div className="flex items-center justify-between">
 						<CardTitle className="flex items-center space-x-3">
-							<div className="p-2 rounded-lg bg-pink-500 text-white">
+							<div className="p-2 rounded-lg bg-gray-600 text-white">
 								<Calendar className="h-5 w-5" />
 							</div>
 							<div>
@@ -304,7 +304,7 @@ export default function ProjectPlanningSection({
 									className="flex items-center space-x-2"
 								>
 									{otherPlanHandler.isSaving ? (
-										<div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+										<div className="animate-spin rounded-full h-4 w-4 border border-gray-600 border-t-transparent" />
 									) : (
 										<Save className="h-4 w-4" />
 									)}
@@ -316,7 +316,7 @@ export default function ProjectPlanningSection({
 							{isEditMode && (
 								<Button
 									onClick={() => otherPlanHandler.addItem()}
-									className="flex items-center space-x-2 bg-pink-600 hover:bg-pink-700"
+									className="flex items-center space-x-2"
 									size="sm"
 								>
 									<Plus className="h-4 w-4" />

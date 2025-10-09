@@ -1,5 +1,6 @@
 import { createBatchApiHandler } from '@/lib/batch-api-handler';
 import { prisma } from '@/lib/prisma';
+import { convertToTimeType } from '@/lib/time-utils';
 
 export const POST = createBatchApiHandler({
   modelName: 'studyPlan',
@@ -11,7 +12,7 @@ export const POST = createBatchApiHandler({
       if (!data.learningContent?.trim()) errors.push('학습 내용');
       if (!data.targetGoal?.trim()) errors.push('도달 목표');
       if (!data.resources?.trim()) errors.push('활용 자원');
-      if (!data.expectedHours || data.expectedHours <= 0) errors.push('예상 시간(0시간 이상)');
+      if (!data.expectedHours) errors.push('예상 시간');
     }
 
     if (operation === 'update') {
@@ -19,7 +20,6 @@ export const POST = createBatchApiHandler({
       if (data.learningContent !== undefined && !data.learningContent?.trim()) errors.push('학습 내용');
       if (data.targetGoal !== undefined && !data.targetGoal?.trim()) errors.push('도달 목표');
       if (data.resources !== undefined && !data.resources?.trim()) errors.push('활용 자원');
-      if (data.expectedHours !== undefined && data.expectedHours <= 0) errors.push('예상 시간(0시간 이상)');
     }
 
     return errors.length > 0 ? `다음 항목을 확인해주세요: ${errors.join(', ')}` : null;
@@ -55,7 +55,7 @@ export const POST = createBatchApiHandler({
       learningContent: data.learningContent.trim(),
       targetGoal: data.targetGoal.trim(),
       resources: data.resources.trim(),
-      expectedHours: parseInt(data.expectedHours) || 0,
+      expectedHours: convertToTimeType(data.expectedHours),
       confirmed: data.confirmed || false
     };
 
@@ -74,7 +74,7 @@ export const POST = createBatchApiHandler({
     learningContent: data.learningContent?.trim?.() || data.learningContent,
     targetGoal: data.targetGoal?.trim?.() || data.targetGoal,
     resources: data.resources?.trim?.() || data.resources,
-    expectedHours: data.expectedHours ? parseInt(data.expectedHours) : data.expectedHours,
+    expectedHours: data.expectedHours !== undefined ? convertToTimeType(data.expectedHours) : undefined,
     confirmed: data.confirmed
   })
 });

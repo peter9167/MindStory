@@ -9,8 +9,8 @@ export interface SubjectContent {
   subject: string; // 과목명
   studyAmount?: string; // 학습 분량
   executionOrder?: number; // 실행순서
-  startTime?: string; // 시작시간 (HH:mm)
-  endTime?: string; // 끝시간 (HH:mm)
+  startTime?: Date | null; // 시작시간
+  endTime?: Date | null; // 끝시간
   createdAt?: string;
   updatedAt?: string;
 }

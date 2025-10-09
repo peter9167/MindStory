@@ -498,11 +498,11 @@ export default function FixedScheduleSection({
 					{/* 활동목표 섹션 */}
 					<div>
 						<h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-						<div className="bg-purple-50 p-4 rounded-lg">
-							<p className="text-sm text-gray-700 leading-relaxed">
+						<div className="bg-gray-50 p-4 rounded-lg">
+							<p className="text-sm text-gray-700 leading-relaxed font-semibold">
 								① 주간 고정 스케줄을 체계적으로 관리하고 시간대별 활동을 계획하여 규칙적인 생활 패턴을 구축할 수 있다.
 							</p>
-							<p className="text-sm text-gray-700 leading-relaxed mt-2">
+							<p className="text-sm text-gray-700 leading-relaxed mt-2 font-semibold">
 								② 반복되는 일정들을 미리 설정하여 효율적인 시간 배분을 실현하고 학습 시간을 확보할 수 있다.
 							</p>
 						</div>
@@ -511,8 +511,8 @@ export default function FixedScheduleSection({
 					{/* 활동방법 섹션 */}
 					<div>
 						<h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-						<div className="bg-blue-50 p-4 rounded-lg">
-							<p className="text-sm text-gray-700">
+						<div className="bg-gray-50 p-4 rounded-lg">
+							<p className="text-sm text-gray-700 font-semibold">
 								시작일과 종료일을 설정하고, 주간 시간표에 고정적으로 반복되는 활동들(수업, 식사, 수면 등)을 배치하여 체계적인 일정 관리 기반을 마련한다.
 							</p>
 						</div>
@@ -540,7 +540,7 @@ export default function FixedScheduleSection({
 									className="flex items-center space-x-2"
 								>
 									{settingsHandler.isSaving ? (
-										<div className="animate-spin rounded-full h-4 w-4 border border-blue-600 border-t-transparent" />
+										<div className="animate-spin rounded-full h-4 w-4 border border-gray-600 border-t-transparent" />
 									) : null}
 									<span>{settingsHandler.isSaving ? '저장 중...' : '저장'}</span>
 								</Button>
@@ -644,7 +644,7 @@ export default function FixedScheduleSection({
 				<CardHeader>
 					<div className="flex items-center justify-between">
 						<div className="flex items-center space-x-2">
-							<Calendar className="h-5 w-5 text-blue-600" />
+							<Calendar className="h-5 w-5 text-gray-600" />
 							<CardTitle className="text-xl font-semibold text-gray-800">
 								주간 시간표
 							</CardTitle>

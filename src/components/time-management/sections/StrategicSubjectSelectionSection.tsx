@@ -72,21 +72,21 @@ export default function StrategicSubjectSelectionSection({
           {/* 활동목표 섹션 */}
           <div>
             <h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-            <div className="bg-purple-50 p-4 rounded-lg">
-              <p className="text-sm text-gray-700 leading-relaxed">
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-700 leading-relaxed font-semibold">
                 ① 자주해야 할 과목에 대한 우선순위를 정할 수 있다.
               </p>
-              <p className="text-sm text-gray-700 leading-relaxed mt-2">
+              <p className="text-sm text-gray-700 leading-relaxed mt-2 font-semibold">
                 ② 과목별 목표와 도움받을 수 있는 자원을 찾을 수 있다.
               </p>
             </div>
           </div>
-          
+
           {/* 활동방법 섹션 */}
           <div>
             <h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-            <div className="bg-pink-50 p-4 rounded-lg">
-              <p className="text-sm text-gray-700">
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-700 font-semibold">
                 이번 시험에 가장 집중해야 할 과목을 전략 과목으로 정하고 목표와 구체적 방법을 모색하여 예상 시험 범위와 전략을 수립한다.
               </p>
             </div>
