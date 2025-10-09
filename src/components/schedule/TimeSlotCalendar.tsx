@@ -126,6 +126,7 @@ export default function TimeSlotCalendar({
 				ref={calendarRef}
 				plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
 				initialView="timeGridWeek"
+				locale="ko"
 				timeZone="local"
 				headerToolbar={{
 					left: 'prev,next',

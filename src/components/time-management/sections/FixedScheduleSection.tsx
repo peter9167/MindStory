@@ -347,7 +347,7 @@ export default function FixedScheduleSection({
 
 					Object.entries(pendingNetTimeChanges).forEach(([dateStr, duration]) => {
 						const existingItem = netStudyTimesHandler.data.find(
-							item => dayjs(item.date).format('YYYY-MM-DD') === dateStr
+							item => dayjs.utc(item.date).format('YYYY-MM-DD') === dateStr
 						);
 
 						console.log(`[날짜 ${dateStr}] existingItem:`, existingItem);
@@ -357,10 +357,10 @@ export default function FixedScheduleSection({
 							console.log(`[날짜 ${dateStr}] 기존 항목 업데이트`, { id: existingItem.id, duration });
 							updateItems.push({ id: existingItem.id, data: { duration } });
 						} else {
-							// 새 항목 추가 - dayjs를 사용하여 로컬 시간대 기준으로 Date 생성
-							const localDate = dayjs(dateStr).toDate();
-							console.log(`[날짜 ${dateStr}] 새 항목 추가`, { date: localDate, dateStr, duration });
-							createItems.push({ date: localDate, duration });
+							// 새 항목 추가 - UTC 기준 자정으로 Date 생성 (타임존 변환 방지)
+							const utcDate = dayjs.utc(dateStr).toDate();
+							console.log(`[날짜 ${dateStr}] 새 항목 추가`, { date: utcDate, dateStr, duration });
+							createItems.push({ date: utcDate, duration });
 						}
 					});
 
@@ -468,9 +468,9 @@ export default function FixedScheduleSection({
 				}
 			});
 
-			// 해당 날짜의 NetStudyTime 찾기
+			// 해당 날짜의 NetStudyTime 찾기 (UTC 기준으로 비교)
 			const netTime = netStudyTimesHandler.data.find(
-				nt => dayjs(nt.date).format('YYYY-MM-DD') === dateStr
+				nt => dayjs.utc(nt.date).format('YYYY-MM-DD') === dateStr
 			);
 
 			// 요일 이름 배열
