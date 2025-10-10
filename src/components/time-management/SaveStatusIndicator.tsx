@@ -46,8 +46,8 @@ export default function SaveStatusIndicator({
     if (isAutoSaving) {
       return {
         icon: <Save className="h-4 w-4 animate-pulse" />,
-        color: 'bg-blue-50 border-blue-200 text-blue-700',
-        dotColor: 'bg-blue-500',
+        color: 'bg-primary-50 border-primary-200 text-primary-700',
+        dotColor: 'bg-primary-500',
         message: '저장 중...',
         detail: `${changedSections.length}개 섹션 저장 중`
       };

@@ -110,32 +110,32 @@ export default function StudyStatusTable({
 
 			{/* 데스크톱 테이블 뷰 */}
 			<div className="hidden md:block overflow-x-auto">
-				<table className="w-full border-collapse border border-gray-200" style={{ minWidth: '900px' }}>
+				<table className="w-full border-collapse border border-border" style={{ minWidth: '900px' }}>
 					<thead>
 						<tr className="bg-gray-50">
-							<th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
+							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
 								과목 <span className="text-red-500">*</span>
 							</th>
-							<th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[120px]">
+							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[120px]">
 								교재명 <span className="text-red-500">*</span>
 							</th>
-							<th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[140px]">
+							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[140px]">
 								목적 <span className="text-red-500">*</span>
 							</th>
-							<th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
+							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
 								우선순위 <span className="text-red-500">*</span>
 							</th>
-							<th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[120px]">
+							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[120px]">
 								주간 평균시간 <span className="text-red-500">*</span>
 							</th>
-							<th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
+							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
 								역할 수행 <span className="text-red-500">*</span>
 							</th>
-							<th className="border border-gray-200 px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[200px]">
+							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[200px]">
 								진행과정 <span className="text-red-500">*</span>
 							</th>
 							{isEditMode && (
-								<th className="border border-gray-200 px-3 py-3 text-center text-sm font-semibold text-gray-900 min-w-[80px]">
+								<th className="border border-border px-3 py-3 text-center text-sm font-semibold text-gray-900 min-w-[80px]">
 									액션
 								</th>
 							)}
@@ -148,7 +148,7 @@ export default function StudyStatusTable({
 							return (
 								<tr key={item.id} className="hover:bg-gray-50">
 									{/* 과목 */}
-									<td className="border border-gray-200 px-3 py-3">
+									<td className="border border-border px-3 py-3">
 										{isEditMode ? (
 											<Input
 												value={displayData.subject}
@@ -167,7 +167,7 @@ export default function StudyStatusTable({
 									</td>
 
 									{/* 교재명 */}
-									<td className="border border-gray-200 px-3 py-3">
+									<td className="border border-border px-3 py-3">
 										{isEditMode ? (
 											<Input
 												value={displayData.textbook}
@@ -186,7 +186,7 @@ export default function StudyStatusTable({
 									</td>
 
 									{/* 목적 */}
-									<td className="border border-gray-200 px-3 py-3">
+									<td className="border border-border px-3 py-3">
 										{isEditMode ? (
 											<Input
 												value={displayData.purpose}
@@ -205,7 +205,7 @@ export default function StudyStatusTable({
 									</td>
 
 									{/* 우선순위 */}
-									<td className="border border-gray-200 px-3 py-3">
+									<td className="border border-border px-3 py-3">
 										{isEditMode ? (
 											<Select
 												value={displayData.priority}
@@ -231,7 +231,7 @@ export default function StudyStatusTable({
 									</td>
 
 									{/* 주간 평균시간 */}
-									<td className="border border-gray-200 px-3 py-3">
+									<td className="border border-border px-3 py-3">
 										{isEditMode ? (
 											<div className={cn(
 												"rounded-md",
@@ -255,7 +255,7 @@ export default function StudyStatusTable({
 									</td>
 
 									{/* 역할 수행 */}
-									<td className="border border-gray-200 px-3 py-3">
+									<td className="border border-border px-3 py-3">
 										{isEditMode ? (
 											<Select
 												value={displayData.rolePerformance}
@@ -285,7 +285,7 @@ export default function StudyStatusTable({
 									</td>
 
 									{/* 진행과정 */}
-									<td className="border border-gray-200 px-3 py-3">
+									<td className="border border-border px-3 py-3">
 										{isEditMode ? (
 											<div className="space-y-2">
 												{/* 진행 상태 선택 */}
@@ -352,7 +352,7 @@ export default function StudyStatusTable({
 
 									{/* 액션 버튼들 (편집 모드에서만 표시) */}
 									{isEditMode && (
-										<td className="border border-gray-200 px-3 py-3">
+										<td className="border border-border px-3 py-3">
 											<div className="flex justify-center">
 												{/* 삭제 버튼 */}
 												<Button
@@ -395,7 +395,7 @@ export default function StudyStatusTable({
 						const displayData = getDisplayData(item);
 
 						return (
-							<div key={item.id} className="border border-gray-200 rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+							<div key={item.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
 								{/* 과목 */}
 								<div>
 									<Label className="text-xs text-gray-600 mb-1">
@@ -609,7 +609,7 @@ export default function StudyStatusTable({
 
 								{/* 삭제 버튼 (편집 모드에서만 표시) */}
 								{isEditMode && (
-									<div className="pt-1.5 sm:pt-2 border-t border-gray-200">
+									<div className="pt-1.5 sm:pt-2 border-t border-border">
 										<Button
 											onClick={() => handleDelete(item.id)}
 											size="sm"

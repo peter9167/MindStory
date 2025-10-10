@@ -68,29 +68,29 @@ export default function StudyPlanTable({
 	return (
 		<div className="space-y-4">
 			{/* 데스크톱 테이블 뷰 */}
-			<table className="w-full border-separate border-spacing-0 border border-gray-200 rounded-lg">
+			<table className="w-full border-separate border-spacing-0 border border-border rounded-lg">
 				<colgroup><col className={isEditMode ? "w-[8%]" : "w-[10%]"} /><col className={isEditMode ? "w-[20%]" : "w-[22%]"} /><col className={isEditMode ? "w-[20%]" : "w-[22%]"} /><col className={isEditMode ? "w-[18%]" : "w-[20%]"} /><col className={isEditMode ? "w-[18%]" : "w-[14%]"} /><col className={isEditMode ? "w-[8%]" : "w-[10%]"} /><col className="w-[4%]" /><col className={isEditMode ? "w-[4%]" : "w-[0%]"} /></colgroup>
 				<thead>
 					<tr className="bg-gray-50">
-						<th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900 first:rounded-tl-lg">
+						<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900 first:rounded-tl-lg">
 							과목 <span className="text-red-500">*</span>
 						</th>
-						<th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900">
+						<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
 							학습 내용 <span className="text-red-500">*</span>
 						</th>
-						<th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900">
+						<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
 							도달 목표 <span className="text-red-500">*</span>
 						</th>
-						<th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900">
+						<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
 							활용 자원 <span className="text-red-500">*</span>
 						</th>
-						<th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900">
+						<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
 							연결된 목표 <span className="text-red-500">*</span>
 						</th>
-						<th className="border-r border-gray-200 px-4 py-3 text-center text-sm font-semibold text-gray-900">
+						<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
 							예상시간 <span className="text-red-500">*</span>
 						</th>
-						<th className={`px-4 py-3 text-center text-sm font-semibold text-gray-900 ${isEditMode ? 'border-r border-gray-200' : 'rounded-tr-lg'}`}>
+						<th className={`px-4 py-3 text-center text-sm font-semibold text-gray-900 ${isEditMode ? 'border-r border-border' : 'rounded-tr-lg'}`}>
 							확인
 						</th>
 						{isEditMode && (
@@ -104,7 +104,7 @@ export default function StudyPlanTable({
 					{data.map((plan, index) => (
 						<tr key={plan.id} className="hover">
 							{/* 과목 */}
-							<td className="border-r border-gray-200 px-4 py-3 first:border-l-0 rounded-bl-lg">
+							<td className="border-r border-border px-4 py-3 first:border-l-0 rounded-bl-lg">
 								{isEditMode ? (
 									<div className="flex h-full">
 										<Input
@@ -125,7 +125,7 @@ export default function StudyPlanTable({
 							</td>
 
 							{/* 학습 내용 */}
-							<td className="border-r border-gray-200 px-4 py-3">
+							<td className="border-r border-border px-4 py-3">
 								{isEditMode ? (
 									<Textarea
 										value={plan.learningContent || ''}
@@ -144,7 +144,7 @@ export default function StudyPlanTable({
 							</td>
 
 							{/* 도달 목표 */}
-							<td className="border-r border-gray-200 px-4 py-3">
+							<td className="border-r border-border px-4 py-3">
 								{isEditMode ? (
 									<Textarea
 										value={plan.targetGoal || ''}
@@ -163,7 +163,7 @@ export default function StudyPlanTable({
 							</td>
 
 							{/* 활용 자원 */}
-							<td className="border-r border-gray-200 px-4 py-3">
+							<td className="border-r border-border px-4 py-3">
 								{isEditMode ? (
 									<Textarea
 										value={plan.resources || ''}
@@ -182,7 +182,7 @@ export default function StudyPlanTable({
 							</td>
 
 							{/* 연결된 목표 */}
-							<td className="border-r border-gray-200 px-4 py-3">
+							<td className="border-r border-border px-4 py-3">
 								{isEditMode ? (
 									<Select
 										value={plan.projectGoalId || 'none'}
@@ -224,7 +224,7 @@ export default function StudyPlanTable({
 							</td>
 
 							{/* 예상시간 */}
-							<td className="border-r border-gray-200 px-4 py-3">
+							<td className="border-r border-border px-4 py-3">
 								{isEditMode ? (
 									<div className={cn(
 										"rounded-md",
@@ -248,7 +248,7 @@ export default function StudyPlanTable({
 							</td>
 
 							{/* 확인 */}
-							<td className={`px-4 py-3 text-center ${isEditMode ? 'border-r border-gray-200' : ''} ${index === data.length - 1 && !isEditMode ? 'rounded-br-lg' : ''}`}>
+							<td className={`px-4 py-3 text-center ${isEditMode ? 'border-r border-border' : ''} ${index === data.length - 1 && !isEditMode ? 'rounded-br-lg' : ''}`}>
 								{isEditMode ? (
 									<div className="flex items-center justify-center">
 										<Checkbox
@@ -308,7 +308,7 @@ export default function StudyPlanTable({
 					</div>
 				) : (
 					data.map((plan) => (
-						<div key={plan.id} className="border border-gray-200 rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+						<div key={plan.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
 							{/* 과목 */}
 							<div>
 								<Label className="text-xs text-gray-600 mb-1">
@@ -481,7 +481,7 @@ export default function StudyPlanTable({
 
 							{/* 삭제 버튼 (편집 모드에서만 표시) */}
 							{isEditMode && (
-								<div className="pt-1.5 sm:pt-2 border-t border-gray-200">
+								<div className="pt-1.5 sm:pt-2 border-t border-border">
 									<Button
 										onClick={() => handleDelete(plan.id)}
 										size="sm"

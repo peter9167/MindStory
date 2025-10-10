@@ -1,363 +1,363 @@
 'use client';
 
-import React, { useCallback, useState, useMemo } from 'react';
+import ActivityCombobox from '@/components/ui/activity-combobox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import ActivityCombobox from '@/components/ui/activity-combobox';
-import { Textarea } from '@/components/ui/textarea';
-import { 
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Trash2, Plus, Check, X } from 'lucide-react';
-import { ObservationRow, DEFAULT_CATEGORIES } from './SelfObservationManager';
 import SimpleTimeSelector from '@/components/ui/simple-time-selector';
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { formatMinutesToTimeString } from '@/lib/time-utils';
+import { Check, Plus, Trash2, X } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import { DEFAULT_CATEGORIES, ObservationRow } from './SelfObservationManager';
 
 // 만족도에 따른 저해 요인 제안
 const OBSTACLE_SUGGESTIONS = {
-  'very-satisfied': [
-    '특별한 저해 요인 없음',
-    '계속 집중할 수 있었음',
-    '환경이 최적화되어 있음'
-  ],
-  'satisfied': [
-    '가끔 주의가 분산됨',
-    '약간의 소음',
-    '가벼운 피로감'
-  ],
-  'normal': [
-    '스마트폰 알림',
-    '주변 소음',
-    '집중력 부족',
-    '졸음'
-  ],
-  'dissatisfied': [
-    '지속적인 방해',
-    '환경 부적절',
-    '동기 부족',
-    '스트레스',
-    '피로감'
-  ],
-  'very-dissatisfied': [
-    '심각한 방해 요소',
-    '극도의 집중력 부족',
-    '강한 스트레스',
-    '환경 매우 부적절',
-    '의욕 상실'
-  ]
+	'very-satisfied': [
+		'특별한 저해 요인 없음',
+		'계속 집중할 수 있었음',
+		'환경이 최적화되어 있음'
+	],
+	'satisfied': [
+		'가끔 주의가 분산됨',
+		'약간의 소음',
+		'가벼운 피로감'
+	],
+	'normal': [
+		'스마트폰 알림',
+		'주변 소음',
+		'집중력 부족',
+		'졸음'
+	],
+	'dissatisfied': [
+		'지속적인 방해',
+		'환경 부적절',
+		'동기 부족',
+		'스트레스',
+		'피로감'
+	],
+	'very-dissatisfied': [
+		'심각한 방해 요소',
+		'극도의 집중력 부족',
+		'강한 스트레스',
+		'환경 매우 부적절',
+		'의욕 상실'
+	]
 };
 
 interface SelfObservationTableProps {
-  data: ObservationRow[];
-  isEditMode: boolean;
-  onUpdate: (id: string, updatedRow: Partial<ObservationRow>) => void;
-  onDelete: (id: string) => void;
-  onAddTimeSlot: () => void;
+	data: ObservationRow[];
+	isEditMode: boolean;
+	onUpdate: (id: string, updatedRow: Partial<ObservationRow>) => void;
+	onDelete: (id: string) => void;
+	onAddTimeSlot: () => void;
 }
 
 
 export default function SelfObservationTable({
-  data,
-  isEditMode,
-  onUpdate,
-  onDelete,
-  onAddTimeSlot
+	data,
+	isEditMode,
+	onUpdate,
+	onDelete,
+	onAddTimeSlot
 }: SelfObservationTableProps) {
-  // 직접 입력 관리를 위한 state
-  const [customInputs, setCustomInputs] = useState<Record<string, string>>({});
+	// 직접 입력 관리를 위한 state
+	const [customInputs, setCustomInputs] = useState<Record<string, string>>({});
 
-  /**
-   * 시간순으로 정렬된 데이터
-   */
-  const sortedData = useMemo(() => {
-    return [...data].sort((a, b) => {
-      const timeA = a.startTime ?? 0;
-      const timeB = b.startTime ?? 0;
-      return timeA - timeB; // 시간이 낮은 순서대로 정렬
-    });
-  }, [data]);
+	/**
+	 * 시간순으로 정렬된 데이터
+	 */
+	const sortedData = useMemo(() => {
+		return [...data].sort((a, b) => {
+			const timeA = a.startTime ?? 0;
+			const timeB = b.startTime ?? 0;
+			return timeA - timeB; // 시간이 낮은 순서대로 정렬
+		});
+	}, [data]);
 
-  /**
-   * 셀 값 업데이트 핸들러
-   */
-  const handleCellUpdate = useCallback((
-    id: string,
-    field: keyof ObservationRow,
-    value: string | number | null
-  ) => {
-    onUpdate(id, { [field]: value });
-  }, [onUpdate]);
+	/**
+	 * 셀 값 업데이트 핸들러
+	 */
+	const handleCellUpdate = useCallback((
+		id: string,
+		field: keyof ObservationRow,
+		value: string | number | null
+	) => {
+		onUpdate(id, { [field]: value });
+	}, [onUpdate]);
 
-  /**
-   * 직접 입력 핸들러
-   */
-  const handleCustomInputChange = useCallback((id: string, value: string) => {
-    setCustomInputs(prev => ({
-      ...prev,
-      [id]: value
-    }));
-  }, []);
+	/**
+	 * 직접 입력 핸들러
+	 */
+	const handleCustomInputChange = useCallback((id: string, value: string) => {
+		setCustomInputs(prev => ({
+			...prev,
+			[id]: value
+		}));
+	}, []);
 
-  /**
-   * 직접 입력 완료 핸들러
-   */
-  const handleCustomInputComplete = useCallback((id: string) => {
-    const customValue = customInputs[id]?.trim();
-    if (customValue) {
-      onUpdate(id, { content: customValue });
-      setCustomInputs(prev => {
-        const newInputs = { ...prev };
-        delete newInputs[id];
-        return newInputs;
-      });
-    }
-  }, [customInputs, onUpdate]);
+	/**
+	 * 직접 입력 완료 핸들러
+	 */
+	const handleCustomInputComplete = useCallback((id: string) => {
+		const customValue = customInputs[id]?.trim();
+		if (customValue) {
+			onUpdate(id, { content: customValue });
+			setCustomInputs(prev => {
+				const newInputs = { ...prev };
+				delete newInputs[id];
+				return newInputs;
+			});
+		}
+	}, [customInputs, onUpdate]);
 
-  /**
-   * 직접 입력 취소 핸들러
-   */
-  const handleCustomInputCancel = useCallback((id: string) => {
-    onUpdate(id, { content: '' });
-    setCustomInputs(prev => {
-      const newInputs = { ...prev };
-      delete newInputs[id];
-      return newInputs;
-    });
-  }, [onUpdate]);
+	/**
+	 * 직접 입력 취소 핸들러
+	 */
+	const handleCustomInputCancel = useCallback((id: string) => {
+		onUpdate(id, { content: '' });
+		setCustomInputs(prev => {
+			const newInputs = { ...prev };
+			delete newInputs[id];
+			return newInputs;
+		});
+	}, [onUpdate]);
 
 
-  /**
-   * 만족도 영어 값을 한국어로 변환
-   */
-  const getSatisfactionText = useCallback((satisfaction: string) => {
-    const satisfactionMap: Record<string, string> = {
-      'very-satisfied': '매우 만족',
-      'satisfied': '만족',
-      'normal': '보통',
-      'dissatisfied': '불만족',
-      'very-dissatisfied': '매우 불만족'
-    };
-    return satisfactionMap[satisfaction] || satisfaction;
-  }, []);
+	/**
+	 * 만족도 영어 값을 한국어로 변환
+	 */
+	const getSatisfactionText = useCallback((satisfaction: string) => {
+		const satisfactionMap: Record<string, string> = {
+			'very-satisfied': '매우 만족',
+			'satisfied': '만족',
+			'normal': '보통',
+			'dissatisfied': '불만족',
+			'very-dissatisfied': '매우 불만족'
+		};
+		return satisfactionMap[satisfaction] || satisfaction;
+	}, []);
 
-  /**
-   * 만족도에 따른 저해 요인 제안 텍스트 가져오기
-   */
-  const getObstaclePlaceholder = useCallback((satisfaction: string) => {
-    const suggestions = OBSTACLE_SUGGESTIONS[satisfaction as keyof typeof OBSTACLE_SUGGESTIONS];
-    if (suggestions && suggestions.length > 0) {
-      return `예: ${suggestions.slice(0, 3).join(', ')}`;
-    }
-    return '저해 요인을 입력하세요';
-  }, []);
+	/**
+	 * 만족도에 따른 저해 요인 제안 텍스트 가져오기
+	 */
+	const getObstaclePlaceholder = useCallback((satisfaction: string) => {
+		const suggestions = OBSTACLE_SUGGESTIONS[satisfaction as keyof typeof OBSTACLE_SUGGESTIONS];
+		if (suggestions && suggestions.length > 0) {
+			return `예: ${suggestions.slice(0, 3).join(', ')}`;
+		}
+		return '저해 요인을 입력하세요';
+	}, []);
 
-  if (!isEditMode) {
-    // View 모드: 읽기 전용 테이블
-    return (
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-gray-50">
-              <TableHead className="text-center font-semibold min-w-[80px]">활동</TableHead>
-              <TableHead className="text-center font-semibold min-w-[80px]">시간</TableHead>
-              <TableHead className="text-center font-semibold min-w-[80px]">만족</TableHead>
-              <TableHead className="text-center font-semibold min-w-[200px]">저해 요인</TableHead>
-              <TableHead className="text-center font-semibold min-w-[150px]">전환 방법</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sortedData.map((row) => (
-              <TableRow key={row.id} className="hover:bg-gray-50">
-                <TableCell className="text-center">
-                  {row.content || '-'}
-                </TableCell>
-                <TableCell className="text-center">
-                  {row.startTime !== null && row.endTime !== null
-                    ? `${formatMinutesToTimeString(row.startTime)} ~ ${formatMinutesToTimeString(row.endTime)}`
-                    : '-'}
-                </TableCell>
-                <TableCell className="text-center">
-                  {row.interruption ? getSatisfactionText(row.interruption) : '-'}
-                </TableCell>
-                <TableCell className="text-center">
-                  {row.obstacleFactors || '-'}
-                </TableCell>
-                <TableCell className="text-center">
-                  {row.method || '-'}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    );
-  }
+	if (!isEditMode) {
+		// View 모드: 읽기 전용 테이블
+		return (
+			<div className="overflow-x-auto border rounded-md">
+				<Table>
+					<TableHeader>
+						<TableRow className="bg-gray-50">
+							<TableHead className="text-center font-semibold min-w-[80px]">활동</TableHead>
+							<TableHead className="text-center font-semibold min-w-[80px]">시간</TableHead>
+							<TableHead className="text-center font-semibold min-w-[80px]">만족</TableHead>
+							<TableHead className="text-center font-semibold min-w-[200px]">저해 요인</TableHead>
+							<TableHead className="text-center font-semibold min-w-[150px]">전환 방법</TableHead>
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{sortedData.map((row) => (
+							<TableRow key={row.id} className="hover:bg-gray-50">
+								<TableCell className="text-center">
+									{row.content || '-'}
+								</TableCell>
+								<TableCell className="text-center">
+									{row.startTime !== null && row.endTime !== null
+										? `${formatMinutesToTimeString(row.startTime)} ~ ${formatMinutesToTimeString(row.endTime)}`
+										: '-'}
+								</TableCell>
+								<TableCell className="text-center">
+									{row.interruption ? getSatisfactionText(row.interruption) : '-'}
+								</TableCell>
+								<TableCell className="text-center">
+									{row.obstacleFactors || '-'}
+								</TableCell>
+								<TableCell className="text-center">
+									{row.method || '-'}
+								</TableCell>
+							</TableRow>
+						))}
+					</TableBody>
+				</Table>
+			</div>
+		);
+	}
 
-  // Edit 모드: 편집 가능한 테이블
-  return (
-    <div className="space-y-4">
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-gray-50">
-              <TableHead className="text-center font-semibold min-w-[120px]">활동</TableHead>
-              <TableHead className="text-center font-semibold min-w-[100px]">시간</TableHead>
-              <TableHead className="text-center font-semibold min-w-[100px]">만족</TableHead>
-              <TableHead className="text-center font-semibold min-w-[200px]">저해 요인</TableHead>
-              <TableHead className="text-center font-semibold min-w-[200px]">전환 방법</TableHead>
-              <TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sortedData.map((row) => (
-              <TableRow key={row.id} className="hover:bg-gray-50">
-                {/* 활동 내용 */}
-                <TableCell>
-                  <ActivityCombobox
-                    categories={DEFAULT_CATEGORIES}
-                    value={row.content === 'custom' ? 'custom' : row.content}
-                    onChange={(value) => {
-                      // custom에서 다른 활동으로 변경할 때 customInputs 정리
-                      if (row.content === 'custom' && value !== 'custom') {
-                        setCustomInputs(prev => {
-                          const newInputs = { ...prev };
-                          delete newInputs[row.id];
-                          return newInputs;
-                        });
-                      }
-                      handleCellUpdate(row.id, 'content', value);
-                    }}
-                    placeholder="활동 선택"
-                    className="w-full"
-                  />
-                  {row.content === 'custom' && (
-                    <div className="mt-2 space-y-2">
-                      <div className="flex items-center space-x-2">
-                        <Input
-                          className="text-center flex-1"
-                          placeholder="활동 내용을 입력하세요"
-                          value={customInputs[row.id] || ''}
-                          onChange={(e) => handleCustomInputChange(row.id, e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              handleCustomInputComplete(row.id);
-                            } else if (e.key === 'Escape') {
-                              handleCustomInputCancel(row.id);
-                            }
-                          }}
-                          autoFocus
-                        />
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleCustomInputComplete(row.id)}
-                          className="text-green-600 hover:text-green-700 hover:bg-green-50"
-                        >
-                          <Check className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleCustomInputCancel(row.id)}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-                      <div className="text-xs text-gray-500 text-center">
-                        Enter: 완료 | Esc: 취소
-                      </div>
-                    </div>
-                  )}
-                </TableCell>
+	// Edit 모드: 편집 가능한 테이블
+	return (
+		<div className="space-y-4">
+			<div className="overflow-x-auto border rounded-md">
+				<Table>
+					<TableHeader>
+						<TableRow className="bg-gray-50">
+							<TableHead className="text-center font-semibold min-w-[120px]">활동</TableHead>
+							<TableHead className="text-center font-semibold min-w-[100px]">시간</TableHead>
+							<TableHead className="text-center font-semibold min-w-[100px]">만족</TableHead>
+							<TableHead className="text-center font-semibold min-w-[200px]">저해 요인</TableHead>
+							<TableHead className="text-center font-semibold min-w-[200px]">전환 방법</TableHead>
+							<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{sortedData.map((row) => (
+							<TableRow key={row.id} className="hover:bg-gray-50">
+								{/* 활동 내용 */}
+								<TableCell>
+									<ActivityCombobox
+										categories={DEFAULT_CATEGORIES}
+										value={row.content === 'custom' ? 'custom' : row.content}
+										onChange={(value) => {
+											// custom에서 다른 활동으로 변경할 때 customInputs 정리
+											if (row.content === 'custom' && value !== 'custom') {
+												setCustomInputs(prev => {
+													const newInputs = { ...prev };
+													delete newInputs[row.id];
+													return newInputs;
+												});
+											}
+											handleCellUpdate(row.id, 'content', value);
+										}}
+										placeholder="활동 선택"
+										className="w-full"
+									/>
+									{row.content === 'custom' && (
+										<div className="mt-2 space-y-2">
+											<div className="flex items-center space-x-2">
+												<Input
+													className="text-center flex-1"
+													placeholder="활동 내용을 입력하세요"
+													value={customInputs[row.id] || ''}
+													onChange={(e) => handleCustomInputChange(row.id, e.target.value)}
+													onKeyDown={(e) => {
+														if (e.key === 'Enter') {
+															handleCustomInputComplete(row.id);
+														} else if (e.key === 'Escape') {
+															handleCustomInputCancel(row.id);
+														}
+													}}
+													autoFocus
+												/>
+												<Button
+													size="sm"
+													variant="outline"
+													onClick={() => handleCustomInputComplete(row.id)}
+													className="text-green-600 hover:text-green-700 hover:bg-green-50"
+												>
+													<Check className="h-4 w-4" />
+												</Button>
+												<Button
+													size="sm"
+													variant="outline"
+													onClick={() => handleCustomInputCancel(row.id)}
+													className="text-red-600 hover:text-red-700 hover:bg-red-50"
+												>
+													<X className="h-4 w-4" />
+												</Button>
+											</div>
+											<div className="text-xs text-gray-500 text-center">
+												Enter: 완료 | Esc: 취소
+											</div>
+										</div>
+									)}
+								</TableCell>
 
-                {/* 시간 */}
-                <TableCell>
-                  <SimpleTimeSelector
-                    startTime={row.startTime}
-                    endTime={row.endTime}
-                    onStartTimeChange={(time) => handleCellUpdate(row.id, 'startTime', time)}
-                    onEndTimeChange={(time) => handleCellUpdate(row.id, 'endTime', time)}
-                    className="justify-center"
-                  />
-                </TableCell>
+								{/* 시간 */}
+								<TableCell>
+									<SimpleTimeSelector
+										startTime={row.startTime}
+										endTime={row.endTime}
+										onStartTimeChange={(time) => handleCellUpdate(row.id, 'startTime', time)}
+										onEndTimeChange={(time) => handleCellUpdate(row.id, 'endTime', time)}
+										className="justify-center"
+									/>
+								</TableCell>
 
-                {/* 만족도 */}
-                <TableCell>
-                  <Select
-                    value={row.interruption}
-                    onValueChange={(value) => handleCellUpdate(row.id, 'interruption', value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="만족도" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="very-satisfied">매우 만족</SelectItem>
-                      <SelectItem value="satisfied">만족</SelectItem>
-                      <SelectItem value="normal">보통</SelectItem>
-                      <SelectItem value="dissatisfied">불만족</SelectItem>
-                      <SelectItem value="very-dissatisfied">매우 불만족</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </TableCell>
+								{/* 만족도 */}
+								<TableCell>
+									<Select
+										value={row.interruption}
+										onValueChange={(value) => handleCellUpdate(row.id, 'interruption', value)}
+									>
+										<SelectTrigger>
+											<SelectValue placeholder="만족도" />
+										</SelectTrigger>
+										<SelectContent>
+											<SelectItem value="very-satisfied">매우 만족</SelectItem>
+											<SelectItem value="satisfied">만족</SelectItem>
+											<SelectItem value="normal">보통</SelectItem>
+											<SelectItem value="dissatisfied">불만족</SelectItem>
+											<SelectItem value="very-dissatisfied">매우 불만족</SelectItem>
+										</SelectContent>
+									</Select>
+								</TableCell>
 
-                {/* 저해 요인 */}
-                <TableCell>
-                  <Textarea
-                    placeholder={getObstaclePlaceholder(row.interruption)}
-                    value={row.obstacleFactors}
-                    onChange={(e) => handleCellUpdate(row.id, 'obstacleFactors', e.target.value)}
-                    className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal text-center"
-                  />
-                </TableCell>
+								{/* 저해 요인 */}
+								<TableCell>
+									<Textarea
+										placeholder={getObstaclePlaceholder(row.interruption)}
+										value={row.obstacleFactors}
+										onChange={(e) => handleCellUpdate(row.id, 'obstacleFactors', e.target.value)}
+										className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal text-center"
+									/>
+								</TableCell>
 
-                {/* 전환 방법 */}
-                <TableCell>
-                  <Textarea
-                    placeholder="개선 방법을 입력하세요"
-                    value={row.method}
-                    onChange={(e) => handleCellUpdate(row.id, 'method', e.target.value)}
-                    className="min-h-[60px] resize-none text-center"
-                  />
-                </TableCell>
+								{/* 전환 방법 */}
+								<TableCell>
+									<Textarea
+										placeholder="개선 방법을 입력하세요"
+										value={row.method}
+										onChange={(e) => handleCellUpdate(row.id, 'method', e.target.value)}
+										className="min-h-[60px] resize-none text-center"
+									/>
+								</TableCell>
 
-                {/* 작업 버튼 */}
-                <TableCell>
-                  <div className="flex justify-center">
-                    <Button
-                      onClick={() => onDelete(row.id)}
-                      variant="outline"
-                      size="sm"
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+								{/* 작업 버튼 */}
+								<TableCell>
+									<div className="flex justify-center">
+										<Button
+											onClick={() => onDelete(row.id)}
+											variant="outline"
+											size="sm"
+											className="text-red-600 hover:text-red-700 hover:bg-red-50"
+										>
+											<Trash2 className="h-4 w-4" />
+										</Button>
+									</div>
+								</TableCell>
+							</TableRow>
+						))}
+					</TableBody>
+				</Table>
+			</div>
 
-      {/* 시간대 추가 버튼 */}
-      <div className="flex justify-center pt-4">
-        <Button
-          onClick={onAddTimeSlot}
-          variant="outline"
-          className="flex items-center space-x-2"
-        >
-          <Plus className="h-4 w-4" />
-          <span>시간대 추가</span>
-        </Button>
-      </div>
+			{/* 시간대 추가 버튼 */}
+			<div className="flex justify-center pt-4">
+				<Button
+					onClick={onAddTimeSlot}
+					variant="outline"
+					className="flex items-center space-x-2"
+				>
+					<Plus className="h-4 w-4" />
+					<span>시간대 추가</span>
+				</Button>
+			</div>
 
-    </div>
-  );
+		</div>
+	);
 }

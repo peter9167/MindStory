@@ -1,14 +1,14 @@
 'use client';
 
 // DayOfWeek import 제거됨 - 날짜 기반으로 변경
+import type { TimeSlot, TimeSlotUpdateFields } from '@/types/time-management';
+import dayjs from '@/utils/dayjs';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import dayjs from '@/utils/dayjs';
-import type { TimeSlot, TimeSlotUpdateFields } from '@/types/time-management';
 
 // FullCalendar 이벤트 인터페이스
 interface CalendarEvent {
@@ -34,17 +34,17 @@ interface CalendarEvent {
 
 // 요일 매핑 상수들 (사용하지 않음 - 날짜 기반으로 변경됨)
 
-// 색상 테마
+// 색상 테마 - MindStory 디자인 시스템 사용
 const EVENT_COLORS = {
 	fixed: {
-		backgroundColor: '#fef2f2',
-		borderColor: '#ef4444',
-		textColor: '#991b1b'
+		backgroundColor: 'var(--color-secondary-50)',
+		borderColor: 'var(--color-secondary-500)',
+		textColor: 'var(--color-secondary-700)'
 	},
 	available: {
-		backgroundColor: '#eff6ff',
-		borderColor: '#3b82f6',
-		textColor: '#1e40af'
+		backgroundColor: 'var(--color-primary-50)',
+		borderColor: 'var(--color-primary-500)',
+		textColor: 'var(--color-primary-600)'
 	}
 };
 
@@ -71,7 +71,19 @@ export default function TimeSlotCalendar({
 }: TimeSlotCalendarProps) {
 	const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
 	const [currentView, setCurrentView] = useState<'timeGridWeek' | 'dayGridMonth'>('timeGridWeek');
+	const [isMobile, setIsMobile] = useState(false);
 	const calendarRef = useRef<FullCalendar>(null);
+
+	// 모바일 감지
+	useEffect(() => {
+		const checkMobile = () => {
+			setIsMobile(window.innerWidth <= 640);
+		};
+
+		checkMobile();
+		window.addEventListener('resize', checkMobile);
+		return () => window.removeEventListener('resize', checkMobile);
+	}, []);
 
 	// TimeSlot 데이터를 CalendarEvent로 변환하는 함수
 	const convertTimeSlotsToCalendarEvents = useCallback((timeSlots: TimeSlot[], viewType: 'timeGridWeek' | 'dayGridMonth'): CalendarEvent[] => {
@@ -132,6 +144,32 @@ export default function TimeSlotCalendar({
 					left: 'prev,next',
 					center: 'title',
 					right: 'dayGridMonth,timeGridWeek'
+				}}
+				buttonText={{
+					dayGridMonth: '월간',
+					timeGridWeek: '주간',
+				}}
+				slotLabelFormat={
+					isMobile
+						? undefined
+						: {
+							hour: 'numeric',
+							minute: '2-digit',
+							hour12: false
+						}
+				}
+				slotLabelContent={
+					isMobile
+						? (arg) => {
+							const hour = arg.date.getHours();
+							return hour.toString();
+						}
+						: undefined
+				}
+				eventTimeFormat={{
+					hour: 'numeric',
+					minute: '2-digit',
+					hour12: false
 				}}
 				height="auto"
 				allDaySlot={currentView === 'dayGridMonth'}

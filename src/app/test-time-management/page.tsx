@@ -87,8 +87,8 @@ export default function TestTimeManagement() {
         title: `테스트 계획 ${new Date().getTime()}`,
         date: new Date().toISOString().split('T')[0],
         description: 'API 테스트용 월간 계획',
-        backgroundColor: '#fef3c7',
-        borderColor: '#f59e0b',
+        backgroundColor: 'var(--color-primary-200)',
+        borderColor: 'var(--color-primary-500)',
       });
       
       setMonthlyPlans(prev => [...prev, newData]);

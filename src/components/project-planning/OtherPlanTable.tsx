@@ -54,17 +54,17 @@ export default function OtherPlanTable({
     <div className="space-y-4">
       {/* 데스크톱 테이블 뷰 */}
       <div className="hidden lg:block overflow-x-auto">
-        <table className="w-full border-separate border-spacing-0 border border-gray-200 rounded-lg">
+        <table className="w-full border-separate border-spacing-0 border border-border rounded-lg">
         <colgroup><col className={isEditMode ? "w-[65%]" : "w-[71%]"} /><col className={isEditMode ? "w-[23%]" : "w-[23%]"} /><col className="w-[6%]" /><col className={isEditMode ? "w-[6%]" : "w-[0%]"} /></colgroup>
         <thead>
           <tr className="bg-gray-50">
-            <th className="border-r border-gray-200 px-4 py-3 text-left text-sm font-semibold text-gray-900 rounded-tl-lg">
+            <th className="border-r border-border px-4 py-3 text-left text-sm font-semibold text-gray-900 rounded-tl-lg">
               계획 내용 <span className="text-red-500">*</span>
             </th>
-            <th className="border-r border-gray-200 px-4 py-3 text-left text-sm font-semibold text-gray-900">
+            <th className="border-r border-border px-4 py-3 text-left text-sm font-semibold text-gray-900">
               예상 시기 <span className="text-red-500">*</span>
             </th>
-            <th className={`px-4 py-3 text-center text-sm font-semibold text-gray-900 ${isEditMode ? 'border-r border-gray-200' : 'rounded-tr-lg'}`}>
+            <th className={`px-4 py-3 text-center text-sm font-semibold text-gray-900 ${isEditMode ? 'border-r border-border' : 'rounded-tr-lg'}`}>
               확인
             </th>
             {isEditMode && (
@@ -78,7 +78,7 @@ export default function OtherPlanTable({
           {data.map((plan, index) => (
             <tr key={plan.id} className="hover">
               {/* 계획 내용 */}
-              <td className="border-r border-gray-200 px-4 py-3 rounded-bl-lg">
+              <td className="border-r border-border px-4 py-3 rounded-bl-lg">
                 {isEditMode ? (
                   <Textarea
                     value={plan.planContent || ''}
@@ -97,7 +97,7 @@ export default function OtherPlanTable({
               </td>
 
               {/* 예상 시기 */}
-              <td className="border-r border-gray-200 px-4 py-3">
+              <td className="border-r border-border px-4 py-3">
                 {isEditMode ? (
                   <DateRangePicker
                     value={
@@ -132,7 +132,7 @@ export default function OtherPlanTable({
               </td>
 
               {/* 확인 */}
-              <td className={`px-4 py-3 text-center ${isEditMode ? 'border-r border-gray-200' : ''} ${index === data.length - 1 && !isEditMode ? 'rounded-br-lg' : ''}`}>
+              <td className={`px-4 py-3 text-center ${isEditMode ? 'border-r border-border' : ''} ${index === data.length - 1 && !isEditMode ? 'rounded-br-lg' : ''}`}>
                 {isEditMode ? (
                   <div className="flex items-center justify-center">
                     <Checkbox
@@ -193,7 +193,7 @@ export default function OtherPlanTable({
           </div>
         ) : (
           data.map((plan) => (
-            <div key={plan.id} className="border border-gray-200 rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+            <div key={plan.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
               {/* 계획 내용 */}
               <div>
                 <Label className="text-xs text-gray-600 mb-1">
@@ -271,7 +271,7 @@ export default function OtherPlanTable({
 
               {/* 삭제 버튼 (편집 모드에서만 표시) */}
               {isEditMode && (
-                <div className="pt-1.5 sm:pt-2 border-t border-gray-200">
+                <div className="pt-1.5 sm:pt-2 border-t border-border">
                   <Button
                     onClick={() => handleDelete(plan.id)}
                     size="sm"

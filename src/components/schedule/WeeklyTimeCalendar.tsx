@@ -104,10 +104,10 @@ export default function WeeklyTimeCalendar({
             endDateTime.setHours(endHour, endMinute, 0, 0);
           }
 
-          // 색상 설정
+          // 색상 설정 - MindStory 디자인 시스템 사용
           const colors = timeType === 'fixed'
-            ? { bg: '#fef2f2', border: '#ef4444' } // 빨간색 계열
-            : { bg: '#eff6ff', border: '#3b82f6' }; // 파란색 계열
+            ? { bg: 'var(--color-secondary-50)', border: 'var(--color-secondary-500)' } // secondary 색상
+            : { bg: 'var(--color-primary-50)', border: 'var(--color-primary-500)' }; // primary 색상
 
           calendarEvents.push({
             id: `${row.id}-${dayField}`,
@@ -271,11 +271,11 @@ export default function WeeklyTimeCalendar({
               eventDidMount={(arg) => {
                 const { timeType } = arg.event.extendedProps;
                 if (timeType === 'fixed') {
-                  arg.el.style.setProperty('--fc-event-bg-color', '#fef2f2');
-                  arg.el.style.setProperty('--fc-event-border-color', '#ef4444');
+                  arg.el.style.setProperty('--fc-event-bg-color', 'var(--color-secondary-50)');
+                  arg.el.style.setProperty('--fc-event-border-color', 'var(--color-secondary-500)');
                 } else {
-                  arg.el.style.setProperty('--fc-event-bg-color', '#eff6ff');
-                  arg.el.style.setProperty('--fc-event-border-color', '#3b82f6');
+                  arg.el.style.setProperty('--fc-event-bg-color', 'var(--color-primary-50)');
+                  arg.el.style.setProperty('--fc-event-border-color', 'var(--color-primary-500)');
                 }
               }}
               buttonText={{

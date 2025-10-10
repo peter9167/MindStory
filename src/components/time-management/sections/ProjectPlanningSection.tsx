@@ -134,7 +134,7 @@ export default function ProjectPlanningSection({
 					{/* 활동목표 섹션 */}
 					<div>
 						<h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-						<div className="bg-gray-50 p-4 rounded-lg">
+						<div className="bg-gray-50 p-4 rounded-lg border border-border">
 							<p className="text-sm text-gray-700 leading-relaxed font-semibold">
 								① 구체적이고 실행 가능한 프로젝트 계획을 수립하여 학습 목표 달성을 위한 체계적인 접근이 가능하다.
 							</p>
@@ -146,7 +146,7 @@ export default function ProjectPlanningSection({
 					{/* 활동방법 섹션 */}
 					<div>
 						<h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-						<div className="bg-gray-50 p-4 rounded-lg space-y-2">
+						<div className="bg-gray-50 p-4 rounded-lg space-y-2 border border-border">
 							<p className="text-sm text-gray-700 font-semibold">
 								프로젝트명, 목표, 전략을 명확히 정의하고, 학습 내용과 기타 계획을 구체적으로 작성하여 실행 가능한 계획을 수립한다.
 							</p>

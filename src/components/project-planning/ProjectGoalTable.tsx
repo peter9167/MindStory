@@ -157,7 +157,7 @@ export default function ProjectGoalTable({
 					</div>
 				) : (
 					data.map((goal) => (
-						<div key={goal.id} className="border border-gray-200 rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+						<div key={goal.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
 							{/* 카테고리 */}
 							<div>
 								<Label className="text-xs text-gray-600 mb-1">
@@ -218,7 +218,7 @@ export default function ProjectGoalTable({
 
 							{/* 삭제 버튼 (편집 모드에서만 표시) */}
 							{isEditMode && (
-								<div className="pt-1.5 sm:pt-2 border-t border-gray-200">
+								<div className="pt-1.5 sm:pt-2 border-t border-border">
 									<Button
 										onClick={() => onDelete(goal.id)}
 										size="sm"

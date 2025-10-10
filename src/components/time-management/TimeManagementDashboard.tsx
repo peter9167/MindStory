@@ -6,9 +6,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
 import { timeManagementSessionsApi, type TimeManagementSessionData } from '@/lib/api/time-management';
-import { Calendar, CheckCircle, Clock, Edit3, Plus, Trash2 } from 'lucide-react';
+import { Calendar, CheckCircle, Edit3, Plus, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -122,7 +123,7 @@ export default function TimeManagementDashboard() {
 		if (session.isCompleted) return 'bg-green-100 text-green-800';
 		const progress = getSessionProgress(session);
 		if (progress === 0) return 'bg-gray-100 text-gray-800';
-		return 'bg-blue-100 text-blue-800';
+		return 'bg-primary-100 text-primary-800';
 	};
 
 	// 마지막 업데이트 시간 포맷팅
@@ -141,7 +142,7 @@ export default function TimeManagementDashboard() {
 		return (
 			<div className="min-h-screen bg-gray-50 flex items-center justify-center">
 				<div className="text-center">
-					<div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4" />
+					<div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto mb-4" />
 					<p className="text-gray-600">세션 목록을 불러오는 중...</p>
 				</div>
 			</div>
@@ -164,7 +165,7 @@ export default function TimeManagementDashboard() {
 					{sessions.length > 0 && (
 						<Button
 							size="lg"
-							className=""
+							className="bg-primary-600 hover:bg-primary-600 text-white"
 							onClick={() => setIsCreateDialogOpen(true)}
 						>
 							<Plus className="h-5 w-5 mr-2" />
@@ -185,7 +186,10 @@ export default function TimeManagementDashboard() {
 								<p className="text-gray-500 mb-6">
 									첫 번째 시간관리 세션을 시작해보세요!
 								</p>
-								<Button onClick={() => setIsCreateDialogOpen(true)}>
+								<Button
+									onClick={() => setIsCreateDialogOpen(true)}
+									className="bg-primary-600 hover:bg-primary-600 text-white"
+								>
 									<Plus className="h-4 w-4 mr-2" />
 									새 세션 시작하기
 								</Button>
@@ -219,20 +223,11 @@ export default function TimeManagementDashboard() {
 										</div>
 									</CardHeader>
 									<CardContent>
-										<div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-											{/* 진행률 */}
-											<div className="flex items-center space-x-2">
-												<Clock className="h-4 w-4 text-gray-500" />
-												<span className="text-sm text-gray-600">
-													진행률: {getSessionProgress(session)}%
-												</span>
-											</div>
-
-											{/* 완료된 섹션 수 */}
-											<div className="flex items-center space-x-2">
-												<CheckCircle className="h-4 w-4 text-gray-500" />
-												<span className="text-sm text-gray-600">
-													완료: {[
+										{/* 진행률 바 */}
+										<div className="mb-4">
+											<div className="flex items-center justify-between mb-2">
+												<span className="text-sm font-medium text-gray-700">
+													진행 단계: {[
 														session.timeManagementCompleted,
 														session.projectPlanningCompleted,
 														session.fixedScheduleCompleted,
@@ -240,56 +235,50 @@ export default function TimeManagementDashboard() {
 														session.strategicSubjectsCompleted,
 														session.learningRoadmapCompleted,
 														session.monthlyPlanningCompleted,
-													].filter(Boolean).length}/7 섹션
+													].filter(Boolean).length}/7
+												</span>
+												<span className="text-sm text-gray-500">
+													{getSessionProgress(session)}%
 												</span>
 											</div>
-
-											{/* 마지막 업데이트 */}
-											<div className="flex items-center space-x-2">
-												<Calendar className="h-4 w-4 text-gray-500" />
-												<span className="text-sm text-gray-600">
-													{formatLastUpdated(session.updatedAt)}
-												</span>
-											</div>
+											<Progress value={getSessionProgress(session)} className="h-2" />
 										</div>
 
-										{/* 섹션별 완료 상태 */}
-										<div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-2 mb-4">
-											<div className={`text-xs px-2 py-1 rounded ${session.timeManagementCompleted ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-												}`}>
-												학습 현황 {session.timeManagementCompleted ? '✓' : '○'}
-											</div>
-											<div className={`text-xs px-2 py-1 rounded ${session.projectPlanningCompleted ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-												}`}>
-												프로젝트 계획 {session.projectPlanningCompleted ? '✓' : '○'}
-											</div>
-											<div className={`text-xs px-2 py-1 rounded ${session.fixedScheduleCompleted ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-												}`}>
-												고정 시간표 {session.fixedScheduleCompleted ? '✓' : '○'}
-											</div>
-											<div className={`text-xs px-2 py-1 rounded ${session.selfObservationCompleted ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-												}`}>
-												자기 관찰 {session.selfObservationCompleted ? '✓' : '○'}
-											</div>
-											<div className={`text-xs px-2 py-1 rounded ${session.strategicSubjectsCompleted ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-												}`}>
-												전략과목 {session.strategicSubjectsCompleted ? '✓' : '○'}
-											</div>
-											<div className={`text-xs px-2 py-1 rounded ${session.learningRoadmapCompleted ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-												}`}>
-												학습 로드맵 {session.learningRoadmapCompleted ? '✓' : '○'}
-											</div>
-											<div className={`text-xs px-2 py-1 rounded ${session.monthlyPlanningCompleted ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-												}`}>
-												월간 계획 {session.monthlyPlanningCompleted ? '✓' : '○'}
-											</div>
+										{/* 마지막 업데이트 */}
+										<div className="flex items-center text-sm text-gray-500 mb-4">
+											<Calendar className="h-4 w-4 mr-1.5" />
+											{formatLastUpdated(session.updatedAt)}
+										</div>
+
+										{/* 섹션별 완료 상태 - 간단한 체크리스트 */}
+										<div className="space-y-1.5 mb-4">
+											{[
+												{ name: '학습 현황', completed: session.timeManagementCompleted },
+												{ name: '프로젝트 계획', completed: session.projectPlanningCompleted },
+												{ name: '고정 시간표', completed: session.fixedScheduleCompleted },
+												{ name: '자기 관찰', completed: session.selfObservationCompleted },
+												{ name: '전략과목', completed: session.strategicSubjectsCompleted },
+												{ name: '학습 로드맵', completed: session.learningRoadmapCompleted },
+												{ name: '월간 계획', completed: session.monthlyPlanningCompleted },
+											].map((section, idx) => (
+												<div key={idx} className="flex items-center text-sm">
+													{section.completed ? (
+														<CheckCircle className="h-4 w-4 text-green-600 mr-2 flex-shrink-0" />
+													) : (
+														<div className="h-4 w-4 rounded-full border-2 border-gray-300 mr-2 flex-shrink-0" />
+													)}
+													<span className={section.completed ? 'text-gray-700' : 'text-gray-500'}>
+														{section.name}
+													</span>
+												</div>
+											))}
 										</div>
 
 										{/* 액션 버튼 */}
-										<div className="flex justify-end">
+										<div className="flex justify-end pt-2 border-t">
 											<Button
 												onClick={() => router.push(`/time-management/${session.id}`)}
-												className="bg-blue-600 hover:bg-blue-700"
+												className="bg-primary-600 hover:bg-primary-600 text-white"
 											>
 												<Edit3 className="h-4 w-4 mr-2" />
 												{session.isCompleted ? '세션 보기' : '계속하기'}

@@ -330,33 +330,33 @@ export default function CareerPersonalityResult({ resultId }: CareerPersonalityR
                       tick={{ fontSize: 12 }} 
                       tickCount={6}
                     />
-                    <Radar 
-                      name="성격" 
-                      dataKey="성격" 
-                      stroke="#22c55e" 
-                      fill="#22c55e" 
-                      fillOpacity={0.1} 
+                    <Radar
+                      name="성격"
+                      dataKey="성격"
+                      stroke="var(--color-primary-500)"
+                      fill="var(--color-primary-500)"
+                      fillOpacity={0.1}
                       strokeWidth={3}
-                      dot={{ fill: '#22c55e', strokeWidth: 2, r: 5 }}
+                      dot={{ fill: 'var(--color-primary-500)', strokeWidth: 2, r: 5 }}
                       strokeDasharray="0"
                     />
-                    <Radar 
-                      name="능력" 
-                      dataKey="능력" 
-                      stroke="#3b82f6" 
-                      fill="#3b82f6" 
-                      fillOpacity={0.1} 
+                    <Radar
+                      name="능력"
+                      dataKey="능력"
+                      stroke="var(--color-primary-600)"
+                      fill="var(--color-primary-600)"
+                      fillOpacity={0.1}
                       strokeWidth={3}
-                      dot={{ fill: '#3b82f6', strokeWidth: 2, r: 5 }}
+                      dot={{ fill: 'var(--color-primary-600)', strokeWidth: 2, r: 5 }}
                     />
-                    <Radar 
-                      name="총점" 
-                      dataKey="총점" 
-                      stroke="#8b5cf6" 
-                      fill="#8b5cf6" 
-                      fillOpacity={0.2} 
+                    <Radar
+                      name="총점"
+                      dataKey="총점"
+                      stroke="var(--color-secondary-500)"
+                      fill="var(--color-secondary-500)"
+                      fillOpacity={0.2}
                       strokeWidth={4}
-                      dot={{ fill: '#8b5cf6', strokeWidth: 3, r: 6 }}
+                      dot={{ fill: 'var(--color-secondary-500)', strokeWidth: 3, r: 6 }}
                     />
                     <Legend 
                       wrapperStyle={{ paddingTop: '30px', fontSize: '14px', fontWeight: '500' }}

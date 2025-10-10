@@ -150,7 +150,7 @@ export default function TimeRangeSelectionModal({
       <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
-            <Clock className="h-5 w-5 text-blue-600" />
+            <Clock className="h-5 w-5 text-primary-600" />
             <span>{title}</span>
           </DialogTitle>
           <DialogDescription>
@@ -257,12 +257,12 @@ export default function TimeRangeSelectionModal({
           {/* 선택된 시간 범위 표시 */}
           <div className="text-center">
             {startDate && endDate ? (
-              <div className="inline-flex items-center px-4 py-3 bg-blue-50 rounded-lg">
-                <Clock className="h-5 w-5 text-blue-600 mr-3" />
-                <span className="text-lg font-medium text-blue-800">
+              <div className="inline-flex items-center px-4 py-3 bg-primary-50 rounded-lg">
+                <Clock className="h-5 w-5 text-primary-600 mr-3" />
+                <span className="text-lg font-medium text-primary-800">
                   {startDate.getHours().toString().padStart(2, '0')}:{startDate.getMinutes().toString().padStart(2, '0')} - {endDate.getHours().toString().padStart(2, '0')}:{endDate.getMinutes().toString().padStart(2, '0')}
                 </span>
-                <span className="ml-3 text-sm text-blue-600">
+                <span className="ml-3 text-sm text-primary-600">
                   ({Math.floor((endDate.getHours() * 60 + endDate.getMinutes() - startDate.getHours() * 60 - startDate.getMinutes()) / 60)}시간 {(endDate.getHours() * 60 + endDate.getMinutes() - startDate.getHours() * 60 - startDate.getMinutes()) % 60}분)
                 </span>
               </div>
@@ -278,7 +278,7 @@ export default function TimeRangeSelectionModal({
           </Button>
           <Button
             onClick={handleSave}
-            className="bg-blue-600 hover:bg-blue-700"
+            className="bg-primary-600 hover:bg-primary-700 text-white"
             disabled={!startDate || !endDate}
           >
             선택 완료

@@ -22,7 +22,7 @@ export default function AutoSaveIndicator({
   if (isSaving) {
     return (
       <Badge variant="outline" className={`flex items-center space-x-1 ${className}`}>
-        <div className="animate-spin rounded-full h-3 w-3 border-b border-blue-600" />
+        <div className="animate-spin rounded-full h-3 w-3 border-b border-primary-600" />
         <span className="text-xs">저장 중...</span>
       </Badge>
     );

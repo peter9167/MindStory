@@ -39,7 +39,7 @@ export function TimeScheduleGrid({
 
   const getCategoryColor = useCallback((category: string) => {
     const categoryData = ACTIVITY_CATEGORIES.find(cat => cat.id === category);
-    return categoryData?.color || '#6b7280';
+    return categoryData?.color || 'rgb(107 114 128)';
   }, []);
 
   const handleCellClick = useCallback((day: DayOfWeek, time: TimeSlotValue) => {

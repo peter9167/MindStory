@@ -299,7 +299,7 @@ export default function EmbeddedLearningRoadmap({
   if (isLoadingStudyGoals || subjectStudiesHandler.isLoading || studyPlansHandler.isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
         <span className="ml-3 text-gray-600">데이터를 불러오는 중...</span>
       </div>
     );
@@ -311,7 +311,7 @@ export default function EmbeddedLearningRoadmap({
       {isEditMode && (
         <div className="flex items-center justify-between p-4 bg-white rounded-lg border border-gray-200 shadow-sm">
           <div className="flex items-center space-x-2">
-            <Save className="h-5 w-5 text-blue-600" />
+            <Save className="h-5 w-5 text-primary-600" />
             <span className="text-sm font-medium text-gray-700">학습 로드맵 전체 데이터</span>
           </div>
           <div className="flex space-x-2">
@@ -364,7 +364,7 @@ export default function EmbeddedLearningRoadmap({
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center space-x-3">
-              <div className="p-2 rounded-lg bg-blue-500 text-white">
+              <div className="p-2 rounded-lg bg-primary-600 text-white">
                 <Clock className="h-5 w-5" />
               </div>
               <div>

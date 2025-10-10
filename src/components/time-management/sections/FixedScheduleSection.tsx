@@ -8,12 +8,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import DatePicker from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
 } from "@/components/ui/table";
 
 // 고정 스케줄 설정 관리 API
@@ -511,7 +511,7 @@ export default function FixedScheduleSection({
 					{/* 활동목표 섹션 */}
 					<div>
 						<h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-						<div className="bg-gray-50 p-4 rounded-lg">
+						<div className="bg-gray-50 p-4 rounded-lg border border-border">
 							<p className="text-sm text-gray-700 leading-relaxed font-semibold">
 								① 주간 고정 스케줄을 체계적으로 관리하고 시간대별 활동을 계획하여 규칙적인 생활 패턴을 구축할 수 있다.
 							</p>
@@ -524,7 +524,7 @@ export default function FixedScheduleSection({
 					{/* 활동방법 섹션 */}
 					<div>
 						<h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-						<div className="bg-gray-50 p-4 rounded-lg space-y-2">
+						<div className="bg-gray-50 p-4 rounded-lg space-y-2 border border-border">
 							<p className="text-sm text-gray-700 font-semibold">
 								시작일과 종료일을 설정하고, 주간 시간표에 고정적으로 반복되는 활동들(수업, 식사, 수면 등)을 배치하여 체계적인 일정 관리 기반을 마련한다.
 							</p>
@@ -605,7 +605,7 @@ export default function FixedScheduleSection({
 								className="w-full"
 							/>
 						) : (
-							<div className="p-3 bg-gray-50 rounded-md text-gray-900">
+							<div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
 								{settingsHandler.data[0]?.name || '스케줄 이름이 설정되지 않았습니다'}
 							</div>
 						)}
@@ -634,7 +634,7 @@ export default function FixedScheduleSection({
 									/>
 								</div>
 							) : (
-								<div className="p-3 bg-gray-50 rounded-md text-gray-900">
+								<div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
 									{settingsHandler.data[0]?.startDate ? new Date(settingsHandler.data[0].startDate).toLocaleDateString() : '시작일이 설정되지 않았습니다'}
 								</div>
 							)}
@@ -662,7 +662,7 @@ export default function FixedScheduleSection({
 									/>
 								</div>
 							) : (
-								<div className="p-3 bg-gray-50 rounded-md text-gray-900">
+								<div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
 									{settingsHandler.data[0]?.endDate ? new Date(settingsHandler.data[0].endDate).toLocaleDateString() : '종료일이 설정되지 않았습니다'}
 								</div>
 							)}
@@ -719,7 +719,7 @@ export default function FixedScheduleSection({
 							<h3 className="text-lg font-semibold text-gray-800 mb-3">주간 시간 통계</h3>
 
 							{/* 데스크톱: 테이블 형태 */}
-							<div className="hidden md:block">
+							<div className="hidden md:block border rounded-md">
 								<Table>
 									<TableHeader>
 										<TableRow className="hover:bg-transparent">
@@ -763,13 +763,13 @@ export default function FixedScheduleSection({
 							</div>
 
 							{/* 모바일: 카드 형태 */}
-							<div className="md:hidden space-y-3">
+							<div className="md:hidden space-y-3 ">
 								{dailyTimeStats.map((stat, idx) => {
 									const dateStr = dayjs(stat.date).format('YYYY-MM-DD');
 									const currentNetStudyDate = pendingNetTimeChanges[dateStr] ?? convertMinutesToDate(stat.netStudyMinutes);
 
 									return (
-										<div key={idx} className="border rounded-lg p-4 bg-white">
+										<div key={idx} className="border border-border rounded-lg p-4 bg-white">
 											<div className="font-semibold text-gray-900 mb-3">
 												{stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
 											</div>

@@ -75,7 +75,7 @@ export default function SectionWrapper({
 			className={`
         transition-all duration-300 scroll-mt-32
         ${section.isLocked ? 'opacity-60' : ''}
-        ${section.isActive && !section.isCompleted ? 'ring-2 ring-blue-500 shadow-lg' : ''}
+        ${section.isActive && !section.isCompleted ? 'ring-2 ring-primary-600 shadow-lg' : ''}
         ${section.isCompleted ? 'border-green-500 bg-green-50/30' : ''}
         ${className}
       `}
@@ -108,7 +108,7 @@ export default function SectionWrapper({
 							)}
 
 							{section.isActive && !section.isCompleted && (
-								<Badge variant="outline" className="border-blue-500 text-blue-700">
+								<Badge variant="outline" className="border-primary-600 text-primary-700">
 									진행 중
 								</Badge>
 							)}
@@ -171,12 +171,12 @@ export default function SectionWrapper({
 
 							{/* 완료 팁 */}
 							{!section.isCompleted && completionTip && (
-								<div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+								<div className="mt-6 p-4 bg-primary-50 border border-primary-200 rounded-lg">
 									<div className="flex items-start space-x-3">
-										<Lightbulb className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+										<Lightbulb className="h-5 w-5 text-primary-600 mt-0.5 flex-shrink-0" />
 										<div>
-											<h4 className="text-sm font-medium text-blue-900 mb-1">완료 가이드</h4>
-											<p className="text-sm text-blue-800">{completionTip}</p>
+											<h4 className="text-sm font-medium text-primary-900 mb-1">완료 가이드</h4>
+											<p className="text-sm text-primary-800">{completionTip}</p>
 										</div>
 									</div>
 								</div>

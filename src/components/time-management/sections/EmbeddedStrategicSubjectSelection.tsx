@@ -73,8 +73,8 @@ const RANK_OPTIONS = [
 
 // 전략 과목 유형 옵션
 const SUBJECT_TYPE_OPTIONS = [
-  { value: '전략과목1', label: '전략과목 1', color: 'bg-blue-100 text-blue-700' },
-  { value: '전략과목2', label: '전략과목 2', color: 'bg-blue-100 text-blue-700' },
+  { value: '전략과목1', label: '전략과목 1', color: 'bg-primary-100 text-primary-700' },
+  { value: '전략과목2', label: '전략과목 2', color: 'bg-primary-100 text-primary-700' },
   { value: '취약과목1', label: '취약과목 1', color: 'bg-red-100 text-red-700' },
   { value: '취약과목2', label: '취약과목 2', color: 'bg-red-100 text-red-700' },
   { value: '주요과목1', label: '주요과목 1', color: 'bg-green-100 text-green-700' },
@@ -284,7 +284,7 @@ export default function EmbeddedStrategicSubjectSelection({
       otherSubjectsHandler.isLoading || examScopesHandler.isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
         <span className="ml-3 text-gray-600">데이터를 불러오는 중...</span>
       </div>
     );
@@ -296,7 +296,7 @@ export default function EmbeddedStrategicSubjectSelection({
       {isEditMode && (
         <div className="flex items-center justify-between p-4 bg-white rounded-lg border border-gray-200 shadow-sm">
           <div className="flex items-center space-x-2">
-            <Save className="h-5 w-5 text-blue-600" />
+            <Save className="h-5 w-5 text-primary-600" />
             <span className="text-sm font-medium text-gray-700">전략과목 선정 전체 데이터</span>
           </div>
           <Button
@@ -321,7 +321,7 @@ export default function EmbeddedStrategicSubjectSelection({
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center space-x-3">
-              <div className="p-2 rounded-lg bg-blue-500 text-white">
+              <div className="p-2 rounded-lg bg-primary-600 text-white">
                 <BookOpen className="h-5 w-5" />
               </div>
               <div>
@@ -448,12 +448,12 @@ export default function EmbeddedStrategicSubjectSelection({
           </div>
         </CardHeader>
         <CardContent>
-          <div className="mb-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
-            <div className="text-sm text-blue-800">
+          <div className="mb-4 p-3 bg-primary-50 rounded-lg border border-primary-200">
+            <div className="text-sm text-primary-800">
               <strong>선택된 등급 체계:</strong>
               <div className="mt-1 flex flex-wrap gap-1">
                 {GRADE_OPTIONS[educationLevel].map((grade, index) => (
-                  <span key={grade} className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-medium">
+                  <span key={grade} className="px-2 py-1 bg-primary-100 text-primary-700 rounded text-xs font-medium">
                     {grade}
                     {educationLevel === 'middle-high' && index === 0 && ' (최상위)'}
                     {educationLevel === 'middle-high' && index === GRADE_OPTIONS[educationLevel].length - 1 && ' (최하위)'}

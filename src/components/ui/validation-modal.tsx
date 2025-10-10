@@ -141,12 +141,12 @@ export default function ValidationModal({ isOpen, onClose, title, items }: Valid
         }
 
         .scrollbar-thumb-gray-300::-webkit-scrollbar-thumb {
-          background-color: #d1d5db;
+          background-color: rgb(209 213 219);
           border-radius: 3px;
         }
 
         .scrollbar-track-gray-100::-webkit-scrollbar-track {
-          background-color: #f3f4f6;
+          background-color: rgb(243 244 246);
           border-radius: 3px;
         }
       `}</style>

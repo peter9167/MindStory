@@ -351,7 +351,7 @@ export default function FixedScheduleTable({
     
     const cellBaseClass = isFixedTimeSlot
       ? "min-h-[40px] p-2 rounded transition-colors bg-rose-50 border border-rose-200"
-      : "min-h-[40px] p-2 rounded transition-colors bg-gray-50 border border-gray-200";
+      : "min-h-[40px] p-2 rounded transition-colors bg-gray-50 border border-border";
 
     const cellHoverClass = isEditMode && !isFixedRow
       ? 'hover:bg-gray-100 cursor-pointer' 

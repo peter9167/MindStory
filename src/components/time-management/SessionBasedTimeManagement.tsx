@@ -6,6 +6,7 @@ import { BookOpen, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import SectionWrapper from './SectionWrapper';
 import StudyStatusSection from './sections/StudyStatusSection';
 import ProjectPlanningSection from './sections/ProjectPlanningSection';
@@ -369,7 +370,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4" />
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto mb-4" />
           <p className="text-gray-600">세션을 불러오는 중...</p>
         </div>
       </div>
@@ -393,38 +394,48 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     <div className="min-h-screen bg-gray-50">
       <div className="container mx-auto px-4 py-8">
         {/* 페이지 헤더 */}
-        <div className="text-center mb-8">
-          <div className="flex items-center justify-center mb-4">
+        <div className="mb-8">
+          {/* 뒤로가기 버튼 */}
+          <div className="mb-6">
             <Button
               onClick={handleExit}
               variant="outline"
               size="sm"
-              className="mr-4"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               세션 목록
             </Button>
-            <Badge variant="outline" className="bg-white">
-              <BookOpen className="h-4 w-4 mr-2" />
-              시간관리 세션
-            </Badge>
           </div>
 
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">
-            {sessionData.sessionName}
-          </h1>
-          {sessionData.description && (
-            <p className="text-lg text-gray-600 mb-4">
-              {sessionData.description}
-            </p>
-          )}
-          <div className="flex items-center justify-center space-x-4">
-            <Badge variant="outline">
-              진행 단계: {sessionData.currentStep}/7
-            </Badge>
-            <Badge variant={sessionData.isCompleted ? "default" : "secondary"}>
-              {sessionData.isCompleted ? "완료" : "진행 중"}
-            </Badge>
+          {/* 세션 정보 - 중앙 정렬 */}
+          <div className="text-center">
+            <div className="inline-flex items-center text-sm text-gray-500 mb-2">
+              <BookOpen className="h-4 w-4 mr-1.5" />
+              시간관리
+            </div>
+
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">
+              {sessionData.sessionName}
+            </h1>
+
+            {sessionData.description && (
+              <p className="text-lg text-gray-600 mb-6">
+                {sessionData.description}
+              </p>
+            )}
+
+            {/* 진행 상태 */}
+            <div className="max-w-md mx-auto">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium text-gray-700">
+                  진행 단계: {sessionData.currentStep}/7
+                </span>
+                <Badge variant={sessionData.isCompleted ? "default" : "secondary"}>
+                  {sessionData.isCompleted ? "완료" : "진행 중"}
+                </Badge>
+              </div>
+              <Progress value={(sessionData.currentStep / 7) * 100} className="h-2" />
+            </div>
           </div>
         </div>
 

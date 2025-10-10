@@ -85,10 +85,10 @@ export default function ProgressNavigation({
                       disabled={isLocked}
                       className={`
                         w-12 h-12 rounded-full border-2 p-0 mb-2 transition-all duration-200
-                        ${isCompleted 
-                          ? 'bg-green-600 border-green-600 text-white hover:bg-green-700' 
+                        ${isCompleted
+                          ? 'bg-green-600 border-green-600 text-white hover:bg-green-700'
                           : isActive
-                            ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700'
+                            ? 'bg-primary-600 border-primary-600 text-white hover:bg-primary-700'
                             : isLocked
                               ? 'border-gray-300 text-gray-400 cursor-not-allowed'
                               : 'border-gray-300 text-gray-500 hover:border-gray-400 hover:text-gray-600'
@@ -106,8 +106,8 @@ export default function ProgressNavigation({
                     
                     <div className="text-center">
                       <div className={`text-sm font-medium mb-1 ${
-                        isCompleted ? 'text-green-600' : 
-                        isActive ? 'text-blue-600' : 
+                        isCompleted ? 'text-green-600' :
+                        isActive ? 'text-primary-600' :
                         isLocked ? 'text-gray-400' : 'text-gray-600'
                       }`}>
                         {step.title}
@@ -133,15 +133,15 @@ export default function ProgressNavigation({
         </div>
 
         {/* 현재 활성 섹션 정보 */}
-        <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+        <div className="mt-6 p-4 bg-primary-50 rounded-lg">
           <div className="flex items-center space-x-2">
-            <div className="w-2 h-2 bg-blue-600 rounded-full animate-pulse" />
-            <span className="text-sm font-medium text-blue-900">
+            <div className="w-2 h-2 bg-primary-600 rounded-full animate-pulse" />
+            <span className="text-sm font-medium text-primary-900">
               현재: {STEPS.find(step => sections[step.id].isActive && !sections[step.id].isCompleted)?.title || '모든 단계 완료'}
             </span>
           </div>
           {currentStep < 5 && (
-            <p className="text-xs text-blue-700 mt-1">
+            <p className="text-xs text-primary-700 mt-1">
               {STEPS.find(step => sections[step.id].isActive && !sections[step.id].isCompleted)?.description}
             </p>
           )}

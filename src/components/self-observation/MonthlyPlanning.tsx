@@ -250,8 +250,8 @@ export default function MonthlyPlanning({
           id: plan.id,
           title,
           date: typeof plan.date === 'string' ? plan.date.split('T')[0] : plan.date,
-          backgroundColor: '#3b82f6',
-          borderColor: '#2563eb',
+          backgroundColor: 'var(--color-primary-500)',
+          borderColor: 'var(--color-primary-600)',
           extendedProps: {
             monthlyPlanId: plan.id,
             hasReflection: !!plan.reflection,
