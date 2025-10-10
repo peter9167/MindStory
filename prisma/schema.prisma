@@ -93,7 +93,7 @@ model StudySubject {
   textbook        String                 @db.VarChar(200)
   purpose         String
   priority        Priority               @default(보통)
-  weeklyHours     DateTime?              @map("weekly_hours") @db.Time
+  weeklyHours     Int?                   @map("weekly_hours")
   rolePerformance String                 @map("role_performance") @db.VarChar(50)
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -151,7 +151,7 @@ model StudyPlan {
   learningContent String       @map("learning_content")
   targetGoal      String       @map("target_goal")
   resources       String
-  expectedHours   DateTime?    @map("expected_hours") @db.Time
+  expectedHours   Int?         @map("expected_hours")
   confirmed       Boolean      @default(false)
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -253,8 +253,8 @@ model SelfObservationRecord {
   id                String          @id @default(uuid()) @db.Uuid
   selfObservationId String          @map("self_observation_id") @db.Uuid
   activity          String          @db.VarChar(200)
-  startTime         DateTime        @map("start_time") @db.Time
-  endTime           DateTime        @map("end_time") @db.Time
+  startTime         Int             @map("start_time")
+  endTime           Int             @map("end_time")
   satisfactionLevel Int             @map("satisfaction_level") @db.SmallInt
   obstacleFactors   String?         @map("obstacle_factors")
   conversionMethod  String?         @map("conversion_method")
@@ -379,8 +379,8 @@ model DailySubjectStudy {
   isCustomSubject Boolean                @default(false) @map("is_custom_subject")
   studyContent    String                 @map("study_content")
   studyAmount     String                 @map("study_amount")
-  studyStartTime  DateTime?              @map("study_start_time") @db.Time
-  studyEndTime    DateTime?              @map("study_end_time") @db.Time
+  studyStartTime  Int?                   @map("study_start_time")
+  studyEndTime    Int?                   @map("study_end_time")
   dailyGoal       String                 @map("daily_goal")
   studyDate       String                 @map("study_date")
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -445,8 +445,8 @@ model SubjectContent {
   subject        String      @db.VarChar(100)
   studyAmount    String?     @map("study_amount") @db.VarChar(100)
   executionOrder Int?        @map("execution_order") @db.SmallInt
-  startTime      DateTime?   @map("start_time") @db.Time
-  endTime        DateTime?   @map("end_time") @db.Time
+  startTime      Int?        @map("start_time")
+  endTime        Int?        @map("end_time")
   createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
   monthlyPlan    MonthlyPlan @relation(fields: [monthlyPlanId], references: [id], onDelete: Cascade)

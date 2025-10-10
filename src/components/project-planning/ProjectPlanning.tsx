@@ -21,50 +21,21 @@ import {
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { projectPlansApi } from '@/lib/api/time-management';
+import { projectPlansApi, type StudyPlan as StudyPlanType, type OtherPlan as OtherPlanType, type ProjectGoal as ProjectGoalType } from '@/lib/api/project-planning';
 import OtherPlanTable from './OtherPlanTable';
 import StudyPlanTable from './StudyPlanTable';
 
 /**
  * 학습 계획 데이터 구조
- * @interface StudyPlan
- * @property {string} id - 고유 식별자
- * @property {string} subject - 과목
- * @property {string} learningContent - 학습 내용 및 도달 목표
- * @property {string} resources - 활용 자원
- * @property {number} expectedHours - 예상 시간 (시간)
- * @property {boolean} confirmed - 확인 여부
  */
-interface StudyPlan {
-  id: string;
-  subject: string;
-  learningContent: string;
-  resources: string;
-  expectedHours: number;
-  confirmed: boolean;
-}
+interface StudyPlan extends StudyPlanType {}
 
-interface ProjectGoalItem {
-  id: string;
-  category: string;
-  goal: string;
-  confirmed: boolean;
-}
+interface ProjectGoalItem extends ProjectGoalType {}
 
 /**
  * 기타 계획 데이터 구조
- * @interface OtherPlan
- * @property {string} id - 고유 식별자
- * @property {string} planContent - 계획 내용
- * @property {string} expectedPeriod - 예상 시기
- * @property {boolean} confirmed - 확인 여부
  */
-interface OtherPlan {
-  id: string;
-  planContent: string;
-  expectedPeriod: string;
-  confirmed: boolean;
-}
+interface OtherPlan extends OtherPlanType {}
 
 /**
  * 프로젝트 계획 데이터 구조
@@ -99,7 +70,14 @@ interface ProjectPlan {
  * - 각 섹션별 확인 체크박스
  * - 직관적인 폼 인터페이스
  */
-export default function ProjectPlanning() {
+interface ProjectPlanningProps {
+  sessionId?: string;
+}
+
+export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}) {
+  // sessionId prop으로 받기 (기본값: 'default')
+  const activeSessionId = sessionId || 'default';
+
   // 프로젝트 기본 정보 상태
   const [projectPlan, setProjectPlan] = useState<ProjectPlan>({
     id: '1',
@@ -128,8 +106,11 @@ export default function ProjectPlanning() {
 
   // 컴포넌트 마운트시 데이터 로드
   useEffect(() => {
-    loadProjectPlan();
-  }, []);
+    if (activeSessionId) {
+      loadProjectPlan();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSessionId]);
 
   /**
    * 프로젝트 계획 데이터 로드
@@ -137,7 +118,7 @@ export default function ProjectPlanning() {
   const loadProjectPlan = async () => {
     try {
       setIsLoading(true);
-      const data = await projectPlansApi.get();
+      const data = await projectPlansApi.get(activeSessionId);
       
       if (data) {
         setProjectPlan({
@@ -200,8 +181,10 @@ export default function ProjectPlanning() {
       id: Date.now().toString(),
       subject: '',
       learningContent: '',
+      targetGoal: '',
+      projectGoalId: undefined,
       resources: '',
-      expectedHours: 0,
+      expectedHours: null,
       confirmed: false
     };
     setStudyPlans(prev => [...prev, newPlan]);
@@ -232,7 +215,8 @@ export default function ProjectPlanning() {
     const newPlan: OtherPlan = {
       id: Date.now().toString(),
       planContent: '',
-      expectedPeriod: '',
+      expectedPeriodStartDate: null,
+      expectedPeriodEndDate: null,
       confirmed: false
     };
     setOtherPlans(prev => [...prev, newPlan]);
@@ -287,14 +271,15 @@ export default function ProjectPlanning() {
 
     try {
       setIsLoading(true);
-      
+
       await projectPlansApi.save({
         projectName: projectPlan.projectName,
         projectGoal: projectPlan.projectGoal,
         strategy: projectPlan.strategy,
         projectGoals,
         studyPlans,
-        otherPlans
+        otherPlans,
+        sessionId: activeSessionId
       });
 
       toast.success(`프로젝트 계획이 저장되었습니다. (목표 ${projectGoals.length}개, 학습 계획 ${studyPlans.length}개, 기타 계획 ${otherPlans.length}개)`);
@@ -620,6 +605,7 @@ export default function ProjectPlanning() {
           <CardContent>
             <StudyPlanTable
               data={studyPlans}
+              projectGoals={projectGoals}
               isEditMode={isEditMode}
               onUpdate={handleUpdateStudyPlan}
               onDelete={handleDeleteStudyPlan}

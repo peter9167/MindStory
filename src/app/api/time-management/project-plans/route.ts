@@ -162,10 +162,12 @@ export async function POST(request: NextRequest) {
         await prisma.studyPlan.createMany({
           data: studyPlans.map((plan: any) => ({
             projectPlanId: projectPlan.id,
+            projectGoalId: plan.projectGoalId || null,
             subject: plan.subject?.trim() || '',
             learningContent: plan.learningContent?.trim() || '',
+            targetGoal: plan.targetGoal?.trim() || '',
             resources: plan.resources?.trim() || '',
-            expectedHours: parseInt(plan.expectedHours) || 0,
+            expectedHours: plan.expectedHours || null,
             confirmed: plan.confirmed || false
           }))
         });

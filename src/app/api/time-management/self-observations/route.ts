@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyTokenFromRequest } from '@/lib/auth';
-import { convertToTimeType } from '@/lib/time-utils';
 
 // 자기관찰 기본 설정과 관찰 기록을 분리된 데이터로 반환하는 GET API
 export async function GET(request: NextRequest) {
@@ -212,8 +211,8 @@ export async function POST(request: NextRequest) {
                   data: {
                     selfObservationId: currentSettings.id,
                     activity: createData.activity?.trim() || '',
-                    startTime: convertToTimeType(createData.startTime),
-                    endTime: convertToTimeType(createData.endTime),
+                    startTime: createData.startTime,
+                    endTime: createData.endTime,
                     satisfactionLevel: parseInt(createData.satisfactionLevel) || 3,
                     obstacleFactors: createData.obstacleFactors?.trim() || null,
                     conversionMethod: createData.conversionMethod?.trim() || null
@@ -243,8 +242,8 @@ export async function POST(request: NextRequest) {
                   },
                   data: {
                     activity: updateData.activity?.trim() || '',
-                    startTime: convertToTimeType(updateData.startTime),
-                    endTime: convertToTimeType(updateData.endTime),
+                    startTime: updateData.startTime,
+                    endTime: updateData.endTime,
                     satisfactionLevel: parseInt(updateData.satisfactionLevel) || 3,
                     obstacleFactors: updateData.obstacleFactors?.trim() || null,
                     conversionMethod: updateData.conversionMethod?.trim() || null

@@ -1,6 +1,5 @@
 import { createBatchApiHandler } from '@/lib/batch-api-handler';
 import { prisma } from '@/lib/prisma';
-import { convertToTimeType } from '@/lib/time-utils';
 
 export const POST = createBatchApiHandler({
   modelName: 'studyPlan',
@@ -57,7 +56,7 @@ export const POST = createBatchApiHandler({
       learningContent: data.learningContent.trim(),
       targetGoal: data.targetGoal.trim(),
       resources: data.resources.trim(),
-      expectedHours: convertToTimeType(data.expectedHours),
+      expectedHours: data.expectedHours,
       confirmed: data.confirmed || false
     };
 
@@ -89,7 +88,7 @@ export const POST = createBatchApiHandler({
       updateData.resources = data.resources?.trim?.() || data.resources;
     }
     if (data.expectedHours !== undefined) {
-      updateData.expectedHours = convertToTimeType(data.expectedHours);
+      updateData.expectedHours = data.expectedHours;
     }
     if (data.confirmed !== undefined) {
       updateData.confirmed = data.confirmed;

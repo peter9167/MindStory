@@ -241,7 +241,7 @@ export default function TimeSlotCalendar({
 				}}
 				eventClick={(info) => {
 					if (isEditMode) {
-						const { timeSlotId, activity } = info.event.extendedProps;
+						const { timeSlotId, activity, isFixed } = info.event.extendedProps;
 
 						// Shift + 클릭이면 바로 삭제
 						if (info.jsEvent.shiftKey) {
@@ -252,8 +252,16 @@ export default function TimeSlotCalendar({
 							return;
 						}
 
+						// Ctrl/Cmd + 클릭이면 고정/가용 시간 전환
+						if (info.jsEvent.ctrlKey || info.jsEvent.metaKey) {
+							const newIsFixed = !isFixed;
+							onUpdateTimeSlot(timeSlotId, { isFixed: newIsFixed });
+							toast.success(`${newIsFixed ? '고정시간' : '가용시간'}으로 변경되었습니다.`);
+							return;
+						}
+
 						// 일반 클릭이면 수정
-						const newActivity = prompt('활동 내용을 수정하세요:\n\n💡 팁: 빈 문자열로 입력하면 삭제됩니다.\n💡 팁: Shift + 클릭으로 바로 삭제할 수 있습니다.', activity);
+						const newActivity = prompt('활동 내용을 수정하세요:', activity);
 
 						if (newActivity !== null) {
 							if (newActivity.trim() === '') {

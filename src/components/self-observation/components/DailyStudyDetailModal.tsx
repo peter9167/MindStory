@@ -30,6 +30,8 @@ import {
 import { Plus, Trash2 } from 'lucide-react';
 import type { MonthlyPlan, SubjectContent } from '@/types/monthly-plan';
 import type { SubjectStudy } from '@/lib/api/learning-roadmap';
+import SimpleTimeSelector from '@/components/ui/simple-time-selector';
+import { formatMinutesToTimeString } from '@/lib/time-utils';
 
 interface DailyStudyDetailModalProps {
   isOpen: boolean;
@@ -40,8 +42,13 @@ interface DailyStudyDetailModalProps {
   subjectStudies: SubjectStudy[]; // 학습 로드맵의 과목별 학습 데이터
 }
 
-interface SubjectContentForm extends Omit<SubjectContent, 'id' | 'monthlyPlanId' | 'createdAt' | 'updatedAt'> {
+interface SubjectContentForm {
   tempId: string;
+  subject: string;
+  studyAmount: string;
+  executionOrder: number;
+  startTime: number | null;
+  endTime: number | null;
 }
 
 export default function DailyStudyDetailModal({
@@ -84,8 +91,8 @@ export default function DailyStudyDetailModal({
             subject: sc.subject,
             studyAmount: sc.studyAmount || '',
             executionOrder: sc.executionOrder || 0,
-            startTime: sc.startTime || '',
-            endTime: sc.endTime || '',
+            startTime: sc.startTime ?? null,
+            endTime: sc.endTime ?? null,
           }))
         );
       }
@@ -107,8 +114,8 @@ export default function DailyStudyDetailModal({
           subject: study.subject,
           studyAmount: study.studyAmount || '',
           executionOrder: index + 1,
-          startTime: '',
-          endTime: '',
+          startTime: null,
+          endTime: null,
         }));
         setSubjectContents(autoSubjects);
       }
@@ -133,8 +140,8 @@ export default function DailyStudyDetailModal({
       subject: '',
       studyAmount: '',
       executionOrder: subjectContents.length + 1,
-      startTime: '',
-      endTime: '',
+      startTime: null,
+      endTime: null,
     };
     setSubjectContents([...subjectContents, newSubject]);
   };
@@ -170,8 +177,8 @@ export default function DailyStudyDetailModal({
         subject: sc.subject,
         studyAmount: sc.studyAmount || '',
         executionOrder: index + 1,
-        startTime: sc.startTime || '',
-        endTime: sc.endTime || '',
+        startTime: sc.startTime,
+        endTime: sc.endTime,
       })),
     };
 
@@ -251,8 +258,7 @@ export default function DailyStudyDetailModal({
                         <TableHead className="w-[50px] min-w-[50px]">순서</TableHead>
                         <TableHead className="min-w-[100px]">과목</TableHead>
                         <TableHead className="min-w-[100px]">학습분량</TableHead>
-                        <TableHead className="w-[100px] min-w-[100px]">시작시간</TableHead>
-                        <TableHead className="w-[100px] min-w-[100px]">끝시간</TableHead>
+                        <TableHead className="min-w-[200px]" colSpan={2}>시간</TableHead>
                         <TableHead className="w-[50px] min-w-[50px]"></TableHead>
                       </TableRow>
                     </TableHeader>
@@ -280,22 +286,17 @@ export default function DailyStudyDetailModal({
                               placeholder="예: 10쪽"
                             />
                           </TableCell>
-                          <TableCell>
-                            <Input
-                              type="time"
-                              value={subject.startTime || ''}
-                              onChange={(e) =>
-                                handleUpdateSubject(subject.tempId, 'startTime', e.target.value)
+                          <TableCell colSpan={2}>
+                            <SimpleTimeSelector
+                              startTime={subject.startTime}
+                              endTime={subject.endTime}
+                              onStartTimeChange={(time) =>
+                                handleUpdateSubject(subject.tempId, 'startTime', time)
                               }
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Input
-                              type="time"
-                              value={subject.endTime || ''}
-                              onChange={(e) =>
-                                handleUpdateSubject(subject.tempId, 'endTime', e.target.value)
+                              onEndTimeChange={(time) =>
+                                handleUpdateSubject(subject.tempId, 'endTime', time)
                               }
+                              className="justify-center"
                             />
                           </TableCell>
                           <TableCell>
@@ -365,33 +366,21 @@ export default function DailyStudyDetailModal({
                           />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <Label htmlFor={`start-${subject.tempId}`} className="text-xs text-gray-600 block mb-1.5">
-                              시작시간
-                            </Label>
-                            <Input
-                              id={`start-${subject.tempId}`}
-                              type="time"
-                              value={subject.startTime || ''}
-                              onChange={(e) =>
-                                handleUpdateSubject(subject.tempId, 'startTime', e.target.value)
-                              }
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor={`end-${subject.tempId}`} className="text-xs text-gray-600 block mb-1.5">
-                              끝시간
-                            </Label>
-                            <Input
-                              id={`end-${subject.tempId}`}
-                              type="time"
-                              value={subject.endTime || ''}
-                              onChange={(e) =>
-                                handleUpdateSubject(subject.tempId, 'endTime', e.target.value)
-                              }
-                            />
-                          </div>
+                        <div>
+                          <Label className="text-xs text-gray-600 block mb-1.5">
+                            학습 시간
+                          </Label>
+                          <SimpleTimeSelector
+                            startTime={subject.startTime}
+                            endTime={subject.endTime}
+                            onStartTimeChange={(time) =>
+                              handleUpdateSubject(subject.tempId, 'startTime', time)
+                            }
+                            onEndTimeChange={(time) =>
+                              handleUpdateSubject(subject.tempId, 'endTime', time)
+                            }
+                            className="justify-center"
+                          />
                         </div>
                       </div>
                     </div>

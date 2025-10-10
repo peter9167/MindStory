@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { formatTimeForApi, parseTimeType } from '@/lib/time-utils';
+import { parseMinutesToDate } from '@/lib/time-utils';
 import { cn } from '@/lib/utils';
 import { CheckCircle, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -31,7 +31,7 @@ interface StudyPlan {
 	targetGoal: string;
 	projectGoalId?: string;
 	resources: string;
-	expectedHours: Date | string | null;
+	expectedHours: number | null;
 	confirmed: boolean;
 }
 
@@ -231,15 +231,15 @@ export default function StudyPlanTable({
 										!plan.expectedHours && "ring-2 ring-red-300"
 									)}>
 										<HoursTimePicker
-											date={parseTimeType(plan.expectedHours)}
-											setDate={(newDate) => onUpdate(plan.id, { expectedHours: formatTimeForApi(newDate) })}
+											date={parseMinutesToDate(plan.expectedHours)}
+											setDate={(newDate) => onUpdate(plan.id, { expectedHours: newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null })}
 										/>
 									</div>
 								) : (
 									<span className="text-sm text-gray-700">
 										{plan.expectedHours
 											? (() => {
-												const time = parseTimeType(plan.expectedHours);
+												const time = parseMinutesToDate(plan.expectedHours);
 												return time ? `${time.getHours()}시간 ${time.getMinutes()}분` : '-';
 											})()
 											: '-'}
@@ -445,15 +445,15 @@ export default function StudyPlanTable({
 										!plan.expectedHours && "ring-2 ring-red-300"
 									)}>
 										<HoursTimePicker
-											date={parseTimeType(plan.expectedHours)}
-											setDate={(newDate) => onUpdate(plan.id, { expectedHours: formatTimeForApi(newDate) })}
+											date={parseMinutesToDate(plan.expectedHours)}
+											setDate={(newDate) => onUpdate(plan.id, { expectedHours: newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null })}
 										/>
 									</div>
 								) : (
 									<div className="text-sm text-gray-700">
 										{plan.expectedHours
 											? (() => {
-												const time = parseTimeType(plan.expectedHours);
+												const time = parseMinutesToDate(plan.expectedHours);
 												return time ? `${time.getHours()}시간 ${time.getMinutes()}분` : '-';
 											})()
 											: '-'}

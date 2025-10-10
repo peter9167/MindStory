@@ -6,10 +6,10 @@ import { TimePickerInput } from '@/components/ui/time-picker-input';
 import { cn } from '@/lib/utils';
 
 interface SimpleTimeSelectorProps {
-  startTime: string;
-  endTime: string;
-  onStartTimeChange: (time: string) => void;
-  onEndTimeChange: (time: string) => void;
+  startTime: number | null;
+  endTime: number | null;
+  onStartTimeChange: (time: number | null) => void;
+  onEndTimeChange: (time: number | null) => void;
   className?: string;
 }
 
@@ -25,51 +25,41 @@ export default function SimpleTimeSelector({
   const endMinuteRef = useRef<HTMLInputElement>(null);
   const endHourRef = useRef<HTMLInputElement>(null);
 
-  // prop을 Date로 변환 (useMemo 사용하여 재계산 방지)
+  // 분(number)을 Date로 변환
   const startDate = useMemo(() => {
-    if (startTime && startTime.includes(':')) {
-      const [hour, minute] = startTime.split(':');
-      const newDate = new Date();
-      newDate.setHours(parseInt(hour, 10));
-      newDate.setMinutes(parseInt(minute, 10));
-      newDate.setSeconds(0);
-      newDate.setMilliseconds(0);
-      return newDate;
-    }
-    return undefined;
+    if (startTime === null || startTime === undefined) return undefined;
+    const hours = Math.floor(startTime / 60);
+    const minutes = startTime % 60;
+    const newDate = new Date();
+    newDate.setHours(hours, minutes, 0, 0);
+    return newDate;
   }, [startTime]);
 
   const endDate = useMemo(() => {
-    if (endTime && endTime.includes(':')) {
-      const [hour, minute] = endTime.split(':');
-      const newDate = new Date();
-      newDate.setHours(parseInt(hour, 10));
-      newDate.setMinutes(parseInt(minute, 10));
-      newDate.setSeconds(0);
-      newDate.setMilliseconds(0);
-      return newDate;
-    }
-    return undefined;
+    if (endTime === null || endTime === undefined) return undefined;
+    const hours = Math.floor(endTime / 60);
+    const minutes = endTime % 60;
+    const newDate = new Date();
+    newDate.setHours(hours, minutes, 0, 0);
+    return newDate;
   }, [endTime]);
 
-  // Date를 HH:MM 형식으로 변환해서 parent에 전달
+  // Date를 분(number)으로 변환해서 parent에 전달
   const handleStartDateChange = (date: Date | undefined) => {
     if (date) {
-      const hours = date.getHours().toString().padStart(2, '0');
-      const minutes = date.getMinutes().toString().padStart(2, '0');
-      onStartTimeChange(`${hours}:${minutes}`);
+      const minutes = date.getHours() * 60 + date.getMinutes();
+      onStartTimeChange(minutes);
     } else {
-      onStartTimeChange('');
+      onStartTimeChange(null);
     }
   };
 
   const handleEndDateChange = (date: Date | undefined) => {
     if (date) {
-      const hours = date.getHours().toString().padStart(2, '0');
-      const minutes = date.getMinutes().toString().padStart(2, '0');
-      onEndTimeChange(`${hours}:${minutes}`);
+      const minutes = date.getHours() * 60 + date.getMinutes();
+      onEndTimeChange(minutes);
     } else {
-      onEndTimeChange('');
+      onEndTimeChange(null);
     }
   };
 

@@ -21,7 +21,7 @@ export interface StudyPlan {
   targetGoal: string;
   projectGoalId?: string;
   resources: string;
-  expectedHours: Date | null;
+  expectedHours: number | null;
   confirmed: boolean;
 }
 
@@ -249,4 +249,47 @@ export const validateProjectBasicInfo = (items: ProjectBasicInfo[]) => {
     isValid: hasData && missingItems.length === 0,
     missingItems
   };
+};
+
+//===========================================
+// 프로젝트 계획 전체 저장 API
+//===========================================
+export const projectPlansApi = {
+  // 프로젝트 계획 전체 저장 (목표 + 학습 계획 + 기타 계획)
+  save: async (data: {
+    projectName: string;
+    projectGoal?: string;
+    strategy: string;
+    projectGoals: ProjectGoal[];
+    studyPlans: StudyPlan[];
+    otherPlans: OtherPlan[];
+    sessionId?: string;
+  }): Promise<any> => {
+    const endpoint = '/time-management/project-plans';
+    const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint, {
+      method: 'POST',
+      body: JSON.stringify({
+        ...data,
+        sessionId: data.sessionId || null
+      }),
+    });
+
+    if (!response.success) {
+      throw new Error(response.message || '프로젝트 계획 저장에 실패했습니다.');
+    }
+
+    return response.data;
+  },
+
+  // 프로젝트 계획 전체 조회
+  get: async (sessionId: string): Promise<any> => {
+    const endpoint = `/time-management/project-plans?sessionId=${sessionId}`;
+    const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint);
+
+    if (!response.success) {
+      throw new Error(response.message || '프로젝트 계획을 불러오는데 실패했습니다.');
+    }
+
+    return response.data;
+  }
 };

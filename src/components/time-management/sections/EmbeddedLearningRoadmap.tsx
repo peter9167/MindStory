@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
+import { parseMinutesToDate, formatMinutesToTimeString } from '@/lib/time-utils';
 import {
   studyGoalApi,
   subjectStudyApi,
@@ -589,26 +590,20 @@ export default function EmbeddedLearningRoadmap({
                     <TableCell>
                       {isEditMode ? (
                         <SimpleTimeSelector
-                          startTime={row.studyStartTime ? new Date(row.studyStartTime).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }) : ''}
-                          endTime={row.studyEndTime ? new Date(row.studyEndTime).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }) : ''}
+                          startTime={row.studyStartTime ?? null}
+                          endTime={row.studyEndTime ?? null}
                           onStartTimeChange={(time) => {
-                            const [hours, minutes] = time.split(':');
-                            const date = new Date();
-                            date.setHours(parseInt(hours), parseInt(minutes), 0, 0);
-                            subjectStudiesHandler.updateItem(row.id, { studyStartTime: date });
+                            subjectStudiesHandler.updateItem(row.id, { studyStartTime: time });
                           }}
                           onEndTimeChange={(time) => {
-                            const [hours, minutes] = time.split(':');
-                            const date = new Date();
-                            date.setHours(parseInt(hours), parseInt(minutes), 0, 0);
-                            subjectStudiesHandler.updateItem(row.id, { studyEndTime: date });
+                            subjectStudiesHandler.updateItem(row.id, { studyEndTime: time });
                           }}
                           className="justify-center"
                         />
                       ) : (
                         <div className="text-center text-sm">
-                          {row.studyStartTime && row.studyEndTime
-                            ? `${new Date(row.studyStartTime).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })} - ${new Date(row.studyEndTime).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}`
+                          {row.studyStartTime !== null && row.studyEndTime !== null
+                            ? `${formatMinutesToTimeString(row.studyStartTime)} - ${formatMinutesToTimeString(row.studyEndTime)}`
                             : '-'}
                         </div>
                       )}

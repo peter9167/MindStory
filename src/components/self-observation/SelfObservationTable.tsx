@@ -17,6 +17,7 @@ import {
 import { Trash2, Plus, Check, X } from 'lucide-react';
 import { ObservationRow, DEFAULT_CATEGORIES } from './SelfObservationManager';
 import SimpleTimeSelector from '@/components/ui/simple-time-selector';
+import { formatMinutesToTimeString } from '@/lib/time-utils';
 
 // 만족도에 따른 저해 요인 제안
 const OBSTACLE_SUGGESTIONS = {
@@ -72,30 +73,15 @@ export default function SelfObservationTable({
   const [customInputs, setCustomInputs] = useState<Record<string, string>>({});
 
   /**
-   * 시간 문자열을 분단위로 변환하여 정렬용 숫자 반환
-   */
-  const parseTimeForSorting = useCallback((timeString: string): number => {
-    if (!timeString || !timeString.includes(':')) return 0;
-
-    const timeParts = timeString.split(':').map(Number);
-    const hours = timeParts[0];
-    const minutes = timeParts[1];
-
-    if (hours === undefined || minutes === undefined || isNaN(hours) || isNaN(minutes)) return 0;
-
-    return hours * 60 + minutes; // 분 단위로 변환
-  }, []);
-
-  /**
    * 시간순으로 정렬된 데이터
    */
   const sortedData = useMemo(() => {
     return [...data].sort((a, b) => {
-      const timeA = parseTimeForSorting(a.startTime);
-      const timeB = parseTimeForSorting(b.startTime);
+      const timeA = a.startTime ?? 0;
+      const timeB = b.startTime ?? 0;
       return timeA - timeB; // 시간이 낮은 순서대로 정렬
     });
-  }, [data, parseTimeForSorting]);
+  }, [data]);
 
   /**
    * 셀 값 업데이트 핸들러
@@ -103,7 +89,7 @@ export default function SelfObservationTable({
   const handleCellUpdate = useCallback((
     id: string,
     field: keyof ObservationRow,
-    value: string
+    value: string | number | null
   ) => {
     onUpdate(id, { [field]: value });
   }, [onUpdate]);
@@ -192,7 +178,9 @@ export default function SelfObservationTable({
                   {row.content || '-'}
                 </TableCell>
                 <TableCell className="text-center">
-                  {row.startTime && row.endTime ? `${row.startTime} ~ ${row.endTime}` : '-'}
+                  {row.startTime !== null && row.endTime !== null
+                    ? `${formatMinutesToTimeString(row.startTime)} ~ ${formatMinutesToTimeString(row.endTime)}`
+                    : '-'}
                 </TableCell>
                 <TableCell className="text-center">
                   {row.interruption ? getSatisfactionText(row.interruption) : '-'}

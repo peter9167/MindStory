@@ -17,7 +17,7 @@ import type { StudyStatus } from '@/types/time-management';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { parseTimeType, formatTimeForApi } from '@/lib/time-utils';
+import { parseMinutesToDate } from '@/lib/time-utils';
 import { cn } from '@/lib/utils';
 
 /**
@@ -238,15 +238,15 @@ export default function StudyStatusTable({
 												!displayData.weeklyHours && "ring-2 ring-red-300"
 											)}>
 												<HoursTimePicker
-													date={parseTimeType(displayData.weeklyHours)}
-													setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', formatTimeForApi(newDate))}
+													date={parseMinutesToDate(displayData.weeklyHours)}
+													setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null)}
 												/>
 											</div>
 										) : (
 											<div className="text-sm text-gray-700">
 												{displayData.weeklyHours
 													? (() => {
-															const time = parseTimeType(displayData.weeklyHours);
+															const time = parseMinutesToDate(displayData.weeklyHours);
 															return time ? `${time.getHours()}시간 ${time.getMinutes()}분` : '-';
 														})()
 													: '-'}
@@ -498,15 +498,15 @@ export default function StudyStatusTable({
 											!displayData.weeklyHours && "ring-2 ring-red-300"
 										)}>
 											<HoursTimePicker
-												date={parseTimeType(displayData.weeklyHours)}
-												setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', formatTimeForApi(newDate))}
+												date={parseMinutesToDate(displayData.weeklyHours)}
+												setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', convertToMinutes(formatTimeForApi(newDate)))}
 											/>
 										</div>
 									) : (
 										<div className="text-sm text-gray-700">
 											{displayData.weeklyHours
 												? (() => {
-														const time = parseTimeType(displayData.weeklyHours);
+														const time = parseMinutesToDate(displayData.weeklyHours);
 														return time ? `${time.getHours()}시간 ${time.getMinutes()}분` : '-';
 													})()
 												: '-'}

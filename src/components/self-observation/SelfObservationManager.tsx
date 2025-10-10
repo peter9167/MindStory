@@ -18,14 +18,14 @@ import {
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import SelfObservationTable from './SelfObservationTable';
-import { selfObservationsApi } from '@/lib/api/time-management';
+import { selfObservationBatchApi } from '@/lib/api/time-management';
 
 // 자기 관찰 분석 데이터 타입 정의
 export interface ObservationRow {
   id: string;
   obstacleFactors: string;
-  startTime: string;
-  endTime: string;
+  startTime: number | null;
+  endTime: number | null;
   interruption: string;
   content: string;
   method: string;
@@ -65,7 +65,7 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
 
   const loadObservationData = useCallback(async () => {
     try {
-      const observationData = await selfObservationsApi.get(sessionId);
+      const observationData = await selfObservationBatchApi.get(sessionId);
 
       if (observationData) {
         // 날짜 설정
@@ -87,8 +87,8 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
           return {
             id: String(record.id || `record-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`),
             obstacleFactors: String(record.obstacleFactors || ''),
-            startTime: String(record.startTime || ''),
-            endTime: String(record.endTime || ''),
+            startTime: record.startTime ?? null,
+            endTime: record.endTime ?? null,
             interruption: satisfactionMap[record.satisfactionLevel] || 'normal',
             content: String(record.activity || ''),
             method: String(record.conversionMethod || '')
@@ -148,8 +148,8 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
     const newRow: ObservationRow = {
       id: `time-${Date.now()}`,
       obstacleFactors: '',
-      startTime: '',
-      endTime: '',
+      startTime: null,
+      endTime: null,
       interruption: '',
       content: '',
       method: ''
@@ -178,8 +178,8 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
       const observationRecords = observationData
         .filter(row => {
           // 빈 행은 건너뛰기
-          return row.obstacleFactors.trim() || row.startTime.trim() ||
-                 row.endTime.trim() || row.interruption.trim() ||
+          return row.obstacleFactors.trim() || row.startTime !== null ||
+                 row.endTime !== null || row.interruption.trim() ||
                  row.content.trim() || row.method.trim();
         })
         .map(row => {
@@ -203,10 +203,19 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
           };
         });
 
-      await selfObservationsApi.save({
-        observationDate,
-        observationRecords,
-        sessionId
+      // 기존 데이터 확인하여 create/update 구분
+      const existingData = await selfObservationBatchApi.get(sessionId);
+
+      await selfObservationBatchApi.batch({
+        sessionId,
+        settingsOperations: existingData
+          ? { create: [], update: [{ id: existingData.id, data: { observationDate } }] }
+          : { create: [{ observationDate }], update: [] },
+        recordsOperations: {
+          create: observationRecords,
+          update: [],
+          delete: []
+        }
       });
 
       toast.success(`자기 관찰 분석이 저장되었습니다. (${observationRecords.length}개 기록)`);
@@ -229,7 +238,14 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
 
     try {
       // DB에서 자기관찰 데이터 삭제
-      await selfObservationsApi.delete(sessionId);
+      const existingData = await selfObservationBatchApi.get(sessionId);
+      if (existingData && existingData.id) {
+        await selfObservationBatchApi.batch({
+          sessionId,
+          settingsOperations: { create: [], update: [], delete: [existingData.id] },
+          recordsOperations: { create: [], update: [], delete: [] }
+        });
+      }
 
       // 로컬 상태 초기화
       setObservationData([]);

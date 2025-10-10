@@ -1,5 +1,4 @@
 import { createBatchApiHandler } from '@/lib/batch-api-handler';
-import { convertToTimeType } from '@/lib/time-utils';
 
 export const POST = createBatchApiHandler({
   modelName: 'dailySubjectStudy',
@@ -18,8 +17,8 @@ export const POST = createBatchApiHandler({
     isCustomSubject: data.isCustomSubject ?? false,
     studyContent: data.studyContent?.trim() || '',
     studyAmount: data.studyAmount?.trim() || '',
-    studyStartTime: convertToTimeType(data.studyStartTime),
-    studyEndTime: convertToTimeType(data.studyEndTime),
+    studyStartTime: data.studyStartTime,
+    studyEndTime: data.studyEndTime,
     dailyGoal: data.dailyGoal?.trim() || '',
     studyDate: data.studyDate?.trim() || ''
   }),
@@ -40,10 +39,10 @@ export const POST = createBatchApiHandler({
       updateData.studyAmount = data.studyAmount?.trim?.() || data.studyAmount;
     }
     if (data.studyStartTime !== undefined) {
-      updateData.studyStartTime = convertToTimeType(data.studyStartTime);
+      updateData.studyStartTime = data.studyStartTime;
     }
     if (data.studyEndTime !== undefined) {
-      updateData.studyEndTime = convertToTimeType(data.studyEndTime);
+      updateData.studyEndTime = data.studyEndTime;
     }
     if (data.dailyGoal !== undefined) {
       updateData.dailyGoal = data.dailyGoal?.trim?.() || data.dailyGoal;

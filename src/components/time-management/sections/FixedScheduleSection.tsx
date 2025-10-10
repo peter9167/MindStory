@@ -37,7 +37,7 @@ import {
 	validateNetStudyTimes
 } from '@/lib/api/time-management/netStudyTimes';
 
-import { NetStudyTimePicker } from '@/components/ui/net-study-time-picker';
+import HoursTimePicker from '@/components/ui/hours-time-picker';
 
 import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
 import type { TimeSlotUpdateFields } from '@/types/time-management';
@@ -95,7 +95,7 @@ export default function FixedScheduleSection({
 	const [fixedScheduleSettings, setFixedScheduleSettings] = useState<FixedScheduleSettings | null>(null);
 
 	// 순공시간 변경사항을 추적 (저장하지 않은 변경사항) - 날짜별로 관리
-	const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Record<string, number>>({});
+	const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Record<string, Date | null>>({});
 
 	// 캘린더 뷰 및 날짜 범위 추적
 	const [currentView, setCurrentView] = useState<'timeGridWeek' | 'dayGridMonth' | null>(null);
@@ -304,12 +304,12 @@ export default function FixedScheduleSection({
 	/**
 	 * 순공시간 변경 핸들러
 	 */
-	const handleNetStudyTimeChange = (dateStr: string, durationMinutes: number) => {
-		console.log('[순공시간 변경]', { dateStr, durationMinutes });
+	const handleNetStudyTimeChange = (dateStr: string, date: Date | null) => {
+		console.log('[순공시간 변경]', { dateStr, date });
 		setPendingNetTimeChanges(prev => {
 			const updated = {
 				...prev,
-				[dateStr]: durationMinutes
+				[dateStr]: date
 			};
 			console.log('[pendingNetTimeChanges 업데이트됨]', updated);
 			return updated;
@@ -345,7 +345,10 @@ export default function FixedScheduleSection({
 					const createItems: Array<{ date: Date; duration: number }> = [];
 					const updateItems: Array<{ id: string; data: { duration: number } }> = [];
 
-					Object.entries(pendingNetTimeChanges).forEach(([dateStr, duration]) => {
+					Object.entries(pendingNetTimeChanges).forEach(([dateStr, date]) => {
+						// Date → 분으로 변환
+						const duration = date ? (date.getHours() * 60 + date.getMinutes()) : 0;
+
 						const existingItem = netStudyTimesHandler.data.find(
 							item => dayjs.utc(item.date).format('YYYY-MM-DD') === dateStr
 						);
@@ -432,6 +435,16 @@ export default function FixedScheduleSection({
 		return `${hours}시간 ${mins}분`;
 	};
 
+	// 분 단위를 Date 객체로 변환 (시간 선택기용)
+	const convertMinutesToDate = (minutes: number): Date => {
+		const d = new Date();
+		d.setHours(Math.floor(minutes / 60));
+		d.setMinutes(minutes % 60);
+		d.setSeconds(0);
+		d.setMilliseconds(0);
+		return d;
+	};
+
 	// 날짜별 시간 통계 (Week 뷰용)
 	const dailyTimeStats = useMemo(() => {
 		if (!currentDateRange || currentView !== 'timeGridWeek') {
@@ -515,11 +528,21 @@ export default function FixedScheduleSection({
 							<p className="text-sm text-gray-700 font-semibold">
 								시작일과 종료일을 설정하고, 주간 시간표에 고정적으로 반복되는 활동들(수업, 식사, 수면 등)을 배치하여 체계적인 일정 관리 기반을 마련한다.
 							</p>
-							<div className="pt-2 border-t border-gray-200">
-								<p className="text-xs text-gray-600 font-medium">※ 필수 입력 항목</p>
-								<ul className="text-xs text-gray-600 mt-1 space-y-0.5 ml-4">
-									<li>• 스케줄 이름, 시작일, 종료일</li>
-								</ul>
+							<div className="pt-2 border-t border-gray-200 space-y-2">
+								<div>
+									<p className="text-xs text-gray-600 font-medium">※ 필수 입력 항목</p>
+									<ul className="text-xs text-gray-600 mt-1 space-y-0.5 ml-4">
+										<li>• 스케줄 이름, 시작일, 종료일</li>
+									</ul>
+								</div>
+								<div className="pt-2 border-t border-gray-200">
+									<p className="text-xs text-gray-600 font-medium">※ 시간표 편집 단축키</p>
+									<ul className="text-xs text-gray-600 mt-1 space-y-0.5 ml-4">
+										<li>• 일반 클릭: 활동 내용 수정</li>
+										<li>• Shift + 클릭: 시간 슬롯 삭제</li>
+										<li>• Ctrl/Cmd + 클릭: 고정시간 ↔ 가용시간 전환</li>
+									</ul>
+								</div>
 							</div>
 						</div>
 					</div>
@@ -709,7 +732,7 @@ export default function FixedScheduleSection({
 									<TableBody>
 										{dailyTimeStats.map((stat, idx) => {
 											const dateStr = dayjs(stat.date).format('YYYY-MM-DD');
-											const currentNetStudyMinutes = pendingNetTimeChanges[dateStr] ?? stat.netStudyMinutes;
+											const currentNetStudyDate = pendingNetTimeChanges[dateStr] ?? convertMinutesToDate(stat.netStudyMinutes);
 
 											return (
 												<TableRow key={idx} className="hover:bg-transparent">
@@ -721,14 +744,14 @@ export default function FixedScheduleSection({
 													<TableCell>
 														{isEditMode ? (
 															<div className="flex justify-center items-center">
-																<NetStudyTimePicker
-																	durationMinutes={currentNetStudyMinutes}
-																	onChange={(minutes) => handleNetStudyTimeChange(dateStr, minutes)}
+																<HoursTimePicker
+																	date={currentNetStudyDate}
+																	setDate={(date) => handleNetStudyTimeChange(dateStr, date)}
 																/>
 															</div>
 														) : (
 															<div className="text-center">
-																{formatMinutes(currentNetStudyMinutes)}
+																{formatMinutes(currentNetStudyDate.getHours() * 60 + currentNetStudyDate.getMinutes())}
 															</div>
 														)}
 													</TableCell>
@@ -743,7 +766,7 @@ export default function FixedScheduleSection({
 							<div className="md:hidden space-y-3">
 								{dailyTimeStats.map((stat, idx) => {
 									const dateStr = dayjs(stat.date).format('YYYY-MM-DD');
-									const currentNetStudyMinutes = pendingNetTimeChanges[dateStr] ?? stat.netStudyMinutes;
+									const currentNetStudyDate = pendingNetTimeChanges[dateStr] ?? convertMinutesToDate(stat.netStudyMinutes);
 
 									return (
 										<div key={idx} className="border rounded-lg p-4 bg-white">
@@ -762,12 +785,12 @@ export default function FixedScheduleSection({
 												<div className="flex justify-between items-center">
 													<span className="text-sm text-gray-600">순공시간</span>
 													{isEditMode ? (
-														<NetStudyTimePicker
-															durationMinutes={currentNetStudyMinutes}
-															onChange={(minutes) => handleNetStudyTimeChange(dateStr, minutes)}
+														<HoursTimePicker
+															date={currentNetStudyDate}
+															setDate={(date) => handleNetStudyTimeChange(dateStr, date ?? null)}
 														/>
 													) : (
-														<span className="text-sm font-medium">{formatMinutes(currentNetStudyMinutes)}</span>
+														<span className="text-sm font-medium">{formatMinutes(currentNetStudyDate.getHours() * 60 + currentNetStudyDate.getMinutes())}</span>
 													)}
 												</div>
 											</div>

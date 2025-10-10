@@ -113,7 +113,7 @@ export interface StudyStatus {
   textbook: string;
   purpose: string;
   priority: '높음' | '보통' | '낮음';
-  weeklyHours: Date | null;
+  weeklyHours: number | null;
   periodStartDate: Date | null;
   periodEndDate: Date | null;
   progressStatus: '현재까지' | '종료' | '';
