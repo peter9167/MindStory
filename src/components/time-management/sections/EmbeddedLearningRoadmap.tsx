@@ -3,6 +3,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
@@ -307,72 +308,36 @@ export default function EmbeddedLearningRoadmap({
 
   return (
     <div className="space-y-6">
-      {/* 전체 저장 버튼 */}
-      {isEditMode && (
-        <div className="flex items-center justify-between p-4 bg-white rounded-lg border border-gray-200 shadow-sm">
-          <div className="flex items-center space-x-2">
-            <Save className="h-5 w-5 text-primary-600" />
-            <span className="text-sm font-medium text-gray-700">학습 로드맵 전체 데이터</span>
-          </div>
-          <div className="flex space-x-2">
-            <Button
-              onClick={handleAIGenerate}
-              disabled={isGeneratingAI}
-              variant="outline"
-              size="default"
-              className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white border-0"
-            >
-              {isGeneratingAI ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  AI 생성 중...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  AI로 자동 생성
-                </>
-              )}
-            </Button>
-            <Button
-              onClick={handleReset}
-              variant="outline"
-              size="default"
-            >
-              <RotateCcw className="h-4 w-4 mr-2" />
-              초기화
-            </Button>
-            <Button
-              onClick={handleSaveAll}
-              disabled={isSaving}
-              variant="default"
-              size="default"
-            >
-              {isSaving ? (
-                <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
-              <span className="ml-2">{isSaving ? '전체 저장 중...' : '전체 저장'}</span>
-            </Button>
-          </div>
-        </div>
-      )}
-
       {/* 학습 목표 */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center space-x-3">
-              <div className="p-2 rounded-lg bg-primary-600 text-white">
-                <Clock className="h-5 w-5" />
+              <div className="p-1.5 md:p-2 rounded-lg bg-primary-600 text-white">
+                <Clock className="h-4 w-4 md:h-5 md:w-5" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold">학습 목표</h3>
-                <p className="text-sm text-gray-500 font-normal">학습 목표를 설정해주세요</p>
+                <h3 className="text-base md:text-lg font-semibold">학습 목표</h3>
+                <p className="text-xs md:text-sm text-gray-500 font-normal">학습 목표를 설정해주세요</p>
               </div>
             </CardTitle>
             {isEditMode && (
+              <Button
+                onClick={handleSaveStudyGoals}
+                variant="default"
+                size="sm"
+                className="hidden md:flex items-center space-x-2"
+              >
+                <Save className="h-4 w-4" />
+                <span>저장</span>
+              </Button>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
+          {/* 모바일 전용 버튼 */}
+          {isEditMode && (
+            <div className="flex md:hidden justify-start mb-4">
               <Button
                 onClick={handleSaveStudyGoals}
                 variant="default"
@@ -382,14 +347,13 @@ export default function EmbeddedLearningRoadmap({
                 <Save className="h-4 w-4" />
                 <span>저장</span>
               </Button>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent>
+            </div>
+          )}
+
           <div className="space-y-4">
             {/* 목표 등수 */}
-            <div className="flex items-center space-x-4">
-              <label className="w-40 text-sm font-medium text-gray-700">목표 등수</label>
+            <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-4">
+              <label className="sm:w-40 text-sm font-medium text-gray-700">목표 등수</label>
               {isEditMode ? (
                 <Input
                   value={studyGoals?.targetRank || ''}
@@ -405,8 +369,8 @@ export default function EmbeddedLearningRoadmap({
             </div>
 
             {/* 전체 과목 목표 점수 */}
-            <div className="flex items-center space-x-4">
-              <label className="w-40 text-sm font-medium text-gray-700">전체 과목 목표 점수</label>
+            <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-4">
+              <label className="sm:w-40 text-sm font-medium text-gray-700">전체 과목 목표 점수</label>
               {isEditMode ? (
                 <Input
                   value={studyGoals?.totalSubjectScore || ''}
@@ -422,8 +386,8 @@ export default function EmbeddedLearningRoadmap({
             </div>
 
             {/* 전략 과목 목표 점수 */}
-            <div className="flex items-center space-x-4">
-              <label className="w-40 text-sm font-medium text-gray-700">전략 과목 목표 점수</label>
+            <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-4">
+              <label className="sm:w-40 text-sm font-medium text-gray-700">전략 과목 목표 점수</label>
               {isEditMode ? (
                 <Input
                   value={studyGoals?.strategicSubjectScore || ''}
@@ -446,16 +410,16 @@ export default function EmbeddedLearningRoadmap({
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center space-x-3">
-              <div className="p-2 rounded-lg bg-green-500 text-white">
-                <BookOpen className="h-5 w-5" />
+              <div className="p-1.5 md:p-2 rounded-lg bg-green-500 text-white">
+                <BookOpen className="h-4 w-4 md:h-5 md:w-5" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold">과목별 학습</h3>
-                <p className="text-sm text-gray-500 font-normal">과목별 학습 내용과 목표를 설정해주세요</p>
+                <h3 className="text-base md:text-lg font-semibold">과목별 학습</h3>
+                <p className="text-xs md:text-sm text-gray-500 font-normal">과목별 학습 내용과 목표를 설정해주세요</p>
               </div>
             </CardTitle>
             {isEditMode && (
-              <div className="flex items-center space-x-2">
+              <div className="hidden md:flex items-center space-x-2">
                 <Button
                   onClick={() => subjectStudiesHandler.addItem()}
                   variant="outline"
@@ -484,7 +448,37 @@ export default function EmbeddedLearningRoadmap({
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
+          {/* 모바일 전용 버튼 */}
+          {isEditMode && (
+            <div className="flex md:hidden justify-start gap-2 mb-4">
+              <Button
+                onClick={() => subjectStudiesHandler.addItem()}
+                variant="outline"
+                size="sm"
+                className="flex items-center space-x-2"
+              >
+                <Plus className="h-4 w-4" />
+                <span>과목 추가</span>
+              </Button>
+              <Button
+                onClick={handleSaveSubjectStudies}
+                disabled={subjectStudiesHandler.isSaving}
+                variant="default"
+                size="sm"
+                className="flex items-center space-x-2"
+              >
+                {subjectStudiesHandler.isSaving ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                <span>{subjectStudiesHandler.isSaving ? '저장 중...' : '저장'}</span>
+              </Button>
+            </div>
+          )}
+
+          {/* 데스크톱 테이블 뷰 */}
+          <div className="hidden md:block overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow className="bg-gray-50">
@@ -659,6 +653,165 @@ export default function EmbeddedLearningRoadmap({
               </TableBody>
             </Table>
           </div>
+
+          {/* 모바일 카드 뷰 */}
+          <div className="block md:hidden space-y-3 sm:space-y-4">
+            {subjectStudiesHandler.data.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                {isEditMode ? '과목 추가 버튼을 클릭하여 과목을 추가하세요.' : '등록된 과목이 없습니다.'}
+              </div>
+            ) : (
+              subjectStudiesHandler.data
+                .sort((a, b) => {
+                  if (!a.studyDate && !b.studyDate) return 0;
+                  if (!a.studyDate) return 1;
+                  if (!b.studyDate) return -1;
+                  return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
+                })
+                .map((row) => (
+                  <div key={row.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+                    {/* 과목 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">과목</Label>
+                      {isEditMode ? (
+                        <div className="space-y-2">
+                          <Select
+                            value={row.isCustomSubject ? '기타' : row.subject}
+                            onValueChange={(value) => {
+                              if (value === '기타') {
+                                subjectStudiesHandler.updateItem(row.id, { isCustomSubject: true, subject: '' });
+                              } else {
+                                subjectStudiesHandler.updateItem(row.id, { isCustomSubject: false, subject: value });
+                              }
+                            }}
+                          >
+                            <SelectTrigger className="text-sm">
+                              <SelectValue placeholder="과목 선택" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {strategicSubjects.map((subjectName) => (
+                                <SelectItem key={subjectName} value={subjectName}>
+                                  {subjectName}
+                                </SelectItem>
+                              ))}
+                              <SelectItem value="기타">기타 (직접 입력)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          {row.isCustomSubject && (
+                            <Input
+                              value={row.subject}
+                              onChange={(e) => subjectStudiesHandler.updateItem(row.id, { subject: e.target.value })}
+                              placeholder="과목명 입력"
+                              className="text-sm"
+                            />
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.subject || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 학습내용(교재명) */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">학습내용(교재명)</Label>
+                      {isEditMode ? (
+                        <Input
+                          value={row.studyContent}
+                          onChange={(e) => subjectStudiesHandler.updateItem(row.id, { studyContent: e.target.value })}
+                          placeholder="교재명"
+                          className="text-sm"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.studyContent || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 학습량(쪽/시/회) */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">학습량(쪽/시/회)</Label>
+                      {isEditMode ? (
+                        <Input
+                          value={row.studyAmount}
+                          onChange={(e) => subjectStudiesHandler.updateItem(row.id, { studyAmount: e.target.value })}
+                          placeholder="예: 50쪽"
+                          className="text-sm"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.studyAmount || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 학습시간 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">학습시간</Label>
+                      {isEditMode ? (
+                        <SimpleTimeSelector
+                          startTime={row.studyStartTime ?? null}
+                          endTime={row.studyEndTime ?? null}
+                          onStartTimeChange={(time) => {
+                            subjectStudiesHandler.updateItem(row.id, { studyStartTime: time });
+                          }}
+                          onEndTimeChange={(time) => {
+                            subjectStudiesHandler.updateItem(row.id, { studyEndTime: time });
+                          }}
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">
+                          {row.studyStartTime !== null && row.studyEndTime !== null
+                            ? `${formatMinutesToTimeString(row.studyStartTime)} - ${formatMinutesToTimeString(row.studyEndTime)}`
+                            : '-'}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 하루목표 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">하루목표</Label>
+                      {isEditMode ? (
+                        <Input
+                          value={row.dailyGoal}
+                          onChange={(e) => subjectStudiesHandler.updateItem(row.id, { dailyGoal: e.target.value })}
+                          placeholder="목표"
+                          className="text-sm"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.dailyGoal || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 학습 날짜 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">학습 날짜</Label>
+                      {isEditMode ? (
+                        <DatePicker
+                          value={row.studyDate}
+                          onChange={(value) => subjectStudiesHandler.updateItem(row.id, { studyDate: value })}
+                          placeholder="날짜 선택"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.studyDate || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 삭제 버튼 (편집 모드에서만 표시) */}
+                    {isEditMode && (
+                      <div className="pt-1.5 sm:pt-2 border-t border-border">
+                        <Button
+                          onClick={() => subjectStudiesHandler.deleteItem(row.id)}
+                          variant="secondary"
+                          size="sm"
+                          className="w-full"
+                          disabled={subjectStudiesHandler.data.length <= 1}
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          삭제
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -667,16 +820,16 @@ export default function EmbeddedLearningRoadmap({
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center space-x-3">
-              <div className="p-2 rounded-lg bg-orange-500 text-white">
-                <Calendar className="h-5 w-5" />
+              <div className="p-1.5 md:p-2 rounded-lg bg-orange-500 text-white">
+                <Calendar className="h-4 w-4 md:h-5 md:w-5" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold">그밖에 공부 외의 계획과 메타인지</h3>
-                <p className="text-sm text-gray-500 font-normal">학습 외 계획과 메타인지 전략을 수립해주세요</p>
+                <h3 className="text-base md:text-lg font-semibold">그밖에 공부 외의 계획과 메타인지</h3>
+                <p className="text-xs md:text-sm text-gray-500 font-normal">학습 외 계획과 메타인지 전략을 수립해주세요</p>
               </div>
             </CardTitle>
             {isEditMode && (
-              <div className="flex items-center space-x-2">
+              <div className="hidden md:flex items-center space-x-2">
                 <Button
                   onClick={() => studyPlansHandler.addItem()}
                   variant="outline"
@@ -705,7 +858,37 @@ export default function EmbeddedLearningRoadmap({
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
+          {/* 모바일 전용 버튼 */}
+          {isEditMode && (
+            <div className="flex md:hidden justify-start gap-2 mb-4">
+              <Button
+                onClick={() => studyPlansHandler.addItem()}
+                variant="outline"
+                size="sm"
+                className="flex items-center space-x-2"
+              >
+                <Plus className="h-4 w-4" />
+                <span>계획 추가</span>
+              </Button>
+              <Button
+                onClick={handleSaveStudyPlans}
+                disabled={studyPlansHandler.isSaving}
+                variant="default"
+                size="sm"
+                className="flex items-center space-x-2"
+              >
+                {studyPlansHandler.isSaving ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                <span>{studyPlansHandler.isSaving ? '저장 중...' : '저장'}</span>
+              </Button>
+            </div>
+          )}
+
+          {/* 데스크톱 테이블 뷰 */}
+          <div className="hidden md:block overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow className="bg-gray-50">
@@ -820,6 +1003,110 @@ export default function EmbeddedLearningRoadmap({
                 ))}
               </TableBody>
             </Table>
+          </div>
+
+          {/* 모바일 카드 뷰 */}
+          <div className="block md:hidden space-y-3 sm:space-y-4">
+            {studyPlansHandler.data.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                {isEditMode ? '계획 추가 버튼을 클릭하여 계획을 추가하세요.' : '등록된 계획이 없습니다.'}
+              </div>
+            ) : (
+              studyPlansHandler.data.map((row) => (
+                <div key={row.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+                  {/* 계획 */}
+                  <div>
+                    <Label className="text-xs text-gray-600 mb-1">계획</Label>
+                    {isEditMode ? (
+                      <Input
+                        value={row.plan}
+                        onChange={(e) => studyPlansHandler.updateItem(row.id, { plan: e.target.value })}
+                        placeholder="계획"
+                        className="text-sm"
+                      />
+                    ) : (
+                      <div className="text-sm text-gray-900">{row.plan || '-'}</div>
+                    )}
+                  </div>
+
+                  {/* 예상시기 */}
+                  <div>
+                    <Label className="text-xs text-gray-600 mb-1">예상시기</Label>
+                    {isEditMode ? (
+                      <Input
+                        value={row.expectedTime}
+                        onChange={(e) => studyPlansHandler.updateItem(row.id, { expectedTime: e.target.value })}
+                        placeholder="예상시기"
+                        className="text-sm"
+                      />
+                    ) : (
+                      <div className="text-sm text-gray-900">{row.expectedTime || '-'}</div>
+                    )}
+                  </div>
+
+                  {/* 중점 사항 */}
+                  <div>
+                    <Label className="text-xs text-gray-600 mb-1">중점 사항</Label>
+                    {isEditMode ? (
+                      <Input
+                        value={row.focusItems}
+                        onChange={(e) => studyPlansHandler.updateItem(row.id, { focusItems: e.target.value })}
+                        placeholder="중점 사항"
+                        className="text-sm"
+                      />
+                    ) : (
+                      <div className="text-sm text-gray-900">{row.focusItems || '-'}</div>
+                    )}
+                  </div>
+
+                  {/* 달성 전략 */}
+                  <div>
+                    <Label className="text-xs text-gray-600 mb-1">달성 전략</Label>
+                    {isEditMode ? (
+                      <Input
+                        value={row.achievementStrategy}
+                        onChange={(e) => studyPlansHandler.updateItem(row.id, { achievementStrategy: e.target.value })}
+                        placeholder="달성 전략"
+                        className="text-sm"
+                      />
+                    ) : (
+                      <div className="text-sm text-gray-900">{row.achievementStrategy || '-'}</div>
+                    )}
+                  </div>
+
+                  {/* 내가 버려야 할 것들 */}
+                  <div>
+                    <Label className="text-xs text-gray-600 mb-1">내가 버려야 할 것들</Label>
+                    {isEditMode ? (
+                      <Input
+                        value={row.thingsToGiveUp}
+                        onChange={(e) => studyPlansHandler.updateItem(row.id, { thingsToGiveUp: e.target.value })}
+                        placeholder="버려야 할 것들"
+                        className="text-sm"
+                      />
+                    ) : (
+                      <div className="text-sm text-gray-900">{row.thingsToGiveUp || '-'}</div>
+                    )}
+                  </div>
+
+                  {/* 삭제 버튼 (편집 모드에서만 표시) */}
+                  {isEditMode && (
+                    <div className="pt-1.5 sm:pt-2 border-t border-border">
+                      <Button
+                        onClick={() => studyPlansHandler.deleteItem(row.id)}
+                        variant="secondary"
+                        size="sm"
+                        className="w-full"
+                        disabled={studyPlansHandler.data.length <= 1}
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        삭제
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
           </div>
         </CardContent>
       </Card>

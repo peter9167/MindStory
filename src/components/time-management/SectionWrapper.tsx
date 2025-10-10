@@ -84,9 +84,9 @@ export default function SectionWrapper({
 				<div className="flex items-center justify-between">
 					<div className="flex items-center space-x-3">
 						<div className="flex items-center space-x-2">
-							<h2 className="text-2xl font-bold text-gray-900">{title}</h2>
+							<h2 className="text-lg md:text-2xl font-bold text-gray-900">{title}</h2>
 							<ArrowDown className={`
-                h-5 w-5 text-gray-400 transition-transform duration-200
+                h-4 w-4 md:h-5 md:w-5 text-gray-400 transition-transform duration-200
                 ${isExpanded ? 'rotate-180' : ''}
               `} />
 						</div>
@@ -154,7 +154,7 @@ export default function SectionWrapper({
 				</div>
 
 				{/* 설명 */}
-				<p className="text-gray-600 mt-2">{description}</p>
+				<p className="text-sm md:text-base text-gray-600 mt-2">{description}</p>
 			</CardHeader>
 
 			{isExpanded && (
