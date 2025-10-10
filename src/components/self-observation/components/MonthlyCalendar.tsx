@@ -142,6 +142,11 @@ export default function MonthlyCalendar({
       moreLinkText="개 더 보기"
       dayHeaderFormat={{ weekday: 'short' }}
       titleFormat={{ year: 'numeric', month: 'short' }}
+      views={{
+        listWeek: {
+          titleFormat: { year: 'numeric', month: 'long', day: 'numeric' }
+        }
+      }}
       eventContent={(arg) => {
         const { event, view } = arg;
         const title = event.title || '학습 계획';
@@ -151,9 +156,12 @@ export default function MonthlyCalendar({
 
         // listWeek 뷰에서는 상세 정보 표시
         if (view.type === 'listWeek') {
+          const dayOfMonth = event.start ? new Date(event.start).getDate() : '';
+
           return (
             <div className="px-2 py-1">
               <div className="font-semibold text-sm mb-1">
+                {dayOfMonth && <span className="text-gray-500 mr-2">{dayOfMonth}일</span>}
                 {title}
               </div>
               <div className="text-xs text-gray-600 space-y-0.5">
