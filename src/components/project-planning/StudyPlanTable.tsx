@@ -68,7 +68,7 @@ export default function StudyPlanTable({
 	return (
 		<div className="space-y-4">
 			{/* 데스크톱 테이블 뷰 */}
-			<table className="w-full border-separate border-spacing-0 border border-border rounded-lg">
+			<table className="hidden md:table w-full border-separate border-spacing-0 border border-border rounded-lg">
 				<colgroup><col className={isEditMode ? "w-[8%]" : "w-[10%]"} /><col className={isEditMode ? "w-[20%]" : "w-[22%]"} /><col className={isEditMode ? "w-[20%]" : "w-[22%]"} /><col className={isEditMode ? "w-[18%]" : "w-[20%]"} /><col className={isEditMode ? "w-[18%]" : "w-[14%]"} /><col className={isEditMode ? "w-[8%]" : "w-[10%]"} /><col className="w-[4%]" /><col className={isEditMode ? "w-[4%]" : "w-[0%]"} /></colgroup>
 				<thead>
 					<tr className="bg-gray-50">
@@ -287,9 +287,9 @@ export default function StudyPlanTable({
 				</tbody>
 			</table>
 
-			{/* 데이터가 없을 때 표시할 메시지 */}
+			{/* 데이터가 없을 때 표시할 메시지 (데스크톱) */}
 			{data.length === 0 && (
-				<div className="text-center py-8 text-gray-500">
+				<div className="hidden md:block text-center py-8 text-gray-500">
 					<p>등록된 학습 계획이 없습니다.</p>
 					{isEditMode && (
 						<p className="text-sm mt-2">우상단의 &apos;학습 계획 추가&apos; 버튼을 클릭하여 새로운 계획을 추가해보세요.</p>
