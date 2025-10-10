@@ -5,6 +5,7 @@ import type { TimeSlot, TimeSlotUpdateFields } from '@/types/time-management';
 import dayjs from '@/utils/dayjs';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
+import listPlugin from '@fullcalendar/list';
 import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -136,18 +137,19 @@ export default function TimeSlotCalendar({
 		<div className="fullcalendar-container">
 			<FullCalendar
 				ref={calendarRef}
-				plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+				plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
 				initialView="timeGridWeek"
 				locale="ko"
 				timeZone="local"
 				headerToolbar={{
 					left: 'prev,next',
 					center: 'title',
-					right: 'dayGridMonth,timeGridWeek'
+					right: 'dayGridMonth,timeGridWeek,listWeek'
 				}}
 				buttonText={{
 					dayGridMonth: '월간',
 					timeGridWeek: '주간',
+					listWeek: '목록',
 				}}
 				slotLabelFormat={
 					isMobile
@@ -170,6 +172,11 @@ export default function TimeSlotCalendar({
 					hour: 'numeric',
 					minute: '2-digit',
 					hour12: false
+				}}
+				views={{
+					listWeek: {
+						titleFormat: { year: 'numeric', month: 'long', day: 'numeric' }
+					}
 				}}
 				height="auto"
 				allDaySlot={currentView === 'dayGridMonth'}
