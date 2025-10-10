@@ -361,11 +361,121 @@ export default function MonthlyPlanning({
   };
 
   /**
+   * 월간 계획 삭제
+   */
+  const deleteMonthlyPlan = async (id: string) => {
+    const response = await fetch(`/api/time-management/monthly-plans/${id}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || '삭제 실패');
+    }
+
+    return response.json();
+  };
+
+  /**
    * 수동 저장 버튼 클릭 (상위 컴포넌트와 연동)
    */
   const handleManualSave = async () => {
     if (onManualSave) {
       await onManualSave();
+    }
+  };
+
+  /**
+   * 삭제 핸들러
+   */
+  const handleDelete = async () => {
+    if (!selectedPlan) return;
+
+    if (!confirm('이 일일 학습 계획을 삭제하시겠습니까?')) {
+      return;
+    }
+
+    try {
+      await deleteMonthlyPlan(selectedPlan.id);
+      setIsModalOpen(false);
+      await loadMonthlyPlans();
+      toast.success('일일 학습 계획이 삭제되었습니다.');
+    } catch (error) {
+      console.error('삭제 오류:', error);
+      toast.error('삭제에 실패했습니다.');
+    }
+  };
+
+  /**
+   * 이벤트 복사 핸들러 - resize로 다른 날에 복사
+   */
+  const handleCopyEvent = async (monthlyPlanId: string, targetDates: string[]) => {
+    try {
+      // 원본 계획 찾기
+      const originalPlan = monthlyPlans.find((p) => p.id === monthlyPlanId);
+      if (!originalPlan) {
+        toast.error('원본 계획을 찾을 수 없습니다.');
+        return;
+      }
+
+      // 각 날짜에 복사
+      const copyPromises = targetDates.map((dateStr) => {
+        // 해당 날짜에 이미 계획이 있는지 확인
+        const existingPlan = monthlyPlans.find((p) => {
+          const planDate = typeof p.date === 'string' ? p.date.split('T')[0] : p.date;
+          return planDate === dateStr;
+        });
+
+        if (existingPlan) {
+          // 이미 계획이 있으면 스킵
+          return Promise.resolve();
+        }
+
+        // 새 계획 생성 (원본 계획 내용 복사)
+        const planData: Partial<MonthlyPlan> = {
+          date: dateStr,
+          previewScore: originalPlan.previewScore,
+          noteScore: originalPlan.noteScore,
+          reviewScore: originalPlan.reviewScore,
+          understandScore: originalPlan.understandScore,
+          rememberScore: originalPlan.rememberScore,
+          mediaScore: originalPlan.mediaScore,
+          reflection: originalPlan.reflection,
+          subjectContents: originalPlan.subjectContents?.map((sc, index) => ({
+            id: '',
+            monthlyPlanId: '',
+            subject: sc.subject,
+            studyAmount: sc.studyAmount || '',
+            executionOrder: index + 1,
+            startTime: sc.startTime,
+            endTime: sc.endTime,
+          })) || [],
+        };
+
+        return createMonthlyPlan(planData);
+      });
+
+      await Promise.all(copyPromises);
+      await loadMonthlyPlans();
+
+      const copiedCount = targetDates.filter((dateStr) => {
+        const existingPlan = monthlyPlans.find((p) => {
+          const planDate = typeof p.date === 'string' ? p.date.split('T')[0] : p.date;
+          return planDate === dateStr;
+        });
+        return !existingPlan;
+      }).length;
+
+      if (copiedCount > 0) {
+        toast.success(`${copiedCount}일에 계획이 복사되었습니다.`);
+      }
+    } catch (error) {
+      console.error('계획 복사 오류:', error);
+      toast.error('계획 복사에 실패했습니다.');
     }
   };
 
@@ -420,6 +530,7 @@ export default function MonthlyPlanning({
               events={convertToCalendarEvents(monthlyPlans)}
               onDateClick={handleDateClick}
               onEventClick={handleEventClick}
+              onCopyEvent={handleCopyEvent}
               isEditMode={isEditMode}
             />
           </div>
@@ -431,6 +542,7 @@ export default function MonthlyPlanning({
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSave={handleSave}
+        onDelete={selectedPlan ? handleDelete : undefined}
         selectedDate={selectedDate}
         existingPlan={selectedPlan}
         subjectStudies={subjectStudies}

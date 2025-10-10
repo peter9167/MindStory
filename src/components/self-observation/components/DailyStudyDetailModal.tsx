@@ -37,6 +37,7 @@ interface DailyStudyDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (data: Partial<MonthlyPlan>) => void;
+  onDelete?: () => void;
   selectedDate: string; // YYYY-MM-DD
   existingPlan?: MonthlyPlan;
   subjectStudies: SubjectStudy[]; // 학습 로드맵의 과목별 학습 데이터
@@ -55,6 +56,7 @@ export default function DailyStudyDetailModal({
   isOpen,
   onClose,
   onSave,
+  onDelete,
   selectedDate,
   existingPlan,
   subjectStudies,
@@ -185,9 +187,14 @@ export default function DailyStudyDetailModal({
     onSave(planData);
   };
 
+  // 모달 닫기 시 자동 저장
+  const handleClose = () => {
+    handleSave();
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="w-full max-w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
+    <Dialog open={isOpen} onOpenChange={handleClose}>
+      <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-2xl md:max-w-3xl lg:max-w-4xl p-3 sm:p-4 md:p-6 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-lg sm:text-xl">
             {selectedDate} 일일 학습 계획
@@ -200,7 +207,7 @@ export default function DailyStudyDetailModal({
             <Label className="text-base font-semibold mb-3 block">
               학습태도 점수 (1-5점)
             </Label>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               {[
                 { label: '예습', value: previewScore, setter: setPreviewScore },
                 { label: '필기', value: noteScore, setter: setNoteScore },
@@ -316,9 +323,9 @@ export default function DailyStudyDetailModal({
                 </div>
 
                 {/* 모바일 카드 뷰 */}
-                <div className="md:hidden space-y-4">
+                <div className="md:hidden space-y-3">
                   {subjectContents.map((subject, index) => (
-                    <div key={subject.tempId} className="border rounded-lg p-3.5 space-y-3 bg-white shadow-sm">
+                    <div key={subject.tempId} className="border rounded-lg p-3 space-y-2.5 bg-white shadow-sm">
                       <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-2">
                           <span className="flex items-center justify-center w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-sm font-semibold">
@@ -409,12 +416,21 @@ export default function DailyStudyDetailModal({
           </div>
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row gap-2 sm:gap-0">
-          <Button type="button" variant="outline" onClick={onClose} className="w-full sm:w-auto">
-            취소
-          </Button>
-          <Button type="button" onClick={handleSave} className="w-full sm:w-auto">
-            저장
+        <DialogFooter className="flex-col sm:flex-row gap-2 sm:gap-0 justify-between">
+          <div className="w-full sm:w-auto">
+            {onDelete && (
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={onDelete}
+                className="w-full sm:w-auto"
+              >
+                삭제
+              </Button>
+            )}
+          </div>
+          <Button type="button" onClick={handleClose} className="w-full sm:w-auto">
+            완료
           </Button>
         </DialogFooter>
       </DialogContent>

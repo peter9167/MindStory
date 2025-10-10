@@ -10,6 +10,7 @@ interface MonthlyCalendarProps {
   events: MonthlyPlanCalendarEvent[];
   onDateClick: (date: string) => void;
   onEventClick: (monthlyPlanId: string, date: string) => void;
+  onCopyEvent?: (monthlyPlanId: string, targetDates: string[]) => void;
   isEditMode: boolean;
 }
 
@@ -17,6 +18,7 @@ export default function MonthlyCalendar({
   events,
   onDateClick,
   onEventClick,
+  onCopyEvent,
   isEditMode,
 }: MonthlyCalendarProps) {
 
@@ -38,6 +40,49 @@ export default function MonthlyCalendar({
     }
   };
 
+  // 이벤트 resize 핸들러 - 다른 날에 복사
+  const handleEventResize = (resizeInfo: any) => {
+    if (!isEditMode || !onCopyEvent) {
+      resizeInfo.revert();
+      return;
+    }
+
+    const event = resizeInfo.event;
+    const monthlyPlanId = event.extendedProps?.monthlyPlanId;
+
+    if (!monthlyPlanId || !event.start || !event.end) {
+      resizeInfo.revert();
+      return;
+    }
+
+    // 시작일과 종료일 계산
+    const startDate = new Date(event.start);
+    const endDate = new Date(event.end);
+
+    // 날짜 차이 계산 (일 단위)
+    const dayDiff = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+
+    if (dayDiff > 1) {
+      // 복사할 날짜들 생성 (다음 날부터)
+      const targetDates: string[] = [];
+      for (let i = 1; i < dayDiff; i++) {
+        const copyDate = new Date(startDate);
+        copyDate.setDate(copyDate.getDate() + i);
+        const dateStr = copyDate.toISOString().split('T')[0];
+        targetDates.push(dateStr);
+      }
+
+      // 복사 실행
+      if (targetDates.length > 0) {
+        onCopyEvent(monthlyPlanId, targetDates);
+      }
+      // revert() 제거 - 원본 이벤트는 그대로 유지
+    } else {
+      // dayDiff가 1 이하면 복사할 필요 없으므로 되돌림
+      resizeInfo.revert();
+    }
+  };
+
   return (
     <FullCalendar
       plugins={[dayGridPlugin, listPlugin, interactionPlugin]}
@@ -46,6 +91,8 @@ export default function MonthlyCalendar({
       locale="ko"
       dateClick={handleDateClick}
       eventClick={handleEventClick}
+      editable={isEditMode}
+      eventResize={handleEventResize}
       height="auto"
       contentHeight="auto"
       headerToolbar={{
