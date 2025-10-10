@@ -11,6 +11,7 @@ interface SimpleTimeSelectorProps {
   onStartTimeChange: (time: number | null) => void;
   onEndTimeChange: (time: number | null) => void;
   className?: string;
+  vertical?: boolean;
 }
 
 export default function SimpleTimeSelector({
@@ -18,7 +19,8 @@ export default function SimpleTimeSelector({
   endTime,
   onStartTimeChange,
   onEndTimeChange,
-  className
+  className,
+  vertical = false
 }: SimpleTimeSelectorProps) {
   const startMinuteRef = useRef<HTMLInputElement>(null);
   const startHourRef = useRef<HTMLInputElement>(null);
@@ -64,7 +66,7 @@ export default function SimpleTimeSelector({
   };
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn(vertical ? "flex flex-col gap-1" : "flex items-center gap-2", className)}>
       <div className="flex items-center gap-1">
         <TimePickerInput
           picker="hours"
@@ -83,7 +85,7 @@ export default function SimpleTimeSelector({
           onRightFocus={() => endHourRef.current?.focus()}
         />
       </div>
-      <span className="text-gray-400 text-sm">-</span>
+      {!vertical && <span className="text-gray-400 text-sm">-</span>}
       <div className="flex items-center gap-1">
         <TimePickerInput
           picker="hours"

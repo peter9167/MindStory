@@ -135,8 +135,7 @@ export default function ProjectGoalTable({
 											<Button
 												onClick={() => onDelete(goal.id)}
 												size="sm"
-												variant="ghost"
-												className="text-red-600 hover:text-red-700 hover:bg-red-50"
+												variant="secondary"
 											>
 												<Trash2 className="h-4 w-4" />
 											</Button>
@@ -222,8 +221,8 @@ export default function ProjectGoalTable({
 									<Button
 										onClick={() => onDelete(goal.id)}
 										size="sm"
-										variant="ghost"
-										className="w-full text-red-600 hover:text-red-700 hover:bg-red-50"
+										variant="secondary"
+										className="w-full"
 									>
 										<Trash2 className="h-4 w-4 mr-2" />
 										삭제

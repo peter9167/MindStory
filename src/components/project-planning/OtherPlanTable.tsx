@@ -159,7 +159,7 @@ export default function OtherPlanTable({
                     <Button
                       onClick={() => handleDelete(plan.id)}
                       size="sm"
-                      variant="destructive"
+                      variant="secondary"
                     >
                       <Trash2 className="h-3 w-3" />
                     </Button>
@@ -275,7 +275,7 @@ export default function OtherPlanTable({
                   <Button
                     onClick={() => handleDelete(plan.id)}
                     size="sm"
-                    variant="destructive"
+                    variant="secondary"
                     className="w-full"
                   >
                     <Trash2 className="h-4 w-4 mr-2" />

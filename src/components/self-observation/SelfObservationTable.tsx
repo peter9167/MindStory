@@ -3,6 +3,7 @@
 import ActivityCombobox from '@/components/ui/activity-combobox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import SimpleTimeSelector from '@/components/ui/simple-time-selector';
 import {
@@ -160,49 +161,92 @@ export default function SelfObservationTable({
 	if (!isEditMode) {
 		// View 모드: 읽기 전용 테이블
 		return (
-			<div className="overflow-x-auto border rounded-md">
-				<Table>
-					<TableHeader>
-						<TableRow className="bg-gray-50">
-							<TableHead className="text-center font-semibold min-w-[80px]">활동</TableHead>
-							<TableHead className="text-center font-semibold min-w-[80px]">시간</TableHead>
-							<TableHead className="text-center font-semibold min-w-[80px]">만족</TableHead>
-							<TableHead className="text-center font-semibold min-w-[200px]">저해 요인</TableHead>
-							<TableHead className="text-center font-semibold min-w-[150px]">전환 방법</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{sortedData.map((row) => (
-							<TableRow key={row.id} className="hover:bg-gray-50">
-								<TableCell className="text-center">
-									{row.content || '-'}
-								</TableCell>
-								<TableCell className="text-center">
-									{row.startTime !== null && row.endTime !== null
-										? `${formatMinutesToTimeString(row.startTime)} ~ ${formatMinutesToTimeString(row.endTime)}`
-										: '-'}
-								</TableCell>
-								<TableCell className="text-center">
-									{row.interruption ? getSatisfactionText(row.interruption) : '-'}
-								</TableCell>
-								<TableCell className="text-center">
-									{row.obstacleFactors || '-'}
-								</TableCell>
-								<TableCell className="text-center">
-									{row.method || '-'}
-								</TableCell>
+			<>
+				{/* 데스크톱 테이블 뷰 */}
+				<div className="hidden md:block overflow-x-auto border rounded-md">
+					<Table>
+						<TableHeader>
+							<TableRow className="bg-gray-50">
+								<TableHead className="text-center font-semibold min-w-[80px]">활동</TableHead>
+								<TableHead className="text-center font-semibold min-w-[80px]">시간</TableHead>
+								<TableHead className="text-center font-semibold min-w-[80px]">만족</TableHead>
+								<TableHead className="text-center font-semibold min-w-[200px]">저해 요인</TableHead>
+								<TableHead className="text-center font-semibold min-w-[150px]">전환 방법</TableHead>
 							</TableRow>
-						))}
-					</TableBody>
-				</Table>
-			</div>
+						</TableHeader>
+						<TableBody>
+							{sortedData.map((row) => (
+								<TableRow key={row.id} className="hover:bg-gray-50">
+									<TableCell className="text-center">
+										{row.content || '-'}
+									</TableCell>
+									<TableCell className="text-center">
+										{row.startTime !== null && row.endTime !== null
+											? `${formatMinutesToTimeString(row.startTime)} ~ ${formatMinutesToTimeString(row.endTime)}`
+											: '-'}
+									</TableCell>
+									<TableCell className="text-center">
+										{row.interruption ? getSatisfactionText(row.interruption) : '-'}
+									</TableCell>
+									<TableCell className="text-center">
+										{row.obstacleFactors || '-'}
+									</TableCell>
+									<TableCell className="text-center">
+										{row.method || '-'}
+									</TableCell>
+								</TableRow>
+							))}
+						</TableBody>
+					</Table>
+				</div>
+
+				{/* 모바일 카드 뷰 */}
+				<div className="block md:hidden space-y-3">
+					{sortedData.map((row) => (
+						<div key={row.id} className="border border-border rounded-lg p-4 bg-white space-y-3">
+							<div>
+								<div className="text-xs text-gray-500 mb-1">활동</div>
+								<div className="text-sm font-medium text-gray-900">{row.content || '-'}</div>
+							</div>
+							<div>
+								<div className="text-xs text-gray-500 mb-1">시간</div>
+								<div className="text-sm text-gray-700 space-y-0.5">
+									{row.startTime !== null && row.endTime !== null ? (
+										<>
+											<div>{formatMinutesToTimeString(row.startTime)}</div>
+											<div>{formatMinutesToTimeString(row.endTime)}</div>
+										</>
+									) : (
+										<div>-</div>
+									)}
+								</div>
+							</div>
+							<div>
+								<div className="text-xs text-gray-500 mb-1">만족</div>
+								<div className="text-sm text-gray-700">
+									{row.interruption ? getSatisfactionText(row.interruption) : '-'}
+								</div>
+							</div>
+							<div>
+								<div className="text-xs text-gray-500 mb-1">저해 요인</div>
+								<div className="text-sm text-gray-700 whitespace-pre-wrap">{row.obstacleFactors || '-'}</div>
+							</div>
+							<div>
+								<div className="text-xs text-gray-500 mb-1">전환 방법</div>
+								<div className="text-sm text-gray-700 whitespace-pre-wrap">{row.method || '-'}</div>
+							</div>
+						</div>
+					))}
+				</div>
+			</>
 		);
 	}
 
 	// Edit 모드: 편집 가능한 테이블
 	return (
 		<div className="space-y-4">
-			<div className="overflow-x-auto border rounded-md">
+			{/* 데스크톱 테이블 뷰 */}
+			<div className="hidden md:block overflow-x-auto border rounded-md">
 				<Table>
 					<TableHeader>
 						<TableRow className="bg-gray-50">
@@ -332,9 +376,8 @@ export default function SelfObservationTable({
 									<div className="flex justify-center">
 										<Button
 											onClick={() => onDelete(row.id)}
-											variant="outline"
+											variant="secondary"
 											size="sm"
-											className="text-red-600 hover:text-red-700 hover:bg-red-50"
 										>
 											<Trash2 className="h-4 w-4" />
 										</Button>
@@ -344,6 +387,141 @@ export default function SelfObservationTable({
 						))}
 					</TableBody>
 				</Table>
+			</div>
+
+			{/* 모바일 카드 뷰 */}
+			<div className="block md:hidden space-y-3">
+				{sortedData.map((row) => (
+					<div key={row.id} className="border border-border rounded-lg p-4 bg-white space-y-3">
+						{/* 활동 */}
+						<div>
+							<Label className="text-xs text-gray-600 mb-1">활동</Label>
+							<ActivityCombobox
+								categories={DEFAULT_CATEGORIES}
+								value={row.content === 'custom' ? 'custom' : row.content}
+								onChange={(value) => {
+									if (row.content === 'custom' && value !== 'custom') {
+										setCustomInputs(prev => {
+											const newInputs = { ...prev };
+											delete newInputs[row.id];
+											return newInputs;
+										});
+									}
+									handleCellUpdate(row.id, 'content', value);
+								}}
+								placeholder="활동 선택"
+								className="w-full"
+							/>
+							{row.content === 'custom' && (
+								<div className="mt-2 space-y-2">
+									<div className="flex items-center space-x-2">
+										<Input
+											className="flex-1"
+											placeholder="활동 내용을 입력하세요"
+											value={customInputs[row.id] || ''}
+											onChange={(e) => handleCustomInputChange(row.id, e.target.value)}
+											onKeyDown={(e) => {
+												if (e.key === 'Enter') {
+													handleCustomInputComplete(row.id);
+												} else if (e.key === 'Escape') {
+													handleCustomInputCancel(row.id);
+												}
+											}}
+											autoFocus
+										/>
+										<Button
+											size="sm"
+											variant="outline"
+											onClick={() => handleCustomInputComplete(row.id)}
+											className="text-green-600 hover:text-green-700 hover:bg-green-50"
+										>
+											<Check className="h-4 w-4" />
+										</Button>
+										<Button
+											size="sm"
+											variant="outline"
+											onClick={() => handleCustomInputCancel(row.id)}
+											className="text-red-600 hover:text-red-700 hover:bg-red-50"
+										>
+											<X className="h-4 w-4" />
+										</Button>
+									</div>
+									<div className="text-xs text-gray-500">
+										Enter: 완료 | Esc: 취소
+									</div>
+								</div>
+							)}
+						</div>
+
+						{/* 시간 */}
+						<div>
+							<Label className="text-xs text-gray-600 mb-1">시간</Label>
+							<SimpleTimeSelector
+								startTime={row.startTime}
+								endTime={row.endTime}
+								onStartTimeChange={(time) => handleCellUpdate(row.id, 'startTime', time)}
+								onEndTimeChange={(time) => handleCellUpdate(row.id, 'endTime', time)}
+								vertical
+								className="justify-start"
+							/>
+						</div>
+
+						{/* 만족도 */}
+						<div>
+							<Label className="text-xs text-gray-600 mb-1">만족도</Label>
+							<Select
+								value={row.interruption}
+								onValueChange={(value) => handleCellUpdate(row.id, 'interruption', value)}
+							>
+								<SelectTrigger>
+									<SelectValue placeholder="만족도" />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value="very-satisfied">매우 만족</SelectItem>
+									<SelectItem value="satisfied">만족</SelectItem>
+									<SelectItem value="normal">보통</SelectItem>
+									<SelectItem value="dissatisfied">불만족</SelectItem>
+									<SelectItem value="very-dissatisfied">매우 불만족</SelectItem>
+								</SelectContent>
+							</Select>
+						</div>
+
+						{/* 저해 요인 */}
+						<div>
+							<Label className="text-xs text-gray-600 mb-1">저해 요인</Label>
+							<Textarea
+								placeholder={getObstaclePlaceholder(row.interruption)}
+								value={row.obstacleFactors}
+								onChange={(e) => handleCellUpdate(row.id, 'obstacleFactors', e.target.value)}
+								className="min-h-[60px] resize-none text-sm"
+							/>
+						</div>
+
+						{/* 전환 방법 */}
+						<div>
+							<Label className="text-xs text-gray-600 mb-1">전환 방법</Label>
+							<Textarea
+								placeholder="개선 방법을 입력하세요"
+								value={row.method}
+								onChange={(e) => handleCellUpdate(row.id, 'method', e.target.value)}
+								className="min-h-[60px] resize-none text-sm"
+							/>
+						</div>
+
+						{/* 삭제 버튼 */}
+						<div className="pt-2 border-t border-border">
+							<Button
+								onClick={() => onDelete(row.id)}
+								variant="secondary"
+								size="sm"
+								className="w-full"
+							>
+								<Trash2 className="h-4 w-4 mr-2" />
+								삭제
+							</Button>
+						</div>
+					</div>
+				))}
 			</div>
 
 			{/* 시간대 추가 버튼 */}
