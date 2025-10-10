@@ -416,7 +416,7 @@ export default function DailyStudyDetailModal({
           </div>
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row gap-2 sm:gap-0 justify-between">
+        <DialogFooter className="flex-col sm:flex-row gap-3 sm:gap-4 justify-between">
           <div className="w-full sm:w-auto">
             {onDelete && (
               <Button
