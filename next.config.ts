@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   // ✅ React Strict Mode 다시 활성화 (개발 모범 사례)
   reactStrictMode: true,
   distDir: process.env.AI ? ".next-ai" : undefined,
-  output: 'standalone',
+  // output: 'standalone', // Prisma CLI를 위해 standalone 모드 비활성화
   outputFileTracingIncludes: {
     '/api/**/*': ['./node_modules/@prisma/client/**/*', './prisma/**/*'],
   },
