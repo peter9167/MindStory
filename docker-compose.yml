@@ -5,9 +5,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: mindstory-app
-    # 포트는 환경별 compose 파일에서 설정
-    env_file:
-      - .env.development
+    # 포트와 env_file은 환경별 compose 파일에서 설정
     depends_on:
       postgres:
         condition: service_healthy
@@ -21,8 +19,7 @@ services:
   postgres:
     image: postgres:15-alpine
     container_name: mindstory-postgres
-    env_file:
-      - .env.development
+    # env_file은 환경별 compose 파일에서 설정
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
