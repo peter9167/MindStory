@@ -286,11 +286,24 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     if (!sessionData) return;
 
     try {
+      // 현재 섹션 완료 처리 후 모든 섹션이 완료되는지 확인
+      const newSections = { ...sections };
+      newSections[sectionName] = {
+        ...sections[sectionName],
+        isCompleted: true
+      };
+      const willBeAllCompleted = Object.values(newSections).every(section => section.isCompleted);
+
       // DB에 완료 상태 업데이트
-      const updateData = {
+      const updateData: Record<string, boolean | number> = {
         [`${sectionName}Completed`]: true,
         currentStep: Math.min(sessionData.currentStep + 1, 7)
       };
+
+      // 모든 섹션이 완료되면 세션 완료 플래그도 업데이트
+      if (willBeAllCompleted) {
+        updateData.isCompleted = true;
+      }
 
       const updatedSession = await timeManagementSessionsApi.update(sessionId, updateData);
       setSessionData(updatedSession);
@@ -430,8 +443,8 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
                 <span className="text-sm font-medium text-gray-700">
                   진행 단계: {sessionData.currentStep}/7
                 </span>
-                <Badge variant={sessionData.isCompleted ? "default" : "secondary"}>
-                  {sessionData.isCompleted ? "완료" : "진행 중"}
+                <Badge variant={isAllCompleted ? "default" : "secondary"}>
+                  {isAllCompleted ? "완료" : "진행 중"}
                 </Badge>
               </div>
               <Progress value={(sessionData.currentStep / 7) * 100} className="h-2" />

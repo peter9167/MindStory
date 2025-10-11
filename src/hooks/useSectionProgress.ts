@@ -58,6 +58,7 @@ export function useSectionProgress(): UseSectionProgressReturn {
       newSections[sectionName] = {
         ...prev[sectionName],
         isCompleted: true,
+        isActive: false,  // 완료된 섹션은 비활성화
         data
       };
 

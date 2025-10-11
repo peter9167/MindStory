@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Brain, CheckCircle, User as UserIcon, School, MapPin, Phone } from 'lucide-react';
+import { CheckCircle, School, MapPin, Phone } from 'lucide-react';
 import Image from 'next/image';
 
 interface User {
@@ -173,7 +173,7 @@ export default function SignupCompletePage() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-gray-600">사용자 정보를 확인하고 있습니다...</p>
@@ -183,47 +183,30 @@ export default function SignupCompletePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl">
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
         {/* 헤더 */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center space-x-2 mb-4">
-            <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center">
-              <Brain className="h-7 w-7 text-white" />
-            </div>
-            <span className="text-2xl font-bold text-gray-900">MindStory</span>
-          </div>
-          <h1 className="text-2xl font-semibold text-gray-900 mb-2">추가 정보 입력</h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">추가 정보 입력</h1>
           <p className="text-gray-600">맞춤형 서비스 제공을 위해 몇 가지 정보가 더 필요해요</p>
         </div>
 
-        {/* 사용자 정보 카드 */}
-        <Card className="shadow-lg border-0 mb-6">
-          <CardHeader className="pb-4">
-            <div className="flex items-center space-x-3">
-              <Image 
-                src={user.profileImgUrl || '/default-avatar.svg'} 
+        {/* 로그인 카드 */}
+        <Card className="shadow-md">
+          <CardHeader className="space-y-2 pb-6">
+            <div className="flex items-center justify-center space-x-3 mb-2">
+              <Image
+                src={user.profileImgUrl || '/default-avatar.svg'}
                 alt="프로필"
-                width={48}
-                height={48}
-                className="w-12 h-12 rounded-full object-cover"
+                width={40}
+                height={40}
+                className="w-10 h-10 rounded-full object-cover"
               />
-              <div>
-                <CardTitle className="text-lg">{user.name}님, 환영합니다!</CardTitle>
-                <CardDescription>{user.email}</CardDescription>
+              <div className="text-center">
+                <CardTitle className="text-xl font-semibold">{user.name}님, 환영합니다!</CardTitle>
               </div>
             </div>
-          </CardHeader>
-        </Card>
-
-        {/* 추가 정보 입력 폼 */}
-        <Card className="shadow-lg border-0">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <UserIcon className="h-5 w-5 text-blue-600" />
-              <span>추가 정보</span>
-            </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-center text-gray-600">
               모든 필드를 입력하시면 회원가입이 완료됩니다
             </CardDescription>
           </CardHeader>

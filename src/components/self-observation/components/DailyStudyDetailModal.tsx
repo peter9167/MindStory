@@ -310,10 +310,10 @@ export default function DailyStudyDetailModal({
                             <Button
                               type="button"
                               size="sm"
-                              variant="ghost"
+                              variant="secondary"
                               onClick={() => handleRemoveSubject(subject.tempId)}
                             >
-                              <Trash2 className="w-4 h-4 text-red-500" />
+                              <Trash2 className="w-4 h-4 text-white" />
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -336,11 +336,11 @@ export default function DailyStudyDetailModal({
                         <Button
                           type="button"
                           size="sm"
-                          variant="ghost"
+                          variant="secondary"
                           onClick={() => handleRemoveSubject(subject.tempId)}
                           className="h-8 w-8 p-0 -mr-2"
                         >
-                          <Trash2 className="w-4 h-4 text-red-500" />
+                          <Trash2 className="w-4 h-4 text-white" />
                         </Button>
                       </div>
 
@@ -421,7 +421,7 @@ export default function DailyStudyDetailModal({
             {onDelete && (
               <Button
                 type="button"
-                variant="destructive"
+                variant="secondary"
                 onClick={onDelete}
                 className="w-full sm:w-auto"
               >

@@ -1,50 +1,89 @@
-// import Link from 'next/link';
-// import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { ArrowRight, Calendar } from 'lucide-react';
 
 export default function HeroSection() {
   return (
-    <section className="bg-white flex items-center" style={{minHeight: 'calc(100vh - 4rem)'}}>
-      <div className="container mx-auto px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-            AI와 함께하는
-            <br />
-            <span className="text-blue-600">스마트 시간관리</span>
-          </h1>
+    <section className="min-h-screen bg-white">
+      <div className="container mx-auto px-4 py-20">
+        {/* 메인 히어로 - 2열 레이아웃 */}
+        <div className="grid md:grid-cols-2 gap-12 items-center mb-32">
+          {/* 왼쪽 컬럼 - 텍스트 콘텐츠 */}
+          <div className="space-y-8">
+            {/* 상단 배지 */}
+            <Badge variant="secondary" className="text-sm px-4 py-1.5">
+              체계적인 학습 관리 시스템
+            </Badge>
 
-          <p className="text-xl md:text-2xl text-gray-600 mb-12 max-w-3xl mx-auto leading-relaxed">
-            인공지능 분석을 통한 개인맞춤형 학습 스케줄링 시스템
-          </p>
+            {/* 메인 타이틀 */}
+            <div className="space-y-4">
+              <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold text-gray-900 leading-tight">
+                학습 관리의
+                <br />
+                새로운 기준
+              </h1>
+              <p className="text-xl md:text-2xl text-muted-foreground leading-relaxed">
+                MindStory와 함께 체계적으로 시간을 관리하고
+                <br />
+                학습 목표를 달성하세요
+              </p>
+            </div>
 
-          {/* Key features highlight */}
-          <div className="mt-16 max-w-4xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-              <div className="space-y-3">
-                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
-                  <span className="text-blue-600 text-xl">📊</span>
-                </div>
-                <h3 className="font-semibold text-gray-900">학습 현황 분석</h3>
-                <p className="text-gray-600 text-sm">과목별 학습 시간과 진도를 체계적으로 관리</p>
+            {/* CTA 버튼 그룹 */}
+            <div className="flex pt-4">
+              <Link href="/time-management" className="w-full sm:w-auto">
+                <Button
+                  size="lg"
+                  className="bg-primary-600 hover:bg-primary-700 text-white px-8 h-12 w-full sm:w-auto sm:min-w-[280px]"
+                >
+                  시작하기
+                  <ArrowRight className="ml-2 h-5 w-5" />
+                </Button>
+              </Link>
+            </div>
+
+            {/* 하단 인디케이터 */}
+            <div className="flex items-center gap-3 pt-4">
+              <div className="flex -space-x-2">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="w-10 h-10 rounded-full bg-primary-100 border-2 border-white flex items-center justify-center"
+                  >
+                    <span className="text-xs font-medium text-primary-600">
+                      {i === 1 && '📚'}
+                      {i === 2 && '⏰'}
+                      {i === 3 && '✓'}
+                    </span>
+                  </div>
+                ))}
               </div>
-              
-              <div className="space-y-3">
-                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
-                  <span className="text-blue-600 text-xl">🤖</span>
-                </div>
-                <h3 className="font-semibold text-gray-900">AI 자동 스케줄링</h3>
-                <p className="text-gray-600 text-sm">개인 학습 패턴 분석을 통한 최적 시간표 생성</p>
-              </div>
-              
-              <div className="space-y-3">
-                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
-                  <span className="text-blue-600 text-xl">📅</span>
-                </div>
-                <h3 className="font-semibold text-gray-900">월간 계획 수립</h3>
-                <p className="text-gray-600 text-sm">체계적인 장기 학습 목표 설정과 관리</p>
+              <div className="text-sm text-muted-foreground">
+                <span className="font-semibold text-gray-900">7단계</span> 체계적 관리 시스템
               </div>
             </div>
           </div>
+
+          {/* 오른쪽 컬럼 - 대시보드 스크린샷 */}
+          <div className="relative">
+            <div className="aspect-[4/3] rounded-2xl shadow-2xl overflow-hidden border border-gray-200">
+              <Image
+                src="/monthPlanScren.png"
+                alt="월간 계획 수립 대시보드 스크린샷"
+                width={1200}
+                height={900}
+                className="w-full h-full object-cover object-top"
+                priority
+              />
+            </div>
+            {/* 장식용 요소 */}
+            <div className="absolute -bottom-6 -right-6 w-32 h-32 bg-primary-100 rounded-2xl -z-10" />
+            <div className="absolute -top-6 -left-6 w-24 h-24 bg-secondary rounded-2xl -z-10" />
+          </div>
         </div>
+
       </div>
     </section>
   );

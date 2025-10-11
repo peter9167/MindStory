@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Brain, Chrome, MessageCircle, AlertCircle } from 'lucide-react';
+import { Chrome, MessageCircle, AlertCircle } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -66,17 +66,11 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        {/* 로고 및 헤더 */}
+        {/* 헤더 */}
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center space-x-2 mb-4">
-            <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center">
-              <Brain className="h-7 w-7 text-white" />
-            </div>
-            <span className="text-2xl font-bold text-gray-900">MindStory</span>
-          </Link>
-          <h1 className="text-2xl font-semibold text-gray-900 mb-2">로그인</h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">로그인</h1>
           <p className="text-gray-600">AI 교육 플랫폼에 오신 것을 환영합니다</p>
         </div>
 
@@ -101,10 +95,10 @@ export default function LoginPage() {
         )}
 
         {/* 로그인 카드 */}
-        <Card className="shadow-lg border-0">
-          <CardHeader className="space-y-1 pb-4">
-            <CardTitle className="text-xl text-center">소셜 계정으로 로그인</CardTitle>
-            <CardDescription className="text-center">
+        <Card className="shadow-md">
+          <CardHeader className="space-y-2 pb-6">
+            <CardTitle className="text-2xl text-center font-semibold">소셜 계정으로 로그인</CardTitle>
+            <CardDescription className="text-center text-gray-600">
               간편하고 안전한 소셜 로그인을 이용해보세요
             </CardDescription>
           </CardHeader>
@@ -114,7 +108,7 @@ export default function LoginPage() {
               type="button"
               variant="outline"
               size="lg"
-              className="w-full h-12 text-sm font-medium border-gray-300 hover:border-gray-400 hover:bg-gray-50"
+              className="w-full h-12 text-sm font-medium bg-white hover:bg-gray-50 transition-colors"
               onClick={() => handleOAuthLogin('google')}
               disabled={isLoading}
             >
@@ -188,7 +182,7 @@ export default function LoginPage() {
             {/* 홈으로 돌아가기 */}
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               size="lg"
               className="w-full h-12 text-sm font-medium"
               onClick={() => router.push('/')}
@@ -203,11 +197,11 @@ export default function LoginPage() {
         <div className="mt-8 text-center text-sm text-gray-600">
           <p>
             로그인하면{' '}
-            <Link href="/terms" className="text-blue-600 hover:text-blue-700 underline">
+            <Link href="/terms" className="text-primary-600 hover:text-primary-700 underline">
               이용약관
             </Link>
             {' '}및{' '}
-            <Link href="/privacy" className="text-blue-600 hover:text-blue-700 underline">
+            <Link href="/privacy" className="text-primary-600 hover:text-primary-700 underline">
               개인정보처리방침
             </Link>
             에 동의하게 됩니다.

@@ -478,7 +478,7 @@ export default function EmbeddedLearningRoadmap({
           )}
 
           {/* 데스크톱 테이블 뷰 */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto border rounded-md">
             <Table>
               <TableHeader>
                 <TableRow className="bg-gray-50">
@@ -888,7 +888,7 @@ export default function EmbeddedLearningRoadmap({
           )}
 
           {/* 데스크톱 테이블 뷰 */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto border rounded-md">
             <Table>
               <TableHeader>
                 <TableRow className="bg-gray-50">
