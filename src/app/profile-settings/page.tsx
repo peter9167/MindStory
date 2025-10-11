@@ -96,10 +96,12 @@ export default function ProfileSettings() {
 
   if (authLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="animate-pulse">
+      <div className="min-h-screen bg-gray-50">
+        <div className="container mx-auto px-4 py-8 pb-16">
+          <div className="animate-pulse">
           <div className="h-8 bg-gray-200 rounded w-48 mb-8" />
           <div className="h-96 bg-gray-200 rounded" />
+          </div>
         </div>
       </div>
     );
@@ -107,13 +109,15 @@ export default function ProfileSettings() {
 
   if (!isAuthenticated || !user) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="min-h-screen bg-gray-50">
+        <div className="container mx-auto px-4 py-8 pb-16">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">로그인이 필요합니다</h1>
           <p className="text-gray-600 mb-6">프로필 설정을 이용하려면 로그인해주세요.</p>
           <Link href="/login">
             <Button>로그인하기</Button>
           </Link>
+          </div>
         </div>
       </div>
     );
@@ -124,7 +128,8 @@ export default function ProfileSettings() {
   const isMinimalEdit = isProfileCompleted && user.school && user.grade && user.address && user.phoneNumber;
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-2xl">
+    <div className="min-h-screen bg-gray-50">
+      <div className="container mx-auto px-4 py-8 pb-16 max-w-2xl">
       {/* 헤더 */}
       <div className="mb-8">
         <div className="flex items-center space-x-4 mb-4">
@@ -339,6 +344,7 @@ export default function ProfileSettings() {
           </form>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

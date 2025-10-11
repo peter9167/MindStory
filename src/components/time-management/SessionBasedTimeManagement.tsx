@@ -405,7 +405,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8 pb-16">
         {/* 페이지 헤더 */}
         <div className="mb-8">
           {/* 뒤로가기 버튼 */}

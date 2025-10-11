@@ -4,13 +4,12 @@ import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { 
-  User, 
-  Mail, 
-  Calendar, 
-  Settings, 
-  BookOpen, 
-  Target,
+import {
+  User,
+  Mail,
+  Calendar,
+  Settings,
+  BookOpen,
   ChevronRight,
   Clock
 } from 'lucide-react';
@@ -49,14 +48,15 @@ export default function MyPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* 페이지 헤더 */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">마이페이지</h1>
-        <p className="text-gray-600">개인 정보와 프로파일을 관리하세요.</p>
-      </div>
+    <div className="min-h-screen bg-gray-50">
+      <div className="container mx-auto px-4 py-8 pb-16">
+        {/* 페이지 헤더 */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">마이페이지</h1>
+          <p className="text-gray-600">개인 정보와 프로파일을 관리하세요.</p>
+        </div>
 
-      <div className="grid lg:grid-cols-3 gap-8">
+        <div className="grid lg:grid-cols-3 gap-8">
         {/* 왼쪽 컬럼: 프로필 정보 */}
         <div className="lg:col-span-1 space-y-6">
           {/* 프로필 카드 */}
@@ -119,23 +119,6 @@ export default function MyPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                <Link href="/self-improvement" className="block">
-                  <div className="p-4 border rounded-lg hover:bg-gray-50 transition-colors group">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                          <Target className="h-5 w-5 text-blue-600" />
-                        </div>
-                        <div>
-                          <h3 className="font-medium text-gray-900">자기역량강화</h3>
-                          <p className="text-sm text-gray-600">자기유형 탐구와 성장</p>
-                        </div>
-                      </div>
-                      <ChevronRight className="h-5 w-5 text-gray-400 group-hover:text-gray-600" />
-                    </div>
-                  </div>
-                </Link>
-
                 <Link href="/time-management" className="block">
                   <div className="p-4 border rounded-lg hover:bg-gray-50 transition-colors group">
                     <div className="flex items-center justify-between">
@@ -158,6 +141,7 @@ export default function MyPage() {
 
         </div>
       </div>
+    </div>
     </div>
   );
 }
