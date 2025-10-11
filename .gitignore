@@ -32,12 +32,10 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
-.env
-.env.local
-.env.production
-.env.development
+.env*
 # Allow example file
 !.env.example
+docker-compose.production.yml
 
 # vercel
 .vercel

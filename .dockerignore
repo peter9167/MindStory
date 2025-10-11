@@ -9,12 +9,9 @@ yarn-error.log*
 .next-*
 out
 
-# Environment files
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+# Environment files - 모든 env 파일 제외 (보안)
+.env*
+!.env.example
 
 # Log files
 *.log

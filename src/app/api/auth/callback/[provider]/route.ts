@@ -112,8 +112,8 @@ export async function GET(
 		})
 
 		// 6. 쿠키 설정 및 리다이렉트
-		// const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000'
-		const baseUrl = 'http://localhost:3000'
+		const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000'
+		// const baseUrl = 'http://localhost:3000'
 		const redirectUrl = user.profileCompleted
 			? new URL('/', baseUrl)
 			: new URL('/signup/complete', baseUrl)

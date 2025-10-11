@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # Next.js Application
   app:
@@ -9,9 +7,7 @@ services:
     container_name: mindstory-app
     # 포트는 환경별 compose 파일에서 설정
     env_file:
-      - .env.${ENVIRONMENT:-production}
-    environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-mindstory}:${POSTGRES_PASSWORD:-mindstory123}@postgres:5432/${POSTGRES_DB:-mindstory_db}
+      - .env.development
     depends_on:
       postgres:
         condition: service_healthy
@@ -25,20 +21,15 @@ services:
   postgres:
     image: postgres:15-alpine
     container_name: mindstory-postgres
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-mindstory}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mindstory123}
-      POSTGRES_DB: ${POSTGRES_DB:-mindstory_db}
-      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
-    # 포트는 환경별 compose 파일에서 설정
+    env_file:
+      - .env.development
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init-db:/docker-entrypoint-initdb.d
     networks:
       - internal
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U mindstory -d mindstory_db"]
+      test: ["CMD-SHELL", "pg_isready"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -46,11 +37,10 @@ services:
 
 networks:
   internal:
-    driver: bridge
-    internal: false  # 인터넷 접근 허용 (패키지 설치 등을 위해)
+    # driver: bridge # default settings
 
 volumes:
   postgres_data:
-    driver: local
+    # driver: local # default settings
   app_data:
-    driver: local
+    # driver: local # default settings
