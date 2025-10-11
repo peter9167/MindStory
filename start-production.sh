@@ -12,4 +12,4 @@
 #   ./start-production.sh logs -f      # 로그 보기
 #   ./start-production.sh ps           # 상태 확인
 
-docker-compose -f docker-compose.yml -f docker-compose.production.yml "$@"
+docker compose -f docker-compose.yml -f docker-compose.production.yml "$@"
