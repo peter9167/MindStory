@@ -347,7 +347,7 @@ export default function EmbeddedStrategicSubjectSelection({
         <CardContent>
           {/* 학년/학기/교육단계 */}
           {isEditMode && (
-            <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+            <div className="mb-6 p-4 bg-gray-50 rounded-lg border">
               <div className="flex flex-col space-y-3 sm:space-y-0 sm:flex-row sm:flex-wrap sm:gap-3">
                 <div className="flex flex-col space-y-1">
                   <label className="text-xs font-medium text-gray-700">학년</label>
@@ -453,7 +453,7 @@ export default function EmbeddedStrategicSubjectSelection({
           </div>
 
           {/* 데스크톱 테이블 뷰 */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto border rounded-md">
             <Table>
               <TableHeader>
                 <TableRow className="bg-white">
@@ -659,7 +659,7 @@ export default function EmbeddedStrategicSubjectSelection({
         </CardHeader>
         <CardContent>
           {/* 데스크톱 테이블 뷰 */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow className="bg-gray-50">
@@ -1023,7 +1023,7 @@ export default function EmbeddedStrategicSubjectSelection({
         </CardHeader>
         <CardContent>
           {/* 데스크톱 테이블 뷰 */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow className="bg-gray-50">
@@ -1256,7 +1256,7 @@ export default function EmbeddedStrategicSubjectSelection({
         </CardHeader>
         <CardContent>
           {/* 데스크톱 테이블 뷰 */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow className="bg-gray-50">

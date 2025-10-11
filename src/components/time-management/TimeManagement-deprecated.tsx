@@ -247,7 +247,7 @@ export default function TimeManagement() {
           {/* 활동목표 섹션 */}
           <div>
             <h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-            <div className="bg-green-50 p-4 rounded-lg">
+            <div className="bg-green-50 p-4 rounded-lg border border-border">
               <p className="text-sm text-gray-700 leading-relaxed">
                 ① 각 과목별 학습 계획을 체계적으로 수립하고 우선순위를 설정하여 효율적인 시간 배분을 실현할 수 있다.
               </p>
@@ -259,7 +259,7 @@ export default function TimeManagement() {
           {/* 활동방법 섹션 */}
           <div>
             <h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-            <div className="bg-blue-50 p-4 rounded-lg">
+            <div className="bg-blue-50 p-4 rounded-lg border border-border">
               <p className="text-sm text-gray-700">
                 각 과목의 교재, 학습 목적, 우선순위, 주간 학습 시간, 기간, 역할 수행 상태를 입력하고 정기적으로 업데이트하여 학습 진행 상황을 관리한다.
               </p>

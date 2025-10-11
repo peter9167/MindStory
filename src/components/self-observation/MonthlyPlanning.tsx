@@ -507,17 +507,6 @@ export default function MonthlyPlanning({
               <Calendar className="w-5 h-5" />
               월간 계획 수립
             </CardTitle>
-            {onManualSave && (
-              <Button
-                onClick={handleManualSave}
-                disabled={!hasPendingChanges || isAutoSaving}
-                size="sm"
-                className="w-full sm:w-auto"
-              >
-                <Save className="w-4 h-4 mr-1" />
-                {isAutoSaving ? '저장 중...' : '저장'}
-              </Button>
-            )}
           </div>
         </CardHeader>
         <CardContent>

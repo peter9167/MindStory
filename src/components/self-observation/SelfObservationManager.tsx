@@ -340,7 +340,7 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
           {/* 활동목표 섹션 */}
           <div>
             <h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-            <div className="bg-purple-50 p-4 rounded-lg">
+            <div className="bg-purple-50 p-4 rounded-lg border border-border">
               <p className="text-sm text-gray-700 leading-relaxed">
                 ① 자신의 시간별 모습을 살펴 활동 내용을 영역별로 구분할 수 있다.
               </p>
@@ -352,7 +352,7 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
           {/* 활동방법 섹션 */}
           <div>
             <h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-            <div className="bg-pink-50 p-4 rounded-lg">
+            <div className="bg-pink-50 p-4 rounded-lg border border-border">
               <p className="text-sm text-gray-700">
                 ① 고정 시간 및 지긴 관심 기록을 토대로 활동 영역별 시간을 주 단위로 기록한다.
               </p>
