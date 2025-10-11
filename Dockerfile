@@ -40,15 +40,12 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-# Copy everything from builder
-COPY --from=builder /app .
+# Copy everything from builder (with correct ownership)
+COPY --from=builder --chown=nextjs:nodejs /app .
 
-# Copy entrypoint script
-COPY docker-entrypoint.sh ./
+# Copy entrypoint script (with correct ownership)
+COPY --chown=nextjs:nodejs docker-entrypoint.sh ./
 RUN chmod +x docker-entrypoint.sh
-
-# Set correct permissions
-RUN chown -R nextjs:nodejs /app
 
 USER nextjs
 
