@@ -13,6 +13,14 @@ import {
 	SelectTrigger,
 	SelectValue
 } from '@/components/ui/select';
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow
+} from '@/components/ui/table';
 import type { StudyStatus } from '@/types/time-management';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -109,46 +117,47 @@ export default function StudyStatusTable({
 		<div className="space-y-4">
 
 			{/* 데스크톱 테이블 뷰 */}
-			<div className="hidden md:block overflow-x-auto">
-				<table className="w-full border-collapse border border-border" style={{ minWidth: '900px' }}>
-					<thead>
-						<tr className="bg-gray-50">
-							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
-								과목 <span className="text-red-500">*</span>
-							</th>
-							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[120px]">
-								교재명 <span className="text-red-500">*</span>
-							</th>
-							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[140px]">
-								목적 <span className="text-red-500">*</span>
-							</th>
-							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
-								우선순위 <span className="text-red-500">*</span>
-							</th>
-							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[120px]">
-								주간 평균시간 <span className="text-red-500">*</span>
-							</th>
-							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[100px]">
-								역할 수행 <span className="text-red-500">*</span>
-							</th>
-							<th className="border border-border px-3 py-3 text-left text-sm font-semibold text-gray-900 min-w-[200px]">
-								진행과정 <span className="text-red-500">*</span>
-							</th>
-							{isEditMode && (
-								<th className="border border-border px-3 py-3 text-center text-sm font-semibold text-gray-900 min-w-[80px]">
-									액션
-								</th>
-							)}
-						</tr>
-					</thead>
-					<tbody>
+			<div className="hidden md:block">
+				<div className="border rounded-md">
+					<Table>
+						<TableHeader>
+							<TableRow className="hover:bg-transparent">
+								<TableHead className="text-center">
+									과목 <span className="text-red-500">*</span>
+								</TableHead>
+								<TableHead className="text-center">
+									교재명 <span className="text-red-500">*</span>
+								</TableHead>
+								<TableHead className="text-center">
+									목적 <span className="text-red-500">*</span>
+								</TableHead>
+								<TableHead className="text-center">
+									우선순위 <span className="text-red-500">*</span>
+								</TableHead>
+								<TableHead className="text-center">
+									주간 평균시간 <span className="text-red-500">*</span>
+								</TableHead>
+								<TableHead className="text-center">
+									역할 수행 <span className="text-red-500">*</span>
+								</TableHead>
+								<TableHead className="text-center">
+									진행과정 <span className="text-red-500">*</span>
+								</TableHead>
+								{isEditMode && (
+									<TableHead className="text-center min-w-[80px]">
+										액션
+									</TableHead>
+								)}
+							</TableRow>
+						</TableHeader>
+						<TableBody>
 						{data.map((item) => {
 							const displayData = getDisplayData(item);
 
 							return (
-								<tr key={item.id} className="hover:bg-gray-50">
+								<TableRow key={item.id} className="hover:bg-transparent">
 									{/* 과목 */}
-									<td className="border border-border px-3 py-3">
+									<TableCell>
 										{isEditMode ? (
 											<Input
 												value={displayData.subject}
@@ -164,10 +173,10 @@ export default function StudyStatusTable({
 												{displayData.subject}
 											</div>
 										)}
-									</td>
+									</TableCell>
 
 									{/* 교재명 */}
-									<td className="border border-border px-3 py-3">
+									<TableCell>
 										{isEditMode ? (
 											<Input
 												value={displayData.textbook}
@@ -183,10 +192,10 @@ export default function StudyStatusTable({
 												{displayData.textbook}
 											</div>
 										)}
-									</td>
+									</TableCell>
 
 									{/* 목적 */}
-									<td className="border border-border px-3 py-3">
+									<TableCell>
 										{isEditMode ? (
 											<Input
 												value={displayData.purpose}
@@ -202,10 +211,10 @@ export default function StudyStatusTable({
 												{displayData.purpose}
 											</div>
 										)}
-									</td>
+									</TableCell>
 
 									{/* 우선순위 */}
-									<td className="border border-border px-3 py-3">
+									<TableCell>
 										{isEditMode ? (
 											<Select
 												value={displayData.priority}
@@ -228,10 +237,10 @@ export default function StudyStatusTable({
 												{displayData.priority}
 											</Badge>
 										)}
-									</td>
+									</TableCell>
 
 									{/* 주간 평균시간 */}
-									<td className="border border-border px-3 py-3">
+									<TableCell>
 										{isEditMode ? (
 											<div className={cn(
 												"rounded-md",
@@ -252,10 +261,10 @@ export default function StudyStatusTable({
 													: '-'}
 											</div>
 										)}
-									</td>
+									</TableCell>
 
 									{/* 역할 수행 */}
-									<td className="border border-border px-3 py-3">
+									<TableCell>
 										{isEditMode ? (
 											<Select
 												value={displayData.rolePerformance}
@@ -282,10 +291,10 @@ export default function StudyStatusTable({
 												{displayData.rolePerformance}
 											</Badge>
 										)}
-									</td>
+									</TableCell>
 
 									{/* 진행과정 */}
-									<td className="border border-border px-3 py-3">
+									<TableCell>
 										{isEditMode ? (
 											<div className="space-y-2">
 												{/* 진행 상태 선택 */}
@@ -348,11 +357,11 @@ export default function StudyStatusTable({
 												</div>
 											</div>
 										)}
-									</td>
+									</TableCell>
 
 									{/* 액션 버튼들 (편집 모드에서만 표시) */}
 									{isEditMode && (
-										<td className="border border-border px-3 py-3">
+										<TableCell>
 											<div className="flex justify-center">
 												{/* 삭제 버튼 */}
 												<Button
@@ -363,13 +372,13 @@ export default function StudyStatusTable({
 													<Trash2 className="h-3 w-3" />
 												</Button>
 											</div>
-										</td>
+										</TableCell>
 									)}
-								</tr>
+								</TableRow>
 							);
 						})}
-					</tbody>
-				</table>
+					</TableBody>
+				</Table>
 
 				{/* 데이터가 없을 때 표시할 메시지 */}
 				{data.length === 0 && (
@@ -380,6 +389,7 @@ export default function StudyStatusTable({
 						)}
 					</div>
 				)}
+				</div>
 			</div>
 
 			{/* 모바일 카드 뷰 */}
@@ -500,7 +510,7 @@ export default function StudyStatusTable({
 										)}>
 											<HoursTimePicker
 												date={parseMinutesToDate(displayData.weeklyHours)}
-												setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', convertToMinutes(formatTimeForApi(newDate)))}
+												setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null)}
 											/>
 										</div>
 									) : (

@@ -246,7 +246,8 @@ export default function SignupCompletePage() {
                     <SelectItem value="2학년">2학년</SelectItem>
                     <SelectItem value="3학년">3학년</SelectItem>
                     <SelectItem value="4학년">4학년</SelectItem>
-                    <SelectItem value="기타">기타</SelectItem>
+                    <SelectItem value="5학년">5학년</SelectItem>
+                    <SelectItem value="6학년">6학년</SelectItem>
                   </SelectContent>
                 </Select>
                 {errors.grade && (
