@@ -15,7 +15,7 @@ export const POST = createBatchApiHandler({
     } catch (error) {
       if (error instanceof z.ZodError) {
         // 첫 번째 에러 메시지 반환
-        return error.errors[0]?.message || '검증 실패';
+        return error.issues[0]?.message || '검증 실패';
       }
       return '검증 중 오류가 발생했습니다.';
     }

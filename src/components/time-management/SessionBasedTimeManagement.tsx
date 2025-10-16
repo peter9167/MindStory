@@ -186,7 +186,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 
       setSections(newSections);
     } catch (error) {
-      console.error('세션 로드 실패:', error);
       toast.error('세션을 불러오는데 실패했습니다.');
       router.push('/time-management');
     } finally {
@@ -209,8 +208,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 
   // 섹션 데이터 변경 핸들러
   const handleSectionDataChange = useCallback((sectionName: keyof typeof sectionData, data: any) => {
-    console.log(`🔄 [SessionBasedTimeManagement] ${sectionName} 데이터 변경:`, data);
-
     setSectionData(prev => ({
       ...prev,
       [sectionName]: data
@@ -229,11 +226,23 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
       const handler = sectionHandlersRef.current[sectionName];
 
       if (handler) {
-        // 2. 저장되지 않은 변경사항 체크 및 저장
+        // 2. 먼저 클라이언트 검증 실행
+        const validationResult = await handler.checkSaveStatus();
+
+        if (!validationResult.isValid) {
+          // 검증 실패 모달 표시
+          setValidationModal({
+            isOpen: true,
+            title: `${getSectionTitle(sectionName)} 완료 불가`,
+            items: validationResult.missingItems
+          });
+          return;
+        }
+
+        // 3. 검증 통과 후, 저장되지 않은 변경사항 체크 및 저장
         const hasUnsavedChanges = JSON.stringify(handler.data) !== JSON.stringify(handler.originalData);
 
         if (hasUnsavedChanges) {
-          console.log(`📝 [${sectionName}] 저장되지 않은 변경사항 발견, 자동 저장 중...`);
           const saveResult = await handler.saveAll();
 
           // 서버 저장 실패 시 에러 표시
@@ -246,23 +255,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             return;
           }
         }
-
-        // 3. 검증 실행
-        const validationResult = await handler.checkSaveStatus();
-
-        if (!validationResult.isValid) {
-          console.log(`❌ [${sectionName}] 검증 실패:`, validationResult.missingItems);
-
-          // 검증 실패 모달 표시
-          setValidationModal({
-            isOpen: true,
-            title: `${getSectionTitle(sectionName)} 완료 불가`,
-            items: validationResult.missingItems
-          });
-          return;
-        }
-
-        console.log(`✅ [${sectionName}] 검증 성공, 완료 처리 진행`);
       }
 
       // 4. 완료 처리
@@ -337,7 +329,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
       toast.success(`${getSectionTitle(sectionName)} 섹션이 완료되었습니다!`);
 
     } catch (error) {
-      console.error('세션 완료 상태 업데이트 실패:', error);
       toast.error('완료 상태 저장에 실패했습니다.');
     }
   };

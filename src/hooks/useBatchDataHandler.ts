@@ -71,7 +71,6 @@ export function useBatchDataHandler<T extends { id: string }>(
       setData(loadedData);
       setOriginalData([...loadedData]); // 원본 데이터 저장
     } catch (error) {
-      console.error(`${config.modelName} 데이터 로드 실패:`, error);
       toast.error('데이터를 불러올 수 없습니다.');
     } finally {
       setIsLoading(false);
@@ -212,12 +211,6 @@ export function useBatchDataHandler<T extends { id: string }>(
         }
       }
 
-      console.log(`📊 ${config.modelName} 배치 작업:`, {
-        create: operations.create.length,
-        update: operations.update.length,
-        delete: operations.delete.length
-      });
-
       // 배치 API 호출
       if (operations.create.length > 0 || operations.update.length > 0 || operations.delete.length > 0) {
         // 간단한 데이터 정제 - 안전한 타입만 허용
@@ -281,8 +274,6 @@ export function useBatchDataHandler<T extends { id: string }>(
 
           // 에러가 있는 경우 상세 처리
           if (errors?.length > 0) {
-            console.error(`${config.modelName} 배치 작업 에러:`, errors);
-
             // 에러를 사용자 친화적 형식으로 변환
             const formattedErrors = errors.map((err: any) => {
               if (err.operation === 'create' && err.index !== undefined) {
@@ -336,8 +327,6 @@ export function useBatchDataHandler<T extends { id: string }>(
       // 배치 작업이 없는 경우 (변경사항 없음)
       return { success: true };
     } catch (error) {
-      console.error(`${config.modelName} 저장 실패:`, error);
-
       // 롤백: 저장 전 상태로 복원
       setData([...originalData]);
 
