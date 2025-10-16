@@ -45,40 +45,25 @@ interface SessionProgressState {
 export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTimeManagementProps) {
   const router = useRouter();
 
-  // FixedScheduleSection 체크 함수 ref
-  const fixedScheduleCheckRef = useRef<(() => Promise<{
-    hasSettings: boolean;
-    hasTimeSlots: boolean;
-    missingItems: string[];
-  }>) | null>(null);
-
-  // StudyStatusSection 체크 함수 ref
-  const studyStatusCheckRef = useRef<(() => Promise<{
-    hasData: boolean;
-    isValid: boolean;
-    missingItems: string[];
-  }>) | null>(null);
-
   // SelfObservationSection 체크 함수 ref
   const selfObservationCheckRef = useRef<(() => Promise<{
     isCompleted: boolean;
     missingItems: string[];
   }>) | null>(null);
 
+  // 각 섹션의 배치 핸들러 ref (저장 및 검증을 위해)
+  const sectionHandlersRef = useRef<{
+    timeManagement?: any;
+    projectPlanning?: any;
+    fixedSchedule?: any;
+    strategicSubjects?: any;
+    learningRoadmap?: any;
+    monthlyPlanning?: any;
+  }>({});
+
   // 세션 데이터 상태
   const [sessionData, setSessionData] = useState<TimeManagementSessionData | null>(null);
   const [isSessionLoading, setIsSessionLoading] = useState(true);
-  
-  // 섹션별 개별 저장 상태
-  const [sectionSaving, setSectionSaving] = useState<Record<string, boolean>>({
-    timeManagement: false,
-    projectPlanning: false,
-    fixedSchedule: false,
-    selfObservation: false,
-    strategicSubjects: false,
-    learningRoadmap: false,
-    monthlyPlanning: false
-  });
 
   // 검증 모달 상태
   const [validationModal, setValidationModal] = useState<{
@@ -209,52 +194,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     }
   };
 
-
-  // 섹션별 개별 저장 함수 (개별 API 마이그레이션 중)
-  const handleSectionSave = async (sectionKey: string) => {
-    if (!sessionData) return;
-
-    setSectionSaving(prev => ({ ...prev, [sectionKey]: true }));
-    try {
-      console.log(`[${sectionKey} 저장] 개별 API로 저장 시작`);
-      
-      // 각 섹션에서 자체적으로 저장을 처리
-      if (sectionKey === 'timeManagement') {
-        // 학습 현황은 StudyStatusSection에서 useBatchDataHandler를 통해 자동 저장
-        toast.success('학습 현황은 섹션 내부에서 저장됩니다.');
-      } else if (sectionKey === 'projectPlanning') {
-        // 프로젝트 계획은 각 섹션에서 자체적으로 저장 처리
-        console.log('✅ projectPlanning 섹션 완료 - 자체 저장 처리됨');
-        toast.success('프로젝트 계획이 완료되었습니다.');
-      } else if (sectionKey === 'fixedSchedule') {
-        // 고정 시간표는 섹션 내부에서 저장을 처리하므로 별도 저장 로직이 필요 없음
-        toast.success('고정 시간표는 섹션 내부에서 저장됩니다.');
-      } else if (sectionKey === 'selfObservation') {
-        // 자기 관찰 분석은 내부에서 저장을 처리하므로 별도 저장 로직이 필요 없음
-        toast.success('자기 관찰 분석은 섹션 내부에서 저장됩니다.');
-      } else if (sectionKey === 'strategicSubjects') {
-        // 전략 과목 선택은 내부에서 저장을 처리하므로 별도 저장 로직이 필요 없음
-        toast.success('전략 과목 선택은 섹션 내부에서 저장됩니다.');
-      } else if (sectionKey === 'learningRoadmap') {
-        // 학습 로드맵은 내부에서 저장을 처리하므로 별도 저장 로직이 필요 없음
-        toast.success('학습 로드맵은 섹션 내부에서 저장됩니다.');
-      } else if (sectionKey === 'monthlyPlanning') {
-        // 월간 계획은 내부에서 저장을 처리하므로 별도 저장 로직이 필요 없음
-        toast.success('월간 계획은 섹션 내부에서 저장됩니다.');
-      } else {
-        // 다른 섹션들은 아직 개별 API로 마이그레이션 대기 중
-        toast.info('해당 섹션의 저장 기능이 아직 구현되지 않았습니다.');
-        return;
-      }
-      
-    } catch (error) {
-      console.error(`[${sectionKey} 저장] 실패:`, error);
-      toast.error('저장에 실패했습니다.');
-    } finally {
-      setSectionSaving(prev => ({ ...prev, [sectionKey]: false }));
-    }
-  };
-
   // 나가기 처리 함수
   const handleExit = () => {
     router.push('/time-management');
@@ -286,6 +225,37 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     if (!sessionData) return;
 
     try {
+      // 1. 해당 섹션의 핸들러 가져오기
+      const handler = sectionHandlersRef.current[sectionName];
+
+      if (handler) {
+        // 2. 저장되지 않은 변경사항 체크
+        const hasUnsavedChanges = JSON.stringify(handler.data) !== JSON.stringify(handler.originalData);
+
+        if (hasUnsavedChanges) {
+          console.log(`📝 [${sectionName}] 저장되지 않은 변경사항 발견, 자동 저장 중...`);
+          await handler.saveAll();
+        }
+
+        // 3. 검증 실행
+        const validationResult = await handler.checkSaveStatus();
+
+        if (!validationResult.isValid) {
+          console.log(`❌ [${sectionName}] 검증 실패:`, validationResult.missingItems);
+
+          // 검증 실패 모달 표시
+          setValidationModal({
+            isOpen: true,
+            title: `${getSectionTitle(sectionName)} 완료 불가`,
+            items: validationResult.missingItems
+          });
+          return;
+        }
+
+        console.log(`✅ [${sectionName}] 검증 성공, 완료 처리 진행`);
+      }
+
+      // 4. 완료 처리
       // 현재 섹션 완료 처리 후 모든 섹션이 완료되는지 확인
       const newSections = { ...sections };
       newSections[sectionName] = {
@@ -463,13 +433,14 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             isEditMode={editModes.timeManagement}
             onToggleEditMode={() => toggleEditMode('timeManagement')}
             onComplete={() => handleSectionComplete('timeManagement')}
-              isSaving={sectionSaving.timeManagement}
             completionTip="모든 과목의 필수 정보(과목명, 교재명, 목적, 기간)를 입력하고 우선순위를 설정해주세요."
           >
             <StudyStatusSection
               isEditMode={editModes.timeManagement}
               sessionId={sessionId}
-              onCheckSaveStatus={studyStatusCheckRef}
+              onHandlerReady={(handler) => {
+                sectionHandlersRef.current.timeManagement = handler;
+              }}
             />
           </SectionWrapper>
 
@@ -504,7 +475,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             <FixedScheduleSection
               isEditMode={editModes.fixedSchedule}
               sessionId={sessionId}
-              onCheckSaveStatus={fixedScheduleCheckRef}
             />
           </SectionWrapper>
 
@@ -541,7 +511,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               isEditMode={editModes.strategicSubjects}
               onDataChange={(data) => handleSectionDataChange('strategicSubjects', data)}
               sessionId={sessionId}
-              onManualSave={() => handleSectionSave('strategicSubjects')}
                 />
           </SectionWrapper>
 
@@ -560,7 +529,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               isEditMode={editModes.learningRoadmap}
               onDataChange={(data) => handleSectionDataChange('learningRoadmap', data)}
               sessionId={sessionId}
-              onManualSave={() => handleSectionSave('learningRoadmap')}
                 />
           </SectionWrapper>
 
@@ -584,7 +552,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
                 strategicSubjects: sectionData.strategicSubjects?.subjects || [],
                 learningRoadmap: sectionData.learningRoadmap || {}
               }}
-              onManualSave={() => handleSectionSave('monthlyPlanning')}
                 />
           </SectionWrapper>
         </div>

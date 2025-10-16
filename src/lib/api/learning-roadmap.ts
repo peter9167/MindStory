@@ -19,8 +19,8 @@ export interface DailySubjectStudy {
   isCustomSubject: boolean;
   studyContent: string;
   studyAmount: string;
-  studyStartTime: Date | null;
-  studyEndTime: Date | null;
+  studyStartTime: number | null; // Int (분 단위)
+  studyEndTime: number | null; // Int (분 단위)
   dailyGoal: string;
   studyDate: string;
   createdAt: Date;

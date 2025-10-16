@@ -25,9 +25,7 @@ export const POST = createBatchApiHandler({
     purpose: data.purpose?.trim() || '',
     priority: data.priority || '보통',
     weeklyHours: data.weeklyHours,
-    periodStartDate: data.periodStartDate ? new Date(data.periodStartDate) : null,
-    periodEndDate: data.periodEndDate ? new Date(data.periodEndDate) : null,
-    progressStatus: data.progressStatus || '현재까지',
+    learningPeriod: data.learningPeriod || '1주',
     rolePerformance: data.rolePerformance || '스스로'
   }),
   mapUpdateFields: (data) => {
@@ -35,11 +33,8 @@ export const POST = createBatchApiHandler({
     if (data.weeklyHours !== undefined) {
       updateData.weeklyHours = data.weeklyHours;
     }
-    if (data.periodStartDate !== undefined) {
-      updateData.periodStartDate = data.periodStartDate ? new Date(data.periodStartDate) : null;
-    }
-    if (data.periodEndDate !== undefined) {
-      updateData.periodEndDate = data.periodEndDate ? new Date(data.periodEndDate) : null;
+    if (data.learningPeriod !== undefined) {
+      updateData.learningPeriod = data.learningPeriod;
     }
     return updateData;
   }

@@ -1,6 +1,7 @@
 'use client';
 
 // React 훅과 UI 컴포넌트 import
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
@@ -10,26 +11,31 @@ import {
 	validateStudySubjects
 } from '@/lib/api/study-subjects';
 import { Plus, Save } from 'lucide-react';
-import { useCallback, useEffect } from 'react';
 import StudyStatusTable from '../StudyStatusTable';
+import ValidationModal from '@/components/ui/validation-modal';
 
 interface StudyStatusSectionProps {
 	isEditMode: boolean;
 	sessionId: string;
-	onCheckSaveStatus?: {
-		current: (() => Promise<{
-			hasData: boolean;
-			isValid: boolean;
-			missingItems: string[];
-		}>) | null
-	};
+	onHandlerReady?: (handler: ReturnType<typeof useBatchDataHandler>) => void;
 }
 
 export default function StudyStatusSection({
 	isEditMode,
 	sessionId,
-	onCheckSaveStatus
+	onHandlerReady,
 }: StudyStatusSectionProps) {
+	// 검증 모달 상태
+	const [validationModal, setValidationModal] = useState<{
+		isOpen: boolean;
+		title: string;
+		items: string[];
+	}>({
+		isOpen: false,
+		title: '',
+		items: []
+	});
+
 	// 범용 배치 핸들러 사용
 	const studyHandler = useBatchDataHandler({
 		apiEndpoint: '/api/time-management/study-subjects/batch',
@@ -40,17 +46,31 @@ export default function StudyStatusSection({
 		loadData: studySubjectApi.getAll
 	});
 
-	// 저장 상태 체크 함수
-	const checkSaveStatus = useCallback(async () => {
-		return await studyHandler.checkSaveStatus();
-	}, [studyHandler]);
-
-	// 체크 함수를 상위 컴포넌트에 전달
-	useEffect(() => {
-		if (onCheckSaveStatus) {
-			onCheckSaveStatus.current = checkSaveStatus;
+	// 핸들러를 부모에게 전달
+	React.useEffect(() => {
+		if (onHandlerReady) {
+			onHandlerReady(studyHandler);
 		}
-	}, [checkSaveStatus, onCheckSaveStatus]);
+	}, [onHandlerReady, studyHandler]);
+
+	// 저장 버튼 핸들러 (검증 포함)
+	const handleSaveAll = async () => {
+		// 1. 검증 실행
+		const validationResult = validateStudySubjects(studyHandler.data);
+
+		if (!validationResult.isValid) {
+			// 검증 실패 → 모달 표시
+			setValidationModal({
+				isOpen: true,
+				title: '학습 현황 저장 불가',
+				items: validationResult.missingItems
+			});
+			return;
+		}
+
+		// 2. 검증 성공 → 저장 진행
+		await studyHandler.saveAll();
+	};
 
 	return (
 		<div className="space-y-6">
@@ -113,7 +133,7 @@ export default function StudyStatusSection({
 							{/* 전체 저장 버튼 */}
 							{isEditMode && studyHandler.data.length > 0 && (
 								<Button
-									onClick={() => studyHandler.saveAll()}
+									onClick={handleSaveAll}
 									disabled={studyHandler.isSaving}
 									className="flex items-center gap-1.5 disabled:opacity-50 flex-1 sm:flex-initial"
 									size="sm"
@@ -146,6 +166,13 @@ export default function StudyStatusSection({
 				</CardContent>
 			</Card>
 
+			{/* 검증 모달 */}
+			<ValidationModal
+				isOpen={validationModal.isOpen}
+				onClose={() => setValidationModal(prev => ({ ...prev, isOpen: false }))}
+				title={validationModal.title}
+				items={validationModal.items}
+			/>
 		</div>
 	);
 }

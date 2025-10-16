@@ -95,11 +95,9 @@ model StudySubject {
   priority        Priority               @default(보통)
   weeklyHours     Int?                   @map("weekly_hours")
   rolePerformance String                 @map("role_performance") @db.VarChar(50)
+  learningPeriod  String?                @default("1주") @map("learning_period") @db.VarChar(20)
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
-  periodStartDate DateTime?              @map("period_start_date") @db.Date
-  periodEndDate   DateTime?              @map("period_end_date") @db.Date
-  progressStatus  String                 @default("현재까지") @map("progress_status") @db.VarChar(20)
   session         TimeManagementSession? @relation(fields: [sessionId], references: [id])
   user            User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 

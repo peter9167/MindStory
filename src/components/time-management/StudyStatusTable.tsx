@@ -2,7 +2,6 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import DatePicker from '@/components/ui/date-picker';
 import HoursTimePicker from '@/components/ui/hours-time-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,20 +20,17 @@ import {
 	TableHeader,
 	TableRow
 } from '@/components/ui/table';
-import type { StudyStatus } from '@/types/time-management';
-import { Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { toast } from 'sonner';
 import { parseMinutesToDate } from '@/lib/time-utils';
-import { cn } from '@/lib/utils';
+import type { StudySubject } from '@/types/time-management';
+import { Trash2 } from 'lucide-react';
 
 /**
  * StudyStatusTable 컴포넌트 Props
  */
 interface StudyStatusTableProps {
-	data: StudyStatus[];
+	data: StudySubject[];
 	isEditMode: boolean;
-	onUpdate: (id: string, updatedItem: Partial<StudyStatus>) => void;
+	onUpdate: (id: string, updatedItem: Partial<StudySubject>) => void;
 	onDelete: (id: string) => Promise<void>;
 }
 
@@ -56,61 +52,18 @@ export default function StudyStatusTable({
 	onUpdate,
 	onDelete
 }: StudyStatusTableProps) {
-	// 편집 중인 항목들의 임시 데이터
-	const [editingData, setEditingData] = useState<{ [key: string]: StudyStatus }>({});
-
 	/**
-	 * 편집 데이터를 부모 컴포넌트에 전달 (실시간 업데이트)
+	 * 편집 데이터를 부모 컴포넌트에 전달
 	 */
-	const handleEditChange = (id: string, field: keyof StudyStatus, value: string | number | Date | null | undefined) => {
-		console.log('🎯 [StudyStatusTable] 필드 변경:', { id, field, value });
-
-		const currentItem = editingData[id] || data.find(item => item.id === id)!;
-		const updatedItem = {
-			...currentItem,
-			[field]: value
-		};
-
-		// 진행과정이 '현재까지'로 변경되면 종료일을 null로 설정
-		if (field === 'progressStatus' && value === '현재까지') {
-			updatedItem.periodEndDate = null;
-		}
-
-		setEditingData(prev => ({
-			...prev,
-			[id]: updatedItem
-		}));
-
-		// 부모 컴포넌트에 즉시 반영
-		console.log('🚀 [StudyStatusTable] onUpdate 호출:', { id, field, value });
-		if (field === 'progressStatus' && value === '현재까지') {
-			onUpdate(id, { [field]: value, periodEndDate: null });
-		} else {
-			onUpdate(id, { [field]: value });
-		}
+	const handleEditChange = (id: string, field: keyof StudySubject, value: string | number | Date | null | undefined) => {
+		onUpdate(id, { [field]: value });
 	};
 
 	/**
-	 * 현재 표시할 데이터 반환 (편집 중이면 편집 데이터, 아니면 원본 데이터)
-	 */
-	const getDisplayData = (item: StudyStatus) => {
-		return editingData[item.id] || item;
-	};
-
-	/**
-	 * 항목 삭제 처리
+	 * 항목 삭제 처리 (useBatchDataHandler가 confirm과 toast 처리)
 	 */
 	const handleDelete = (id: string) => {
-		if (window.confirm('이 항목을 삭제하시겠습니까?')) {
-			onDelete(id);
-			// 편집 데이터에서도 제거
-			setEditingData(prev => {
-				const newData = { ...prev };
-				delete newData[id];
-				return newData;
-			});
-			toast.success('항목이 삭제되었습니다.');
-		}
+		onDelete(id);
 	};
 
 	return (
@@ -141,7 +94,7 @@ export default function StudyStatusTable({
 									역할 수행 <span className="text-red-500">*</span>
 								</TableHead>
 								<TableHead className="text-center">
-									진행과정 <span className="text-red-500">*</span>
+									학습기간
 								</TableHead>
 								{isEditMode && (
 									<TableHead className="text-center min-w-[80px]">
@@ -151,244 +104,185 @@ export default function StudyStatusTable({
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-						{data.map((item) => {
-							const displayData = getDisplayData(item);
+							{data.map((item) => {
+								const displayData = item;
 
-							return (
-								<TableRow key={item.id} className="hover:bg-transparent">
-									{/* 과목 */}
-									<TableCell>
-										{isEditMode ? (
-											<Input
-												value={displayData.subject}
-												onChange={(e) => handleEditChange(item.id, 'subject', e.target.value)}
-												className={cn(
-													"min-w-[90px] text-sm",
-													!displayData.subject?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-												)}
-												placeholder="과목명"
-											/>
-										) : (
-											<div className="text-sm text-gray-900 font-medium">
-												{displayData.subject}
-											</div>
-										)}
-									</TableCell>
+								return (
+									<TableRow key={item.id} className="hover:bg-transparent">
+										{/* 과목 */}
+										<TableCell>
+											{isEditMode ? (
+												<Input
+													value={displayData.subject}
+													onChange={(e) => handleEditChange(item.id, 'subject', e.target.value)}
+													className="min-w-[90px] text-sm"
+													placeholder="과목명"
+												/>
+											) : (
+												<div className="text-sm text-gray-900 font-medium">
+													{displayData.subject}
+												</div>
+											)}
+										</TableCell>
 
-									{/* 교재명 */}
-									<TableCell>
-										{isEditMode ? (
-											<Input
-												value={displayData.textbook}
-												onChange={(e) => handleEditChange(item.id, 'textbook', e.target.value)}
-												className={cn(
-													"min-w-[110px] text-sm",
-													!displayData.textbook?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-												)}
-												placeholder="교재명"
-											/>
-										) : (
-											<div className="text-sm text-gray-700">
-												{displayData.textbook}
-											</div>
-										)}
-									</TableCell>
+										{/* 교재명 */}
+										<TableCell>
+											{isEditMode ? (
+												<Input
+													value={displayData.textbook}
+													onChange={(e) => handleEditChange(item.id, 'textbook', e.target.value)}
+													className="min-w-[110px] text-sm"
+													placeholder="교재명"
+												/>
+											) : (
+												<div className="text-sm text-gray-700">
+													{displayData.textbook}
+												</div>
+											)}
+										</TableCell>
 
-									{/* 목적 */}
-									<TableCell>
-										{isEditMode ? (
-											<Input
-												value={displayData.purpose}
-												onChange={(e) => handleEditChange(item.id, 'purpose', e.target.value)}
-												className={cn(
-													"min-w-[130px] text-sm",
-													!displayData.purpose?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-												)}
-												placeholder="학습 목적"
-											/>
-										) : (
-											<div className="text-sm text-gray-700">
-												{displayData.purpose}
-											</div>
-										)}
-									</TableCell>
+										{/* 목적 */}
+										<TableCell>
+											{isEditMode ? (
+												<Input
+													value={displayData.purpose}
+													onChange={(e) => handleEditChange(item.id, 'purpose', e.target.value)}
+													className="min-w-[130px] text-sm"
+													placeholder="학습 목적"
+												/>
+											) : (
+												<div className="text-sm text-gray-700">
+													{displayData.purpose}
+												</div>
+											)}
+										</TableCell>
 
-									{/* 우선순위 */}
-									<TableCell>
-										{isEditMode ? (
-											<Select
-												value={displayData.priority}
-												onValueChange={(value) => handleEditChange(item.id, 'priority', value as '높음' | '보통' | '낮음')}
-											>
-												<SelectTrigger className={cn(
-													"min-w-[90px] text-sm",
-													!displayData.priority && "border-red-300 focus:border-red-500 focus:ring-red-500"
-												)}>
-													<SelectValue />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectItem value="높음">높음</SelectItem>
-													<SelectItem value="보통">보통</SelectItem>
-													<SelectItem value="낮음">낮음</SelectItem>
-												</SelectContent>
-											</Select>
-										) : (
-											<Badge>
-												{displayData.priority}
-											</Badge>
-										)}
-									</TableCell>
+										{/* 우선순위 */}
+										<TableCell>
+											{isEditMode ? (
+												<Select
+													value={displayData.priority}
+													onValueChange={(value) => handleEditChange(item.id, 'priority', value as '높음' | '보통' | '낮음')}
+												>
+													<SelectTrigger className="min-w-[90px] text-sm">
+														<SelectValue />
+													</SelectTrigger>
+													<SelectContent>
+														<SelectItem value="높음">높음</SelectItem>
+														<SelectItem value="보통">보통</SelectItem>
+														<SelectItem value="낮음">낮음</SelectItem>
+													</SelectContent>
+												</Select>
+											) : (
+												<Badge>
+													{displayData.priority}
+												</Badge>
+											)}
+										</TableCell>
 
-									{/* 주간 평균시간 */}
-									<TableCell>
-										{isEditMode ? (
-											<div className={cn(
-												"rounded-md",
-												!displayData.weeklyHours && "ring-2 ring-red-300"
-											)}>
+										{/* 주간 평균시간 */}
+										<TableCell>
+											{isEditMode ? (
 												<HoursTimePicker
 													date={parseMinutesToDate(displayData.weeklyHours)}
 													setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null)}
 												/>
-											</div>
-										) : (
-											<div className="text-sm text-gray-700">
-												{displayData.weeklyHours
-													? (() => {
+											) : (
+												<div className="text-sm text-gray-700">
+													{displayData.weeklyHours
+														? (() => {
 															const time = parseMinutesToDate(displayData.weeklyHours);
 															return time ? `${time.getHours()}시간 ${time.getMinutes()}분` : '-';
 														})()
-													: '-'}
-											</div>
-										)}
-									</TableCell>
+														: '-'}
+												</div>
+											)}
+										</TableCell>
 
-									{/* 역할 수행 */}
-									<TableCell>
-										{isEditMode ? (
-											<Select
-												value={displayData.rolePerformance}
-												onValueChange={(value) => handleEditChange(item.id, 'rolePerformance', value)}
-											>
-												<SelectTrigger className={cn(
-													"min-w-[90px] text-sm",
-													!displayData.rolePerformance && "border-red-300 focus:border-red-500 focus:ring-red-500"
-												)}>
-													<SelectValue />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectItem value="스스로">스스로</SelectItem>
-													<SelectItem value="학교선생님">학교선생님</SelectItem>
-													<SelectItem value="학원선생님">학원선생님</SelectItem>
-													<SelectItem value="부모">부모</SelectItem>
-													<SelectItem value="과외선생님">과외선생님</SelectItem>
-													<SelectItem value="스터디그룹">스터디그룹</SelectItem>
-													<SelectItem value="기타">기타</SelectItem>
-												</SelectContent>
-											</Select>
-										) : (
-											<Badge>
-												{displayData.rolePerformance}
-											</Badge>
-										)}
-									</TableCell>
-
-									{/* 진행과정 */}
-									<TableCell>
-										{isEditMode ? (
-											<div className="space-y-2">
-												{/* 진행 상태 선택 */}
+										{/* 역할 수행 */}
+										<TableCell>
+											{isEditMode ? (
 												<Select
-													value={displayData.progressStatus || ''}
-													onValueChange={(value) => handleEditChange(item.id, 'progressStatus', value as '현재까지' | '종료')}
+													value={displayData.rolePerformance}
+													onValueChange={(value) => handleEditChange(item.id, 'rolePerformance', value)}
 												>
-													<SelectTrigger className={cn(
-														"min-w-[120px] text-sm",
-														!displayData.progressStatus && "border-red-300 focus:border-red-500 focus:ring-red-500"
-													)}>
-														<SelectValue placeholder="진행상태" />
+													<SelectTrigger className="min-w-[90px] text-sm">
+														<SelectValue />
 													</SelectTrigger>
 													<SelectContent>
-														<SelectItem value="현재까지">현재까지</SelectItem>
-														<SelectItem value="종료">종료</SelectItem>
+														<SelectItem value="스스로">스스로</SelectItem>
+														<SelectItem value="학교선생님">학교선생님</SelectItem>
+														<SelectItem value="학원선생님">학원선생님</SelectItem>
+														<SelectItem value="부모">부모</SelectItem>
+														<SelectItem value="과외선생님">과외선생님</SelectItem>
+														<SelectItem value="스터디그룹">스터디그룹</SelectItem>
+														<SelectItem value="기타">기타</SelectItem>
 													</SelectContent>
 												</Select>
-
-												{/* 시작일 */}
-												<div className="flex items-center space-x-2">
-													<DatePicker
-														value={displayData.periodStartDate ? (displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toISOString().split('T')[0] : new Date(displayData.periodStartDate).toISOString().split('T')[0]) : ''}
-														onChange={(dateString) => handleEditChange(item.id, 'periodStartDate', dateString ? new Date(dateString) : null)}
-														placeholder="시작일"
-														className="min-w-[120px] text-sm"
-													/>
-
-													{/* 종료일 (종료 선택시에만 표시) */}
-													{displayData.progressStatus === '종료' && (
-														<>
-															<span className="text-xs text-gray-500">~</span>
-															<DatePicker
-																value={displayData.periodEndDate ? (displayData.periodEndDate instanceof Date ? displayData.periodEndDate.toISOString().split('T')[0] : new Date(displayData.periodEndDate).toISOString().split('T')[0]) : ''}
-																onChange={(dateString) => handleEditChange(item.id, 'periodEndDate', dateString ? new Date(dateString) : null)}
-																placeholder="종료일"
-																className="min-w-[120px] text-sm"
-																minDate={displayData.periodStartDate ? (displayData.periodStartDate instanceof Date ? displayData.periodStartDate : new Date(displayData.periodStartDate)) : undefined}
-															/>
-														</>
-													)}
-												</div>
-											</div>
-										) : (
-											<div className="text-sm text-gray-700">
-												<div className="mb-1">
-													<Badge className="mb-1">
-														{displayData.progressStatus || '미설정'}
-													</Badge>
-												</div>
-												<div>
-													{displayData.periodStartDate && displayData.progressStatus === '종료' && displayData.periodEndDate
-														? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')} ~ ${displayData.periodEndDate instanceof Date ? displayData.periodEndDate.toLocaleDateString('ko-KR') : new Date(displayData.periodEndDate).toLocaleDateString('ko-KR')}`
-														: displayData.periodStartDate && displayData.progressStatus === '현재까지'
-															? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')} ~ 현재까지`
-															: displayData.periodStartDate
-																? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')}`
-																: '-'
-													}
-												</div>
-											</div>
-										)}
-									</TableCell>
-
-									{/* 액션 버튼들 (편집 모드에서만 표시) */}
-									{isEditMode && (
-										<TableCell>
-											<div className="flex justify-center">
-												{/* 삭제 버튼 */}
-												<Button
-													onClick={() => handleDelete(item.id)}
-													variant="secondary"
-													size="sm"
-												>
-													<Trash2 className="h-3 w-3" />
-												</Button>
-											</div>
+											) : (
+												<Badge>
+													{displayData.rolePerformance}
+												</Badge>
+											)}
 										</TableCell>
-									)}
-								</TableRow>
-							);
-						})}
-					</TableBody>
-				</Table>
 
-				{/* 데이터가 없을 때 표시할 메시지 */}
-				{data.length === 0 && (
-					<div className="text-center py-8 text-gray-500">
-						<p>등록된 학습 현황이 없습니다.</p>
-						{isEditMode && (
-							<p className="text-sm mt-2">우상단의 &apos;과목 추가&apos; 버튼을 클릭하여 새로운 과목을 추가해보세요.</p>
-						)}
-					</div>
-				)}
+										{/* 학습기간 */}
+										<TableCell>
+											{isEditMode ? (
+												<Select
+													value={displayData.learningPeriod || undefined}
+													onValueChange={(value) => handleEditChange(item.id, 'learningPeriod', value as '1주' | '2주' | '3주' | '1개월' | '2개월' | '3개월이상' | '6개월이상')}
+												>
+													<SelectTrigger className="min-w-[120px] text-sm">
+														<SelectValue placeholder="학습기간 선택" />
+													</SelectTrigger>
+													<SelectContent>
+														<SelectItem value="1주">1주</SelectItem>
+														<SelectItem value="2주">2주</SelectItem>
+														<SelectItem value="3주">3주</SelectItem>
+														<SelectItem value="1개월">1개월</SelectItem>
+														<SelectItem value="2개월">2개월</SelectItem>
+														<SelectItem value="3개월이상">3개월이상</SelectItem>
+														<SelectItem value="6개월이상">6개월이상</SelectItem>
+													</SelectContent>
+												</Select>
+											) : (
+												<div className="text-sm text-gray-700">
+													{displayData.learningPeriod || '-'}
+												</div>
+											)}
+										</TableCell>
+
+										{/* 액션 버튼들 (편집 모드에서만 표시) */}
+										{isEditMode && (
+											<TableCell>
+												<div className="flex justify-center">
+													{/* 삭제 버튼 */}
+													<Button
+														onClick={() => handleDelete(item.id)}
+														variant="secondary"
+														size="sm"
+													>
+														<Trash2 className="h-3 w-3" />
+													</Button>
+												</div>
+											</TableCell>
+										)}
+									</TableRow>
+								);
+							})}
+						</TableBody>
+					</Table>
+
+					{/* 데이터가 없을 때 표시할 메시지 */}
+					{data.length === 0 && (
+						<div className="text-center py-8 text-gray-500">
+							<p>등록된 학습 현황이 없습니다.</p>
+							{isEditMode && (
+								<p className="text-sm mt-2">우상단의 &apos;과목 추가&apos; 버튼을 클릭하여 새로운 과목을 추가해보세요.</p>
+							)}
+						</div>
+					)}
 				</div>
 			</div>
 
@@ -403,7 +297,7 @@ export default function StudyStatusTable({
 					</div>
 				) : (
 					data.map((item) => {
-						const displayData = getDisplayData(item);
+						const displayData = item;
 
 						return (
 							<div key={item.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
@@ -416,10 +310,7 @@ export default function StudyStatusTable({
 										<Input
 											value={displayData.subject}
 											onChange={(e) => handleEditChange(item.id, 'subject', e.target.value)}
-											className={cn(
-												"text-sm",
-												!displayData.subject?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-											)}
+											className="text-sm"
 											placeholder="과목명"
 										/>
 									) : (
@@ -438,10 +329,7 @@ export default function StudyStatusTable({
 										<Input
 											value={displayData.textbook}
 											onChange={(e) => handleEditChange(item.id, 'textbook', e.target.value)}
-											className={cn(
-												"text-sm",
-												!displayData.textbook?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-											)}
+											className="text-sm"
 											placeholder="교재명"
 										/>
 									) : (
@@ -460,10 +348,7 @@ export default function StudyStatusTable({
 										<Input
 											value={displayData.purpose}
 											onChange={(e) => handleEditChange(item.id, 'purpose', e.target.value)}
-											className={cn(
-												"text-sm",
-												!displayData.purpose?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-											)}
+											className="text-sm"
 											placeholder="학습 목적"
 										/>
 									) : (
@@ -481,10 +366,7 @@ export default function StudyStatusTable({
 											value={displayData.priority}
 											onValueChange={(value) => handleEditChange(item.id, 'priority', value as '높음' | '보통' | '낮음')}
 										>
-											<SelectTrigger className={cn(
-												"text-sm",
-												!displayData.priority && "border-red-300 focus:border-red-500 focus:ring-red-500"
-											)}>
+											<SelectTrigger className="text-sm">
 												<SelectValue />
 											</SelectTrigger>
 											<SelectContent>
@@ -504,22 +386,17 @@ export default function StudyStatusTable({
 								<div>
 									<Label className="text-xs text-gray-600 mb-1">주간 평균시간 <span className="text-red-500">*</span></Label>
 									{isEditMode ? (
-										<div className={cn(
-											"rounded-md",
-											!displayData.weeklyHours && "ring-2 ring-red-300"
-										)}>
-											<HoursTimePicker
-												date={parseMinutesToDate(displayData.weeklyHours)}
-												setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null)}
-											/>
-										</div>
+										<HoursTimePicker
+											date={parseMinutesToDate(displayData.weeklyHours)}
+											setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null)}
+										/>
 									) : (
 										<div className="text-sm text-gray-700">
 											{displayData.weeklyHours
 												? (() => {
-														const time = parseMinutesToDate(displayData.weeklyHours);
-														return time ? `${time.getHours()}시간 ${time.getMinutes()}분` : '-';
-													})()
+													const time = parseMinutesToDate(displayData.weeklyHours);
+													return time ? `${time.getHours()}시간 ${time.getMinutes()}분` : '-';
+												})()
 												: '-'}
 										</div>
 									)}
@@ -533,10 +410,7 @@ export default function StudyStatusTable({
 											value={displayData.rolePerformance}
 											onValueChange={(value) => handleEditChange(item.id, 'rolePerformance', value)}
 										>
-											<SelectTrigger className={cn(
-												"text-sm",
-												!displayData.rolePerformance && "border-red-300 focus:border-red-500 focus:ring-red-500"
-											)}>
+											<SelectTrigger className="text-sm">
 												<SelectValue />
 											</SelectTrigger>
 											<SelectContent>
@@ -556,64 +430,30 @@ export default function StudyStatusTable({
 									)}
 								</div>
 
-								{/* 진행과정 */}
+								{/* 학습기간 */}
 								<div>
-									<Label className="text-xs text-gray-600 mb-1">
-										진행과정 <span className="text-red-500">*</span>
-									</Label>
+									<Label className="text-xs text-gray-600 mb-1">학습기간</Label>
 									{isEditMode ? (
-										<div className="space-y-2">
-											{/* 진행 상태 선택 */}
-											<Select
-												value={displayData.progressStatus || ''}
-												onValueChange={(value) => handleEditChange(item.id, 'progressStatus', value as '현재까지' | '종료')}
-											>
-												<SelectTrigger className={cn(
-													"text-sm",
-													!displayData.progressStatus && "border-red-300 focus:border-red-500 focus:ring-red-500"
-												)}>
-													<SelectValue placeholder="진행상태" />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectItem value="현재까지">현재까지</SelectItem>
-													<SelectItem value="종료">종료</SelectItem>
-												</SelectContent>
-											</Select>
-
-											{/* 시작일 */}
-											<DatePicker
-												value={displayData.periodStartDate ? (displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toISOString().split('T')[0] : new Date(displayData.periodStartDate).toISOString().split('T')[0]) : ''}
-												onChange={(dateString) => handleEditChange(item.id, 'periodStartDate', dateString ? new Date(dateString) : null)}
-												placeholder="시작일"
-												className="text-sm w-full"
-											/>
-
-											{/* 종료일 (종료 선택시에만 표시) */}
-											{displayData.progressStatus === '종료' && (
-												<DatePicker
-													value={displayData.periodEndDate ? (displayData.periodEndDate instanceof Date ? displayData.periodEndDate.toISOString().split('T')[0] : new Date(displayData.periodEndDate).toISOString().split('T')[0]) : ''}
-													onChange={(dateString) => handleEditChange(item.id, 'periodEndDate', dateString ? new Date(dateString) : null)}
-													placeholder="종료일"
-													className="text-sm w-full"
-													minDate={displayData.periodStartDate ? (displayData.periodStartDate instanceof Date ? displayData.periodStartDate : new Date(displayData.periodStartDate)) : undefined}
-												/>
-											)}
-										</div>
+										<Select
+											value={displayData.learningPeriod || undefined}
+											onValueChange={(value) => handleEditChange(item.id, 'learningPeriod', value as '1주' | '2주' | '3주' | '1개월' | '2개월' | '3개월이상' | '6개월이상')}
+										>
+											<SelectTrigger className="text-sm">
+												<SelectValue placeholder="학습기간 선택" />
+											</SelectTrigger>
+											<SelectContent>
+												<SelectItem value="1주">1주</SelectItem>
+												<SelectItem value="2주">2주</SelectItem>
+												<SelectItem value="3주">3주</SelectItem>
+												<SelectItem value="1개월">1개월</SelectItem>
+												<SelectItem value="2개월">2개월</SelectItem>
+												<SelectItem value="3개월이상">3개월이상</SelectItem>
+												<SelectItem value="6개월이상">6개월이상</SelectItem>
+											</SelectContent>
+										</Select>
 									) : (
 										<div className="text-sm text-gray-700">
-											<Badge className="mb-1">
-												{displayData.progressStatus || '미설정'}
-											</Badge>
-											<div className="mt-1">
-												{displayData.periodStartDate && displayData.progressStatus === '종료' && displayData.periodEndDate
-													? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')} ~ ${displayData.periodEndDate instanceof Date ? displayData.periodEndDate.toLocaleDateString('ko-KR') : new Date(displayData.periodEndDate).toLocaleDateString('ko-KR')}`
-													: displayData.periodStartDate && displayData.progressStatus === '현재까지'
-														? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')} ~ 현재까지`
-														: displayData.periodStartDate
-															? `${displayData.periodStartDate instanceof Date ? displayData.periodStartDate.toLocaleDateString('ko-KR') : new Date(displayData.periodStartDate).toLocaleDateString('ko-KR')}`
-															: '-'
-												}
-											</div>
+											{displayData.learningPeriod || '-'}
 										</div>
 									)}
 								</div>
