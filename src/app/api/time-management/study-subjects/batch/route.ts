@@ -1,21 +1,24 @@
 import { createBatchApiHandler } from '@/lib/batch-api-handler';
+import { z } from 'zod';
+import { studySubjectCreateSchema, studySubjectUpdateSchema } from '@/lib/validations/study-subject';
 
 export const POST = createBatchApiHandler({
   modelName: 'studySubject',
   validate: (data, operation) => {
-    if (operation === 'create') {
-      if (!data.subject?.trim()) return '과목명은 필수입니다.';
-      if (!data.priority) return '우선순위는 필수입니다.';
-      if (!data.weeklyHours) return '주간 평균시간은 필수입니다.';
-      if (!data.rolePerformance) return '역할 수행은 필수입니다.';
+    try {
+      if (operation === 'create') {
+        studySubjectCreateSchema.parse(data);
+      } else if (operation === 'update') {
+        studySubjectUpdateSchema.parse(data);
+      }
+      return null; // 검증 성공
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        // 첫 번째 에러 메시지 반환
+        return error.errors[0]?.message || '검증 실패';
+      }
+      return '검증 중 오류가 발생했습니다.';
     }
-    if (operation === 'update') {
-      if (data.subject !== undefined && !data.subject?.trim()) return '과목명은 필수입니다.';
-      if (data.priority !== undefined && !data.priority) return '우선순위는 필수입니다.';
-      if (data.weeklyHours !== undefined && !data.weeklyHours) return '주간 평균시간은 필수입니다.';
-      if (data.rolePerformance !== undefined && !data.rolePerformance) return '역할 수행은 필수입니다.';
-    }
-    return null;
   },
   mapCreateFields: (data, userId, sessionId) => ({
     userId,

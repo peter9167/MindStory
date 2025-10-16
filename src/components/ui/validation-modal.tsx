@@ -58,10 +58,10 @@ export default function ValidationModal({ isOpen, onClose, title, items }: Valid
 
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent className="max-w-md">
+      <AlertDialogContent className="max-w-md animate-in fade-in-0 zoom-in-95">
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2 text-secondary-600">
-            <AlertCircle className="h-5 w-5" />
+            <AlertCircle className="h-5 w-5 animate-pulse" />
             다음 항목을 확인해주세요
           </AlertDialogTitle>
         </AlertDialogHeader>

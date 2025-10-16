@@ -1,6 +1,5 @@
 'use client';
 
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import HoursTimePicker from '@/components/ui/hours-time-picker';
 import { Input } from '@/components/ui/input';
@@ -110,12 +109,12 @@ export default function StudyStatusTable({
 								return (
 									<TableRow key={item.id} className="hover:bg-transparent">
 										{/* 과목 */}
-										<TableCell>
+										<TableCell className="text-center">
 											{isEditMode ? (
 												<Input
 													value={displayData.subject}
 													onChange={(e) => handleEditChange(item.id, 'subject', e.target.value)}
-													className="min-w-[90px] text-sm"
+													className="min-w-[90px] text-sm text-center"
 													placeholder="과목명"
 												/>
 											) : (
@@ -126,12 +125,12 @@ export default function StudyStatusTable({
 										</TableCell>
 
 										{/* 교재명 */}
-										<TableCell>
+										<TableCell className="text-center">
 											{isEditMode ? (
 												<Input
 													value={displayData.textbook}
 													onChange={(e) => handleEditChange(item.id, 'textbook', e.target.value)}
-													className="min-w-[110px] text-sm"
+													className="min-w-[110px] text-sm text-center"
 													placeholder="교재명"
 												/>
 											) : (
@@ -142,12 +141,12 @@ export default function StudyStatusTable({
 										</TableCell>
 
 										{/* 목적 */}
-										<TableCell>
+										<TableCell className="text-center">
 											{isEditMode ? (
 												<Input
 													value={displayData.purpose}
 													onChange={(e) => handleEditChange(item.id, 'purpose', e.target.value)}
-													className="min-w-[130px] text-sm"
+													className="min-w-[130px] text-sm text-center"
 													placeholder="학습 목적"
 												/>
 											) : (
@@ -158,13 +157,13 @@ export default function StudyStatusTable({
 										</TableCell>
 
 										{/* 우선순위 */}
-										<TableCell>
+										<TableCell className="text-center">
 											{isEditMode ? (
 												<Select
 													value={displayData.priority}
 													onValueChange={(value) => handleEditChange(item.id, 'priority', value as '높음' | '보통' | '낮음')}
 												>
-													<SelectTrigger className="min-w-[90px] text-sm">
+													<SelectTrigger className="min-w-[90px] text-sm text-center">
 														<SelectValue />
 													</SelectTrigger>
 													<SelectContent>
@@ -174,14 +173,14 @@ export default function StudyStatusTable({
 													</SelectContent>
 												</Select>
 											) : (
-												<Badge>
+												<div className="text-sm text-gray-700">
 													{displayData.priority}
-												</Badge>
+												</div>
 											)}
 										</TableCell>
 
 										{/* 주간 평균시간 */}
-										<TableCell>
+										<TableCell className="text-center">
 											{isEditMode ? (
 												<HoursTimePicker
 													date={parseMinutesToDate(displayData.weeklyHours)}
@@ -200,13 +199,13 @@ export default function StudyStatusTable({
 										</TableCell>
 
 										{/* 역할 수행 */}
-										<TableCell>
+										<TableCell className="text-center">
 											{isEditMode ? (
 												<Select
 													value={displayData.rolePerformance}
 													onValueChange={(value) => handleEditChange(item.id, 'rolePerformance', value)}
 												>
-													<SelectTrigger className="min-w-[90px] text-sm">
+													<SelectTrigger className="min-w-[90px] text-sm text-center">
 														<SelectValue />
 													</SelectTrigger>
 													<SelectContent>
@@ -220,20 +219,20 @@ export default function StudyStatusTable({
 													</SelectContent>
 												</Select>
 											) : (
-												<Badge>
+												<div className="text-sm text-gray-700">
 													{displayData.rolePerformance}
-												</Badge>
+												</div>
 											)}
 										</TableCell>
 
 										{/* 학습기간 */}
-										<TableCell>
+										<TableCell className="text-center">
 											{isEditMode ? (
 												<Select
 													value={displayData.learningPeriod || undefined}
 													onValueChange={(value) => handleEditChange(item.id, 'learningPeriod', value as '1주' | '2주' | '3주' | '1개월' | '2개월' | '3개월이상' | '6개월이상')}
 												>
-													<SelectTrigger className="min-w-[120px] text-sm">
+													<SelectTrigger className="min-w-[120px] text-sm text-center">
 														<SelectValue placeholder="학습기간 선택" />
 													</SelectTrigger>
 													<SelectContent>
@@ -255,7 +254,7 @@ export default function StudyStatusTable({
 
 										{/* 액션 버튼들 (편집 모드에서만 표시) */}
 										{isEditMode && (
-											<TableCell>
+											<TableCell className="text-center">
 												<div className="flex justify-center">
 													{/* 삭제 버튼 */}
 													<Button
@@ -376,9 +375,9 @@ export default function StudyStatusTable({
 											</SelectContent>
 										</Select>
 									) : (
-										<Badge>
+										<div className="text-sm text-gray-700">
 											{displayData.priority}
-										</Badge>
+										</div>
 									)}
 								</div>
 
@@ -424,9 +423,9 @@ export default function StudyStatusTable({
 											</SelectContent>
 										</Select>
 									) : (
-										<Badge>
+										<div className="text-sm text-gray-700">
 											{displayData.rolePerformance}
-										</Badge>
+										</div>
 									)}
 								</div>
 

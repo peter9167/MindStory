@@ -53,49 +53,5 @@ export const createDefaultStudySubject = (): StudySubject => ({
   rolePerformance: '스스로'
 });
 
-// 검증 함수
-export const validateStudySubjects = (items: StudySubject[]) => {
-  const hasData = items.length > 0;
-  const missingItems: string[] = [];
-
-  // 데이터가 없을 때 명확한 메시지 추가
-  if (!hasData) {
-    missingItems.push('최소 1개 이상의 과목을 추가해주세요.');
-    return { hasData: false, isValid: false, missingItems };
-  }
-
-  items.forEach((item, index) => {
-    // 문자열 필드 검증
-    if (!item.subject?.trim()) {
-      missingItems.push(`${index + 1}번째 항목: 과목명이 비어있습니다`);
-    }
-    if (!item.textbook?.trim()) {
-      missingItems.push(`${index + 1}번째 항목: 교재명이 비어있습니다`);
-    }
-    if (!item.purpose?.trim()) {
-      missingItems.push(`${index + 1}번째 항목: 목적이 비어있습니다`);
-    }
-
-    // 숫자 필드 검증 (weeklyHours는 Int, 0이면 에러)
-    if (item.weeklyHours === null || item.weeklyHours === undefined || item.weeklyHours === 0) {
-      missingItems.push(`${index + 1}번째 항목: 주간 평균시간이 비어있습니다`);
-    }
-
-    // Select 필드 검증
-    if (!item.priority) {
-      missingItems.push(`${index + 1}번째 항목: 우선순위가 선택되지 않았습니다`);
-    }
-
-    if (!item.rolePerformance?.trim()) {
-      missingItems.push(`${index + 1}번째 항목: 역할 수행이 비어있습니다`);
-    }
-
-    // learningPeriod는 선택사항 (기본값: "1주")
-  });
-
-  return {
-    hasData,
-    isValid: missingItems.length === 0,
-    missingItems
-  };
-};
+// Zod 검증 함수 re-export
+export { validateStudySubjects } from '@/lib/validations/study-subject';

@@ -229,12 +229,22 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
       const handler = sectionHandlersRef.current[sectionName];
 
       if (handler) {
-        // 2. 저장되지 않은 변경사항 체크
+        // 2. 저장되지 않은 변경사항 체크 및 저장
         const hasUnsavedChanges = JSON.stringify(handler.data) !== JSON.stringify(handler.originalData);
 
         if (hasUnsavedChanges) {
           console.log(`📝 [${sectionName}] 저장되지 않은 변경사항 발견, 자동 저장 중...`);
-          await handler.saveAll();
+          const saveResult = await handler.saveAll();
+
+          // 서버 저장 실패 시 에러 표시
+          if (!saveResult.success && saveResult.serverErrors) {
+            setValidationModal({
+              isOpen: true,
+              title: `${getSectionTitle(sectionName)} 저장 실패`,
+              items: saveResult.serverErrors
+            });
+            return;
+          }
         }
 
         // 3. 검증 실행

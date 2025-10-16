@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 
 interface BatchConfig<T> {
@@ -28,6 +28,7 @@ interface BatchOperations<T> {
   originalData: T[];
   isLoading: boolean;
   isSaving: boolean;
+  hasUnsavedChanges: boolean;
 
   // 데이터 조작
   addItem: (silentOrCustomData?: boolean | Partial<T>) => void;
@@ -35,7 +36,10 @@ interface BatchOperations<T> {
   deleteItem: (id: string) => void;
 
   // 저장 및 상태 체크
-  saveAll: () => Promise<void>;
+  saveAll: () => Promise<{
+    success: boolean;
+    serverErrors?: string[];
+  }>;
   checkSaveStatus: () => Promise<{
     hasData: boolean;
     isValid: boolean;
@@ -78,6 +82,24 @@ export function useBatchDataHandler<T extends { id: string }>(
   useEffect(() => {
     loadData();
   }, [config.sessionId]);
+
+  // 저장 안 된 변경사항 감지
+  const hasUnsavedChanges = useMemo(() => {
+    return JSON.stringify(data) !== JSON.stringify(originalData);
+  }, [data, originalData]);
+
+  // 페이지 이탈 시 경고
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = ''; // Chrome requires returnValue to be set
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   // 아이템 추가
   const addItem = useCallback((silentOrCustomData?: boolean | Partial<T>) => {
@@ -134,7 +156,9 @@ export function useBatchDataHandler<T extends { id: string }>(
 
   // 변경사항 감지 및 배치 저장
   const saveAll = useCallback(async () => {
-    if (!data.length) return;
+    if (!data.length) {
+      return { success: true }; // 데이터가 없으면 성공으로 간주
+    }
 
     setIsSaving(true);
     try {
@@ -255,26 +279,78 @@ export function useBatchDataHandler<T extends { id: string }>(
           if (updated?.length > 0) messages.push(`${updated.length}개 수정`);
           if (deleted?.length > 0) messages.push(`${deleted.length}개 삭제`);
 
-          // 에러가 있는 경우 경고 메시지
+          // 에러가 있는 경우 상세 처리
           if (errors?.length > 0) {
             console.error(`${config.modelName} 배치 작업 에러:`, errors);
-            toast.error(`${config.modelName}: ${errors.length}개 항목 처리 실패`);
-            return;
+
+            // 에러를 사용자 친화적 형식으로 변환
+            const formattedErrors = errors.map((err: any) => {
+              if (err.operation === 'create' && err.index !== undefined) {
+                // create 작업: operations.create 배열의 index로 data 배열에서의 위치 찾기
+                // 새로 생성하려는 항목들은 data 배열 끝에서부터 시작
+                const newItemsStartIndex = data.length - operations.create.length;
+                const actualIndex = newItemsStartIndex + err.index;
+                return `${actualIndex + 1}번째 항목: ${err.error}`;
+              } else if (err.operation === 'update' && err.id) {
+                // update 작업: id로 data 배열에서 찾기
+                const itemIndex = data.findIndex((item: any) => item.id === err.id);
+                if (itemIndex >= 0) {
+                  return `${itemIndex + 1}번째 항목: ${err.error}`;
+                }
+                return `항목 수정 실패: ${err.error}`;
+              } else if (err.operation === 'delete') {
+                return `항목 삭제 실패: ${err.error}`;
+              }
+              return err.error || '알 수 없는 오류';
+            });
+
+            // 롤백: 저장 전 상태로 복원
+            setData([...originalData]);
+            toast.error(`${config.modelName}: ${errors.length}개 항목 처리 실패`, {
+              duration: 4000,
+              description: '이전 상태로 복원되었습니다.'
+            });
+
+            // 에러 정보 반환
+            return { success: false, serverErrors: formattedErrors };
           }
 
           if (messages.length > 0) {
-            toast.success(`${config.modelName}: ${messages.join(', ')}되었습니다.`);
+            toast.success(`${config.modelName}: ${messages.join(', ')}되었습니다.`, {
+              duration: 3000
+            });
           } else if (operations.create.length > 0 || operations.update.length > 0) {
             // 작업이 있었지만 실제로는 변경사항이 없었던 경우
             toast.info(`${config.modelName}: 이미 최신 상태입니다.`);
           }
         } else {
-          toast.success(`${config.modelName}이 저장되었습니다.`);
+          toast.success(`${config.modelName}이 저장되었습니다.`, {
+            duration: 3000
+          });
         }
+
+        // 성공 반환
+        return { success: true };
       }
+
+      // 배치 작업이 없는 경우 (변경사항 없음)
+      return { success: true };
     } catch (error) {
       console.error(`${config.modelName} 저장 실패:`, error);
-      toast.error('저장 중 오류가 발생했습니다.');
+
+      // 롤백: 저장 전 상태로 복원
+      setData([...originalData]);
+
+      toast.error('저장 중 오류가 발생했습니다.', {
+        duration: 4000,
+        description: '이전 상태로 복원되었습니다.'
+      });
+
+      // 에러 반환
+      return {
+        success: false,
+        serverErrors: ['저장 중 오류가 발생했습니다.']
+      };
     } finally {
       setIsSaving(false);
     }
@@ -300,6 +376,7 @@ export function useBatchDataHandler<T extends { id: string }>(
     originalData,
     isLoading,
     isSaving,
+    hasUnsavedChanges,
     addItem,
     updateItem,
     deleteItem,

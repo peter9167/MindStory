@@ -10,7 +10,7 @@ import {
 	studySubjectApi,
 	validateStudySubjects
 } from '@/lib/api/study-subjects';
-import { Plus, Save } from 'lucide-react';
+import { Plus, Save, Loader2, AlertCircle } from 'lucide-react';
 import StudyStatusTable from '../StudyStatusTable';
 import ValidationModal from '@/components/ui/validation-modal';
 
@@ -55,11 +55,11 @@ export default function StudyStatusSection({
 
 	// 저장 버튼 핸들러 (검증 포함)
 	const handleSaveAll = async () => {
-		// 1. 검증 실행
+		// 1. 클라이언트 검증 실행
 		const validationResult = validateStudySubjects(studyHandler.data);
 
 		if (!validationResult.isValid) {
-			// 검증 실패 → 모달 표시
+			// 클라이언트 검증 실패 → 모달 표시
 			setValidationModal({
 				isOpen: true,
 				title: '학습 현황 저장 불가',
@@ -68,8 +68,17 @@ export default function StudyStatusSection({
 			return;
 		}
 
-		// 2. 검증 성공 → 저장 진행
-		await studyHandler.saveAll();
+		// 2. 서버 저장 진행
+		const saveResult = await studyHandler.saveAll();
+
+		// 3. 서버 에러 처리
+		if (!saveResult.success && saveResult.serverErrors) {
+			setValidationModal({
+				isOpen: true,
+				title: '학습 현황 저장 실패',
+				items: saveResult.serverErrors
+			});
+		}
 	};
 
 	return (
@@ -113,9 +122,18 @@ export default function StudyStatusSection({
 			<Card>
 				<CardHeader>
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-						<CardTitle className="text-lg sm:text-xl font-semibold text-gray-800">
-							학습 현황 관리
-						</CardTitle>
+						<div className="flex flex-col gap-1">
+							<CardTitle className="text-lg sm:text-xl font-semibold text-gray-800">
+								학습 현황 관리
+							</CardTitle>
+							{/* 저장 안 된 변경사항 표시 */}
+							{isEditMode && studyHandler.hasUnsavedChanges && (
+								<div className="text-xs text-orange-600 flex items-center gap-1">
+									<AlertCircle className="h-3 w-3" />
+									저장되지 않은 변경사항이 있습니다
+								</div>
+							)}
+						</div>
 
 						<div className="flex items-center gap-2">
 							{/* 과목 추가 버튼 */}
@@ -135,15 +153,20 @@ export default function StudyStatusSection({
 								<Button
 									onClick={handleSaveAll}
 									disabled={studyHandler.isSaving}
-									className="flex items-center gap-1.5 disabled:opacity-50 flex-1 sm:flex-initial"
+									className="flex items-center gap-1.5 disabled:opacity-50 flex-1 sm:flex-initial transition-all"
 									size="sm"
 								>
 									{studyHandler.isSaving ? (
-										<div className="animate-spin rounded-full h-4 w-4 border-b-2" />
+										<>
+											<Loader2 className="h-4 w-4 animate-spin" />
+											<span className="text-sm">저장 중...</span>
+										</>
 									) : (
-										<Save className="h-4 w-4" />
+										<>
+											<Save className="h-4 w-4" />
+											<span className="text-sm">모두 저장</span>
+										</>
 									)}
-									<span className="text-sm">{studyHandler.isSaving ? '저장 중...' : '모두 저장'}</span>
 								</Button>
 							)}
 						</div>
@@ -152,16 +175,28 @@ export default function StudyStatusSection({
 				<CardContent>
 					{studyHandler.isLoading ? (
 						<div className="flex justify-center items-center py-12">
-							<div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600" />
+							<Loader2 className="h-8 w-8 animate-spin text-primary" />
 							<span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
 						</div>
 					) : (
-						<StudyStatusTable
-							data={studyHandler.data}
-							isEditMode={isEditMode}
-							onUpdate={studyHandler.updateItem}
-							onDelete={async (id: string) => studyHandler.deleteItem(id)}
-						/>
+						<div className="relative">
+							{/* 저장 중 오버레이 */}
+							{studyHandler.isSaving && (
+								<div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-10 flex items-center justify-center rounded-lg">
+									<div className="bg-white rounded-lg shadow-lg p-4 flex items-center gap-3 border">
+										<Loader2 className="h-5 w-5 animate-spin text-primary" />
+										<span className="text-sm font-medium">저장 중...</span>
+									</div>
+								</div>
+							)}
+
+							<StudyStatusTable
+								data={studyHandler.data}
+								isEditMode={isEditMode}
+								onUpdate={studyHandler.updateItem}
+								onDelete={async (id: string) => studyHandler.deleteItem(id)}
+							/>
+						</div>
 					)}
 				</CardContent>
 			</Card>
