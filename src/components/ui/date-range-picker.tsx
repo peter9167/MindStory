@@ -106,32 +106,28 @@ export default function DateRangePicker({
 
   // 시작일 변경 처리
   const handleStartDateChange = (newDate: Date | undefined) => {
-    console.log('시작일 선택:', newDate);
     setStartDate(newDate);
     setIsStartOpen(false);
-    
+
     // 시작일과 종료일이 모두 있을 때만 onChange 호출
     if (newDate && endDate && onChange) {
       const startStr = format(newDate, 'yyyy.MM.dd', { locale: ko });
       const endStr = format(endDate, 'yyyy.MM.dd', { locale: ko });
       const result = `${startStr} ~ ${endStr}`;
-      console.log('시작일 변경 결과:', result);
       onChange(result);
     }
   };
 
   // 종료일 변경 처리
   const handleEndDateChange = (newDate: Date | undefined) => {
-    console.log('종료일 선택:', newDate);
     setEndDate(newDate);
     setIsEndOpen(false);
-    
+
     // 시작일과 종료일이 모두 있을 때만 onChange 호출
     if (startDate && newDate && onChange) {
       const startStr = format(startDate, 'yyyy.MM.dd', { locale: ko });
       const endStr = format(newDate, 'yyyy.MM.dd', { locale: ko });
       const result = `${startStr} ~ ${endStr}`;
-      console.log('종료일 변경 결과:', result);
       onChange(result);
     }
   };

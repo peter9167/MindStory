@@ -40,6 +40,8 @@
 	--card-foreground: oklch(0.145 0 0);
 	--popover: oklch(1 0 0);
 	--popover-foreground: oklch(0.145 0 0);
+	--popover-bg: #ffffff;
+	--popover-border: hsl(var(--border));
 
 	--primary: 142 76% 36%;
 	/* primary-600 기반 */
