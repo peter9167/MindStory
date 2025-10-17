@@ -725,7 +725,7 @@ export default function FixedScheduleSection({
 											}
 										}}
 										placeholder="종료일 선택"
-										minDate={settingsHandler.data[0]?.startDate || undefined}
+										minDate={settingsHandler.data[0]?.startDate}
 									/>
 								</div>
 							) : (

@@ -67,7 +67,7 @@ interface DatePickerProps {
  * - 달력 팝오버에서 날짜 선택
  * - "2024년 3월 15일" 형태로 표시
  * - 한국어 로케일 지원
- * - 기본적으로 오늘 날짜 이후만 선택 가능 (minDate로 override 가능)
+ * - minDate/maxDate로 선택 가능 날짜 제한 가능
  */
 export default function DatePicker({
   value,
@@ -83,17 +83,11 @@ export default function DatePicker({
   // 문자열 날짜를 Date 객체로 변환 (유효한 날짜인지 확인)
   const dateValue = value && isValidDateString(value) ? new Date(value) : undefined;
 
-  // minDate가 제공되지 않으면 오늘 날짜를 기본값으로 사용
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  // minDate도 시간 정보 제거하여 날짜만 비교하도록 설정
-  let effectiveMinDate: Date;
+  // minDate가 제공되면 시간 정보 제거하여 날짜만 비교하도록 설정
+  let effectiveMinDate: Date | undefined;
   if (minDate !== undefined) {
     effectiveMinDate = new Date(minDate);
     effectiveMinDate.setHours(0, 0, 0, 0);
-  } else {
-    effectiveMinDate = today;
   }
 
   const handleDateSelect = (date: Date | undefined) => {

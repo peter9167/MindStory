@@ -56,6 +56,7 @@ const OBSTACLE_SUGGESTIONS = {
 
 interface SelfObservationTableProps {
 	data: ObservationRow[];
+	categories?: { id: string; label: string; activities: string[] }[];
 	isEditMode: boolean;
 	onUpdate: (id: string, updatedRow: Partial<ObservationRow>) => void;
 	onDelete: (id: string) => void;
@@ -65,6 +66,7 @@ interface SelfObservationTableProps {
 
 export default function SelfObservationTable({
 	data,
+	categories = DEFAULT_CATEGORIES,
 	isEditMode,
 	onUpdate,
 	onDelete,
@@ -168,6 +170,26 @@ export default function SelfObservationTable({
 		return '저해 요인';
 	}, []);
 
+	/**
+	 * 만족도에 따른 전환 방법 label 결정
+	 */
+	const getConversionLabel = useCallback((satisfaction: string) => {
+		if (satisfaction === 'satisfied' || satisfaction === 'very-satisfied') {
+			return '유지/발전 방법';
+		}
+		return '전환 방법';
+	}, []);
+
+	/**
+	 * 만족도에 따른 전환 방법 placeholder 결정
+	 */
+	const getConversionPlaceholder = useCallback((satisfaction: string) => {
+		if (satisfaction === 'satisfied' || satisfaction === 'very-satisfied') {
+			return '이 좋은 상태를 유지하거나 더 발전시킬 방법을 입력하세요';
+		}
+		return '상황을 개선하거나 전환할 방법을 입력하세요';
+	}, []);
+
 	if (!isEditMode) {
 		// View 모드: 읽기 전용 테이블
 		return (
@@ -180,8 +202,8 @@ export default function SelfObservationTable({
 								<TableHead className="text-center font-semibold min-w-[80px]">활동</TableHead>
 								<TableHead className="text-center font-semibold min-w-[80px]">시간</TableHead>
 								<TableHead className="text-center font-semibold min-w-[80px]">만족</TableHead>
-								<TableHead className="text-center font-semibold min-w-[200px]">저해 요인</TableHead>
-								<TableHead className="text-center font-semibold min-w-[150px]">전환 방법</TableHead>
+								<TableHead className="text-center font-semibold min-w-[200px]">요인 분석</TableHead>
+								<TableHead className="text-center font-semibold min-w-[150px]">개선 방법</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
@@ -198,11 +220,17 @@ export default function SelfObservationTable({
 									<TableCell className="text-center">
 										{row.interruption ? getSatisfactionText(row.interruption) : '-'}
 									</TableCell>
-									<TableCell className="text-center">
-										{row.obstacleFactors || '-'}
+									<TableCell>
+										<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
+											{getObstacleLabel(row.interruption)}
+										</div>
+										<div className="text-center">{row.obstacleFactors || '-'}</div>
 									</TableCell>
-									<TableCell className="text-center">
-										{row.method || '-'}
+									<TableCell>
+										<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
+											{getConversionLabel(row.interruption)}
+										</div>
+										<div className="text-center">{row.method || '-'}</div>
 									</TableCell>
 								</TableRow>
 							))}
@@ -238,11 +266,15 @@ export default function SelfObservationTable({
 								</div>
 							</div>
 							<div>
-								<div className="text-xs text-gray-500 mb-1">저해 요인</div>
+								<div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
+									{getObstacleLabel(row.interruption)}
+								</div>
 								<div className="text-sm text-gray-700 whitespace-pre-wrap">{row.obstacleFactors || '-'}</div>
 							</div>
 							<div>
-								<div className="text-xs text-gray-500 mb-1">전환 방법</div>
+								<div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
+									{getConversionLabel(row.interruption)}
+								</div>
 								<div className="text-sm text-gray-700 whitespace-pre-wrap">{row.method || '-'}</div>
 							</div>
 						</div>
@@ -263,8 +295,8 @@ export default function SelfObservationTable({
 							<TableHead className="text-center font-semibold min-w-[120px]">활동</TableHead>
 							<TableHead className="text-center font-semibold min-w-[100px]">시간</TableHead>
 							<TableHead className="text-center font-semibold min-w-[100px]">만족</TableHead>
-							<TableHead className="text-center font-semibold min-w-[200px]">저해 요인</TableHead>
-							<TableHead className="text-center font-semibold min-w-[200px]">전환 방법</TableHead>
+							<TableHead className="text-center font-semibold min-w-[200px]">요인 분석</TableHead>
+							<TableHead className="text-center font-semibold min-w-[200px]">개선 방법</TableHead>
 							<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
 						</TableRow>
 					</TableHeader>
@@ -279,7 +311,7 @@ export default function SelfObservationTable({
 										</div>
 									) : (
 										<ActivityCombobox
-											categories={DEFAULT_CATEGORIES}
+											categories={categories}
 											value={row.content === 'custom' ? 'custom' : row.content}
 											onChange={(value) => {
 												// custom에서 다른 활동으로 변경할 때 customInputs 정리
@@ -377,7 +409,7 @@ export default function SelfObservationTable({
 
 								{/* 저해 요인 / 성공 요인 */}
 								<TableCell>
-									<div className="text-xs text-gray-600 mb-1 text-center font-medium">
+									<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
 										{getObstacleLabel(row.interruption)}
 									</div>
 									<Textarea
@@ -392,10 +424,13 @@ export default function SelfObservationTable({
 									/>
 								</TableCell>
 
-								{/* 전환 방법 */}
+								{/* 전환 방법 / 유지발전 방법 */}
 								<TableCell>
+									<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
+										{getConversionLabel(row.interruption)}
+									</div>
 									<Textarea
-										placeholder="개선 방법을 입력하세요"
+										placeholder={getConversionPlaceholder(row.interruption)}
 										value={row.method}
 										onChange={(e) => handleCellUpdate(row.id, 'method', e.target.value)}
 										className="min-h-[60px] resize-none text-center"
@@ -428,7 +463,7 @@ export default function SelfObservationTable({
 						<div>
 							<Label className="text-xs text-gray-600 mb-1">활동</Label>
 							<ActivityCombobox
-								categories={DEFAULT_CATEGORIES}
+								categories={categories}
 								value={row.content === 'custom' ? 'custom' : row.content}
 								onChange={(value) => {
 									if (row.content === 'custom' && value !== 'custom') {
@@ -517,22 +552,30 @@ export default function SelfObservationTable({
 							</Select>
 						</div>
 
-						{/* 저해 요인 */}
+						{/* 요인 분석 (저해 요인 / 성공 요인) */}
 						<div>
-							<Label className="text-xs text-gray-600 mb-1">저해 요인</Label>
+							<div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
+								{getObstacleLabel(row.interruption)}
+							</div>
 							<Textarea
-								placeholder={getObstaclePlaceholder(row.interruption)}
+								placeholder={
+									getObstacleLabel(row.interruption) === '성공 요인'
+										? '잘된 점을 입력하세요'
+										: getObstaclePlaceholder(row.interruption)
+								}
 								value={row.obstacleFactors}
 								onChange={(e) => handleCellUpdate(row.id, 'obstacleFactors', e.target.value)}
 								className="min-h-[60px] resize-none text-sm"
 							/>
 						</div>
 
-						{/* 전환 방법 */}
+						{/* 전환 방법 / 유지발전 방법 */}
 						<div>
-							<Label className="text-xs text-gray-600 mb-1">전환 방법</Label>
+							<div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
+								{getConversionLabel(row.interruption)}
+							</div>
 							<Textarea
-								placeholder="개선 방법을 입력하세요"
+								placeholder={getConversionPlaceholder(row.interruption)}
 								value={row.method}
 								onChange={(e) => handleCellUpdate(row.id, 'method', e.target.value)}
 								className="min-h-[60px] resize-none text-sm"

@@ -132,7 +132,9 @@ export async function POST(request: NextRequest) {
                 data: {
                   userId,
                   sessionId,
-                  observationDate: new Date(createData.observationDate)
+                  observationDate: new Date(createData.observationDate),
+                  observationStartDate: createData.observationStartDate ? new Date(createData.observationStartDate) : null,
+                  observationEndDate: createData.observationEndDate ? new Date(createData.observationEndDate) : null
                 }
               });
               batchResults.settings = created;
@@ -155,7 +157,9 @@ export async function POST(request: NextRequest) {
               const updated = await tx.selfObservation.update({
                 where: { id: existingSettings.id },
                 data: {
-                  observationDate: new Date(updateData.data.observationDate)
+                  observationDate: new Date(updateData.data.observationDate),
+                  observationStartDate: updateData.data.observationStartDate ? new Date(updateData.data.observationStartDate) : undefined,
+                  observationEndDate: updateData.data.observationEndDate ? new Date(updateData.data.observationEndDate) : undefined
                 }
               });
               batchResults.settings = updated;
@@ -211,11 +215,13 @@ export async function POST(request: NextRequest) {
                   data: {
                     selfObservationId: currentSettings.id,
                     activity: createData.activity?.trim() || '',
-                    startTime: createData.startTime,
-                    endTime: createData.endTime,
+                    startTime: parseInt(createData.startTime) || 0,
+                    endTime: parseInt(createData.endTime) || 0,
                     satisfactionLevel: parseInt(createData.satisfactionLevel) || 3,
                     obstacleFactors: createData.obstacleFactors?.trim() || null,
-                    conversionMethod: createData.conversionMethod?.trim() || null
+                    conversionMethod: createData.conversionMethod?.trim() || null,
+                    isAutoLoaded: createData.isAutoLoaded || false,
+                    sourceTimeSlotId: createData.sourceTimeSlotId || null
                   }
                 });
 
@@ -242,11 +248,13 @@ export async function POST(request: NextRequest) {
                   },
                   data: {
                     activity: updateData.activity?.trim() || '',
-                    startTime: updateData.startTime,
-                    endTime: updateData.endTime,
+                    startTime: parseInt(updateData.startTime) || 0,
+                    endTime: parseInt(updateData.endTime) || 0,
                     satisfactionLevel: parseInt(updateData.satisfactionLevel) || 3,
                     obstacleFactors: updateData.obstacleFactors?.trim() || null,
-                    conversionMethod: updateData.conversionMethod?.trim() || null
+                    conversionMethod: updateData.conversionMethod?.trim() || null,
+                    isAutoLoaded: updateData.isAutoLoaded !== undefined ? updateData.isAutoLoaded : undefined,
+                    sourceTimeSlotId: updateData.sourceTimeSlotId !== undefined ? updateData.sourceTimeSlotId : undefined
                   }
                 });
 

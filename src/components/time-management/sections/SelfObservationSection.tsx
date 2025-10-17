@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ObservationRow } from '../../self-observation/SelfObservationManager';
+import { DEFAULT_CATEGORIES, ObservationRow } from '../../self-observation/SelfObservationManager';
 import SelfObservationTable from '../../self-observation/SelfObservationTable';
 
 // 자기 관찰 분석 데이터 타입 정의 (DB 스키마 기반)
@@ -592,7 +592,7 @@ export default function SelfObservationSection({
 									value={settingsData.endDate}
 									onChange={(date) => setSettingsData(prev => ({ ...prev, endDate: date }))}
 									placeholder="종료일을 선택해주세요"
-									minDate={settingsData.startDate || undefined}
+									minDate={settingsData.startDate}
 									className="w-full"
 								/>
 							) : (
