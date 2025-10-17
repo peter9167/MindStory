@@ -235,6 +235,8 @@ model SelfObservation {
   sessionId              String                  @map("session_id") @db.Uuid
   userId                 String                  @map("user_id") @db.Uuid
   observationDate        DateTime                @map("observation_date") @db.Date
+  observationStartDate   DateTime?               @map("observation_start_date") @db.Date
+  observationEndDate     DateTime?               @map("observation_end_date") @db.Date
   createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
   selfObservationRecords SelfObservationRecord[]
@@ -256,6 +258,8 @@ model SelfObservationRecord {
   satisfactionLevel Int             @map("satisfaction_level") @db.SmallInt
   obstacleFactors   String?         @map("obstacle_factors")
   conversionMethod  String?         @map("conversion_method")
+  isAutoLoaded      Boolean         @default(false) @map("is_auto_loaded")
+  sourceTimeSlotId  String?         @map("source_time_slot_id") @db.Uuid
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
   selfObservation   SelfObservation @relation(fields: [selfObservationId], references: [id], onDelete: Cascade)

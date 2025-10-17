@@ -137,5 +137,30 @@ export const timeSlotsApi = {
 
 		const data = await response.json();
 		return data.data || [];
+	},
+
+	/**
+	 * 날짜 범위별 시간슬롯 조회 (자기관찰용)
+	 */
+	async getByDateRange(sessionId: string, startDate: Date, endDate: Date): Promise<TimeSlot[]> {
+		const startDateStr = startDate.toISOString().split('T')[0]; // YYYY-MM-DD
+		const endDateStr = endDate.toISOString().split('T')[0];
+
+		const response = await fetch(
+			`/api/time-management/time-slots?sessionId=${sessionId}&startDate=${startDateStr}&endDate=${endDateStr}`,
+			{
+				method: 'GET',
+				headers: {
+					'Content-Type': 'application/json',
+				},
+			}
+		);
+
+		if (!response.ok) {
+			throw new Error(`HTTP error! status: ${response.status}`);
+		}
+
+		const data = await response.json();
+		return data.data || [];
 	}
 };

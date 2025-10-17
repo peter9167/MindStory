@@ -6,6 +6,8 @@ import DatePicker from '@/components/ui/date-picker';
 import {
 	selfObservationBatchApi
 } from '@/lib/api/time-management';
+import { timeSlotsApi } from '@/lib/api/time-management/timeSlots';
+import dayjs from '@/utils/dayjs';
 import {
 	BarChart3,
 	Plus,
@@ -25,6 +27,8 @@ export interface ObservationRecord {
 	satisfactionLevel: number;
 	obstacleFactors: string;
 	conversionMethod: string;
+	isAutoLoaded?: boolean;           // 고정시간에서 자동 로드된 행인지
+	sourceTimeSlotId?: string | null; // 원본 TimeSlot ID
 }
 
 interface SelfObservationSectionProps {
@@ -38,11 +42,13 @@ export default function SelfObservationSection({
 	sessionId,
 	onHandlerReady
 }: SelfObservationSectionProps) {
-	// 1. 자기 관찰 기본 설정 상태 (FixedScheduleSection의 settingsData 패턴)
+	// 1. 자기 관찰 기본 설정 상태 (날짜 범위로 변경)
 	const [settingsData, setSettingsData] = useState<{
-		observationDate: string;
+		startDate: string;
+		endDate: string;
 	}>({
-		observationDate: ''
+		startDate: '',
+		endDate: ''
 	});
 
 	// 2. 자기 관찰 기록 상태 (FixedScheduleSection의 scheduleData 패턴)
@@ -77,22 +83,86 @@ export default function SelfObservationSection({
 				endTime: record.endTime,
 				interruption: satisfactionMap[record.satisfactionLevel] || 'normal',
 				content: record.activity,
-				method: record.conversionMethod
+				method: record.conversionMethod,
+				isAutoLoaded: record.isAutoLoaded
 			};
 		});
 	};
 
-	// 통합 데이터 로드 함수 (FixedScheduleSection 패턴)
+	// TimeSlot → ObservationRecord 변환 (자동 로드용)
+	const convertTimeSlotsToRecords = useCallback((timeSlots: any[]): ObservationRecord[] => {
+		return timeSlots.map(slot => {
+			// startDateTime, endDateTime을 분 단위로 변환
+			const startDateTime = dayjs(slot.startDateTime);
+			const endDateTime = dayjs(slot.endDateTime);
+
+			const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
+			const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
+
+			return {
+				id: `auto-${slot.id}`, // 임시 ID (auto- prefix로 자동 로드 구분)
+				activity: slot.activity || '',
+				startTime: String(startTimeMinutes),
+				endTime: String(endTimeMinutes),
+				satisfactionLevel: 3, // 기본값 '보통'
+				obstacleFactors: '',
+				conversionMethod: '',
+				isAutoLoaded: true,
+				sourceTimeSlotId: slot.id
+			};
+		});
+	}, []);
+
+	// 날짜 범위에 따라 TimeSlot 자동 로드
+	const loadTimeSlotsForDateRange = useCallback(async (startDate: string, endDate: string) => {
+		if (!startDate || !endDate) return;
+
+		try {
+			const start = new Date(startDate);
+			const end = new Date(endDate);
+
+			const timeSlots = await timeSlotsApi.getByDateRange(sessionId, start, end);
+
+			if (timeSlots && timeSlots.length > 0) {
+				const autoRecords = convertTimeSlotsToRecords(timeSlots);
+
+				// 기존 수동 추가 기록은 유지하고, 자동 로드 기록만 교체
+				setRecordsData(prev => {
+					const manualRecords = prev.records.filter(r => !r.isAutoLoaded);
+					return {
+						...prev,
+						records: [...autoRecords, ...manualRecords]
+					};
+				});
+
+				toast.success(`고정시간표에서 ${timeSlots.length}개의 활동을 불러왔습니다.`);
+			}
+		} catch (error) {
+			console.error('TimeSlot 자동 로드 실패:', error);
+			toast.error('고정시간표 데이터를 불러오는데 실패했습니다.');
+		}
+	}, [sessionId, convertTimeSlotsToRecords]);
+
+	// 통합 데이터 로드 함수 (날짜 범위 지원)
 	const loadData = useCallback(async () => {
 		try {
 			const result = await selfObservationBatchApi.get(sessionId);
 
 			if (result) {
-				const { observationDate, selfObservationRecords } = result;
+				const { observationStartDate, observationEndDate, observationDate, selfObservationRecords } = result;
 
-				// 기본 설정 데이터 설정
+				// 기본 설정 데이터 설정 (새 필드 우선, 없으면 기존 observationDate 사용)
+				const startDate = observationStartDate
+					? new Date(observationStartDate).toISOString().split('T')[0]
+					: (observationDate ? new Date(observationDate).toISOString().split('T')[0] : '');
+
+				const endDate = observationEndDate
+					? new Date(observationEndDate).toISOString().split('T')[0]
+					: (observationDate ? new Date(observationDate).toISOString().split('T')[0] : '');
+
 				setSettingsData({
-					observationDate: observationDate ? new Date(observationDate).toISOString().split('T')[0] : ''
+					startDate,
+					endDate
 				});
 
 				// 관찰 기록 데이터 설정
@@ -103,7 +173,9 @@ export default function SelfObservationSection({
 					endTime: String(record.endTime || ''),
 					satisfactionLevel: Number(record.satisfactionLevel) || 3,
 					obstacleFactors: String(record.obstacleFactors || ''),
-					conversionMethod: String(record.conversionMethod || '')
+					conversionMethod: String(record.conversionMethod || ''),
+					isAutoLoaded: Boolean(record.isAutoLoaded),
+					sourceTimeSlotId: record.sourceTimeSlotId || null
 				}));
 
 				setRecordsData({
@@ -113,7 +185,7 @@ export default function SelfObservationSection({
 
 			} else {
 				// 데이터가 없는 경우 기본값 설정
-				setSettingsData({ observationDate: '' });
+				setSettingsData({ startDate: '', endDate: '' });
 				setRecordsData({
 					records: [],
 					deletedRecordIds: []
@@ -124,6 +196,13 @@ export default function SelfObservationSection({
 			toast.error('자기 관찰 데이터를 불러오는데 실패했습니다.');
 		}
 	}, [sessionId]);
+
+	// 날짜 범위 변경 시 TimeSlot 자동 로드
+	useEffect(() => {
+		if (settingsData.startDate && settingsData.endDate) {
+			loadTimeSlotsForDateRange(settingsData.startDate, settingsData.endDate);
+		}
+	}, [settingsData.startDate, settingsData.endDate, loadTimeSlotsForDateRange]);
 
 	// 컴포넌트 마운트 시 데이터 로드
 	useEffect(() => {
@@ -139,13 +218,13 @@ export default function SelfObservationSection({
 	}, [loadData]);
 
 	/**
-	 * 자기 관찰 통합 저장 핸들러 (FixedScheduleSection 패턴)
+	 * 자기 관찰 통합 저장 핸들러 (날짜 범위 지원)
 	 * 기본 설정과 기록을 함께 배치 처리
 	 */
 	const handleSave = async () => {
 		try {
-			if (!settingsData.observationDate) {
-				toast.error('관찰 날짜를 설정해주세요.');
+			if (!settingsData.startDate || !settingsData.endDate) {
+				toast.error('관찰 날짜 범위를 설정해주세요.');
 				return;
 			}
 
@@ -169,19 +248,24 @@ export default function SelfObservationSection({
 				settingsOperations.update.push({
 					id: currentData.id,
 					data: {
-						observationDate: settingsData.observationDate
+						observationDate: settingsData.startDate, // 호환성 유지
+						observationStartDate: settingsData.startDate,
+						observationEndDate: settingsData.endDate
 					}
 				});
 			} else {
 				// 새 설정 생성
 				settingsOperations.create.push({
-					observationDate: settingsData.observationDate
+					observationDate: settingsData.startDate, // 호환성 유지
+					observationStartDate: settingsData.startDate,
+					observationEndDate: settingsData.endDate
 				});
 			}
 
 			// 기록 operations 생성
 			recordsData.records.forEach((record) => {
-				if (!record.id || record.id.startsWith('temp-') || record.id.startsWith('record-')) {
+				// auto- prefix는 TimeSlot에서 자동 로드된 것이므로 새 기록으로 처리
+				if (!record.id || record.id.startsWith('temp-') || record.id.startsWith('record-') || record.id.startsWith('auto-')) {
 					// 새 기록 (ID가 없거나 임시 ID)
 					recordsOperations.create.push({
 						activity: record.activity,
@@ -189,7 +273,9 @@ export default function SelfObservationSection({
 						endTime: record.endTime,
 						satisfactionLevel: record.satisfactionLevel,
 						obstacleFactors: record.obstacleFactors,
-						conversionMethod: record.conversionMethod
+						conversionMethod: record.conversionMethod,
+						isAutoLoaded: record.isAutoLoaded || false,
+						sourceTimeSlotId: record.sourceTimeSlotId || null
 					});
 				} else {
 					// 기존 기록 업데이트
@@ -201,7 +287,9 @@ export default function SelfObservationSection({
 							endTime: record.endTime,
 							satisfactionLevel: record.satisfactionLevel,
 							obstacleFactors: record.obstacleFactors,
-							conversionMethod: record.conversionMethod
+							conversionMethod: record.conversionMethod,
+							isAutoLoaded: record.isAutoLoaded || false,
+							sourceTimeSlotId: record.sourceTimeSlotId || null
 						}
 					});
 				}
@@ -240,9 +328,9 @@ export default function SelfObservationSection({
 		checkSaveStatus: async () => {
 			const missingItems: string[] = [];
 
-			// 1. 관찰 날짜 체크
-			if (!settingsData.observationDate?.trim()) {
-				missingItems.push('관찰 날짜를 설정해주세요');
+			// 1. 관찰 날짜 범위 체크
+			if (!settingsData.startDate?.trim() || !settingsData.endDate?.trim()) {
+				missingItems.push('관찰 날짜 범위(시작일~종료일)를 설정해주세요');
 			}
 
 			// 2. 시간대별 기록 체크 (하나라도 내용이 있으면 됨)
@@ -260,7 +348,7 @@ export default function SelfObservationSection({
 				missingItems.push('시간대별 자기 관찰 기록을 하나 이상 추가해주세요');
 			}
 
-			const hasData = settingsData.observationDate?.trim() || recordsData.records.length > 0;
+			const hasData = (settingsData.startDate?.trim() && settingsData.endDate?.trim()) || recordsData.records.length > 0;
 			const isValid = missingItems.length === 0;
 
 			return {
@@ -274,10 +362,10 @@ export default function SelfObservationSection({
 		hasUnsavedChanges: true,
 		saveAll: async () => {
 			try {
-				if (!settingsData.observationDate) {
+				if (!settingsData.startDate || !settingsData.endDate) {
 					return {
 						success: false,
-						serverErrors: ['관찰 날짜를 설정해주세요.']
+						serverErrors: ['관찰 날짜 범위를 설정해주세요.']
 					};
 				}
 
@@ -300,25 +388,32 @@ export default function SelfObservationSection({
 					settingsOperations.update.push({
 						id: currentData.id,
 						data: {
-							observationDate: settingsData.observationDate
+							observationDate: settingsData.startDate, // 호환성 유지
+							observationStartDate: settingsData.startDate,
+							observationEndDate: settingsData.endDate
 						}
 					});
 				} else {
 					settingsOperations.create.push({
-						observationDate: settingsData.observationDate
+						observationDate: settingsData.startDate, // 호환성 유지
+						observationStartDate: settingsData.startDate,
+						observationEndDate: settingsData.endDate
 					});
 				}
 
 				// 기록 operations 생성
 				recordsData.records.forEach((record) => {
-					if (!record.id || record.id.startsWith('temp-') || record.id.startsWith('record-')) {
+					// auto- prefix는 TimeSlot에서 자동 로드된 것이므로 새 기록으로 처리
+					if (!record.id || record.id.startsWith('temp-') || record.id.startsWith('record-') || record.id.startsWith('auto-')) {
 						recordsOperations.create.push({
 							activity: record.activity,
 							startTime: record.startTime,
 							endTime: record.endTime,
 							satisfactionLevel: record.satisfactionLevel,
 							obstacleFactors: record.obstacleFactors,
-							conversionMethod: record.conversionMethod
+							conversionMethod: record.conversionMethod,
+							isAutoLoaded: record.isAutoLoaded || false,
+							sourceTimeSlotId: record.sourceTimeSlotId || null
 						});
 					} else {
 						recordsOperations.update.push({
@@ -329,7 +424,9 @@ export default function SelfObservationSection({
 								endTime: record.endTime,
 								satisfactionLevel: record.satisfactionLevel,
 								obstacleFactors: record.obstacleFactors,
-								conversionMethod: record.conversionMethod
+								conversionMethod: record.conversionMethod,
+								isAutoLoaded: record.isAutoLoaded || false,
+								sourceTimeSlotId: record.sourceTimeSlotId || null
 							}
 						});
 					}
@@ -464,24 +561,56 @@ export default function SelfObservationSection({
 					</div>
 				</CardHeader>
 				<CardContent className="space-y-6">
-					{/* 관찰 날짜 */}
-					<div>
-						<label className="block text-sm font-medium text-gray-700 mb-2">
-							관찰 날짜
-						</label>
-						{isEditMode ? (
-							<DatePicker
-								value={settingsData.observationDate}
-								onChange={(date) => setSettingsData(prev => ({ ...prev, observationDate: date }))}
-								placeholder="관찰할 날짜를 선택해주세요"
-								className="w-full"
-							/>
-						) : (
-							<div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
-								{settingsData.observationDate || '관찰 날짜가 설정되지 않았습니다'}
-							</div>
-						)}
+					{/* 관찰 날짜 범위 */}
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+						{/* 시작일 */}
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-2">
+								관찰 시작일 <span className="text-red-500">*</span>
+							</label>
+							{isEditMode ? (
+								<DatePicker
+									value={settingsData.startDate}
+									onChange={(date) => setSettingsData(prev => ({ ...prev, startDate: date }))}
+									placeholder="시작일을 선택해주세요"
+									className="w-full"
+								/>
+							) : (
+								<div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
+									{settingsData.startDate ? new Date(settingsData.startDate).toLocaleDateString() : '시작일이 설정되지 않았습니다'}
+								</div>
+							)}
+						</div>
+
+						{/* 종료일 */}
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-2">
+								관찰 종료일 <span className="text-red-500">*</span>
+							</label>
+							{isEditMode ? (
+								<DatePicker
+									value={settingsData.endDate}
+									onChange={(date) => setSettingsData(prev => ({ ...prev, endDate: date }))}
+									placeholder="종료일을 선택해주세요"
+									minDate={settingsData.startDate || undefined}
+									className="w-full"
+								/>
+							) : (
+								<div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
+									{settingsData.endDate ? new Date(settingsData.endDate).toLocaleDateString() : '종료일이 설정되지 않았습니다'}
+								</div>
+							)}
+						</div>
 					</div>
+
+					{/* 안내 메시지 */}
+					{isEditMode && settingsData.startDate && settingsData.endDate && (
+						<div className="bg-primary-50 border border-primary-200 rounded-lg p-3">
+							<p className="text-sm text-primary-700">
+								📅 선택한 날짜 범위의 고정시간표 데이터를 자동으로 불러옵니다.
+							</p>
+						</div>
+					)}
 				</CardContent>
 			</Card>
 
@@ -507,19 +636,6 @@ export default function SelfObservationSection({
 									<Save className="h-4 w-4" />
 									<span>저장</span>
 								</Button>
-							)}
-
-							{isEditMode && (
-								<div className="flex items-center space-x-2">
-									<Button
-										onClick={handleAddRow}
-										className="flex items-center space-x-2"
-										size="sm"
-									>
-										<Plus className="h-4 w-4" />
-										<span>행 추가</span>
-									</Button>
-								</div>
 							)}
 						</div>
 					</div>

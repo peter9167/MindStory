@@ -171,12 +171,33 @@ export default function FixedScheduleSection({
 			timeSlotsHandler.hasUnsavedChanges ||
 			Object.keys(pendingNetTimeChanges).length > 0, // 순공시간 미저장 변경사항도 포함
 		saveAll: async () => {
-			const results = await Promise.all([
-				settingsHandler.saveAll(),
-				timeSlotsHandler.saveAll()
-			]);
+			// 1단계: FixedScheduleSettings 먼저 저장 (DB에 실제 ID 생성)
+			const settingsResult = await settingsHandler.saveAll();
 
-			// 순공시간 저장 (있는 경우만)
+			// Settings 저장 실패 시 조기 종료
+			if (!settingsResult.success) {
+				return {
+					success: false,
+					serverErrors: settingsResult.serverErrors
+				};
+			}
+
+			// 2단계: TimeSlots의 fixedScheduleId 업데이트 (temp-ID를 실제 ID로 교체)
+			const actualFixedScheduleId = settingsHandler.data[0]?.id;
+			if (actualFixedScheduleId) {
+				timeSlotsHandler.data.forEach(slot => {
+					if (slot.fixedScheduleId?.startsWith?.('temp-') || !slot.fixedScheduleId) {
+						timeSlotsHandler.updateItem(slot.id, {
+							fixedScheduleId: actualFixedScheduleId
+						});
+					}
+				});
+			}
+
+			// 3단계: TimeSlots 저장 (실제 fixedScheduleId 사용)
+			const timeSlotsResult = await timeSlotsHandler.saveAll();
+
+			// 4단계: NetStudyTimes 저장 (있는 경우만)
 			if (Object.keys(pendingNetTimeChanges).length > 0) {
 				try {
 					const createItems: Array<{ date: Date; duration: number }> = [];
@@ -215,15 +236,17 @@ export default function FixedScheduleSection({
 				}
 			}
 
+			// 결과 통합
 			const serverErrors: string[] = [];
-			results.forEach((result) => {
-				if (!result.success && result.serverErrors) {
-					serverErrors.push(...result.serverErrors);
-				}
-			});
+			if (!settingsResult.success && settingsResult.serverErrors) {
+				serverErrors.push(...settingsResult.serverErrors);
+			}
+			if (!timeSlotsResult.success && timeSlotsResult.serverErrors) {
+				serverErrors.push(...timeSlotsResult.serverErrors);
+			}
 
 			return {
-				success: results.every(r => r.success),
+				success: settingsResult.success && timeSlotsResult.success,
 				serverErrors: serverErrors.length > 0 ? serverErrors : undefined
 			};
 		}

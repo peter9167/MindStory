@@ -158,6 +158,16 @@ export default function SelfObservationTable({
 		return '저해 요인을 입력하세요';
 	}, []);
 
+	/**
+	 * 만족도에 따른 저해 요인 / 성공 요인 label 결정
+	 */
+	const getObstacleLabel = useCallback((satisfaction: string) => {
+		if (satisfaction === 'satisfied' || satisfaction === 'very-satisfied') {
+			return '성공 요인';
+		}
+		return '저해 요인';
+	}, []);
+
 	if (!isEditMode) {
 		// View 모드: 읽기 전용 테이블
 		return (
@@ -260,26 +270,32 @@ export default function SelfObservationTable({
 					</TableHeader>
 					<TableBody>
 						{sortedData.map((row) => (
-							<TableRow key={row.id} className="hover:bg-gray-50">
+							<TableRow key={row.id} className={row.isAutoLoaded ? "bg-gray-50" : "hover:bg-gray-50"}>
 								{/* 활동 내용 */}
 								<TableCell>
-									<ActivityCombobox
-										categories={DEFAULT_CATEGORIES}
-										value={row.content === 'custom' ? 'custom' : row.content}
-										onChange={(value) => {
-											// custom에서 다른 활동으로 변경할 때 customInputs 정리
-											if (row.content === 'custom' && value !== 'custom') {
-												setCustomInputs(prev => {
-													const newInputs = { ...prev };
-													delete newInputs[row.id];
-													return newInputs;
-												});
-											}
-											handleCellUpdate(row.id, 'content', value);
-										}}
-										placeholder="활동 선택"
-										className="w-full"
-									/>
+									{row.isAutoLoaded ? (
+										<div className="p-2 text-center text-gray-700 font-medium bg-gray-100 rounded border border-gray-300">
+											{row.content}
+										</div>
+									) : (
+										<ActivityCombobox
+											categories={DEFAULT_CATEGORIES}
+											value={row.content === 'custom' ? 'custom' : row.content}
+											onChange={(value) => {
+												// custom에서 다른 활동으로 변경할 때 customInputs 정리
+												if (row.content === 'custom' && value !== 'custom') {
+													setCustomInputs(prev => {
+														const newInputs = { ...prev };
+														delete newInputs[row.id];
+														return newInputs;
+													});
+												}
+												handleCellUpdate(row.id, 'content', value);
+											}}
+											placeholder="활동 선택"
+											className="w-full"
+										/>
+									)}
 									{row.content === 'custom' && (
 										<div className="mt-2 space-y-2">
 											<div className="flex items-center space-x-2">
@@ -323,13 +339,21 @@ export default function SelfObservationTable({
 
 								{/* 시간 */}
 								<TableCell>
-									<SimpleTimeSelector
-										startTime={row.startTime}
-										endTime={row.endTime}
-										onStartTimeChange={(time) => handleCellUpdate(row.id, 'startTime', time)}
-										onEndTimeChange={(time) => handleCellUpdate(row.id, 'endTime', time)}
-										className="justify-center"
-									/>
+									{row.isAutoLoaded ? (
+										<div className="text-center text-gray-700 font-medium">
+											{row.startTime !== null && row.endTime !== null
+												? `${Math.floor(row.startTime / 60)}:${String(row.startTime % 60).padStart(2, '0')} ~ ${Math.floor(row.endTime / 60)}:${String(row.endTime % 60).padStart(2, '0')}`
+												: '-'}
+										</div>
+									) : (
+										<SimpleTimeSelector
+											startTime={row.startTime}
+											endTime={row.endTime}
+											onStartTimeChange={(time) => handleCellUpdate(row.id, 'startTime', time)}
+											onEndTimeChange={(time) => handleCellUpdate(row.id, 'endTime', time)}
+											className="justify-center"
+										/>
+									)}
 								</TableCell>
 
 								{/* 만족도 */}
@@ -351,10 +375,17 @@ export default function SelfObservationTable({
 									</Select>
 								</TableCell>
 
-								{/* 저해 요인 */}
+								{/* 저해 요인 / 성공 요인 */}
 								<TableCell>
+									<div className="text-xs text-gray-600 mb-1 text-center font-medium">
+										{getObstacleLabel(row.interruption)}
+									</div>
 									<Textarea
-										placeholder={getObstaclePlaceholder(row.interruption)}
+										placeholder={
+											getObstacleLabel(row.interruption) === '성공 요인'
+												? '잘된 점을 입력하세요'
+												: getObstaclePlaceholder(row.interruption)
+										}
 										value={row.obstacleFactors}
 										onChange={(e) => handleCellUpdate(row.id, 'obstacleFactors', e.target.value)}
 										className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal text-center"

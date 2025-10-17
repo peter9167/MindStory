@@ -11,6 +11,18 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+// shadcn/ui 컴포넌트
+import { Button } from '@/components/ui/button';
+import {
+	Dialog,
+	DialogContent,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
 // FullCalendar 이벤트 인터페이스
 interface CalendarEvent {
 	id: string;
@@ -75,6 +87,11 @@ export default function TimeSlotCalendar({
 	const [isMobile, setIsMobile] = useState(false);
 	const calendarRef = useRef<FullCalendar>(null);
 
+	// 시간 슬롯 추가 다이얼로그 관련 state
+	const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+	const [pendingTimeSlot, setPendingTimeSlot] = useState<{ start: Date; end: Date } | null>(null);
+	const [activityInput, setActivityInput] = useState('');
+
 	// 모바일 감지
 	useEffect(() => {
 		const checkMobile = () => {
@@ -132,6 +149,37 @@ export default function TimeSlotCalendar({
 		const newCalendarEvents = convertTimeSlotsToCalendarEvents(timeSlots, currentView);
 		setCalendarEvents(newCalendarEvents);
 	}, [timeSlots, currentView, convertTimeSlotsToCalendarEvents]);
+
+	// 시간 슬롯 추가 다이얼로그 핸들러
+	const handleAddTimeSlot = (timeType: 'fixed' | 'available') => {
+		if (!pendingTimeSlot || !activityInput.trim()) {
+			if (!activityInput.trim()) {
+				toast.error('활동 내용을 입력해주세요.');
+			}
+			return;
+		}
+
+		try {
+			onAddTimeSlot(
+				pendingTimeSlot.start,
+				pendingTimeSlot.end,
+				timeType,
+				activityInput.trim()
+			);
+			toast.success('시간 슬롯이 추가되었습니다.');
+			setIsAddDialogOpen(false);
+			setPendingTimeSlot(null);
+			setActivityInput('');
+		} catch {
+			toast.error('시간 슬롯 추가 중 오류가 발생했습니다.');
+		}
+	};
+
+	const handleCloseDialog = () => {
+		setIsAddDialogOpen(false);
+		setPendingTimeSlot(null);
+		setActivityInput('');
+	};
 
 	return (
 		<div className="fullcalendar-container">
@@ -339,26 +387,64 @@ export default function TimeSlotCalendar({
 						const startDate = dayjs(info.start);
 						const endDate = dayjs(info.end);
 
-						// 활동 내용 입력받기
-						const activity = prompt('새로운 활동 내용을 입력하세요:');
-
-						if (activity && activity.trim() !== '') {
-							const isFixed = confirm('고정 시간으로 설정하시겠습니까?\n(취소하면 가용 시간으로 설정됩니다)');
-
-							try {
-								onAddTimeSlot(
-									startDate.toDate(),
-									endDate.toDate(),
-									isFixed ? 'fixed' : 'available',
-									activity.trim()
-								);
-							} catch {
-								toast.error('시간 슬롯 추가 중 오류가 발생했습니다.');
-							}
-						}
+						// 다이얼로그 오픈 (prompt/confirm 대신 Dialog 사용)
+						setPendingTimeSlot({ start: startDate.toDate(), end: endDate.toDate() });
+						setActivityInput('');
+						setIsAddDialogOpen(true);
 					}
 				}}
 			/>
+
+			{/* 시간 슬롯 추가 다이얼로그 */}
+			<Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>시간 슬롯 추가</DialogTitle>
+					</DialogHeader>
+
+					<div className="space-y-4 py-4">
+						{/* 선택한 시간 범위 표시 */}
+						{pendingTimeSlot && (
+							<div className="text-sm text-gray-600">
+								<span className="font-medium">선택한 시간:</span>{' '}
+								{dayjs(pendingTimeSlot.start).format('HH:mm')} - {dayjs(pendingTimeSlot.end).format('HH:mm')}
+							</div>
+						)}
+
+						{/* 활동 내용 입력 */}
+						<div className="space-y-2">
+							<Label htmlFor="activity">활동 내용 <span className="text-red-500">*</span></Label>
+							<Input
+								id="activity"
+								value={activityInput}
+								onChange={(e) => setActivityInput(e.target.value)}
+								placeholder="예: 수학 공부, 점심 식사, 운동 등"
+								onKeyDown={(e) => {
+									// Enter 키로 가용시간 추가 (기본 액션)
+									if (e.key === 'Enter' && activityInput.trim()) {
+										handleAddTimeSlot('available');
+									}
+								}}
+							/>
+						</div>
+					</div>
+
+					<DialogFooter className="gap-2">
+						<Button variant="outline" onClick={handleCloseDialog}>
+							취소
+						</Button>
+						<Button
+							onClick={() => handleAddTimeSlot('fixed')}
+							className="bg-secondary-600 hover:bg-secondary-700"
+						>
+							고정시간
+						</Button>
+						<Button onClick={() => handleAddTimeSlot('available')}>
+							가용시간
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	);
 }
