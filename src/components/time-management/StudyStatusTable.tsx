@@ -259,7 +259,7 @@ export default function StudyStatusTable({
 													{/* 삭제 버튼 */}
 													<Button
 														onClick={() => handleDelete(item.id)}
-														variant="secondary"
+														className="bg-secondary-600 hover:bg-secondary-700"
 														size="sm"
 													>
 														<Trash2 className="h-3 w-3" />
@@ -462,9 +462,8 @@ export default function StudyStatusTable({
 									<div className="pt-1.5 sm:pt-2 border-t border-border">
 										<Button
 											onClick={() => handleDelete(item.id)}
-											variant="secondary"
+											className="bg-secondary-600 hover:bg-secondary-700 w-full"
 											size="sm"
-											className="w-full"
 										>
 											<Trash2 className="h-4 w-4 mr-2" />
 											삭제

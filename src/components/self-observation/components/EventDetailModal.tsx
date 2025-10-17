@@ -191,7 +191,7 @@ export default function EventDetailModal({
                   )}
                 </Button>
               )}
-              <Button onClick={onDelete} variant="destructive">
+              <Button onClick={onDelete} className="bg-secondary-600 hover:bg-secondary-700">
                 삭제
               </Button>
             </div>

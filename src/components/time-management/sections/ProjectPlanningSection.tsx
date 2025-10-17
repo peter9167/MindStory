@@ -19,14 +19,17 @@ import {
 	validateStudyPlans
 } from '@/lib/api/project-planning';
 import {
+	AlertCircle,
+	Loader2,
 	Plus,
 	Save
 } from 'lucide-react';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import OtherPlanTable from '../../project-planning/OtherPlanTable';
 import ProjectBasicInfoForm from '../../project-planning/ProjectBasicInfoForm';
 import ProjectGoalTable from '../../project-planning/ProjectGoalTable';
 import StudyPlanTable from '../../project-planning/StudyPlanTable';
+import ValidationModal from '@/components/ui/validation-modal';
 
 interface ProjectPlanningSectionProps {
 	isEditMode: boolean;
@@ -45,6 +48,17 @@ export default function ProjectPlanningSection({
 	sessionId,
 	onCheckSaveStatus
 }: ProjectPlanningSectionProps) {
+	// 검증 모달 상태
+	const [validationModal, setValidationModal] = useState<{
+		isOpen: boolean;
+		title: string;
+		items: string[];
+	}>({
+		isOpen: false,
+		title: '',
+		items: []
+	});
+
 	// 범용 배치 핸들러들
 	const basicInfoHandler = useBatchDataHandler({
 		apiEndpoint: '/api/time-management/project-basic-info/batch',
@@ -166,9 +180,16 @@ export default function ProjectPlanningSection({
 				<CardHeader>
 					<div className="flex items-center justify-between">
 						<CardTitle className="flex items-center space-x-3">
-							<div>
+							<div className="flex flex-col gap-1">
 								<h3 className="text-lg font-semibold">프로젝트 기본 정보</h3>
 								<p className="text-sm text-gray-500 font-normal">프로젝트의 핵심 정보를 설정합니다</p>
+								{/* 미저장 변경사항 표시 */}
+								{isEditMode && (basicInfoHandler.hasUnsavedChanges || projectGoalHandler.hasUnsavedChanges) && (
+									<div className="text-xs text-orange-600 flex items-center gap-1">
+										<AlertCircle className="h-3 w-3" />
+										저장되지 않은 변경사항이 있습니다
+									</div>
+								)}
 							</div>
 						</CardTitle>
 						<div className="flex items-center space-x-3">
@@ -176,48 +197,102 @@ export default function ProjectPlanningSection({
 							{isEditMode && basicInfoHandler.data.length > 0 && (
 								<Button
 									onClick={async () => {
+										// ① 클라이언트 검증 실행
+										const basicValidation = validateProjectBasicInfo(basicInfoHandler.data);
+										const goalValidation = validateProjectGoals(projectGoalHandler.data);
+
+										const missingItems: string[] = [];
+										missingItems.push(...basicValidation.missingItems);
+										missingItems.push(...goalValidation.missingItems);
+
+										if (!basicValidation.isValid || !goalValidation.isValid) {
+											// 클라이언트 검증 실패 → 모달 표시
+											setValidationModal({
+												isOpen: true,
+												title: '프로젝트 기본정보 저장 불가',
+												items: missingItems
+											});
+											return;
+										}
+
+										// ② 서버 저장 진행
 										try {
 											// 1. 기본 정보 먼저 저장 (ProjectPlan 생성)
-											await basicInfoHandler.saveAll();
+											const basicSaveResult = await basicInfoHandler.saveAll();
 
 											// 2. 기본 정보 저장 성공 후 목표 저장
-											await projectGoalHandler.saveAll();
+											const goalSaveResult = await projectGoalHandler.saveAll();
+
+											// ③ 서버 에러 처리
+											const serverErrors: string[] = [];
+											if (!basicSaveResult.success && basicSaveResult.serverErrors) {
+												serverErrors.push(...basicSaveResult.serverErrors);
+											}
+											if (!goalSaveResult.success && goalSaveResult.serverErrors) {
+												serverErrors.push(...goalSaveResult.serverErrors);
+											}
+
+											if (serverErrors.length > 0) {
+												setValidationModal({
+													isOpen: true,
+													title: '프로젝트 기본정보 저장 실패',
+													items: serverErrors
+												});
+											}
 										} catch (error) {
-											console.error('저장 실패:', error);
+											// 에러는 useBatchDataHandler에서 처리됨
 										}
 									}}
 									disabled={basicInfoHandler.isSaving || projectGoalHandler.isSaving}
-									variant="outline"
 									size="sm"
-									className="flex items-center space-x-2"
+									className="bg-secondary-600 hover:bg-secondary-700 flex items-center gap-1.5 disabled:opacity-50 transition-all"
 								>
 									{(basicInfoHandler.isSaving || projectGoalHandler.isSaving) ? (
-										<div className="animate-spin rounded-full h-4 w-4 border border-gray-600 border-t-transparent" />
+										<>
+											<Loader2 className="h-4 w-4 animate-spin" />
+											<span className="text-sm">저장 중...</span>
+										</>
 									) : (
-										<Save className="h-4 w-4" />
+										<>
+											<Save className="h-4 w-4" />
+											<span className="text-sm">저장</span>
+										</>
 									)}
-									<span>{(basicInfoHandler.isSaving || projectGoalHandler.isSaving) ? '저장 중...' : '저장'}</span>
 								</Button>
 							)}
 						</div>
 					</div>
 				</CardHeader>
 				<CardContent className="space-y-4 sm:space-y-6">
-					{/* 프로젝트 기본 정보 */}
-					<ProjectBasicInfoForm
-						data={basicInfoHandler.data}
-						isEditMode={isEditMode}
-						onUpdate={basicInfoHandler.updateItem}
-					/>
+					<div className="relative">
+						{/* 저장 중 오버레이 */}
+						{(basicInfoHandler.isSaving || projectGoalHandler.isSaving) && (
+							<div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-10 flex items-center justify-center rounded-lg">
+								<div className="bg-white rounded-lg shadow-lg p-4 flex items-center gap-3 border">
+									<Loader2 className="h-5 w-5 animate-spin text-primary" />
+									<span className="text-sm font-medium">저장 중...</span>
+								</div>
+							</div>
+						)}
 
-					{/* 프로젝트 목표 - 기본 정보와 독립적으로 표시 */}
-					<ProjectGoalTable
-						data={projectGoalHandler.data}
-						isEditMode={isEditMode}
-						onUpdate={projectGoalHandler.updateItem}
-						onDelete={projectGoalHandler.deleteItem}
-						onAdd={projectGoalHandler.addItem}
-					/>
+						<div className="space-y-6">
+							{/* 프로젝트 기본 정보 */}
+							<ProjectBasicInfoForm
+								data={basicInfoHandler.data}
+								isEditMode={isEditMode}
+								onUpdate={basicInfoHandler.updateItem}
+							/>
+
+							{/* 프로젝트 목표 - 기본 정보와 독립적으로 표시 */}
+							<ProjectGoalTable
+								data={projectGoalHandler.data}
+								isEditMode={isEditMode}
+								onUpdate={projectGoalHandler.updateItem}
+								onDelete={projectGoalHandler.deleteItem}
+								onAdd={projectGoalHandler.addItem}
+							/>
+						</div>
+					</div>
 				</CardContent>
 			</Card>
 
@@ -225,26 +300,64 @@ export default function ProjectPlanningSection({
 			<Card>
 				<CardHeader>
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-						<CardTitle className="text-base sm:text-lg font-semibold text-gray-800">
-							학습 계획
-						</CardTitle>
+						<div className="flex flex-col gap-1">
+							<CardTitle className="text-base sm:text-lg font-semibold text-gray-800">
+								학습 계획
+							</CardTitle>
+							{/* 미저장 변경사항 표시 */}
+							{isEditMode && studyPlanHandler.hasUnsavedChanges && (
+								<div className="text-xs text-orange-600 flex items-center gap-1">
+									<AlertCircle className="h-3 w-3" />
+									저장되지 않은 변경사항이 있습니다
+								</div>
+							)}
+						</div>
 
 						<div className="flex items-center gap-2">
 							{/* 저장 버튼 */}
 							{isEditMode && (
 								<Button
-									onClick={studyPlanHandler.saveAll}
+									onClick={async () => {
+										// ① 클라이언트 검증 실행
+										const validationResult = validateStudyPlans(studyPlanHandler.data);
+
+										if (!validationResult.isValid) {
+											// 클라이언트 검증 실패 → 모달 표시
+											setValidationModal({
+												isOpen: true,
+												title: '학습 계획 저장 불가',
+												items: validationResult.missingItems
+											});
+											return;
+										}
+
+										// ② 서버 저장 진행
+										const saveResult = await studyPlanHandler.saveAll();
+
+										// ③ 서버 에러 처리
+										if (!saveResult.success && saveResult.serverErrors) {
+											setValidationModal({
+												isOpen: true,
+												title: '학습 계획 저장 실패',
+												items: saveResult.serverErrors
+											});
+										}
+									}}
 									disabled={studyPlanHandler.isSaving}
-									variant="outline"
 									size="sm"
-									className="flex items-center space-x-2"
+									className="bg-secondary-600 hover:bg-secondary-700 flex items-center gap-1.5 disabled:opacity-50 transition-all"
 								>
 									{studyPlanHandler.isSaving ? (
-										<div className="animate-spin rounded-full h-4 w-4 border border-gray-600 border-t-transparent" />
+										<>
+											<Loader2 className="h-4 w-4 animate-spin" />
+											<span className="text-sm">저장 중...</span>
+										</>
 									) : (
-										<Save className="h-4 w-4" />
+										<>
+											<Save className="h-4 w-4" />
+											<span className="text-sm">저장</span>
+										</>
 									)}
-									<span>{studyPlanHandler.isSaving ? '저장 중...' : '저장'}</span>
 								</Button>
 							)}
 
@@ -262,14 +375,26 @@ export default function ProjectPlanningSection({
 						</div>
 					</div>
 				</CardHeader>
-				<CardContent>
-					<StudyPlanTable
-						data={studyPlanHandler.data}
-						projectGoals={projectGoalHandler.data}
-						isEditMode={isEditMode}
-						onUpdate={studyPlanHandler.updateItem}
-						onDelete={studyPlanHandler.deleteItem}
-					/>
+				<CardContent className="px-0">
+					<div className="relative">
+						{/* 저장 중 오버레이 */}
+						{studyPlanHandler.isSaving && (
+							<div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-10 flex items-center justify-center rounded-lg">
+								<div className="bg-white rounded-lg shadow-lg p-4 flex items-center gap-3 border">
+									<Loader2 className="h-5 w-5 animate-spin text-primary" />
+									<span className="text-sm font-medium">저장 중...</span>
+								</div>
+							</div>
+						)}
+
+						<StudyPlanTable
+							data={studyPlanHandler.data}
+							projectGoals={projectGoalHandler.data}
+							isEditMode={isEditMode}
+							onUpdate={studyPlanHandler.updateItem}
+							onDelete={studyPlanHandler.deleteItem}
+						/>
+					</div>
 				</CardContent>
 			</Card>
 
@@ -277,26 +402,64 @@ export default function ProjectPlanningSection({
 			<Card>
 				<CardHeader>
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-						<CardTitle className="text-base sm:text-lg font-semibold text-gray-800">
-							그밖에 계획
-						</CardTitle>
+						<div className="flex flex-col gap-1">
+							<CardTitle className="text-base sm:text-lg font-semibold text-gray-800">
+								그밖에 계획
+							</CardTitle>
+							{/* 미저장 변경사항 표시 */}
+							{isEditMode && otherPlanHandler.hasUnsavedChanges && (
+								<div className="text-xs text-orange-600 flex items-center gap-1">
+									<AlertCircle className="h-3 w-3" />
+									저장되지 않은 변경사항이 있습니다
+								</div>
+							)}
+						</div>
 
 						<div className="flex items-center gap-2">
 							{/* 저장 버튼 */}
 							{isEditMode && (
 								<Button
-									onClick={otherPlanHandler.saveAll}
+									onClick={async () => {
+										// ① 클라이언트 검증 실행
+										const validationResult = validateOtherPlans(otherPlanHandler.data);
+
+										if (!validationResult.isValid) {
+											// 클라이언트 검증 실패 → 모달 표시
+											setValidationModal({
+												isOpen: true,
+												title: '기타 계획 저장 불가',
+												items: validationResult.missingItems
+											});
+											return;
+										}
+
+										// ② 서버 저장 진행
+										const saveResult = await otherPlanHandler.saveAll();
+
+										// ③ 서버 에러 처리
+										if (!saveResult.success && saveResult.serverErrors) {
+											setValidationModal({
+												isOpen: true,
+												title: '기타 계획 저장 실패',
+												items: saveResult.serverErrors
+											});
+										}
+									}}
 									disabled={otherPlanHandler.isSaving}
-									variant="outline"
 									size="sm"
-									className="flex items-center space-x-2"
+									className="bg-secondary-600 hover:bg-secondary-700 flex items-center gap-1.5 disabled:opacity-50 transition-all"
 								>
 									{otherPlanHandler.isSaving ? (
-										<div className="animate-spin rounded-full h-4 w-4 border border-gray-600 border-t-transparent" />
+										<>
+											<Loader2 className="h-4 w-4 animate-spin" />
+											<span className="text-sm">저장 중...</span>
+										</>
 									) : (
-										<Save className="h-4 w-4" />
+										<>
+											<Save className="h-4 w-4" />
+											<span className="text-sm">저장</span>
+										</>
 									)}
-									<span>{otherPlanHandler.isSaving ? '저장 중...' : '저장'}</span>
 								</Button>
 							)}
 
@@ -314,15 +477,35 @@ export default function ProjectPlanningSection({
 						</div>
 					</div>
 				</CardHeader>
-				<CardContent>
-					<OtherPlanTable
-						data={otherPlanHandler.data}
-						isEditMode={isEditMode}
-						onUpdate={otherPlanHandler.updateItem}
-						onDelete={otherPlanHandler.deleteItem}
-					/>
+				<CardContent className="px-0">
+					<div className="relative">
+						{/* 저장 중 오버레이 */}
+						{otherPlanHandler.isSaving && (
+							<div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-10 flex items-center justify-center rounded-lg">
+								<div className="bg-white rounded-lg shadow-lg p-4 flex items-center gap-3 border">
+									<Loader2 className="h-5 w-5 animate-spin text-primary" />
+									<span className="text-sm font-medium">저장 중...</span>
+								</div>
+							</div>
+						)}
+
+						<OtherPlanTable
+							data={otherPlanHandler.data}
+							isEditMode={isEditMode}
+							onUpdate={otherPlanHandler.updateItem}
+							onDelete={otherPlanHandler.deleteItem}
+						/>
+					</div>
 				</CardContent>
 			</Card>
+
+			{/* 검증 모달 */}
+			<ValidationModal
+				isOpen={validationModal.isOpen}
+				onClose={() => setValidationModal(prev => ({ ...prev, isOpen: false }))}
+				title={validationModal.title}
+				items={validationModal.items}
+			/>
 		</div>
 	);
 }

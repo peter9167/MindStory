@@ -353,9 +353,8 @@ export default function BigCalendarTimeTable({
 								수정
 							</Button>
 							<Button
-								variant="destructive"
 								onClick={handleDeleteTimeSlot}
-								className="flex items-center gap-2"
+								className="bg-secondary-600 hover:bg-secondary-700 flex items-center gap-2"
 							>
 								<Trash2 className="h-4 w-4" />
 								삭제

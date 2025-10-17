@@ -35,7 +35,6 @@ export const studySubjectApi = {
       // DB에서 받은 데이터를 그대로 반환 (weeklyHours는 이미 Int 타입)
       return result.data;
     } catch (error) {
-      console.error('StudySubject 로드 실패:', error);
       return [];
     }
   }

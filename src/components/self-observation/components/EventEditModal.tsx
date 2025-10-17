@@ -365,7 +365,7 @@ export default function EventEditModal({
           <div className="flex justify-between pt-4 border-t">
             <div>
               {selectedEvent && (
-                <Button onClick={onDelete} variant="destructive">
+                <Button onClick={onDelete} className="bg-secondary-600 hover:bg-secondary-700">
                   삭제
                 </Button>
               )}

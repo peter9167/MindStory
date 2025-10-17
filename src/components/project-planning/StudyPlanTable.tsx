@@ -8,9 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { parseMinutesToDate } from '@/lib/time-utils';
-import { cn } from '@/lib/utils';
 import { CheckCircle, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
 
 /**
  * 프로젝트 목표 데이터 구조
@@ -58,21 +56,20 @@ export default function StudyPlanTable({
 }: StudyPlanTableProps) {
 
 	/**
-	 * 항목 삭제 처리
+	 * 항목 삭제 처리 (useBatchDataHandler가 confirm과 toast 처리)
 	 */
 	const handleDelete = (id: string) => {
 		onDelete(id);
-		toast.success('학습 계획이 삭제되었습니다.');
 	};
 
 	return (
-		<div className="space-y-4">
+		<div className="space-y-4 px-6 rounded-lg">
 			{/* 데스크톱 테이블 뷰 */}
-			<table className="hidden md:table w-full border-separate border-spacing-0 border border-border rounded-lg">
+			<table className="hidden md:table w-full border-separate border border-border rounded-lg">
 				<colgroup><col className={isEditMode ? "w-[8%]" : "w-[10%]"} /><col className={isEditMode ? "w-[20%]" : "w-[22%]"} /><col className={isEditMode ? "w-[20%]" : "w-[22%]"} /><col className={isEditMode ? "w-[18%]" : "w-[20%]"} /><col className={isEditMode ? "w-[18%]" : "w-[14%]"} /><col className={isEditMode ? "w-[8%]" : "w-[10%]"} /><col className="w-[4%]" /><col className={isEditMode ? "w-[4%]" : "w-[0%]"} /></colgroup>
 				<thead>
 					<tr className="bg-gray-50">
-						<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900 first:rounded-tl-lg">
+						<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900 rounded-l-lg">
 							과목 <span className="text-red-500">*</span>
 						</th>
 						<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
@@ -94,7 +91,7 @@ export default function StudyPlanTable({
 							확인
 						</th>
 						{isEditMode && (
-							<th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 rounded-tr-lg">
+							<th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 rounded-lg">
 								액션
 							</th>
 						)}
@@ -110,10 +107,7 @@ export default function StudyPlanTable({
 										<Input
 											value={plan.subject || ''}
 											onChange={(e) => onUpdate(plan.id, { subject: e.target.value })}
-											className={cn(
-												"w-full flex-1 border-gray-300 rounded-md",
-												!plan.subject?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-											)}
+											className="w-full flex-1 border-gray-300 rounded-md"
 											placeholder="과목명"
 										/>
 									</div>
@@ -130,10 +124,7 @@ export default function StudyPlanTable({
 									<Textarea
 										value={plan.learningContent || ''}
 										onChange={(e) => onUpdate(plan.id, { learningContent: e.target.value })}
-										className={cn(
-											"w-full min-h-[80px] resize-none border-gray-300 rounded-md",
-											!plan.learningContent?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-										)}
+										className="w-full min-h-[80px] resize-none border-gray-300 rounded-md"
 										placeholder="구체적인 학습 내용"
 									/>
 								) : (
@@ -149,10 +140,7 @@ export default function StudyPlanTable({
 									<Textarea
 										value={plan.targetGoal || ''}
 										onChange={(e) => onUpdate(plan.id, { targetGoal: e.target.value })}
-										className={cn(
-											"w-full min-h-[80px] resize-none border-gray-300 rounded-md",
-											!plan.targetGoal?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-										)}
+										className="w-full min-h-[80px] resize-none border-gray-300 rounded-md"
 										placeholder="달성하고자 하는 목표"
 									/>
 								) : (
@@ -168,10 +156,7 @@ export default function StudyPlanTable({
 									<Textarea
 										value={plan.resources || ''}
 										onChange={(e) => onUpdate(plan.id, { resources: e.target.value })}
-										className={cn(
-											"w-full min-h-[80px] resize-none border-gray-300 rounded-md",
-											!plan.resources?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-										)}
+										className="w-full min-h-[80px] resize-none border-gray-300 rounded-md"
 										placeholder="교재, 도구 등"
 									/>
 								) : (
@@ -188,10 +173,7 @@ export default function StudyPlanTable({
 										value={plan.projectGoalId || 'none'}
 										onValueChange={(value) => onUpdate(plan.id, { projectGoalId: value === 'none' ? undefined : value })}
 									>
-										<SelectTrigger className={cn(
-											"w-full",
-											!plan.projectGoalId && "border-red-300 focus:border-red-500 focus:ring-red-500"
-										)}>
+										<SelectTrigger className="w-full">
 											<SelectValue placeholder="목표 선택" />
 										</SelectTrigger>
 										<SelectContent>
@@ -226,10 +208,7 @@ export default function StudyPlanTable({
 							{/* 예상시간 */}
 							<td className="border-r border-border px-4 py-3">
 								{isEditMode ? (
-									<div className={cn(
-										"rounded-md",
-										!plan.expectedHours && "ring-2 ring-red-300"
-									)}>
+									<div className="rounded-md">
 										<HoursTimePicker
 											date={parseMinutesToDate(plan.expectedHours)}
 											setDate={(newDate) => onUpdate(plan.id, { expectedHours: newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null })}
@@ -275,7 +254,7 @@ export default function StudyPlanTable({
 										<Button
 											onClick={() => handleDelete(plan.id)}
 											size="sm"
-											variant="secondary"
+											className="bg-secondary-600 hover:bg-secondary-700"
 										>
 											<Trash2 className="h-3 w-3" />
 										</Button>
@@ -318,10 +297,7 @@ export default function StudyPlanTable({
 									<Input
 										value={plan.subject || ''}
 										onChange={(e) => onUpdate(plan.id, { subject: e.target.value })}
-										className={cn(
-											"text-sm",
-											!plan.subject?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-										)}
+										className="text-sm"
 										placeholder="과목명"
 									/>
 								) : (
@@ -338,10 +314,7 @@ export default function StudyPlanTable({
 									<Textarea
 										value={plan.learningContent || ''}
 										onChange={(e) => onUpdate(plan.id, { learningContent: e.target.value })}
-										className={cn(
-											"min-h-[60px] sm:min-h-[80px] resize-none text-sm",
-											!plan.learningContent?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-										)}
+										className="min-h-[60px] sm:min-h-[80px] resize-none text-sm"
 										placeholder="구체적인 학습 내용"
 									/>
 								) : (
@@ -358,10 +331,7 @@ export default function StudyPlanTable({
 									<Textarea
 										value={plan.targetGoal || ''}
 										onChange={(e) => onUpdate(plan.id, { targetGoal: e.target.value })}
-										className={cn(
-											"min-h-[60px] sm:min-h-[80px] resize-none text-sm",
-											!plan.targetGoal?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-										)}
+										className="min-h-[60px] sm:min-h-[80px] resize-none text-sm"
 										placeholder="달성하고자 하는 목표"
 									/>
 								) : (
@@ -378,10 +348,7 @@ export default function StudyPlanTable({
 									<Textarea
 										value={plan.resources || ''}
 										onChange={(e) => onUpdate(plan.id, { resources: e.target.value })}
-										className={cn(
-											"min-h-[60px] sm:min-h-[80px] resize-none text-sm",
-											!plan.resources?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-										)}
+										className="min-h-[60px] sm:min-h-[80px] resize-none text-sm"
 										placeholder="교재, 도구 등"
 									/>
 								) : (
@@ -399,10 +366,7 @@ export default function StudyPlanTable({
 										value={plan.projectGoalId || 'none'}
 										onValueChange={(value) => onUpdate(plan.id, { projectGoalId: value === 'none' ? undefined : value })}
 									>
-										<SelectTrigger className={cn(
-											"text-sm",
-											!plan.projectGoalId && "border-red-300 focus:border-red-500 focus:ring-red-500"
-										)}>
+										<SelectTrigger className="text-sm">
 											<SelectValue placeholder="목표 선택" />
 										</SelectTrigger>
 										<SelectContent>
@@ -440,10 +404,7 @@ export default function StudyPlanTable({
 									예상시간 <span className="text-red-500">*</span>
 								</Label>
 								{isEditMode ? (
-									<div className={cn(
-										"rounded-md",
-										!plan.expectedHours && "ring-2 ring-red-300"
-									)}>
+									<div className="rounded-md">
 										<HoursTimePicker
 											date={parseMinutesToDate(plan.expectedHours)}
 											setDate={(newDate) => onUpdate(plan.id, { expectedHours: newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null })}
@@ -485,8 +446,7 @@ export default function StudyPlanTable({
 									<Button
 										onClick={() => handleDelete(plan.id)}
 										size="sm"
-										variant="secondary"
-										className="w-full"
+										className="bg-secondary-600 hover:bg-secondary-700 w-full"
 									>
 										<Trash2 className="h-4 w-4 mr-2" />
 										삭제

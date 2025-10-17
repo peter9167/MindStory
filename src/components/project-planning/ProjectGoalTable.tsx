@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
 import { CheckCircle, Plus, Trash2 } from 'lucide-react';
 
 interface ProjectGoal {
@@ -37,7 +36,6 @@ export default function ProjectGoalTable({
 					<Button
 						onClick={onAdd}
 						size="sm"
-						variant="outline"
 						className="flex items-center space-x-1"
 					>
 						<Plus className="h-3 w-3" />
@@ -84,10 +82,7 @@ export default function ProjectGoalTable({
 												value={goal.category || ''}
 												onChange={(e) => onUpdate(goal.id, { category: e.target.value })}
 												placeholder="학습"
-												className={cn(
-													"w-full h-8",
-													!goal.category?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-												)}
+												className="w-full h-8"
 											/>
 										) : (
 											<span className="text-sm text-gray-900">{goal.category || '-'}</span>
@@ -100,10 +95,7 @@ export default function ProjectGoalTable({
 												value={goal.goal || ''}
 												onChange={(e) => onUpdate(goal.id, { goal: e.target.value })}
 												placeholder="구체적인 목표 입력"
-												className={cn(
-													"w-full h-8",
-													!goal.goal?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-												)}
+												className="w-full h-8"
 											/>
 										) : (
 											<span className="text-sm text-gray-900">{goal.goal || '-'}</span>
@@ -135,7 +127,7 @@ export default function ProjectGoalTable({
 											<Button
 												onClick={() => onDelete(goal.id)}
 												size="sm"
-												variant="secondary"
+												className="bg-secondary-600 hover:bg-secondary-700"
 											>
 												<Trash2 className="h-4 w-4" />
 											</Button>
@@ -167,10 +159,7 @@ export default function ProjectGoalTable({
 										value={goal.category || ''}
 										onChange={(e) => onUpdate(goal.id, { category: e.target.value })}
 										placeholder="학습"
-										className={cn(
-											"text-sm",
-											!goal.category?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-										)}
+										className="text-sm"
 									/>
 								) : (
 									<div className="text-sm text-gray-900">{goal.category || '-'}</div>
@@ -187,10 +176,7 @@ export default function ProjectGoalTable({
 										value={goal.goal || ''}
 										onChange={(e) => onUpdate(goal.id, { goal: e.target.value })}
 										placeholder="구체적인 목표 입력"
-										className={cn(
-											"text-sm",
-											!goal.goal?.trim() && "border-red-300 focus:border-red-500 focus:ring-red-500"
-										)}
+										className="text-sm"
 									/>
 								) : (
 									<div className="text-sm text-gray-900">{goal.goal || '-'}</div>
@@ -221,8 +207,7 @@ export default function ProjectGoalTable({
 									<Button
 										onClick={() => onDelete(goal.id)}
 										size="sm"
-										variant="secondary"
-										className="w-full"
+										className="bg-secondary-600 hover:bg-secondary-700 w-full"
 									>
 										<Trash2 className="h-4 w-4 mr-2" />
 										삭제

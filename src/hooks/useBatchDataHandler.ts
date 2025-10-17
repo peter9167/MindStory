@@ -82,9 +82,34 @@ export function useBatchDataHandler<T extends { id: string }>(
     loadData();
   }, [config.sessionId]);
 
-  // 저장 안 된 변경사항 감지
+  // 저장 안 된 변경사항 감지 (circular reference 안전 처리)
   const hasUnsavedChanges = useMemo(() => {
-    return JSON.stringify(data) !== JSON.stringify(originalData);
+    // 간단한 비교: 길이와 ID 목록 비교
+    if (data.length !== originalData.length) return true;
+
+    const dataIds = data.map((item: any) => item.id).sort().join(',');
+    const originalIds = originalData.map((item: any) => item.id).sort().join(',');
+
+    if (dataIds !== originalIds) return true;
+
+    // 각 항목의 내용 비교 (circular reference 방지)
+    try {
+      const dataStr = JSON.stringify(data, (key, value) => {
+        // DOM 요소나 함수는 제외
+        if (typeof value === 'object' && value instanceof HTMLElement) return undefined;
+        if (typeof value === 'function') return undefined;
+        return value;
+      });
+      const originalStr = JSON.stringify(originalData, (key, value) => {
+        if (typeof value === 'object' && value instanceof HTMLElement) return undefined;
+        if (typeof value === 'function') return undefined;
+        return value;
+      });
+      return dataStr !== originalStr;
+    } catch (error) {
+      // JSON.stringify 실패 시 변경사항 있음으로 간주
+      return true;
+    }
   }, [data, originalData]);
 
   // 페이지 이탈 시 경고

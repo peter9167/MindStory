@@ -98,6 +98,11 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     monthlyPlanning: false
   });
 
+  // 각 섹션별 완료 처리 중 상태
+  const [sectionSaving, setSectionSaving] = useState<{
+    [key in keyof SessionProgressState]?: boolean;
+  }>({});
+
   // 각 섹션별 데이터 상태
   const [sectionData, setSectionData] = useState<{
     timeManagement: any;
@@ -221,6 +226,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
   const handleSectionComplete = async (sectionName: keyof SessionProgressState) => {
     if (!sessionData) return;
 
+    // 완료 처리 시작
+    setSectionSaving(prev => ({ ...prev, [sectionName]: true }));
+
     try {
       // 1. 해당 섹션의 핸들러 가져오기
       const handler = sectionHandlersRef.current[sectionName];
@@ -236,11 +244,12 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             title: `${getSectionTitle(sectionName)} 완료 불가`,
             items: validationResult.missingItems
           });
+          setSectionSaving(prev => ({ ...prev, [sectionName]: false }));
           return;
         }
 
         // 3. 검증 통과 후, 저장되지 않은 변경사항 체크 및 저장
-        const hasUnsavedChanges = JSON.stringify(handler.data) !== JSON.stringify(handler.originalData);
+        const hasUnsavedChanges = handler.hasUnsavedChanges;
 
         if (hasUnsavedChanges) {
           const saveResult = await handler.saveAll();
@@ -252,6 +261,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               title: `${getSectionTitle(sectionName)} 저장 실패`,
               items: saveResult.serverErrors
             });
+            setSectionSaving(prev => ({ ...prev, [sectionName]: false }));
             return;
           }
         }
@@ -330,6 +340,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 
     } catch (error) {
       toast.error('완료 상태 저장에 실패했습니다.');
+    } finally {
+      // 완료 처리 종료
+      setSectionSaving(prev => ({ ...prev, [sectionName]: false }));
     }
   };
 
@@ -434,6 +447,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             isEditMode={editModes.timeManagement}
             onToggleEditMode={() => toggleEditMode('timeManagement')}
             onComplete={() => handleSectionComplete('timeManagement')}
+            isSaving={sectionSaving.timeManagement || false}
             completionTip="모든 과목의 필수 정보(과목명, 교재명, 목적, 기간)를 입력하고 우선순위를 설정해주세요."
           >
             <StudyStatusSection
@@ -454,6 +468,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             isEditMode={editModes.projectPlanning}
             onToggleEditMode={() => toggleEditMode('projectPlanning')}
             onComplete={() => handleSectionComplete('projectPlanning')}
+            isSaving={sectionSaving.projectPlanning || false}
             completionTip="프로젝트명과 전략을 입력하고, 최소 1개 이상의 학습 계획(과목, 학습 내용)을 작성해주세요."
           >
             <ProjectPlanningSection
@@ -471,6 +486,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             isEditMode={editModes.fixedSchedule}
             onToggleEditMode={() => toggleEditMode('fixedSchedule')}
             onComplete={() => handleSectionComplete('fixedSchedule')}
+            isSaving={sectionSaving.fixedSchedule || false}
             completionTip="시작일과 종료일을 설정하고, 주간 시간표에 고정 활동들을 배치해주세요."
           >
             <FixedScheduleSection
@@ -488,6 +504,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             isEditMode={editModes.selfObservation}
             onToggleEditMode={() => toggleEditMode('selfObservation')}
             onComplete={() => handleSectionComplete('selfObservation')}
+            isSaving={sectionSaving.selfObservation || false}
             completionTip="관찰 날짜를 설정하고, 시간대별 활동 내용을 기록해주세요."
           >
             <SelfObservationSection
@@ -506,6 +523,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             isEditMode={editModes.strategicSubjects}
             onToggleEditMode={() => toggleEditMode('strategicSubjects')}
             onComplete={() => handleSectionComplete('strategicSubjects')}
+            isSaving={sectionSaving.strategicSubjects || false}
             completionTip="교육 단계를 선택하고 전략과목을 선정하여 목표점수와 활용자료를 설정해주세요."
           >
             <StrategicSubjectSelectionSection
@@ -524,6 +542,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             isEditMode={editModes.learningRoadmap}
             onToggleEditMode={() => toggleEditMode('learningRoadmap')}
             onComplete={() => handleSectionComplete('learningRoadmap')}
+            isSaving={sectionSaving.learningRoadmap || false}
             completionTip="공부 가능 시간을 조사하고, 과목별 학습 계획과 구체적인 공부 내용을 계획해주세요."
           >
             <LearningRoadmapSection
@@ -542,6 +561,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             isEditMode={editModes.monthlyPlanning}
             onToggleEditMode={() => toggleEditMode('monthlyPlanning')}
             onComplete={() => handleSectionComplete('monthlyPlanning')}
+            isSaving={sectionSaving.monthlyPlanning || false}
             completionTip="달력에 중요한 일정과 목표를 등록해주세요."
           >
             <MonthlyPlanningSection

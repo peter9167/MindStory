@@ -153,7 +153,7 @@ export default function StudyStatusSection({
 								<Button
 									onClick={handleSaveAll}
 									disabled={studyHandler.isSaving}
-									className="flex items-center gap-1.5 disabled:opacity-50 flex-1 sm:flex-initial transition-all"
+									className="bg-secondary-600 hover:bg-secondary-700 flex items-center gap-1.5 disabled:opacity-50 flex-1 sm:flex-initial transition-all"
 									size="sm"
 								>
 									{studyHandler.isSaving ? (
@@ -164,7 +164,7 @@ export default function StudyStatusSection({
 									) : (
 										<>
 											<Save className="h-4 w-4" />
-											<span className="text-sm">모두 저장</span>
+											<span className="text-sm">저장</span>
 										</>
 									)}
 								</Button>

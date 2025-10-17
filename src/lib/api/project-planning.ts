@@ -133,9 +133,15 @@ export const validateProjectGoals = (items: ProjectGoal[]) => {
   const hasData = items.length > 0;
   const missingItems: string[] = [];
 
+  // 목표가 0개인 경우
+  if (!hasData) {
+    missingItems.push('프로젝트 목표를 추가해주세요');
+    return { hasData, isValid: false, missingItems };
+  }
+
   items.forEach((item, index) => {
-    if (!item.category?.trim()) missingItems.push(`${index + 1}번째 목표의 카테고리`);
-    if (!item.goal?.trim()) missingItems.push(`${index + 1}번째 목표의 내용`);
+    if (!item.category?.trim()) missingItems.push(`${index + 1}번째 목표: 카테고리가 비어있습니다`);
+    if (!item.goal?.trim()) missingItems.push(`${index + 1}번째 목표: 목표가 비어있습니다`);
   });
 
   return {
@@ -150,12 +156,12 @@ export const validateStudyPlans = (items: StudyPlan[]) => {
   const missingItems: string[] = [];
 
   items.forEach((item, index) => {
-    if (!item.subject?.trim()) missingItems.push(`${index + 1}번째 계획의 과목`);
-    if (!item.learningContent?.trim()) missingItems.push(`${index + 1}번째 계획의 학습 내용`);
-    if (!item.targetGoal?.trim()) missingItems.push(`${index + 1}번째 계획의 도달 목표`);
-    if (!item.resources?.trim()) missingItems.push(`${index + 1}번째 계획의 활용 자원`);
-    if (!item.expectedHours) missingItems.push(`${index + 1}번째 계획의 예상 시간`);
-    if (!item.projectGoalId) missingItems.push(`${index + 1}번째 계획의 연결된 목표`);
+    if (!item.subject?.trim()) missingItems.push(`${index + 1}번째 계획: 과목이 비어있습니다`);
+    if (!item.learningContent?.trim()) missingItems.push(`${index + 1}번째 계획: 학습 내용이 비어있습니다`);
+    if (!item.targetGoal?.trim()) missingItems.push(`${index + 1}번째 계획: 도달 목표가 비어있습니다`);
+    if (!item.resources?.trim()) missingItems.push(`${index + 1}번째 계획: 활용 자원이 비어있습니다`);
+    if (!item.expectedHours) missingItems.push(`${index + 1}번째 계획: 예상 시간이 비어있습니다`);
+    if (!item.projectGoalId) missingItems.push(`${index + 1}번째 계획: 연결된 목표가 비어있습니다`);
   });
 
   return {
@@ -170,16 +176,16 @@ export const validateOtherPlans = (items: OtherPlan[]) => {
   const missingItems: string[] = [];
 
   items.forEach((item, index) => {
-    if (!item.planContent?.trim()) missingItems.push(`${index + 1}번째 계획의 내용`);
-    if (!item.expectedPeriodStartDate) missingItems.push(`${index + 1}번째 계획의 시작일`);
-    if (!item.expectedPeriodEndDate) missingItems.push(`${index + 1}번째 계획의 종료일`);
+    if (!item.planContent?.trim()) missingItems.push(`${index + 1}번째 계획: 내용이 비어있습니다`);
+    if (!item.expectedPeriodStartDate) missingItems.push(`${index + 1}번째 계획: 시작일이 비어있습니다`);
+    if (!item.expectedPeriodEndDate) missingItems.push(`${index + 1}번째 계획: 종료일이 비어있습니다`);
 
     // 날짜 유효성 체크
     if (item.expectedPeriodStartDate && item.expectedPeriodEndDate) {
       const startDate = new Date(item.expectedPeriodStartDate);
       const endDate = new Date(item.expectedPeriodEndDate);
       if (startDate > endDate) {
-        missingItems.push(`${index + 1}번째 계획의 날짜 범위 오류`);
+        missingItems.push(`${index + 1}번째 계획: 시작일이 종료일보다 늦습니다`);
       }
     }
   });
@@ -240,8 +246,8 @@ export const validateProjectBasicInfo = (items: ProjectBasicInfo[]) => {
 
   if (items.length > 0 && items[0]) {
     const item = items[0];
-    if (!item.projectName?.trim()) missingItems.push('프로젝트명');
-    if (!item.strategy?.trim()) missingItems.push('전략');
+    if (!item.projectName?.trim()) missingItems.push('프로젝트명이 비어있습니다');
+    if (!item.strategy?.trim()) missingItems.push('전략이 비어있습니다');
   }
 
   return {
