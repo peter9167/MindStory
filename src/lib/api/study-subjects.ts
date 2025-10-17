@@ -1,14 +1,4 @@
-// StudySubject 타입 정의
-export interface StudySubject {
-  id: string;
-  subject: string;
-  textbook: string;
-  purpose: string;
-  priority: '높음' | '보통' | '낮음';
-  weeklyHours: number | null; // Int (분 단위)
-  learningPeriod: '1주' | '2주' | '3주' | '1개월' | '2개월' | '3개월이상' | '6개월이상' | null;
-  rolePerformance: string;
-}
+import type { StudySubject } from '@/types/time-management';
 
 // StudySubject API 함수들
 export const studySubjectApi = {

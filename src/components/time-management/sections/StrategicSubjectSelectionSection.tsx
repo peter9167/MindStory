@@ -54,15 +54,17 @@ interface StrategicSubjectSelectionSectionProps {
   onManualSave?: () => Promise<void>;
   hasPendingChanges?: boolean;
   isAutoSaving?: boolean;
+  onHandlerReady?: (handler: any) => void;
 }
 
-export default function StrategicSubjectSelectionSection({ 
-  isEditMode, 
+export default function StrategicSubjectSelectionSection({
+  isEditMode,
   onDataChange,
   sessionId,
   onManualSave,
   hasPendingChanges = false,
-  isAutoSaving = false
+  isAutoSaving = false,
+  onHandlerReady
 }: StrategicSubjectSelectionSectionProps) {
   return (
     <div className="space-y-6">
@@ -95,13 +97,14 @@ export default function StrategicSubjectSelectionSection({
       </Card>
 
       {/* 전략과목 선정 - 임베디드 컴포넌트 */}
-      <EmbeddedStrategicSubjectSelection 
-        isEditMode={isEditMode} 
+      <EmbeddedStrategicSubjectSelection
+        isEditMode={isEditMode}
         onDataChange={onDataChange}
         sessionId={sessionId}
         onManualSave={onManualSave}
         hasPendingChanges={hasPendingChanges}
         isAutoSaving={isAutoSaving}
+        onHandlerReady={onHandlerReady}
       />
     </div>
   );

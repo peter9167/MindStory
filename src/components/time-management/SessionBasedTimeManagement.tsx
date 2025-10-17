@@ -45,17 +45,12 @@ interface SessionProgressState {
 export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTimeManagementProps) {
   const router = useRouter();
 
-  // SelfObservationSection 체크 함수 ref
-  const selfObservationCheckRef = useRef<(() => Promise<{
-    isCompleted: boolean;
-    missingItems: string[];
-  }>) | null>(null);
-
   // 각 섹션의 배치 핸들러 ref (저장 및 검증을 위해)
   const sectionHandlersRef = useRef<{
     timeManagement?: any;
     projectPlanning?: any;
     fixedSchedule?: any;
+    selfObservation?: any;
     strategicSubjects?: any;
     learningRoadmap?: any;
     monthlyPlanning?: any;
@@ -474,6 +469,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             <ProjectPlanningSection
               isEditMode={editModes.projectPlanning}
               sessionId={sessionId}
+              onHandlerReady={(handler) => {
+                sectionHandlersRef.current.projectPlanning = handler;
+              }}
             />
           </SectionWrapper>
 
@@ -492,6 +490,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             <FixedScheduleSection
               isEditMode={editModes.fixedSchedule}
               sessionId={sessionId}
+              onHandlerReady={(handler) => {
+                sectionHandlersRef.current.fixedSchedule = handler;
+              }}
             />
           </SectionWrapper>
 
@@ -510,7 +511,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             <SelfObservationSection
               isEditMode={editModes.selfObservation}
               sessionId={sessionId}
-              onCheckCompletion={selfObservationCheckRef}
+              onHandlerReady={(handler) => {
+                sectionHandlersRef.current.selfObservation = handler;
+              }}
             />
           </SectionWrapper>
 
@@ -530,6 +533,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               isEditMode={editModes.strategicSubjects}
               onDataChange={(data) => handleSectionDataChange('strategicSubjects', data)}
               sessionId={sessionId}
+              onHandlerReady={(handler) => {
+                sectionHandlersRef.current.strategicSubjects = handler;
+              }}
                 />
           </SectionWrapper>
 
@@ -549,6 +555,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               isEditMode={editModes.learningRoadmap}
               onDataChange={(data) => handleSectionDataChange('learningRoadmap', data)}
               sessionId={sessionId}
+              onHandlerReady={(handler) => {
+                sectionHandlersRef.current.learningRoadmap = handler;
+              }}
                 />
           </SectionWrapper>
 
@@ -572,6 +581,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
                 studySubjects: sectionData.timeManagement?.studySubjects || [],
                 strategicSubjects: sectionData.strategicSubjects?.subjects || [],
                 learningRoadmap: sectionData.learningRoadmap || {}
+              }}
+              onHandlerReady={(handler) => {
+                sectionHandlersRef.current.monthlyPlanning = handler;
               }}
                 />
           </SectionWrapper>

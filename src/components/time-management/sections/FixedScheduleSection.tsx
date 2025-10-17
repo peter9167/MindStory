@@ -52,17 +52,13 @@ import TimeSlotCalendar from '../../schedule/TimeSlotCalendar';
 interface FixedScheduleSectionProps {
 	isEditMode: boolean;
 	sessionId: string;
-	onCheckSaveStatus?: React.RefObject<(() => Promise<{
-		hasSettings: boolean;
-		hasTimeSlots: boolean;
-		missingItems: string[];
-	}>) | null>;
+	onHandlerReady?: (handler: any) => void;
 }
 
 export default function FixedScheduleSection({
 	isEditMode,
 	sessionId,
-	onCheckSaveStatus
+	onHandlerReady
 }: FixedScheduleSectionProps) {
 	// 배치 데이터 핸들러로 고정 스케줄 설정 관리
 	const settingsHandler = useBatchDataHandler({
@@ -133,51 +129,105 @@ export default function FixedScheduleSection({
 		}
 	});
 
-	// 저장 상태 체크 함수
-	const checkSaveStatus = useCallback(async () => {
-		try {
-			const [settingsData, timeSlotsData] = await Promise.all([
-				fixedScheduleSettingsApi.getAll(sessionId),
-				fetch(`/api/time-management/weekly-time-table?sessionId=${sessionId}`).then(res => res.json())
+	// 통합 handler 생성 (3개의 sub-handler를 통합)
+	const unifiedHandler = useMemo(() => ({
+		checkSaveStatus: async () => {
+			const settingsValidation = await settingsHandler.checkSaveStatus();
+			const timeSlotsValidation = await timeSlotsHandler.checkSaveStatus();
+			// netStudyTimesHandler는 선택사항이므로 검증에서 제외
+
+			const missingItems: string[] = [];
+
+			// 설정 데이터 확인
+			if (!settingsValidation.hasData) {
+				missingItems.push('고정 시간표 설정을 추가해주세요');
+			} else {
+				// 세부 항목 확인
+				const settings = settingsHandler.data[0];
+				if (!settings?.name?.trim()) missingItems.push('스케줄 이름이 비어있습니다');
+				if (!settings?.startDate) missingItems.push('시작일이 비어있습니다');
+				if (!settings?.endDate) missingItems.push('종료일이 비어있습니다');
+			}
+
+			// 시간 슬롯 확인
+			if (!timeSlotsValidation.hasData) {
+				missingItems.push('주간 시간표를 추가해주세요 (최소 1개 이상의 시간 슬롯)');
+			}
+
+			missingItems.push(...settingsValidation.missingItems);
+			missingItems.push(...timeSlotsValidation.missingItems);
+
+			const hasData = settingsValidation.hasData && timeSlotsValidation.hasData;
+			const isValid = settingsValidation.isValid && timeSlotsValidation.isValid;
+
+			return {
+				hasData,
+				isValid,
+				missingItems
+			};
+		},
+		hasUnsavedChanges:
+			settingsHandler.hasUnsavedChanges ||
+			timeSlotsHandler.hasUnsavedChanges ||
+			Object.keys(pendingNetTimeChanges).length > 0, // 순공시간 미저장 변경사항도 포함
+		saveAll: async () => {
+			const results = await Promise.all([
+				settingsHandler.saveAll(),
+				timeSlotsHandler.saveAll()
 			]);
 
-			const status = {
-				hasSettings: false,
-				hasTimeSlots: false,
-				missingItems: [] as string[]
-			};
+			// 순공시간 저장 (있는 경우만)
+			if (Object.keys(pendingNetTimeChanges).length > 0) {
+				try {
+					const createItems: Array<{ date: Date; duration: number }> = [];
+					const updateItems: Array<{ id: string; data: { duration: number } }> = [];
 
-			// 고정 스케줄 설정 확인
-			if (settingsData && settingsData.length > 0) {
-				const settings = settingsData[0];
-				if (settings && settings.name?.trim() && settings.startDate && settings.endDate) {
-					status.hasSettings = true;
-				} else {
-					if (!settings?.name?.trim()) status.missingItems.push('스케줄 이름');
-					if (!settings?.startDate) status.missingItems.push('시작일');
-					if (!settings?.endDate) status.missingItems.push('종료일');
+					Object.entries(pendingNetTimeChanges).forEach(([dateStr, date]) => {
+						const duration = date ? (date.getHours() * 60 + date.getMinutes()) : 0;
+						const existingItem = netStudyTimesHandler.data.find(
+							item => dayjs.utc(item.date).format('YYYY-MM-DD') === dateStr
+						);
+
+						if (existingItem) {
+							updateItems.push({ id: existingItem.id, data: { duration } });
+						} else {
+							const utcDate = dayjs.utc(dateStr).toDate();
+							createItems.push({ date: utcDate, duration });
+						}
+					});
+
+					const response = await fetch('/api/time-management/net-study-times/batch', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						credentials: 'include',
+						body: JSON.stringify({
+							sessionId: sessionId || 'default',
+							operations: { create: createItems, update: updateItems, delete: [] }
+						})
+					});
+
+					if (response.ok) {
+						setPendingNetTimeChanges({});
+						await netStudyTimesHandler.reload();
+					}
+				} catch (error) {
+					console.error('순공시간 저장 실패:', error);
 				}
-			} else {
-				status.missingItems.push('고정 시간표 설정 (스케줄 이름, 시작일, 종료일)');
 			}
 
-			// 주간 시간표 확인
-			if (timeSlotsData.success && timeSlotsData.data && timeSlotsData.data.length > 0) {
-				status.hasTimeSlots = true;
-			} else {
-				status.missingItems.push('주간 시간표 (최소 1개 이상의 시간 슬롯 추가)');
-			}
+			const serverErrors: string[] = [];
+			results.forEach((result) => {
+				if (!result.success && result.serverErrors) {
+					serverErrors.push(...result.serverErrors);
+				}
+			});
 
-			return status;
-		} catch (error) {
-			console.error('저장 상태 체크 실패:', error);
 			return {
-				hasSettings: false,
-				hasTimeSlots: false,
-				missingItems: ['저장 상태를 확인할 수 없습니다. 다시 시도해주세요.']
+				success: results.every(r => r.success),
+				serverErrors: serverErrors.length > 0 ? serverErrors : undefined
 			};
 		}
-	}, [sessionId]);
+	}), [settingsHandler, timeSlotsHandler, netStudyTimesHandler, pendingNetTimeChanges, sessionId]);
 
 	// 순공시간 데이터 로드 함수 제거 - netStudyTimesHandler가 자동으로 처리
 
@@ -228,18 +278,12 @@ export default function FixedScheduleSection({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [currentDateRange]);
 
-	// 체크 함수를 상위 컴포넌트에 전달
+	// 통합 handler를 상위 컴포넌트에 전달
 	useEffect(() => {
-		if (onCheckSaveStatus) {
-			// checkSaveStatus 함수를 상위로 전달
-			const wrappedCheckSaveStatus = async () => {
-				return await checkSaveStatus();
-			};
-
-			// 상위 컴포넌트의 ref나 콜백에 함수 전달
-			(onCheckSaveStatus as any).current = wrappedCheckSaveStatus;
+		if (onHandlerReady) {
+			onHandlerReady(unifiedHandler);
 		}
-	}, [checkSaveStatus, onCheckSaveStatus]);
+	}, [onHandlerReady, unifiedHandler]);
 
 	/**
 	 * 달력에서 특정 요일에 새로운 시간 슬롯 추가

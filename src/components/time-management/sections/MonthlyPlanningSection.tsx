@@ -22,6 +22,7 @@ interface MonthlyPlanningSectionProps {
   onManualSave?: () => Promise<void>;
   hasPendingChanges?: boolean;
   isAutoSaving?: boolean;
+  onHandlerReady?: (handler: any) => void;
 }
 
 export default function MonthlyPlanningSection({
@@ -31,7 +32,8 @@ export default function MonthlyPlanningSection({
   sessionData,
   onManualSave,
   hasPendingChanges = false,
-  isAutoSaving = false
+  isAutoSaving = false,
+  onHandlerReady
 }: MonthlyPlanningSectionProps) {
   const [planningData, setPlanningData] = useState<MonthlyPlanningData>({
     selectedMonth: '',
@@ -82,13 +84,14 @@ export default function MonthlyPlanningSection({
           <span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
         </div>
       ) : (
-        <MonthlyPlanning 
+        <MonthlyPlanning
           onDataChange={handleMonthlyPlanningDataChange}
           sessionData={sessionData}
           sessionId={sessionId}
           onManualSave={onManualSave}
           hasPendingChanges={hasPendingChanges}
           isAutoSaving={isAutoSaving}
+          onHandlerReady={onHandlerReady}
         />
       )}
     </div>

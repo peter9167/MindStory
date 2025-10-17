@@ -24,7 +24,7 @@ import {
 	Plus,
 	Save
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import OtherPlanTable from '../../project-planning/OtherPlanTable';
 import ProjectBasicInfoForm from '../../project-planning/ProjectBasicInfoForm';
 import ProjectGoalTable from '../../project-planning/ProjectGoalTable';
@@ -34,19 +34,13 @@ import ValidationModal from '@/components/ui/validation-modal';
 interface ProjectPlanningSectionProps {
 	isEditMode: boolean;
 	sessionId: string;
-	onCheckSaveStatus?: {
-		current: (() => Promise<{
-			hasData: boolean;
-			isValid: boolean;
-			missingItems: string[];
-		}>) | null
-	};
+	onHandlerReady?: (handler: any) => void;
 }
 
 export default function ProjectPlanningSection({
 	isEditMode,
 	sessionId,
-	onCheckSaveStatus
+	onHandlerReady
 }: ProjectPlanningSectionProps) {
 	// 검증 모달 상태
 	const [validationModal, setValidationModal] = useState<{
@@ -98,41 +92,98 @@ export default function ProjectPlanningSection({
 
 	// StudyStatusSection처럼 자동 생성하지 않음 - 사용자가 직접 추가
 
+	// 통합 handler 생성 (4개의 sub-handler를 통합)
+	const unifiedHandler = useMemo(() => ({
+		checkSaveStatus: async () => {
+			const basicValidation = await basicInfoHandler.checkSaveStatus();
+			const goalValidation = await projectGoalHandler.checkSaveStatus();
+			const studyValidation = await studyPlanHandler.checkSaveStatus();
+			const otherValidation = await otherPlanHandler.checkSaveStatus();
 
-	// 저장 상태 체크 함수
-	const checkSaveStatus = useCallback(async () => {
-		const basicValidation = await basicInfoHandler.checkSaveStatus();
-		const goalValidation = await projectGoalHandler.checkSaveStatus();
-		const studyValidation = await studyPlanHandler.checkSaveStatus();
-		const otherValidation = await otherPlanHandler.checkSaveStatus();
+			const missingItems: string[] = [];
+			if (!basicValidation.hasData) missingItems.push('프로젝트 기본 정보를 추가해주세요');
+			if (!goalValidation.hasData) missingItems.push('프로젝트 목표를 추가해주세요');
+			if (!studyValidation.hasData) missingItems.push('학습 계획을 추가해주세요');
+			// 기타 계획은 선택사항이므로 체크하지 않음
 
-		const missingItems: string[] = [];
-		if (!basicValidation.hasData) missingItems.push('프로젝트 기본 정보');
-		if (!goalValidation.hasData) missingItems.push('프로젝트 목표');
-		if (!studyValidation.hasData) missingItems.push('학습 계획');
-		// 기타 계획은 선택사항이므로 체크하지 않음
+			missingItems.push(...basicValidation.missingItems);
+			missingItems.push(...goalValidation.missingItems);
+			missingItems.push(...studyValidation.missingItems);
+			missingItems.push(...otherValidation.missingItems);
 
-		missingItems.push(...basicValidation.missingItems);
-		missingItems.push(...goalValidation.missingItems);
-		missingItems.push(...studyValidation.missingItems);
-		missingItems.push(...otherValidation.missingItems);
+			const hasData = basicValidation.hasData || goalValidation.hasData || studyValidation.hasData || otherValidation.hasData;
+			const isValid = basicValidation.isValid && goalValidation.isValid && studyValidation.isValid && otherValidation.isValid;
 
-		const hasData = basicValidation.hasData || goalValidation.hasData || studyValidation.hasData || otherValidation.hasData;
-		const isValid = basicValidation.isValid && goalValidation.isValid && studyValidation.isValid && otherValidation.isValid;
+			return {
+				hasData,
+				isValid,
+				missingItems
+			};
+		},
+		hasUnsavedChanges:
+			basicInfoHandler.hasUnsavedChanges ||
+			projectGoalHandler.hasUnsavedChanges ||
+			studyPlanHandler.hasUnsavedChanges ||
+			otherPlanHandler.hasUnsavedChanges,
+		saveAll: async () => {
+			try {
+				// 1단계: BasicInfo & ProjectGoal 먼저 저장
+				const [basicResult, goalResult] = await Promise.all([
+					basicInfoHandler.saveAll(),
+					projectGoalHandler.saveAll()
+				]);
 
-		return {
-			hasData,
-			isValid,
-			missingItems
-		};
-	}, [basicInfoHandler, projectGoalHandler, studyPlanHandler, otherPlanHandler]);
+				// ProjectGoal 저장 실패 시 조기 종료
+				if (!basicResult.success || !goalResult.success) {
+					const serverErrors: string[] = [];
+					if (!basicResult.success && basicResult.serverErrors) {
+						serverErrors.push(...basicResult.serverErrors);
+					}
+					if (!goalResult.success && goalResult.serverErrors) {
+						serverErrors.push(...goalResult.serverErrors);
+					}
+					return {
+						success: false,
+						serverErrors: serverErrors.length > 0 ? serverErrors : undefined
+					};
+				}
 
-	// 체크 함수를 상위 컴포넌트에 전달
-	useEffect(() => {
-		if (onCheckSaveStatus) {
-			onCheckSaveStatus.current = checkSaveStatus;
+				// 2단계: StudyPlan & OtherPlan 저장
+				// (StudyPlan batch API에서 임시 ID를 자동 처리하도록 수정됨)
+				const [studyResult, otherResult] = await Promise.all([
+					studyPlanHandler.saveAll(),
+					otherPlanHandler.saveAll()
+				]);
+
+				// 결과 통합
+				const allResults = [basicResult, goalResult, studyResult, otherResult];
+				const serverErrors: string[] = [];
+				allResults.forEach((result) => {
+					if (!result.success && result.serverErrors) {
+						serverErrors.push(...result.serverErrors);
+					}
+				});
+
+				return {
+					success: allResults.every(r => r.success),
+					serverErrors: serverErrors.length > 0 ? serverErrors : undefined
+				};
+			} catch (error) {
+				console.error('프로젝트 계획 저장 실패:', error);
+				return {
+					success: false,
+					serverErrors: ['일부 데이터 저장에 실패했습니다.']
+				};
+			}
 		}
-	}, [checkSaveStatus, onCheckSaveStatus]);
+	}), [basicInfoHandler, projectGoalHandler, studyPlanHandler, otherPlanHandler]);
+
+	// 통합 handler를 상위 컴포넌트에 전달
+	useEffect(() => {
+		if (onHandlerReady) {
+			onHandlerReady(unifiedHandler);
+		}
+	}, [onHandlerReady, unifiedHandler]);
 
 	useEffect(() => {
 		if (basicInfoHandler.data.length === 0 && basicInfoHandler.isLoading == false) {

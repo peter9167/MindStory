@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Calendar, Save } from 'lucide-react';
@@ -17,6 +17,7 @@ interface MonthlyPlanningProps {
   onManualSave?: () => Promise<void>;
   hasPendingChanges?: boolean;
   isAutoSaving?: boolean;
+  onHandlerReady?: (handler: any) => void;
 }
 
 export default function MonthlyPlanning({
@@ -26,6 +27,7 @@ export default function MonthlyPlanning({
   onManualSave,
   hasPendingChanges = false,
   isAutoSaving = false,
+  onHandlerReady
 }: MonthlyPlanningProps = {}) {
   const isEditMode = true;
 
@@ -150,6 +152,32 @@ export default function MonthlyPlanning({
       // 에러가 나도 치명적이지 않으므로 toast는 생략
     }
   };
+
+  // 통합 handler 생성 (stub - 월간 계획은 선택사항)
+  const unifiedHandler = useMemo(() => ({
+    checkSaveStatus: async () => {
+      // 월간 계획은 선택사항이므로 항상 valid
+      return {
+        hasData: monthlyPlans.length > 0,
+        isValid: true,
+        missingItems: []
+      };
+    },
+    hasUnsavedChanges: false, // 월간 계획은 자동 저장 방식을 사용
+    saveAll: async () => {
+      // 월간 계획은 별도 저장 로직 사용
+      return {
+        success: true
+      };
+    }
+  }), [monthlyPlans]);
+
+  // 통합 handler를 상위 컴포넌트에 전달
+  useEffect(() => {
+    if (onHandlerReady) {
+      onHandlerReady(unifiedHandler);
+    }
+  }, [onHandlerReady, unifiedHandler]);
 
   /**
    * SubjectStudy 기반으로 월간 계획 자동 생성

@@ -10,6 +10,7 @@ interface LearningRoadmapSectionProps {
 	onManualSave?: () => Promise<void>;
 	hasPendingChanges?: boolean;
 	isAutoSaving?: boolean;
+	onHandlerReady?: (handler: any) => void;
 }
 
 export default function LearningRoadmapSection({
@@ -18,7 +19,8 @@ export default function LearningRoadmapSection({
 	sessionId,
 	onManualSave,
 	hasPendingChanges = false,
-	isAutoSaving = false
+	isAutoSaving = false,
+	onHandlerReady
 }: LearningRoadmapSectionProps) {
 	return (
 		<div className="space-y-6">
@@ -58,6 +60,7 @@ export default function LearningRoadmapSection({
 				onManualSave={onManualSave}
 				hasPendingChanges={hasPendingChanges}
 				isAutoSaving={isAutoSaving}
+				onHandlerReady={onHandlerReady}
 			/>
 		</div>
 	);

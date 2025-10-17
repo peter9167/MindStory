@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -88,6 +88,7 @@ interface EmbeddedStrategicSubjectSelectionProps {
   onManualSave?: () => Promise<void>;
   hasPendingChanges?: boolean;
   isAutoSaving?: boolean;
+  onHandlerReady?: (handler: any) => void;
 }
 
 export default function EmbeddedStrategicSubjectSelection({
@@ -96,7 +97,8 @@ export default function EmbeddedStrategicSubjectSelection({
   sessionId,
   onManualSave,
   hasPendingChanges = false,
-  isAutoSaving = false
+  isAutoSaving = false,
+  onHandlerReady
 }: EmbeddedStrategicSubjectSelectionProps) {
 
   // 기본 정보 상태
@@ -182,26 +184,80 @@ export default function EmbeddedStrategicSubjectSelection({
     }
   }, [sessionId, basicInfo, educationLevel]);
 
-  // 모든 데이터 저장 - 현재 사용하지 않음 (개별 섹션별 저장 버튼만 사용)
-  // const handleSaveAll = useCallback(async () => {
-  //   try {
-  //     // 기본 정보 먼저 저장
-  //     await saveBasicInfo();
-  //
-  //     // 4개의 배치 저장 병렬 실행
-  //     await Promise.all([
-  //       strategicSubjectsHandler.saveAll(),
-  //       strategicPlansHandler.saveAll(),
-  //       otherSubjectsHandler.saveAll(),
-  //       examScopesHandler.saveAll()
-  //     ]);
-  //
-  //     toast.success('모든 데이터가 저장되었습니다.');
-  //   } catch (error) {
-  //     console.error('저장 실패:', error);
-  //     toast.error('일부 데이터 저장에 실패했습니다.');
-  //   }
-  // }, [saveBasicInfo, strategicSubjectsHandler, strategicPlansHandler, otherSubjectsHandler, examScopesHandler]);
+  // 통합 handler 생성 (4개의 sub-handler + basicInfo를 통합)
+  const unifiedHandler = useMemo(() => ({
+    checkSaveStatus: async () => {
+      const strategicValidation = await strategicSubjectsHandler.checkSaveStatus();
+      const plansValidation = await strategicPlansHandler.checkSaveStatus();
+      const otherValidation = await otherSubjectsHandler.checkSaveStatus();
+      const examValidation = await examScopesHandler.checkSaveStatus();
+
+      const missingItems: string[] = [];
+
+      // 전략과목은 필수
+      if (!strategicValidation.hasData) missingItems.push('전략과목을 추가해주세요');
+      if (!plansValidation.hasData) missingItems.push('전략과목 계획을 추가해주세요');
+      // 기타과목과 시험범위는 선택사항
+
+      missingItems.push(...strategicValidation.missingItems);
+      missingItems.push(...plansValidation.missingItems);
+      missingItems.push(...otherValidation.missingItems);
+      missingItems.push(...examValidation.missingItems);
+
+      const hasData = strategicValidation.hasData || plansValidation.hasData || otherValidation.hasData || examValidation.hasData;
+      const isValid = strategicValidation.isValid && plansValidation.isValid && otherValidation.isValid && examValidation.isValid;
+
+      return {
+        hasData,
+        isValid,
+        missingItems
+      };
+    },
+    hasUnsavedChanges:
+      strategicSubjectsHandler.hasUnsavedChanges ||
+      strategicPlansHandler.hasUnsavedChanges ||
+      otherSubjectsHandler.hasUnsavedChanges ||
+      examScopesHandler.hasUnsavedChanges,
+    saveAll: async () => {
+      try {
+        // 기본 정보 먼저 저장
+        await saveBasicInfo();
+
+        // 4개의 배치 저장 병렬 실행
+        const results = await Promise.all([
+          strategicSubjectsHandler.saveAll(),
+          strategicPlansHandler.saveAll(),
+          otherSubjectsHandler.saveAll(),
+          examScopesHandler.saveAll()
+        ]);
+
+        const serverErrors: string[] = [];
+        results.forEach((result) => {
+          if (!result.success && result.serverErrors) {
+            serverErrors.push(...result.serverErrors);
+          }
+        });
+
+        return {
+          success: results.every(r => r.success),
+          serverErrors: serverErrors.length > 0 ? serverErrors : undefined
+        };
+      } catch (error) {
+        console.error('저장 실패:', error);
+        return {
+          success: false,
+          serverErrors: ['일부 데이터 저장에 실패했습니다.']
+        };
+      }
+    }
+  }), [saveBasicInfo, strategicSubjectsHandler, strategicPlansHandler, otherSubjectsHandler, examScopesHandler]);
+
+  // 통합 handler를 상위 컴포넌트에 전달
+  useEffect(() => {
+    if (onHandlerReady) {
+      onHandlerReady(unifiedHandler);
+    }
+  }, [onHandlerReady, unifiedHandler]);
 
   // 개별 섹션 저장 함수들
   const handleSaveCurrentGrades = useCallback(async () => {

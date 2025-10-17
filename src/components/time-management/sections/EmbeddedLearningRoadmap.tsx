@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -52,6 +52,7 @@ interface EmbeddedLearningRoadmapProps {
   onManualSave?: () => Promise<void>;
   hasPendingChanges?: boolean;
   isAutoSaving?: boolean;
+  onHandlerReady?: (handler: any) => void;
 }
 
 export default function EmbeddedLearningRoadmap({
@@ -60,7 +61,8 @@ export default function EmbeddedLearningRoadmap({
   sessionId,
   onManualSave,
   hasPendingChanges = false,
-  isAutoSaving = false
+  isAutoSaving = false,
+  onHandlerReady
 }: EmbeddedLearningRoadmapProps) {
 
   // Study Goals 상태 (단일 객체)
@@ -91,6 +93,76 @@ export default function EmbeddedLearningRoadmap({
     validate: validateRoadmapOtherPlans,
     loadData: roadmapOtherPlanApi.getAll
   });
+
+  // 통합 handler 생성 (2개의 sub-handler + studyGoals를 통합)
+  const unifiedHandler = useMemo(() => ({
+    checkSaveStatus: async () => {
+      const subjectValidation = await subjectStudiesHandler.checkSaveStatus();
+      const plansValidation = await studyPlansHandler.checkSaveStatus();
+
+      const missingItems: string[] = [];
+
+      // studyGoals 필수 확인
+      if (!studyGoals?.periodStartDate) missingItems.push('기간 시작일을 설정해주세요');
+      if (!studyGoals?.periodEndDate) missingItems.push('기간 종료일을 설정해주세요');
+
+      // 과목별 학습 내용은 필수
+      if (!subjectValidation.hasData) missingItems.push('과목별 학습 내용을 추가해주세요');
+      // 기타 학습 계획은 선택사항
+
+      missingItems.push(...subjectValidation.missingItems);
+      missingItems.push(...plansValidation.missingItems);
+
+      const hasData = subjectValidation.hasData || plansValidation.hasData;
+      const isValid = subjectValidation.isValid && plansValidation.isValid && !!(studyGoals?.periodStartDate && studyGoals?.periodEndDate);
+
+      return {
+        hasData,
+        isValid,
+        missingItems
+      };
+    },
+    hasUnsavedChanges:
+      subjectStudiesHandler.hasUnsavedChanges ||
+      studyPlansHandler.hasUnsavedChanges,
+    saveAll: async () => {
+      try {
+        // studyGoals는 saveStudyGoals 함수를 사용 (별도 선언되어 있음)
+        // 먼저 이 함수가 선언된 후에 사용되도록 saveAll은 나중에 정의
+
+        // 2개의 배치 저장 병렬 실행
+        const results = await Promise.all([
+          subjectStudiesHandler.saveAll(),
+          studyPlansHandler.saveAll()
+        ]);
+
+        const serverErrors: string[] = [];
+        results.forEach((result) => {
+          if (!result.success && result.serverErrors) {
+            serverErrors.push(...result.serverErrors);
+          }
+        });
+
+        return {
+          success: results.every(r => r.success),
+          serverErrors: serverErrors.length > 0 ? serverErrors : undefined
+        };
+      } catch (error) {
+        console.error('저장 실패:', error);
+        return {
+          success: false,
+          serverErrors: ['일부 데이터 저장에 실패했습니다.']
+        };
+      }
+    }
+  }), [subjectStudiesHandler, studyPlansHandler, studyGoals]);
+
+  // 통합 handler를 상위 컴포넌트에 전달
+  useEffect(() => {
+    if (onHandlerReady) {
+      onHandlerReady(unifiedHandler);
+    }
+  }, [onHandlerReady, unifiedHandler]);
 
   // Study Goals 로드
   useEffect(() => {

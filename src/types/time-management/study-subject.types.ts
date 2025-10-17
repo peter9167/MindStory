@@ -5,8 +5,23 @@
 import { Prisma } from '@prisma/client';
 import { Priority } from './common.types';
 
-// Prisma 생성 타입
-export type StudySubject = Prisma.StudySubjectGetPayload<{}>;
+// 학습 기간 타입
+export type LearningPeriod = '1주' | '2주' | '3주' | '1개월' | '2개월' | '3개월이상' | '6개월이상';
+
+// 프론트엔드 전용 StudySubject 타입 (DB 관련 필드 제외)
+export interface StudySubject {
+  id: string;
+  subject: string;
+  textbook: string;
+  purpose: string;
+  priority: '높음' | '보통' | '낮음';
+  weeklyHours: number | null; // 분 단위
+  learningPeriod: LearningPeriod | null;
+  rolePerformance: string;
+}
+
+// Prisma DB 타입 (백엔드 API에서 필요시 사용)
+export type StudySubjectDB = Prisma.StudySubjectGetPayload<Record<string, never>>;
 
 // 생성/업데이트용 타입들
 export type StudySubjectCreateInput = Prisma.StudySubjectCreateInput;

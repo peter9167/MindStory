@@ -11,7 +11,7 @@ import {
 	Plus,
 	Save
 } from 'lucide-react';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ObservationRow } from '../../self-observation/SelfObservationManager';
 import SelfObservationTable from '../../self-observation/SelfObservationTable';
@@ -30,16 +30,13 @@ export interface ObservationRecord {
 interface SelfObservationSectionProps {
 	isEditMode: boolean;
 	sessionId: string;
-	onCheckCompletion?: React.MutableRefObject<(() => Promise<{
-		isCompleted: boolean;
-		missingItems: string[];
-	}>) | null>;
+	onHandlerReady?: (handler: any) => void;
 }
 
 export default function SelfObservationSection({
 	isEditMode,
 	sessionId,
-	onCheckCompletion
+	onHandlerReady
 }: SelfObservationSectionProps) {
 	// 1. 자기 관찰 기본 설정 상태 (FixedScheduleSection의 settingsData 패턴)
 	const [settingsData, setSettingsData] = useState<{
@@ -238,47 +235,135 @@ export default function SelfObservationSection({
 		}
 	};
 
-	/**
-	 * 완료 조건 체크 함수
-	 */
-	const checkCompletionStatus = useCallback(async (): Promise<{
-		isCompleted: boolean;
-		missingItems: string[];
-	}> => {
-		const missingItems: string[] = [];
+	// 통합 handler 생성
+	const unifiedHandler = useMemo(() => ({
+		checkSaveStatus: async () => {
+			const missingItems: string[] = [];
 
-		// 1. 관찰 날짜 체크
-		if (!settingsData.observationDate?.trim()) {
-			missingItems.push('관찰 날짜를 설정해주세요');
+			// 1. 관찰 날짜 체크
+			if (!settingsData.observationDate?.trim()) {
+				missingItems.push('관찰 날짜를 설정해주세요');
+			}
+
+			// 2. 시간대별 기록 체크 (하나라도 내용이 있으면 됨)
+			const hasValidRecords = recordsData.records.some(record => {
+				return (
+					record.activity?.trim() ||
+					record.startTime?.trim() ||
+					record.endTime?.trim() ||
+					record.obstacleFactors?.trim() ||
+					record.conversionMethod?.trim()
+				);
+			});
+
+			if (!hasValidRecords) {
+				missingItems.push('시간대별 자기 관찰 기록을 하나 이상 추가해주세요');
+			}
+
+			const hasData = settingsData.observationDate?.trim() || recordsData.records.length > 0;
+			const isValid = missingItems.length === 0;
+
+			return {
+				hasData,
+				isValid,
+				missingItems
+			};
+		},
+		// SelfObservationSection은 useBatchDataHandler를 사용하지 않으므로
+		// 간단하게 항상 true를 반환하여 완료 시 항상 저장하도록 함
+		hasUnsavedChanges: true,
+		saveAll: async () => {
+			try {
+				if (!settingsData.observationDate) {
+					return {
+						success: false,
+						serverErrors: ['관찰 날짜를 설정해주세요.']
+					};
+				}
+
+				// 기존 handleSave 로직 사용
+				const currentData = await selfObservationBatchApi.get(sessionId);
+
+				const settingsOperations: any = {
+					create: [],
+					update: []
+				};
+
+				const recordsOperations: any = {
+					create: [],
+					update: [],
+					delete: recordsData.deletedRecordIds || []
+				};
+
+				// 설정 operations 생성
+				if (currentData && currentData.id) {
+					settingsOperations.update.push({
+						id: currentData.id,
+						data: {
+							observationDate: settingsData.observationDate
+						}
+					});
+				} else {
+					settingsOperations.create.push({
+						observationDate: settingsData.observationDate
+					});
+				}
+
+				// 기록 operations 생성
+				recordsData.records.forEach((record) => {
+					if (!record.id || record.id.startsWith('temp-') || record.id.startsWith('record-')) {
+						recordsOperations.create.push({
+							activity: record.activity,
+							startTime: record.startTime,
+							endTime: record.endTime,
+							satisfactionLevel: record.satisfactionLevel,
+							obstacleFactors: record.obstacleFactors,
+							conversionMethod: record.conversionMethod
+						});
+					} else {
+						recordsOperations.update.push({
+							id: record.id,
+							data: {
+								activity: record.activity,
+								startTime: record.startTime,
+								endTime: record.endTime,
+								satisfactionLevel: record.satisfactionLevel,
+								obstacleFactors: record.obstacleFactors,
+								conversionMethod: record.conversionMethod
+							}
+						});
+					}
+				});
+
+				// 배치 API 호출
+				await selfObservationBatchApi.batch({
+					sessionId,
+					settingsOperations,
+					recordsOperations
+				});
+
+				// 저장 후 데이터 다시 로드
+				await loadData();
+
+				return {
+					success: true
+				};
+			} catch (error) {
+				console.error('자기 관찰 저장 실패:', error);
+				return {
+					success: false,
+					serverErrors: ['저장 중 오류가 발생했습니다.']
+				};
+			}
 		}
+	}), [settingsData, recordsData, sessionId, loadData]);
 
-		// 2. 시간대별 기록 체크 (하나라도 내용이 있으면 됨)
-		const hasValidRecords = recordsData.records.some(record => {
-			return (
-				record.activity?.trim() ||
-				record.startTime?.trim() ||
-				record.endTime?.trim() ||
-				record.obstacleFactors?.trim() ||
-				record.conversionMethod?.trim()
-			);
-		});
-
-		if (!hasValidRecords) {
-			missingItems.push('시간대별 자기 관찰 기록을 하나 이상 추가해주세요');
-		}
-
-		return {
-			isCompleted: missingItems.length === 0,
-			missingItems
-		};
-	}, [settingsData.observationDate, recordsData.records]);
-
-	// onCheckCompletion prop에 함수 설정
+	// 통합 handler를 상위 컴포넌트에 전달
 	useEffect(() => {
-		if (onCheckCompletion) {
-			onCheckCompletion.current = checkCompletionStatus;
+		if (onHandlerReady) {
+			onHandlerReady(unifiedHandler);
 		}
-	}, [checkCompletionStatus, onCheckCompletion]);
+	}, [onHandlerReady, unifiedHandler]);
 
 	/**
 	 * 관찰 데이터 행 업데이트

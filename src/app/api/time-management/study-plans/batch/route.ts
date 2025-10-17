@@ -12,7 +12,7 @@ export const POST = createBatchApiHandler({
       if (!data.targetGoal?.trim()) errors.push('도달 목표');
       if (!data.resources?.trim()) errors.push('활용 자원');
       if (!data.expectedHours) errors.push('예상 시간');
-      if (!data.projectGoalId) errors.push('연결된 목표');
+      // projectGoalId는 선택사항 (임시 ID 처리를 위해)
     }
 
     if (operation === 'update') {
@@ -20,7 +20,6 @@ export const POST = createBatchApiHandler({
       if (data.learningContent !== undefined && !data.learningContent?.trim()) errors.push('학습 내용');
       if (data.targetGoal !== undefined && !data.targetGoal?.trim()) errors.push('도달 목표');
       if (data.resources !== undefined && !data.resources?.trim()) errors.push('활용 자원');
-      if (data.projectGoalId !== undefined && !data.projectGoalId) errors.push('연결된 목표');
     }
 
     return errors.length > 0 ? `다음 항목을 확인해주세요: ${errors.join(', ')}` : null;
@@ -49,9 +48,16 @@ export const POST = createBatchApiHandler({
   },
   relationField: 'projectPlan',
   mapCreateFields: (data, userId, sessionId, relationData) => {
+    // 임시 ID 처리: temp-로 시작하면 null로 변환
+    let projectGoalId = data.projectGoalId || null;
+    if (projectGoalId && typeof projectGoalId === 'string' && projectGoalId.startsWith('temp-')) {
+      console.log('⚠️ StudyPlan: 임시 ID 감지, null로 변환:', projectGoalId);
+      projectGoalId = null;
+    }
+
     const mappedData = {
       projectPlanId: relationData.id,
-      projectGoalId: data.projectGoalId || null,
+      projectGoalId,
       subject: data.subject.trim(),
       learningContent: data.learningContent.trim(),
       targetGoal: data.targetGoal.trim(),
@@ -63,7 +69,8 @@ export const POST = createBatchApiHandler({
     console.log('🎯 StudyPlan mapCreateFields:', {
       input: data,
       output: mappedData,
-      relationData: relationData?.id
+      relationData: relationData?.id,
+      tempIdDetected: data.projectGoalId?.startsWith?.('temp-')
     });
 
     return mappedData;
