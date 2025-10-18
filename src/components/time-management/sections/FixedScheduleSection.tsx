@@ -39,6 +39,7 @@ import {
 
 import HoursTimePicker from '@/components/ui/hours-time-picker';
 
+import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
 import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
 import type { TimeSlotUpdateFields } from '@/types/time-management';
 import { FixedScheduleSettings } from '@/types/time-management';
@@ -60,6 +61,9 @@ export default function FixedScheduleSection({
 	sessionId,
 	onHandlerReady
 }: FixedScheduleSectionProps) {
+	// TimeSlot 동기화 Context
+	const { emitTimeSlotEvent } = useTimeSlotSync();
+
 	// 배치 데이터 핸들러로 고정 스케줄 설정 관리
 	const settingsHandler = useBatchDataHandler({
 		apiEndpoint: '/api/time-management/fixed-schedule-settings/batch',
@@ -326,15 +330,27 @@ export default function FixedScheduleSection({
 
 		// 새로운 시간 슬롯 추가
 		const uniqueId = `temp-${Date.now()}`;
-		timeSlotsHandler.addItem({
+		const newTimeSlot = {
 			id: uniqueId,
 			fixedScheduleId,
 			startDateTime,
 			endDateTime,
 			activity,
 			isFixed: timeType === 'fixed',
-			studyHours: durationMinutes
-		} as any);
+			studyHours: durationMinutes,
+			netStudyTimeId: null,
+			netStudyTime: null,
+			createdAt: new Date(),
+			updatedAt: new Date()
+		};
+
+		timeSlotsHandler.addItem(newTimeSlot as any);
+
+		// 자기 관찰 섹션에 이벤트 발행
+		emitTimeSlotEvent({
+			type: 'ADD',
+			timeSlot: newTimeSlot
+		});
 
 		toast.success(`시간 슬롯이 추가되었습니다.`);
 	};
@@ -770,10 +786,25 @@ export default function FixedScheduleSection({
 						timeSlots={timeSlotsHandler.data}
 						isEditMode={isEditMode}
 						onUpdateTimeSlot={(id, updates: TimeSlotUpdateFields) => {
+							// 로컬 상태 업데이트
 							timeSlotsHandler.updateItem(id, updates);
+
+							// 자기 관찰 섹션에 업데이트 이벤트 발행
+							emitTimeSlotEvent({
+								type: 'UPDATE',
+								id,
+								timeSlot: updates
+							});
 						}}
 						onDeleteTimeSlot={(id) => {
+							// 로컬 상태에서 삭제
 							timeSlotsHandler.deleteItem(id);
+
+							// 자기 관찰 섹션에 삭제 이벤트 발행
+							emitTimeSlotEvent({
+								type: 'DELETE',
+								id
+							});
 						}}
 						onAddTimeSlot={handleAddTimeSlotToCalendar}
 						onViewChange={setCurrentView}

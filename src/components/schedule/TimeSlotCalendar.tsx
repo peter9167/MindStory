@@ -22,6 +22,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import ActivityCombobox from '@/components/ui/activity-combobox';
+import { DEFAULT_CATEGORIES } from '@/components/self-observation/SelfObservationManager';
 
 // FullCalendar 이벤트 인터페이스
 interface CalendarEvent {
@@ -91,6 +93,8 @@ export default function TimeSlotCalendar({
 	const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 	const [pendingTimeSlot, setPendingTimeSlot] = useState<{ start: Date; end: Date } | null>(null);
 	const [activityInput, setActivityInput] = useState('');
+	const [isCustomInput, setIsCustomInput] = useState(false);
+	const [customInputValue, setCustomInputValue] = useState('');
 
 	// 모바일 감지
 	useEffect(() => {
@@ -152,10 +156,15 @@ export default function TimeSlotCalendar({
 
 	// 시간 슬롯 추가 다이얼로그 핸들러
 	const handleAddTimeSlot = (timeType: 'fixed' | 'available') => {
-		if (!pendingTimeSlot || !activityInput.trim()) {
-			if (!activityInput.trim()) {
-				toast.error('활동 내용을 입력해주세요.');
-			}
+		if (!pendingTimeSlot) return;
+
+		// 직접 입력 모드인 경우 customInputValue 사용, 아니면 activityInput 사용
+		const finalActivity = isCustomInput
+			? customInputValue.trim()
+			: activityInput.trim();
+
+		if (!finalActivity) {
+			toast.error('활동 내용을 입력해주세요.');
 			return;
 		}
 
@@ -164,12 +173,14 @@ export default function TimeSlotCalendar({
 				pendingTimeSlot.start,
 				pendingTimeSlot.end,
 				timeType,
-				activityInput.trim()
+				finalActivity
 			);
 			toast.success('시간 슬롯이 추가되었습니다.');
 			setIsAddDialogOpen(false);
 			setPendingTimeSlot(null);
 			setActivityInput('');
+			setIsCustomInput(false);
+			setCustomInputValue('');
 		} catch {
 			toast.error('시간 슬롯 추가 중 오류가 발생했습니다.');
 		}
@@ -179,6 +190,8 @@ export default function TimeSlotCalendar({
 		setIsAddDialogOpen(false);
 		setPendingTimeSlot(null);
 		setActivityInput('');
+		setIsCustomInput(false);
+		setCustomInputValue('');
 	};
 
 	return (
@@ -411,21 +424,47 @@ export default function TimeSlotCalendar({
 							</div>
 						)}
 
-						{/* 활동 내용 입력 */}
+						{/* 활동 내용 선택 */}
 						<div className="space-y-2">
 							<Label htmlFor="activity">활동 내용 <span className="text-red-500">*</span></Label>
-							<Input
-								id="activity"
-								value={activityInput}
-								onChange={(e) => setActivityInput(e.target.value)}
-								placeholder="예: 수학 공부, 점심 식사, 운동 등"
-								onKeyDown={(e) => {
-									// Enter 키로 가용시간 추가 (기본 액션)
-									if (e.key === 'Enter' && activityInput.trim()) {
-										handleAddTimeSlot('available');
+							<ActivityCombobox
+								categories={DEFAULT_CATEGORIES}
+								value={isCustomInput ? 'custom' : activityInput}
+								onChange={(value) => {
+									if (value === 'custom') {
+										setIsCustomInput(true);
+										setActivityInput('');
+										setCustomInputValue('');
+									} else {
+										setIsCustomInput(false);
+										setActivityInput(value);
+										setCustomInputValue('');
 									}
 								}}
+								placeholder="활동 선택"
+								className="w-full"
 							/>
+
+							{/* 직접 입력 모드 */}
+							{isCustomInput && (
+								<div className="mt-2 space-y-2">
+									<Input
+										value={customInputValue}
+										onChange={(e) => setCustomInputValue(e.target.value)}
+										placeholder="활동 내용을 입력하세요"
+										onKeyDown={(e) => {
+											// Enter 키로 가용시간 추가 (기본 액션)
+											if (e.key === 'Enter' && customInputValue.trim()) {
+												handleAddTimeSlot('available');
+											}
+										}}
+										autoFocus
+									/>
+									<div className="text-xs text-gray-500">
+										Enter: 가용시간으로 추가
+									</div>
+								</div>
+							)}
 						</div>
 					</div>
 

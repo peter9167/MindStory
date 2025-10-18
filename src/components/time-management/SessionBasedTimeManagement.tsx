@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { TimeSlotSyncProvider } from '@/contexts/TimeSlotSyncContext';
 import SectionWrapper from './SectionWrapper';
 import StudyStatusSection from './sections/StudyStatusSection';
 import ProjectPlanningSection from './sections/ProjectPlanningSection';
@@ -383,8 +384,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8 pb-16">
+    <TimeSlotSyncProvider>
+      <div className="min-h-screen bg-gray-50">
+        <div className="container mx-auto px-4 py-8 pb-16">
         {/* 페이지 헤더 */}
         <div className="mb-8">
           {/* 뒤로가기 버튼 */}
@@ -610,7 +612,8 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
           items={validationModal.items}
         />
 
+        </div>
       </div>
-    </div>
+    </TimeSlotSyncProvider>
   );
 }

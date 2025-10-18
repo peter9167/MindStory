@@ -190,6 +190,32 @@ export async function POST(request: NextRequest) {
           // DELETE 작업 먼저 처리
           if (recordsOperations.delete && recordsOperations.delete.length > 0) {
             try {
+              // 삭제할 레코드들의 sourceTimeSlotId 조회
+              const recordsToDelete = await tx.selfObservationRecord.findMany({
+                where: {
+                  id: { in: recordsOperations.delete },
+                  selfObservationId: currentSettings.id
+                },
+                select: {
+                  id: true,
+                  sourceTimeSlotId: true
+                }
+              });
+
+              // sourceTimeSlotId가 있는 경우 TimeSlot도 삭제 (양방향 삭제)
+              const timeSlotIdsToDelete = recordsToDelete
+                .filter(r => r.sourceTimeSlotId)
+                .map(r => r.sourceTimeSlotId as string);
+
+              if (timeSlotIdsToDelete.length > 0) {
+                await tx.timeSlot.deleteMany({
+                  where: {
+                    id: { in: timeSlotIdsToDelete }
+                  }
+                });
+              }
+
+              // SelfObservationRecord 삭제
               await tx.selfObservationRecord.deleteMany({
                 where: {
                   id: { in: recordsOperations.delete },
