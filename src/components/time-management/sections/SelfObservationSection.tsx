@@ -41,7 +41,7 @@ export default function SelfObservationSection({
 	onHandlerReady
 }: SelfObservationSectionProps) {
 	// TimeSlot 동기화 Context
-	const { subscribeToTimeSlotEvents } = useTimeSlotSync();
+	const { subscribeToTimeSlotEvents, emitSelfObservationEvent } = useTimeSlotSync();
 
 	// useAutoSave 훅 사용
 	const settingsHandler = useAutoSave<SelfObservation>({
@@ -72,6 +72,12 @@ export default function SelfObservationSection({
 		recordsHandlerRef.current = recordsHandler;
 	}, [recordsHandler]);
 
+	// settingsHandler도 ref에 저장 (무한 루프 방지)
+	const settingsHandlerRef = React.useRef(settingsHandler);
+	React.useEffect(() => {
+		settingsHandlerRef.current = settingsHandler;
+	}, [settingsHandler]);
+
 	// ValidationModal 상태
 	const [validationModal, setValidationModal] = React.useState<{
 		isOpen: boolean;
@@ -89,7 +95,7 @@ export default function SelfObservationSection({
 	// ObservationRecord를 ObservationRow로 변환
 	const convertToObservationRows = (records: SelfObservationRecord[]): ObservationRow[] => {
 		return records.map(record => {
-			// 만족도 숫자를 문자열로 변환
+			// 만족도 숫자를 문자열로 변환 (0은 미선택 상태 = 빈 문자열)
 			const satisfactionMap: Record<number, string> = {
 				5: 'very-satisfied',
 				4: 'satisfied',
@@ -103,7 +109,7 @@ export default function SelfObservationSection({
 				obstacleFactors: record.obstacleFactors || '',
 				startTime: String(record.startTime),
 				endTime: String(record.endTime),
-				interruption: satisfactionMap[record.satisfactionLevel] || 'normal',
+				interruption: record.satisfactionLevel > 0 ? (satisfactionMap[record.satisfactionLevel] || '') : '',
 				content: record.activity,
 				method: record.conversionMethod || '',
 				isAutoLoaded: record.isAutoLoaded
@@ -113,7 +119,7 @@ export default function SelfObservationSection({
 
 	// TimeSlot → ObservationRecord 변환 (자동 로드용)
 	const convertTimeSlotsToRecords = useCallback((timeSlots: any[]): SelfObservationRecord[] => {
-		const selfObservation = settingsHandler.data[0];
+		const selfObservation = settingsHandlerRef.current.data[0];
 		if (!selfObservation) return [];
 
 		return timeSlots.map(slot => {
@@ -139,7 +145,7 @@ export default function SelfObservationSection({
 				updatedAt: new Date()
 			};
 		});
-	}, [settingsHandler.data]);
+	}, []);
 
 	// 날짜 범위에 따라 TimeSlot 자동 로드
 	const loadTimeSlotsForDateRange = useCallback(async (startDate: Date, endDate: Date) => {
@@ -188,25 +194,28 @@ export default function SelfObservationSection({
 	// TimeSlot 이벤트 리스너 (주간 시간표 → 자기 관찰)
 	useEffect(() => {
 		const unsubscribe = subscribeToTimeSlotEvents((event) => {
-			// 날짜 범위가 설정되지 않았으면 무시
-			const settings = settingsHandler.data[0];
+			// 날짜 범위가 설정되지 않았으면 무시 (ref 사용)
+			const settings = settingsHandlerRef.current.data[0];
 			if (!settings?.observationStartDate || !settings?.observationEndDate) {
 				return;
 			}
 
-			const startDate = new Date(settings.observationStartDate);
-			const endDate = new Date(settings.observationEndDate);
+			const startDateDay = dayjs(settings.observationStartDate).startOf('day');
+			const endDateDay = dayjs(settings.observationEndDate).startOf('day');
 
 			switch (event.type) {
 				case 'ADD': {
 					const timeSlot = event.timeSlot;
-					const slotDate = new Date(timeSlot.startDateTime);
+					const slotDateDay = dayjs(timeSlot.startDateTime).startOf('day');
 
-					// 날짜 범위 내의 TimeSlot인지 확인
-					if (slotDate >= startDate && slotDate <= endDate) {
+					// 날짜 범위 내의 TimeSlot인지 확인 (시간 제외, 날짜만 비교)
+					if ((slotDateDay.isAfter(startDateDay) || slotDateDay.isSame(startDateDay)) &&
+					    (slotDateDay.isBefore(endDateDay) || slotDateDay.isSame(endDateDay))) {
 						// 중복 체크: 이미 동일한 sourceTimeSlotId가 있는지 확인
 						const exists = recordsHandlerRef.current.data.some(r => r.sourceTimeSlotId === timeSlot.id);
-						if (exists) return;
+						if (exists) {
+							return;
+						}
 
 						// TimeSlot → ObservationRecord 변환
 						const startDateTime = dayjs(timeSlot.startDateTime);
@@ -275,14 +284,15 @@ export default function SelfObservationSection({
 		});
 
 		return () => unsubscribe();
-	}, [subscribeToTimeSlotEvents, settingsHandler.data]);
+	}, [subscribeToTimeSlotEvents]);
 
 	// 통합 handler 생성
 	const unifiedHandler = useMemo(() => ({
 		checkSaveStatus: async () => {
 			const missingItems: string[] = [];
 
-			// 1. 관찰 날짜 범위 체크
+			// 1. 관찰 날짜 범위 체크 (ref 사용)
+			const currentSettings = settingsHandlerRef.current.data[0];
 			if (!currentSettings?.observationStartDate || !currentSettings?.observationEndDate) {
 				missingItems.push('관찰 날짜 범위(시작일~종료일)를 설정해주세요');
 			}
@@ -311,7 +321,7 @@ export default function SelfObservationSection({
 				missingItems
 			};
 		}
-	}), [currentSettings]);
+	}), []);
 
 	// 통합 handler를 상위 컴포넌트에 전달
 	useEffect(() => {
@@ -324,6 +334,8 @@ export default function SelfObservationSection({
 	 * 관찰 데이터 행 업데이트
 	 */
 	const handleUpdateRow = useCallback((id: string, updatedRow: Partial<ObservationRow>) => {
+		const record = recordsHandlerRef.current.data.find(r => r.id === id);
+
 		// ObservationRow를 ObservationRecord로 역변환
 		const recordUpdate: Partial<SelfObservationRecord> = {};
 
@@ -338,7 +350,7 @@ export default function SelfObservationSection({
 			recordUpdate.endTime = parseInt(updatedRow.endTime);
 		}
 		if (updatedRow.interruption !== undefined) {
-			// 만족도는 숫자로 변환
+			// 만족도는 숫자로 변환 (빈 문자열은 0 = 미선택)
 			const satisfactionMap: Record<string, number> = {
 				'very-satisfied': 5,
 				'satisfied': 4,
@@ -346,7 +358,7 @@ export default function SelfObservationSection({
 				'dissatisfied': 2,
 				'very-dissatisfied': 1
 			};
-			recordUpdate.satisfactionLevel = satisfactionMap[updatedRow.interruption] || 3;
+			recordUpdate.satisfactionLevel = updatedRow.interruption ? (satisfactionMap[updatedRow.interruption] || 0) : 0;
 		}
 		if (updatedRow.obstacleFactors !== undefined) {
 			recordUpdate.obstacleFactors = updatedRow.obstacleFactors || null;
@@ -356,7 +368,40 @@ export default function SelfObservationSection({
 		}
 
 		recordsHandlerRef.current.updateItem(id, recordUpdate);
-	}, []);
+
+		// 역방향 동기화: sourceTimeSlotId가 있으면 TimeSlot도 업데이트
+		if (record?.sourceTimeSlotId) {
+			const timeSlotUpdate: {
+				sourceTimeSlotId: string;
+				activity?: string;
+				startTimeMinutes?: number;
+				endTimeMinutes?: number;
+			} = {
+				sourceTimeSlotId: record.sourceTimeSlotId
+			};
+
+			if (recordUpdate.activity !== undefined) {
+				timeSlotUpdate.activity = recordUpdate.activity;
+			}
+
+			// 시간 변경 시 분 단위로 전달 (날짜는 FixedScheduleSection에서 원본 유지)
+			if (recordUpdate.startTime !== undefined) {
+				timeSlotUpdate.startTimeMinutes = recordUpdate.startTime;
+			}
+
+			if (recordUpdate.endTime !== undefined) {
+				timeSlotUpdate.endTimeMinutes = recordUpdate.endTime;
+			}
+
+			// activity, startTimeMinutes, endTimeMinutes 중 하나라도 변경되었으면 이벤트 발행
+			if (timeSlotUpdate.activity !== undefined || timeSlotUpdate.startTimeMinutes !== undefined || timeSlotUpdate.endTimeMinutes !== undefined) {
+				emitSelfObservationEvent({
+					type: 'UPDATE',
+					...timeSlotUpdate
+				});
+			}
+		}
+	}, [emitSelfObservationEvent]);
 
 	/**
 	 * 관찰 데이터 행 삭제
@@ -371,8 +416,17 @@ export default function SelfObservationSection({
 
 		if (window.confirm(confirmMessage)) {
 			recordsHandlerRef.current.deleteItem(id);
+
+			// 역방향 동기화: sourceTimeSlotId가 있으면 TimeSlot도 삭제
+			if (record?.sourceTimeSlotId) {
+				emitSelfObservationEvent({
+					type: 'DELETE',
+					id: id,
+					sourceTimeSlotId: record.sourceTimeSlotId
+				});
+			}
 		}
-	}, []);
+	}, [emitSelfObservationEvent]);
 
 	// 날짜 변경 핸들러
 	const handleDateChange = (field: 'observationStartDate' | 'observationEndDate', date: string) => {
@@ -519,6 +573,7 @@ export default function SelfObservationSection({
 					) : (
 						<SelfObservationTable
 							data={convertToObservationRows(recordsHandler.data)}
+							sessionId={sessionId}
 							isEditMode={isEditMode}
 							onUpdate={handleUpdateRow}
 							onDelete={handleDeleteRow}

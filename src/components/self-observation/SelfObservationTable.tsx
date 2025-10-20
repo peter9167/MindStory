@@ -17,8 +17,9 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { formatMinutesToTimeString } from '@/lib/time-utils';
 import { Check, ChevronDown, ChevronRight, Trash2, X } from 'lucide-react';
-import React, { useCallback, useMemo, useState } from 'react';
-import { DEFAULT_CATEGORIES, ObservationRow } from './SelfObservationManager';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ObservationRow } from './SelfObservationManager';
+import { DEFAULT_CATEGORIES, type ActivityCategory } from '@/lib/constants/activity-categories';
 
 // 시간 슬롯 정보
 interface TimeSlotInfo {
@@ -92,7 +93,8 @@ const OBSTACLE_SUGGESTIONS = {
 
 interface SelfObservationTableProps {
 	data: ObservationRow[];
-	categories?: { id: string; label: string; activities: string[] }[];
+	categories?: ActivityCategory[];
+	sessionId: string;
 	isEditMode: boolean;
 	onUpdate: (id: string, updatedRow: Partial<ObservationRow>) => void;
 	onDelete: (id: string) => void;
@@ -101,7 +103,8 @@ interface SelfObservationTableProps {
 
 export default function SelfObservationTable({
 	data,
-	categories = DEFAULT_CATEGORIES,
+	categories: initialCategories = DEFAULT_CATEGORIES,
+	sessionId,
 	isEditMode,
 	onUpdate,
 	onDelete
@@ -110,6 +113,40 @@ export default function SelfObservationTable({
 	const [customInputs, setCustomInputs] = useState<Record<string, string>>({});
 	// 확장/축소 상태 관리
 	const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+	// 사용자 정의 활동 목록 (DB 기반)
+	const [customActivities, setCustomActivities] = useState<string[]>([]);
+
+	// DB에서 사용자 정의 활동 로드
+	const loadCustomActivities = useCallback(async () => {
+		try {
+			const response = await fetch(`/api/time-management/custom-activities?sessionId=${sessionId}`);
+			if (response.ok) {
+				const activities = await response.json();
+				setCustomActivities(activities);
+			}
+		} catch (error) {
+			console.error('Failed to load custom activities:', error);
+		}
+	}, [sessionId]);
+
+	// 초기 로드
+	useEffect(() => {
+		loadCustomActivities();
+	}, [loadCustomActivities]);
+
+	// 사용자 정의 활동을 "기타" 카테고리에 추가
+	const categories = useMemo(() => {
+		return initialCategories.map(category => {
+			if (category.id === 'other') {
+				// "기타" 카테고리에 직접입력 + 사용자 정의 활동 추가
+				return {
+					...category,
+					activities: ['직접입력', ...customActivities]
+				};
+			}
+			return category;
+		});
+	}, [initialCategories, customActivities]);
 
 	/**
 	 * 시간순으로 정렬된 데이터
@@ -222,15 +259,23 @@ export default function SelfObservationTable({
 	 */
 	const handleCustomInputComplete = useCallback((id: string) => {
 		const customValue = customInputs[id]?.trim();
+
 		if (customValue) {
+			// 레코드 업데이트
 			onUpdate(id, { content: customValue });
+
+			// 직접 입력한 활동은 DB에 자동 저장됨 (activity 필드)
+			// customActivities 재로드
+			setTimeout(() => loadCustomActivities(), 500);
+
+			// 입력 상태 정리
 			setCustomInputs(prev => {
 				const newInputs = { ...prev };
 				delete newInputs[id];
 				return newInputs;
 			});
 		}
-	}, [customInputs, onUpdate]);
+	}, [customInputs, onUpdate, loadCustomActivities]);
 
 	/**
 	 * 직접 입력 취소 핸들러
@@ -383,20 +428,32 @@ export default function SelfObservationTable({
 											{group.interruption ? getSatisfactionText(group.interruption) : '-'}
 										</TableCell>
 
-										{/* 요인 분석 컬럼 - 그룹당 1개 */}
+										{/* 요인 분석 컬럼 - 만족도 선택 시에만 표시 */}
 										<TableCell className="align-top">
-											<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
-												{getObstacleLabel(group.interruption)}
-											</div>
-											<div className="text-center">{group.obstacleFactors || '-'}</div>
+											{group.interruption ? (
+												<>
+													<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
+														{getObstacleLabel(group.interruption)}
+													</div>
+													<div className="text-center">{group.obstacleFactors || '-'}</div>
+												</>
+											) : (
+												<div className="text-center text-gray-400">-</div>
+											)}
 										</TableCell>
 
-										{/* 개선 방법 컬럼 - 그룹당 1개 */}
+										{/* 개선 방법 컬럼 - 만족도 선택 시에만 표시 */}
 										<TableCell className="align-top">
-											<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
-												{getConversionLabel(group.interruption)}
-											</div>
-											<div className="text-center">{group.method || '-'}</div>
+											{group.interruption ? (
+												<>
+													<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
+														{getConversionLabel(group.interruption)}
+													</div>
+													<div className="text-center">{group.method || '-'}</div>
+												</>
+											) : (
+												<div className="text-center text-gray-400">-</div>
+											)}
 										</TableCell>
 									</TableRow>
 								);
@@ -468,18 +525,22 @@ export default function SelfObservationTable({
 											{group.interruption ? getSatisfactionText(group.interruption) : '-'}
 										</div>
 									</div>
-									<div>
-										<div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
-											{getObstacleLabel(group.interruption)}
+									{group.interruption && (
+										<div>
+											<div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
+												{getObstacleLabel(group.interruption)}
+											</div>
+											<div className="text-sm text-gray-700 whitespace-pre-wrap">{group.obstacleFactors || '-'}</div>
 										</div>
-										<div className="text-sm text-gray-700 whitespace-pre-wrap">{group.obstacleFactors || '-'}</div>
-									</div>
-									<div>
-										<div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
-											{getConversionLabel(group.interruption)}
+									)}
+									{group.interruption && (
+										<div>
+											<div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
+												{getConversionLabel(group.interruption)}
+											</div>
+											<div className="text-sm text-gray-700 whitespace-pre-wrap">{group.method || '-'}</div>
 										</div>
-										<div className="text-sm text-gray-700 whitespace-pre-wrap">{group.method || '-'}</div>
-									</div>
+									)}
 								</div>
 							</div>
 						);
@@ -537,32 +598,26 @@ export default function SelfObservationTable({
 																</Button>
 															)}
 															<div className="flex-1">
-																{slotRecord?.isAutoLoaded ? (
-																	<div className="p-2 text-center text-gray-700 font-medium bg-gray-100 rounded border border-gray-300">
-																		{group.activity}
-																	</div>
-																) : (
-																	<ActivityCombobox
-																		categories={categories}
-																		value={firstRecord?.content === 'custom' ? 'custom' : group.activity}
-																		onChange={(value) => {
-																			// custom에서 다른 활동으로 변경할 때 customInputs 정리
-																			if (firstRecord?.content === 'custom' && value !== 'custom') {
-																				setCustomInputs(prev => {
-																					const newInputs = { ...prev };
-																					delete newInputs[firstRecord.id];
-																					return newInputs;
-																				});
-																			}
-																			// 그룹 내 모든 레코드의 활동명 변경
-																			group.timeSlots.forEach(timeSlot => {
-																				handleCellUpdate(timeSlot.id, 'content', value);
+																<ActivityCombobox
+																	categories={categories}
+																	value={firstRecord?.content === 'custom' ? 'custom' : group.activity}
+																	onChange={(value) => {
+																		// custom에서 다른 활동으로 변경할 때 customInputs 정리
+																		if (firstRecord?.content === 'custom' && value !== 'custom') {
+																			setCustomInputs(prev => {
+																				const newInputs = { ...prev };
+																				delete newInputs[firstRecord.id];
+																				return newInputs;
 																			});
-																		}}
-																		placeholder="활동 선택"
-																		className="w-full"
-																	/>
-																)}
+																		}
+																		// 그룹 내 모든 레코드의 활동명 변경
+																		group.timeSlots.forEach(timeSlot => {
+																			handleCellUpdate(timeSlot.id, 'content', value);
+																		});
+																	}}
+																	placeholder="활동 선택"
+																	className="w-full"
+																/>
 																{firstRecord?.content === 'custom' && (
 																	<div className="mt-2 space-y-2">
 																		<div className="flex items-center space-x-2">
@@ -609,21 +664,13 @@ export default function SelfObservationTable({
 
 												{/* 시간 - 각 슬롯별 개별 편집 */}
 												<TableCell>
-													{slotRecord?.isAutoLoaded ? (
-														<div className="text-center text-gray-700 font-medium">
-															{slot.startTime !== null && slot.endTime !== null
-																? `${Math.floor(Number(slot.startTime) / 60)}:${String(Number(slot.startTime) % 60).padStart(2, '0')} ~ ${Math.floor(Number(slot.endTime) / 60)}:${String(Number(slot.endTime) % 60).padStart(2, '0')}`
-																: '-'}
-														</div>
-													) : (
-														<SimpleTimeSelector
-															startTime={slot.startTime}
-															endTime={slot.endTime}
-															onStartTimeChange={(time) => handleCellUpdate(slot.id, 'startTime', time)}
-															onEndTimeChange={(time) => handleCellUpdate(slot.id, 'endTime', time)}
-															className="justify-center"
-														/>
-													)}
+													<SimpleTimeSelector
+														startTime={slot.startTime}
+														endTime={slot.endTime}
+														onStartTimeChange={(time) => handleCellUpdate(slot.id, 'startTime', time)}
+														onEndTimeChange={(time) => handleCellUpdate(slot.id, 'endTime', time)}
+														className="justify-center"
+													/>
 												</TableCell>
 
 												{/* 총합시간 - 첫 번째 행에만 표시 */}
@@ -644,11 +691,11 @@ export default function SelfObservationTable({
 												<TableCell>
 													{isFirstInGroup && (
 														<Select
-															value={group.interruption}
+															value={group.interruption || ''}
 															onValueChange={(value) => handleGroupCellUpdate(group.activity, 'interruption', value)}
 														>
 															<SelectTrigger>
-																<SelectValue placeholder="만족도" />
+																<SelectValue placeholder="선택" />
 															</SelectTrigger>
 															<SelectContent>
 																<SelectItem value="very-satisfied">매우 만족</SelectItem>
@@ -661,9 +708,9 @@ export default function SelfObservationTable({
 													)}
 												</TableCell>
 
-												{/* 요인 분석 - 첫 번째 행에만 표시, 그룹 전체 동기화 */}
+												{/* 요인 분석 - 첫 번째 행에만 표시, 만족도 선택 시에만 표시 */}
 												<TableCell>
-													{isFirstInGroup && (
+													{isFirstInGroup && group.interruption && (
 														<>
 															<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
 																{getObstacleLabel(group.interruption)}
@@ -682,9 +729,9 @@ export default function SelfObservationTable({
 													)}
 												</TableCell>
 
-												{/* 개선 방법 - 첫 번째 행에만 표시, 그룹 전체 동기화 */}
+												{/* 개선 방법 - 첫 번째 행에만 표시, 만족도 선택 시에만 표시 */}
 												<TableCell>
-													{isFirstInGroup && (
+													{isFirstInGroup && group.interruption && (
 														<>
 															<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
 																{getConversionLabel(group.interruption)}
@@ -846,11 +893,11 @@ export default function SelfObservationTable({
 								<div>
 									<Label className="text-xs text-gray-600 mb-1">만족도</Label>
 									<Select
-										value={group.interruption}
+										value={group.interruption || ''}
 										onValueChange={(value) => handleGroupCellUpdate(group.activity, 'interruption', value)}
 									>
 										<SelectTrigger>
-											<SelectValue placeholder="만족도" />
+											<SelectValue placeholder="선택" />
 										</SelectTrigger>
 										<SelectContent>
 											<SelectItem value="very-satisfied">매우 만족</SelectItem>
@@ -862,35 +909,39 @@ export default function SelfObservationTable({
 									</Select>
 								</div>
 
-								{/* 요인 분석 - 그룹 전체 공유 */}
-								<div>
-									<div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
-										{getObstacleLabel(group.interruption)}
+								{/* 요인 분석 - 만족도 선택 시에만 표시 */}
+								{group.interruption && (
+									<div>
+										<div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
+											{getObstacleLabel(group.interruption)}
+										</div>
+										<Textarea
+											placeholder={
+												getObstacleLabel(group.interruption) === '성공 요인'
+													? '잘된 점을 입력하세요'
+													: getObstaclePlaceholder(group.interruption)
+											}
+											value={group.obstacleFactors}
+											onChange={(e) => handleGroupCellUpdate(group.activity, 'obstacleFactors', e.target.value)}
+											className="min-h-[60px] resize-none text-sm"
+										/>
 									</div>
-									<Textarea
-										placeholder={
-											getObstacleLabel(group.interruption) === '성공 요인'
-												? '잘된 점을 입력하세요'
-												: getObstaclePlaceholder(group.interruption)
-										}
-										value={group.obstacleFactors}
-										onChange={(e) => handleGroupCellUpdate(group.activity, 'obstacleFactors', e.target.value)}
-										className="min-h-[60px] resize-none text-sm"
-									/>
-								</div>
+								)}
 
-								{/* 개선 방법 - 그룹 전체 공유 */}
-								<div>
-									<div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
-										{getConversionLabel(group.interruption)}
+								{/* 개선 방법 - 만족도 선택 시에만 표시 */}
+								{group.interruption && (
+									<div>
+										<div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
+											{getConversionLabel(group.interruption)}
+										</div>
+										<Textarea
+											placeholder={getConversionPlaceholder(group.interruption)}
+											value={group.method}
+											onChange={(e) => handleGroupCellUpdate(group.activity, 'method', e.target.value)}
+											className="min-h-[60px] resize-none text-sm"
+										/>
 									</div>
-									<Textarea
-										placeholder={getConversionPlaceholder(group.interruption)}
-										value={group.method}
-										onChange={(e) => handleGroupCellUpdate(group.activity, 'method', e.target.value)}
-										className="min-h-[60px] resize-none text-sm"
-									/>
-								</div>
+								)}
 							</div>
 						</div>
 					);

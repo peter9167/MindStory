@@ -146,11 +146,9 @@ export function useAutoSave<T extends { id: string }>(
     );
   }, []);
 
-  // 아이템 삭제
+  // 아이템 삭제 (confirm은 호출하는 쪽에서 처리)
   const deleteItem = useCallback((id: string) => {
-    if (window.confirm('이 항목을 삭제하시겠습니까?')) {
-      setData(prev => prev.filter(item => item.id !== id));
-    }
+    setData(prev => prev.filter(item => item.id !== id));
   }, []);
 
   // 즉시 저장 (수동 저장)

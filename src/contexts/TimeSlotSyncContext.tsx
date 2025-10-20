@@ -16,7 +16,8 @@ export type TimeSlotEvent =
  * SelfObservationRecord 이벤트 타입 정의
  */
 export type SelfObservationEvent =
-	| { type: 'DELETE'; id: string; sourceTimeSlotId?: string | null };
+	| { type: 'DELETE'; id: string; sourceTimeSlotId?: string | null }
+	| { type: 'UPDATE'; sourceTimeSlotId: string; activity?: string; startTimeMinutes?: number; endTimeMinutes?: number };
 
 /**
  * 이벤트 리스너 타입

@@ -10,12 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-
-export interface ActivityCategory {
-  id: string;
-  label: string;
-  activities: string[];
-}
+import type { ActivityCategory } from '@/lib/constants/activity-categories';
 
 interface ActivityComboboxProps {
   categories: ActivityCategory[];
@@ -53,7 +48,7 @@ export default function ActivityCombobox({
             {category.activities.map((activity) => (
               <SelectItem
                 key={activity}
-                value={activity}
+                value={activity === '직접입력' ? 'custom' : activity}
                 title={activity}  // Tooltip으로 전체 내용 표시
                 className="px-3 py-2"
               >
@@ -62,13 +57,6 @@ export default function ActivityCombobox({
             ))}
           </SelectGroup>
         ))}
-
-        {/* 직접 입력 옵션 */}
-        <SelectGroup>
-          <SelectItem value="custom" className="px-3 py-2">
-            직접 입력
-          </SelectItem>
-        </SelectGroup>
       </SelectContent>
     </Select>
   );

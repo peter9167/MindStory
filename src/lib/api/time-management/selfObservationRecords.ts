@@ -10,7 +10,7 @@ export const createDefaultSelfObservationRecord = (selfObservationId: string): S
 	activity: '',
 	startTime: 0, // 분 단위 (00:00)
 	endTime: 0,   // 분 단위 (00:00)
-	satisfactionLevel: 3, // 기본값: 보통
+	satisfactionLevel: 0, // 기본값: 미선택 (0 = 선택 안함, 1-5 = 매우 불만족~매우 만족)
 	obstacleFactors: null,
 	conversionMethod: null,
 	isAutoLoaded: false,
@@ -69,9 +69,9 @@ export const validateSelfObservationRecords = (items: SelfObservationRecord[]) =
 			isValid = false;
 		}
 
-		// satisfactionLevel 검증 (1-5)
-		if (item.satisfactionLevel < 1 || item.satisfactionLevel > 5) {
-			missingItems.push(`${index + 1}번째 기록: 만족도는 1-5 사이여야 합니다`);
+		// satisfactionLevel 검증 (0-5, 0은 미선택)
+		if (item.satisfactionLevel < 0 || item.satisfactionLevel > 5) {
+			missingItems.push(`${index + 1}번째 기록: 만족도는 0-5 사이여야 합니다`);
 			isValid = false;
 		}
 	});
