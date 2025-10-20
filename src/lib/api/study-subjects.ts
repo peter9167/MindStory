@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from 'uuid';
 import type { StudySubject } from '@/types/time-management';
 
 // StudySubject API 함수들
@@ -27,12 +28,29 @@ export const studySubjectApi = {
     } catch (error) {
       return [];
     }
+  },
+
+  // 전체 저장 (Auto-save용)
+  saveAll: async (sessionId: string, data: StudySubject[]): Promise<void> => {
+    const response = await fetch('/api/time-management/study-subjects', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ sessionId, data }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || '저장에 실패했습니다.');
+    }
   }
 };
 
 // 기본 아이템 생성 함수
 export const createDefaultStudySubject = (): StudySubject => ({
-  id: `temp-${Date.now()}`,
+  id: uuidv4(),
   subject: '',
   textbook: '',
   purpose: '',

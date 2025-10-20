@@ -19,3 +19,6 @@ export * from './monthly-plan.types';
 
 // Batch API 관련
 export * from './batch.types';
+
+// SelfObservation 관련
+export * from './self-observation.types';

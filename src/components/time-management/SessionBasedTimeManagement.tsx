@@ -230,7 +230,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
       const handler = sectionHandlersRef.current[sectionName];
 
       if (handler) {
-        // 2. 먼저 클라이언트 검증 실행
+        // 2. 클라이언트 검증 실행
         const validationResult = await handler.checkSaveStatus();
 
         if (!validationResult.isValid) {
@@ -244,23 +244,28 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
           return;
         }
 
-        // 3. 검증 통과 후, 저장되지 않은 변경사항 체크 및 저장
-        const hasUnsavedChanges = handler.hasUnsavedChanges;
+        // 3. Auto-save 방식의 경우: 이미 자동 저장되어 있으므로 추가 저장 불필요
+        // (기존 배치 방식 섹션은 여전히 hasUnsavedChanges와 saveAll 사용 가능)
+        if (handler.hasUnsavedChanges !== undefined) {
+          // 기존 배치 방식 핸들러인 경우
+          const hasUnsavedChanges = handler.hasUnsavedChanges;
 
-        if (hasUnsavedChanges) {
-          const saveResult = await handler.saveAll();
+          if (hasUnsavedChanges) {
+            const saveResult = await handler.saveAll();
 
-          // 서버 저장 실패 시 에러 표시
-          if (!saveResult.success && saveResult.serverErrors) {
-            setValidationModal({
-              isOpen: true,
-              title: `${getSectionTitle(sectionName)} 저장 실패`,
-              items: saveResult.serverErrors
-            });
-            setSectionSaving(prev => ({ ...prev, [sectionName]: false }));
-            return;
+            // 서버 저장 실패 시 에러 표시
+            if (!saveResult.success && saveResult.serverErrors) {
+              setValidationModal({
+                isOpen: true,
+                title: `${getSectionTitle(sectionName)} 저장 실패`,
+                items: saveResult.serverErrors
+              });
+              setSectionSaving(prev => ({ ...prev, [sectionName]: false }));
+              return;
+            }
           }
         }
+        // Auto-save 방식 핸들러는 hasUnsavedChanges가 없으므로 여기서 아무것도 안 함
       }
 
       // 4. 완료 처리

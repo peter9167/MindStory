@@ -1,3 +1,5 @@
+import { v4 as uuidv4 } from 'uuid';
+
 export interface StrategicSubjectPlan {
   id: string;
   strategicSelectionId: string;
@@ -114,6 +116,25 @@ export const strategicSubjectPlanApi = {
     if (!response.ok) {
       throw new Error('StrategicSubjectPlan 삭제 실패');
     }
+  },
+
+  /**
+   * 배열 데이터 일괄 저장 (Auto-save용)
+   */
+  async saveAll(sessionId: string, data: StrategicSubjectPlan[]): Promise<void> {
+    const response = await fetch(BASE_URL, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ sessionId, data }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'StrategicSubjectPlan 저장 실패');
+    }
   }
 };
 
@@ -122,7 +143,7 @@ export const strategicSubjectPlanApi = {
  */
 export function createDefaultStrategicSubjectPlan(): StrategicSubjectPlan {
   return {
-    id: `temp-${Date.now()}-${Math.random()}`,
+    id: uuidv4(),
     strategicSelectionId: '',
     rankOrder: 1,
     strategicSubject: '',

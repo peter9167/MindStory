@@ -1,9 +1,18 @@
-// 자기관찰 API
+/**
+ * @deprecated 이 파일은 더 이상 사용되지 않습니다.
+ * 대신 다음 파일들을 사용하세요:
+ * - /lib/api/time-management/selfObservations.ts (기본 설정용)
+ * - /lib/api/time-management/selfObservationRecords.ts (관찰 기록용)
+ *
+ * 이 파일은 하위 호환성을 위해 유지되며, 향후 제거될 예정입니다.
+ */
 
 import { apiRequest } from './common';
 
+/**
+ * @deprecated selfObservationsApi를 사용하세요 (/lib/api/time-management/selfObservations.ts)
+ */
 export const selfObservationsApi = {
-  // 자기관찰 데이터 조회
   async get(sessionId?: string): Promise<any | null> {
     const endpoint = sessionId ? `/self-observations?sessionId=${sessionId}` : '/self-observations';
     const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint);
@@ -13,7 +22,6 @@ export const selfObservationsApi = {
     return response.data;
   },
 
-  // 자기관찰 데이터 저장
   async save(data: {
     observationDate: string;
     observationRecords: any[];
@@ -34,13 +42,15 @@ export const selfObservationsApi = {
   }
 };
 
-//===========================================
-// 자기 관찰 통합 API (FixedScheduleSection 패턴)
-//===========================================
-
+/**
+ * @deprecated 더 이상 사용되지 않습니다.
+ * Auto-save 패턴을 사용하세요:
+ * - selfObservationsApi.saveAll() (settings)
+ * - selfObservationRecordsApi.saveAll() (records)
+ */
 export const selfObservationBatchApi = {
-  // 자기 관찰 데이터 조회 (기본 설정 + 기록 통합)
   async get(sessionId: string): Promise<any> {
+    console.warn('selfObservationBatchApi.get() is deprecated. Use selfObservationsApi.getAll() instead.');
     const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(
       `/self-observations?sessionId=${sessionId}`
     );
@@ -50,7 +60,6 @@ export const selfObservationBatchApi = {
     return response.data;
   },
 
-  // 배치 작업 (기본 설정 + 기록 통합 처리)
   async batch(operations: {
     sessionId: string;
     settingsOperations?: {
@@ -64,6 +73,7 @@ export const selfObservationBatchApi = {
       delete?: string[];
     };
   }): Promise<any> {
+    console.warn('selfObservationBatchApi.batch() is deprecated. Use Auto-save pattern instead.');
     const response = await apiRequest<{ success: boolean; results?: any; message?: string }>(
       '/self-observations',
       {

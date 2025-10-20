@@ -1,0 +1,221 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { verifyTokenFromRequest } from '@/lib/auth';
+
+/**
+ * GET /api/time-management/self-observation-records
+ * sessionId로 자기 관찰 기록 조회
+ */
+export async function GET(request: NextRequest) {
+  try {
+    const authResult = await verifyTokenFromRequest(request);
+
+    if (!authResult.success || !authResult.user) {
+      return NextResponse.json(
+        { success: false, message: '인증이 필요합니다.' },
+        { status: 401 }
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+    const sessionId = searchParams.get('sessionId');
+
+    if (!sessionId) {
+      return NextResponse.json(
+        { success: false, message: 'sessionId가 필요합니다.' },
+        { status: 400 }
+      );
+    }
+
+    // sessionId로 selfObservation 찾기
+    const selfObservation = await prisma.selfObservation.findFirst({
+      where: {
+        userId: authResult.user.id,
+        sessionId
+      }
+    });
+
+    if (!selfObservation) {
+      return NextResponse.json({
+        success: true,
+        data: []
+      });
+    }
+
+    // selfObservationId로 records 조회
+    const records = await prisma.selfObservationRecord.findMany({
+      where: {
+        selfObservationId: selfObservation.id
+      },
+      orderBy: {
+        createdAt: 'asc'
+      }
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: records
+    });
+
+  } catch (error) {
+    console.error('자기 관찰 기록 조회 오류:', error);
+    return NextResponse.json(
+      { success: false, message: '자기 관찰 기록을 불러오는데 실패했습니다.' },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * PUT /api/time-management/self-observation-records
+ * 자기 관찰 기록 저장 (Auto-save용)
+ * Upsert 패턴: 클라이언트 UUID 사용
+ */
+export async function PUT(request: NextRequest) {
+  try {
+    const authResult = await verifyTokenFromRequest(request);
+
+    if (!authResult.success || !authResult.user) {
+      return NextResponse.json(
+        { success: false, message: '인증이 필요합니다.' },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json();
+    const { sessionId, data } = body;
+
+    if (!sessionId) {
+      return NextResponse.json(
+        { success: false, message: 'sessionId가 필요합니다.' },
+        { status: 400 }
+      );
+    }
+
+    if (!Array.isArray(data)) {
+      return NextResponse.json(
+        { success: false, message: 'data는 배열이어야 합니다.' },
+        { status: 400 }
+      );
+    }
+
+    // Auto-save용: 검증 없이 데이터 그대로 저장
+    // (불완전한 데이터도 저장 가능 - 완료 버튼에서만 검증)
+
+    // sessionId로 selfObservation 찾기
+    const selfObservation = await prisma.selfObservation.findFirst({
+      where: {
+        sessionId,
+        userId: authResult.user.id
+      }
+    });
+
+    if (!selfObservation) {
+      return NextResponse.json(
+        { success: false, message: '자기 관찰 기본 설정을 먼저 생성해주세요.' },
+        { status: 400 }
+      );
+    }
+
+    // Upsert 패턴: 동시성 안전 + 클라이언트 UUID 사용
+    const validatedData = Array.isArray(data) ? data : [];
+
+    // UUID 검증 함수
+    const isValidUUID = (id: string): boolean => {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      return uuidRegex.test(id);
+    };
+
+    // 트랜잭션으로 Upsert 처리
+    await prisma.$transaction(async (tx) => {
+      if (validatedData.length > 0) {
+        // 1. 잘못된 ID (auto- prefix 등)를 가진 기존 레코드 삭제
+        const existingRecords = await tx.selfObservationRecord.findMany({
+          where: { selfObservationId: selfObservation.id },
+          select: { id: true }
+        });
+
+        const invalidIds = existingRecords
+          .filter(record => !isValidUUID(record.id))
+          .map(record => record.id);
+
+        if (invalidIds.length > 0) {
+          // 잘못된 ID를 직접 지정하여 삭제 (LIKE 사용)
+          await tx.$executeRaw`
+            DELETE FROM "self_observation_records"
+            WHERE "self_observation_id" = ${selfObservation.id}::uuid
+            AND "id"::text LIKE 'auto-%'
+          `;
+        }
+
+        // 2. 유효한 UUID만 필터링
+        const validClientIds = validatedData
+          .map((item: any) => item.id)
+          .filter(isValidUUID);
+
+        // 3. 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)
+        if (validClientIds.length > 0) {
+          await tx.selfObservationRecord.deleteMany({
+            where: {
+              selfObservationId: selfObservation.id,
+              id: { notIn: validClientIds }
+            }
+          });
+        }
+
+        // 4. Upsert: 존재하면 UPDATE, 없으면 CREATE
+        await Promise.all(
+          validatedData
+            .filter((item: any) => isValidUUID(item.id))
+            .map((item: any) =>
+              tx.selfObservationRecord.upsert({
+                where: { id: item.id },
+                update: {
+                  activity: item.activity?.trim() || '',
+                  startTime: parseInt(item.startTime) || 0,
+                  endTime: parseInt(item.endTime) || 0,
+                  satisfactionLevel: parseInt(item.satisfactionLevel) || 3,
+                  obstacleFactors: item.obstacleFactors?.trim() || null,
+                  conversionMethod: item.conversionMethod?.trim() || null,
+                  isAutoLoaded: item.isAutoLoaded ?? false,
+                  sourceTimeSlotId: item.sourceTimeSlotId || null
+                },
+                create: {
+                  id: item.id,  // 클라이언트 UUID 사용
+                  selfObservationId: selfObservation.id,
+                  activity: item.activity?.trim() || '',
+                  startTime: parseInt(item.startTime) || 0,
+                  endTime: parseInt(item.endTime) || 0,
+                  satisfactionLevel: parseInt(item.satisfactionLevel) || 3,
+                  obstacleFactors: item.obstacleFactors?.trim() || null,
+                  conversionMethod: item.conversionMethod?.trim() || null,
+                  isAutoLoaded: item.isAutoLoaded ?? false,
+                  sourceTimeSlotId: item.sourceTimeSlotId || null
+                }
+              })
+            )
+        );
+      } else {
+        // 데이터가 없으면 전체 삭제
+        await tx.selfObservationRecord.deleteMany({
+          where: {
+            selfObservationId: selfObservation.id
+          }
+        });
+      }
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: '저장되었습니다.',
+      count: validatedData.length
+    });
+
+  } catch (error) {
+    console.error('자기 관찰 기록 저장 중 오류:', error);
+    return NextResponse.json(
+      { success: false, message: '서버 오류가 발생했습니다.' },
+      { status: 500 }
+    );
+  }
+}

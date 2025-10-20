@@ -1,5 +1,6 @@
 'use client';
 
+import { v4 as uuidv4 } from 'uuid';
 import dayjs from 'dayjs';
 
 // UI 컴포넌트
@@ -40,9 +41,10 @@ import {
 import HoursTimePicker from '@/components/ui/hours-time-picker';
 
 import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
-import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
+import { useAutoSave } from '@/hooks/useAutoSave';
 import type { TimeSlotUpdateFields } from '@/types/time-management';
 import { FixedScheduleSettings } from '@/types/time-management';
+import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import {
 	Calendar
 } from 'lucide-react';
@@ -64,31 +66,22 @@ export default function FixedScheduleSection({
 	// TimeSlot 동기화 Context
 	const { emitTimeSlotEvent } = useTimeSlotSync();
 
-	// 배치 데이터 핸들러로 고정 스케줄 설정 관리
-	const settingsHandler = useBatchDataHandler({
-		apiEndpoint: '/api/time-management/fixed-schedule-settings/batch',
+	// Auto-save 핸들러로 고정 스케줄 설정 관리
+	const settingsHandler = useAutoSave({
 		sessionId,
 		defaultItem: createDefaultFixedScheduleSettings,
-		modelName: 'FixedScheduleSettings',
 		validate: validateFixedScheduleSettings,
-		loadData: fixedScheduleSettingsApi.getAll
+		loadData: fixedScheduleSettingsApi.getAll,
+		saveData: fixedScheduleSettingsApi.saveAll
 	});
 
-	// 새로운 TimeSlot 배치 핸들러
-	const timeSlotsHandler = useBatchDataHandler({
-		apiEndpoint: '/api/time-management/time-slots/batch',
+	// Auto-save 핸들러로 TimeSlot 관리
+	const timeSlotsHandler = useAutoSave({
 		sessionId,
 		defaultItem: createDefaultTimeSlot,
-		modelName: 'TimeSlot',
 		validate: validateTimeSlots,
-		loadData: async (sessionId: string) => {
-			try {
-				return await timeSlotsApi.getAll(sessionId);
-			} catch (error) {
-				console.error('TimeSlots 로드 실패:', error);
-				return [];
-			}
-		}
+		loadData: timeSlotsApi.getAll,
+		saveData: timeSlotsApi.saveAll
 	});
 
 	// 고정 스케줄 설정 정보만 별도 관리 (DailyTimeSummary 로딩용)
@@ -105,40 +98,34 @@ export default function FixedScheduleSection({
 	const currentDateRangeRef = useRef<{ start: Date; end: Date } | null>(null);
 	currentDateRangeRef.current = currentDateRange;
 
-	// NetStudyTime 배치 핸들러 - currentDateRange에 따라 동적으로 로드
-	const netStudyTimesHandler = useBatchDataHandler({
-		apiEndpoint: '/api/time-management/net-study-times/batch',
-		sessionId: '', // 빈 문자열 (수동 reload 사용)
-		defaultItem: createDefaultNetStudyTime,
-		modelName: 'NetStudyTime',
-		validate: validateNetStudyTimes,
-		loadData: async () => {
-			try {
-				// 현재 보고 있는 주간 범위의 NetStudyTime 로드 (ref 사용)
-				console.log('[NetStudyTime loadData] currentDateRange:', currentDateRangeRef.current);
-				if (!currentDateRangeRef.current) {
-					console.log('[NetStudyTime loadData] currentDateRange 없음 - 빈 배열 반환');
-					return [];
-				}
-				const result = await netStudyTimesApi.getByDateRange(
-					currentDateRangeRef.current.start,
-					currentDateRangeRef.current.end
-				);
-				console.log('[NetStudyTime loadData] 로드 완료:', result);
-				return result;
-			} catch (error) {
-				console.error('[NetStudyTime loadData] 로드 실패:', error);
-				return [];
-			}
-		}
-	});
+	// NetStudyTime 로드 및 상태 관리 (날짜 범위에 따라 동적 로드)
+	const [netStudyTimes, setNetStudyTimes] = useState<any[]>([]);
+	const [isLoadingNetStudyTimes, setIsLoadingNetStudyTimes] = useState(false);
 
-	// 통합 handler 생성 (3개의 sub-handler를 통합)
+	// NetStudyTime 로드 함수
+	const loadNetStudyTimes = useCallback(async () => {
+		if (!currentDateRangeRef.current) return;
+
+		try {
+			setIsLoadingNetStudyTimes(true);
+			const result = await netStudyTimesApi.getByDateRange(
+				currentDateRangeRef.current.start,
+				currentDateRangeRef.current.end
+			);
+			setNetStudyTimes(result);
+		} catch (error) {
+			console.error('[NetStudyTime loadData] 로드 실패:', error);
+		} finally {
+			setIsLoadingNetStudyTimes(false);
+		}
+	}, []);
+
+	// 통합 handler (checkSaveStatus만 - Auto-save 방식이므로 saveAll 불필요)
 	const unifiedHandler = useMemo(() => ({
 		checkSaveStatus: async () => {
 			const settingsValidation = await settingsHandler.checkSaveStatus();
 			const timeSlotsValidation = await timeSlotsHandler.checkSaveStatus();
-			// netStudyTimesHandler는 선택사항이므로 검증에서 제외
+			// netStudyTimes는 선택사항이므로 검증에서 제외
 
 			const missingItems: string[] = [];
 
@@ -169,94 +156,8 @@ export default function FixedScheduleSection({
 				isValid,
 				missingItems
 			};
-		},
-		hasUnsavedChanges:
-			settingsHandler.hasUnsavedChanges ||
-			timeSlotsHandler.hasUnsavedChanges ||
-			Object.keys(pendingNetTimeChanges).length > 0, // 순공시간 미저장 변경사항도 포함
-		saveAll: async () => {
-			// 1단계: FixedScheduleSettings 먼저 저장 (DB에 실제 ID 생성)
-			const settingsResult = await settingsHandler.saveAll();
-
-			// Settings 저장 실패 시 조기 종료
-			if (!settingsResult.success) {
-				return {
-					success: false,
-					serverErrors: settingsResult.serverErrors
-				};
-			}
-
-			// 2단계: TimeSlots의 fixedScheduleId 업데이트 (temp-ID를 실제 ID로 교체)
-			const actualFixedScheduleId = settingsHandler.data[0]?.id;
-			if (actualFixedScheduleId) {
-				timeSlotsHandler.data.forEach(slot => {
-					if (slot.fixedScheduleId?.startsWith?.('temp-') || !slot.fixedScheduleId) {
-						timeSlotsHandler.updateItem(slot.id, {
-							fixedScheduleId: actualFixedScheduleId
-						});
-					}
-				});
-			}
-
-			// 3단계: TimeSlots 저장 (실제 fixedScheduleId 사용)
-			const timeSlotsResult = await timeSlotsHandler.saveAll();
-
-			// 4단계: NetStudyTimes 저장 (있는 경우만)
-			if (Object.keys(pendingNetTimeChanges).length > 0) {
-				try {
-					const createItems: Array<{ date: Date; duration: number }> = [];
-					const updateItems: Array<{ id: string; data: { duration: number } }> = [];
-
-					Object.entries(pendingNetTimeChanges).forEach(([dateStr, date]) => {
-						const duration = date ? (date.getHours() * 60 + date.getMinutes()) : 0;
-						const existingItem = netStudyTimesHandler.data.find(
-							item => dayjs.utc(item.date).format('YYYY-MM-DD') === dateStr
-						);
-
-						if (existingItem) {
-							updateItems.push({ id: existingItem.id, data: { duration } });
-						} else {
-							const utcDate = dayjs.utc(dateStr).toDate();
-							createItems.push({ date: utcDate, duration });
-						}
-					});
-
-					const response = await fetch('/api/time-management/net-study-times/batch', {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						credentials: 'include',
-						body: JSON.stringify({
-							sessionId: sessionId || 'default',
-							operations: { create: createItems, update: updateItems, delete: [] }
-						})
-					});
-
-					if (response.ok) {
-						setPendingNetTimeChanges({});
-						await netStudyTimesHandler.reload();
-					}
-				} catch (error) {
-					console.error('순공시간 저장 실패:', error);
-				}
-			}
-
-			// 결과 통합
-			const serverErrors: string[] = [];
-			if (!settingsResult.success && settingsResult.serverErrors) {
-				serverErrors.push(...settingsResult.serverErrors);
-			}
-			if (!timeSlotsResult.success && timeSlotsResult.serverErrors) {
-				serverErrors.push(...timeSlotsResult.serverErrors);
-			}
-
-			return {
-				success: settingsResult.success && timeSlotsResult.success,
-				serverErrors: serverErrors.length > 0 ? serverErrors : undefined
-			};
 		}
-	}), [settingsHandler, timeSlotsHandler, netStudyTimesHandler, pendingNetTimeChanges, sessionId]);
-
-	// 순공시간 데이터 로드 함수 제거 - netStudyTimesHandler가 자동으로 처리
+	}), [settingsHandler, timeSlotsHandler]);
 
 	// 고정 스케줄 설정 정보 로드를 위한 설정 확인
 	const loadFixedScheduleInfo = useCallback(async () => {
@@ -297,13 +198,10 @@ export default function FixedScheduleSection({
 
 	// currentDateRange 변경 시 NetStudyTime 리로드
 	useEffect(() => {
-		console.log('[useEffect] currentDateRange 변경됨:', currentDateRange);
 		if (currentDateRange) {
-			console.log('[useEffect] NetStudyTime reload 호출');
-			netStudyTimesHandler.reload();
+			loadNetStudyTimes();
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [currentDateRange]);
+	}, [currentDateRange, loadNetStudyTimes]);
 
 	// 통합 handler를 상위 컴포넌트에 전달
 	useEffect(() => {
@@ -329,7 +227,7 @@ export default function FixedScheduleSection({
 		const durationMinutes = (endDateTime.getTime() - startDateTime.getTime()) / (1000 * 60);
 
 		// 새로운 시간 슬롯 추가
-		const uniqueId = `temp-${Date.now()}`;
+		const uniqueId = uuidv4();
 		const newTimeSlot = {
 			id: uniqueId,
 			fixedScheduleId,
@@ -355,34 +253,6 @@ export default function FixedScheduleSection({
 		toast.success(`시간 슬롯이 추가되었습니다.`);
 	};
 
-	/**
-	 * 고정 시간표 설정 저장 핸들러 - 배치 핸들러 사용
-	 */
-	const handleSaveSettings = async () => {
-		try {
-			await settingsHandler.saveAll();
-			// 성공 시 fixedScheduleSettings 업데이트
-			if (settingsHandler.data.length > 0) {
-				const settings = settingsHandler.data[0];
-				if (settings) {
-					setFixedScheduleSettings({
-						id: settings.id,
-						userId: settings.userId,
-						sessionId: settings.sessionId,
-						name: settings.name,
-						startDate: settings.startDate,
-						endDate: settings.endDate,
-						createdAt: settings.createdAt,
-						updatedAt: settings.updatedAt,
-						timeSlots: []
-					});
-				}
-			}
-		} catch (error) {
-			console.error('설정 저장 실패:', error);
-			toast.error('설정 저장 중 오류가 발생했습니다.');
-		}
-	};
 
 	/**
 	 * 순공시간 변경 핸들러
@@ -400,114 +270,50 @@ export default function FixedScheduleSection({
 	};
 
 	/**
-	 * 주간 시간표 저장 핸들러 - useBatchDataHandler의 saveAll() 완전 활용
+	 * 순공시간 Auto-save (pendingNetTimeChanges 변경 시 자동 저장)
 	 */
-	const handleSaveTimeTable = async () => {
+	const saveNetStudyTimesDebounced = useCallback(async () => {
+		if (Object.keys(pendingNetTimeChanges).length === 0) return;
+
 		try {
-			// 고정 스케줄 설정이 완료되었는지 확인
-			if (!settingsHandler.data[0]?.id || settingsHandler.data[0].id.startsWith('temp-')) {
-				toast.error('먼저 고정 시간표 설정을 완료해주세요.');
-				return;
-			}
+			const dataToSave = Object.entries(pendingNetTimeChanges).map(([dateStr, date]) => {
+				const duration = date ? (date.getHours() * 60 + date.getMinutes()) : 0;
+				const existingItem = netStudyTimes.find(
+					item => dayjs.utc(item.date).format('YYYY-MM-DD') === dateStr
+				);
 
-			// useBatchDataHandler의 saveAll()이 모든 배치 작업을 자동 처리
-			// - 변경사항 자동 감지
-			// - CREATE/UPDATE/DELETE 자동 분류
-			// - 배치 API 호출
-			// - 에러 처리 및 성공 메시지
-			await timeSlotsHandler.saveAll();
+				return {
+					id: existingItem?.id || uuidv4(),
+					date: dayjs.utc(dateStr).toDate(),
+					duration
+				};
+			});
 
-			// 순공시간 변경사항이 있는 경우에만 저장
-			let netTimeSaveCount = 0;
-			if (Object.keys(pendingNetTimeChanges).length > 0) {
-				try {
-					console.log('[순공시간 저장 시작]', pendingNetTimeChanges);
-					console.log('[현재 netStudyTimesHandler.data]', netStudyTimesHandler.data);
-
-					// pendingNetTimeChanges를 create/update 작업으로 분류
-					const createItems: Array<{ date: Date; duration: number }> = [];
-					const updateItems: Array<{ id: string; data: { duration: number } }> = [];
-
-					Object.entries(pendingNetTimeChanges).forEach(([dateStr, date]) => {
-						// Date → 분으로 변환
-						const duration = date ? (date.getHours() * 60 + date.getMinutes()) : 0;
-
-						const existingItem = netStudyTimesHandler.data.find(
-							item => dayjs.utc(item.date).format('YYYY-MM-DD') === dateStr
-						);
-
-						console.log(`[날짜 ${dateStr}] existingItem:`, existingItem);
-
-						if (existingItem) {
-							// 기존 항목 업데이트
-							console.log(`[날짜 ${dateStr}] 기존 항목 업데이트`, { id: existingItem.id, duration });
-							updateItems.push({ id: existingItem.id, data: { duration } });
-						} else {
-							// 새 항목 추가 - UTC 기준 자정으로 Date 생성 (타임존 변환 방지)
-							const utcDate = dayjs.utc(dateStr).toDate();
-							console.log(`[날짜 ${dateStr}] 새 항목 추가`, { date: utcDate, dateStr, duration });
-							createItems.push({ date: utcDate, duration });
-						}
-					});
-
-					console.log('[Batch 요청 준비]', { createItems, updateItems });
-
-					// Batch API 직접 호출
-					const batchRequest = {
-						sessionId: sessionId || 'default', // sessionId 추가
-						operations: {
-							create: createItems,
-							update: updateItems,
-							delete: []
-						}
-					};
-
-					console.log('[Batch API 호출]', batchRequest);
-
-					const response = await fetch('/api/time-management/net-study-times/batch', {
-						method: 'POST',
-						headers: {
-							'Content-Type': 'application/json'
-						},
-						credentials: 'include',
-						body: JSON.stringify(batchRequest)
-					});
-
-					if (!response.ok) {
-						throw new Error(`HTTP error! status: ${response.status}`);
-					}
-
-					const result = await response.json();
-					console.log('[Batch API 응답]', result);
-
-					netTimeSaveCount = Object.keys(pendingNetTimeChanges).length;
-					console.log('[순공시간 저장 완료]', netTimeSaveCount);
-
-					// 저장 성공 후 변경사항 목록 클리어
-					setPendingNetTimeChanges({});
-
-					// 저장 후 데이터 리로드
-					await netStudyTimesHandler.reload();
-					console.log('[리로드 후 netStudyTimesHandler.data]', netStudyTimesHandler.data);
-
-				} catch (summaryError) {
-					console.error('순공시간 저장 실패:', summaryError);
-					// 순공시간 저장 실패는 경고만 표시 (TimeSlot 저장은 성공)
-					toast.error('시간표는 저장되었지만 순공시간 저장에 실패했습니다.');
-				}
-			}
-
-			// 성공 메시지
-			const messageParts: string[] = ['시간표 저장'];
-			if (netTimeSaveCount > 0) {
-				messageParts.push(`순공시간 (${netTimeSaveCount}개 날짜 업데이트)`);
-			}
-			toast.success(`저장 완료! ${messageParts.join(', ')}`);
+			await netStudyTimesApi.saveAll(dataToSave);
+			setPendingNetTimeChanges({});
+			await loadNetStudyTimes();
 		} catch (error) {
-			console.error('주간 시간표 저장 실패:', error);
-			toast.error('주간 시간표 저장 중 오류가 발생했습니다.');
+			console.error('순공시간 저장 실패:', error);
 		}
-	};
+	}, [pendingNetTimeChanges, netStudyTimes, loadNetStudyTimes]);
+
+	// pendingNetTimeChanges 변경 시 1초 후 자동 저장
+	useEffect(() => {
+		if (Object.keys(pendingNetTimeChanges).length === 0) return;
+
+		const timer = setTimeout(() => {
+			saveNetStudyTimesDebounced();
+		}, 1000);
+
+		// 클린업: 페이지를 벗어날 때 즉시 저장
+		return () => {
+			clearTimeout(timer);
+			// 미저장 변경사항이 있다면 즉시 저장
+			if (Object.keys(pendingNetTimeChanges).length > 0) {
+				saveNetStudyTimesDebounced();
+			}
+		};
+	}, [pendingNetTimeChanges, saveNetStudyTimesDebounced]);
 
 	// 분 단위를 "Xh Ym" 형식으로 변환
 	const formatMinutes = (minutes: number): string => {
@@ -565,7 +371,7 @@ export default function FixedScheduleSection({
 			});
 
 			// 해당 날짜의 NetStudyTime 찾기 (UTC 기준으로 비교)
-			const netTime = netStudyTimesHandler.data.find(
+			const netTime = netStudyTimes.find(
 				nt => dayjs.utc(nt.date).format('YYYY-MM-DD') === dateStr
 			);
 
@@ -584,7 +390,7 @@ export default function FixedScheduleSection({
 		}
 
 		return stats;
-	}, [currentDateRange, currentView, timeSlotsHandler.data, netStudyTimesHandler.data]);
+	}, [currentDateRange, currentView, timeSlotsHandler.data, netStudyTimes]);
 
 	return (
 		<div className="space-y-6">
@@ -640,29 +446,10 @@ export default function FixedScheduleSection({
 							고정 시간표 설정
 						</CardTitle>
 
-						<div className="flex items-center space-x-3">
-
-							{/* 고정 시간표 설정 저장 버튼 */}
-							{isEditMode && (
-								<Button
-									onClick={handleSaveSettings}
-									disabled={
-										settingsHandler.isSaving ||
-										!settingsHandler.data[0]?.name?.trim() ||
-										!settingsHandler.data[0]?.startDate ||
-										!settingsHandler.data[0]?.endDate
-									}
-									variant="outline"
-									size="sm"
-									className="flex items-center space-x-2"
-								>
-									{settingsHandler.isSaving ? (
-										<div className="animate-spin rounded-full h-4 w-4 border border-gray-600 border-t-transparent" />
-									) : null}
-									<span>{settingsHandler.isSaving ? '저장 중...' : '저장'}</span>
-								</Button>
-							)}
-						</div>
+						{/* Auto-save 상태 표시 */}
+						{isEditMode && (
+							<AutoSaveIndicator isSaving={settingsHandler.isSaving} />
+						)}
 					</div>
 				</CardHeader>
 				<CardContent className="space-y-6">
@@ -765,20 +552,11 @@ export default function FixedScheduleSection({
 								주간 시간표
 							</CardTitle>
 						</div>
-						<div className="flex items-center space-x-3">
-							{/* 저장 버튼 */}
-							{isEditMode && (
-								<Button
-									onClick={handleSaveTimeTable}
-									variant="outline"
-									size="sm"
-									className="flex items-center space-x-2"
-								>
-									<span>저장</span>
-								</Button>
-							)}
 
-						</div>
+						{/* Auto-save 상태 표시 */}
+						{isEditMode && (
+							<AutoSaveIndicator isSaving={timeSlotsHandler.isSaving} />
+						)}
 					</div>
 				</CardHeader>
 				<CardContent>

@@ -179,3 +179,129 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+/**
+ * PUT /api/time-management/monthly-plans
+ * 월간 계획 전체 저장 (Auto-save용 Upsert 패턴)
+ */
+export async function PUT(request: NextRequest): Promise<NextResponse> {
+  try {
+    const authResult = await verifyTokenFromRequest(request);
+
+    if (!authResult.success || !authResult.user) {
+      return NextResponse.json(
+        { success: false, message: '인증이 필요합니다.' },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json();
+    const { sessionId, data } = body;
+
+    if (!sessionId) {
+      return NextResponse.json(
+        { success: false, message: 'sessionId가 필요합니다.' },
+        { status: 400 }
+      );
+    }
+
+    if (!Array.isArray(data)) {
+      return NextResponse.json(
+        { success: false, message: 'data는 배열이어야 합니다.' },
+        { status: 400 }
+      );
+    }
+
+    // Auto-save용: 검증 없이 데이터 그대로 저장
+    const validatedData = Array.isArray(data) ? data : [];
+
+    // Upsert 패턴: 동시성 안전 + 클라이언트 UUID 사용
+    await prisma.$transaction(async (tx) => {
+      if (validatedData.length > 0) {
+        // 1. 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)
+        const clientIds = validatedData.map((item: any) => item.id);
+        await tx.monthlyPlan.deleteMany({
+          where: {
+            userId: authResult.user!.id,
+            sessionId,
+            id: { notIn: clientIds }
+          }
+        });
+
+        // 2. Upsert: 존재하면 UPDATE, 없으면 CREATE
+        for (const item of validatedData) {
+          await tx.monthlyPlan.upsert({
+            where: { id: item.id },
+            update: {
+              date: item.date ? new Date(item.date) : new Date(),
+              previewScore: item.previewScore ?? null,
+              noteScore: item.noteScore ?? null,
+              reviewScore: item.reviewScore ?? null,
+              understandScore: item.understandScore ?? null,
+              rememberScore: item.rememberScore ?? null,
+              mediaScore: item.mediaScore ?? null,
+              reflection: item.reflection?.trim() || null
+            },
+            create: {
+              id: item.id,  // 클라이언트 UUID 사용
+              userId: authResult.user!.id,
+              sessionId,
+              date: item.date ? new Date(item.date) : new Date(),
+              previewScore: item.previewScore ?? null,
+              noteScore: item.noteScore ?? null,
+              reviewScore: item.reviewScore ?? null,
+              understandScore: item.understandScore ?? null,
+              rememberScore: item.rememberScore ?? null,
+              mediaScore: item.mediaScore ?? null,
+              reflection: item.reflection?.trim() || null
+            }
+          });
+
+          // SubjectContent 처리 (relation)
+          if (item.subjectContents && Array.isArray(item.subjectContents)) {
+            // 기존 subjectContents 삭제
+            await tx.subjectContent.deleteMany({
+              where: { monthlyPlanId: item.id }
+            });
+
+            // 새로운 subjectContents 생성 (Upsert 대신 delete+create)
+            if (item.subjectContents.length > 0) {
+              await tx.subjectContent.createMany({
+                data: item.subjectContents.map((content: any, index: number) => ({
+                  id: content.id,  // 클라이언트 UUID
+                  monthlyPlanId: item.id,
+                  subject: content.subject?.trim() || '',
+                  studyAmount: content.studyAmount?.trim() || null,
+                  executionOrder: content.executionOrder ?? index + 1,
+                  startTime: content.startTime ?? null,
+                  endTime: content.endTime ?? null
+                }))
+              });
+            }
+          }
+        }
+      } else {
+        // 데이터가 없으면 전체 삭제
+        await tx.monthlyPlan.deleteMany({
+          where: {
+            userId: authResult.user!.id,
+            sessionId
+          }
+        });
+      }
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: '저장되었습니다.',
+      count: validatedData.length
+    });
+
+  } catch (error) {
+    console.error('월간 계획 저장 중 오류:', error);
+    return NextResponse.json(
+      { success: false, message: '서버 오류가 발생했습니다.' },
+      { status: 500 }
+    );
+  }
+}

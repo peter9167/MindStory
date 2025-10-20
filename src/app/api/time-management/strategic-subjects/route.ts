@@ -63,3 +63,112 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+/**
+ * PUT /api/time-management/strategic-subjects
+ * 전략과목 자동 저장 (Auto-save용)
+ * 기존 데이터를 모두 삭제하고 새 데이터로 교체
+ */
+export async function PUT(request: NextRequest) {
+  try {
+    const authResult = await verifyTokenFromRequest(request);
+
+    if (!authResult.success || !authResult.user) {
+      return NextResponse.json(
+        { success: false, message: '인증이 필요합니다.' },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json();
+    const { sessionId, data } = body;
+
+    if (!sessionId) {
+      return NextResponse.json(
+        { success: false, message: 'sessionId가 필요합니다.' },
+        { status: 400 }
+      );
+    }
+
+    // Auto-save용: 검증 없이 데이터 그대로 저장 (불완전한 데이터도 허용)
+    const validatedData = Array.isArray(data) ? data : [];
+
+    await prisma.$transaction(async (tx) => {
+      // 1. StrategicSubjectSelection 찾기 또는 생성
+      let strategicSelection = await tx.strategicSubjectSelection.findFirst({
+        where: {
+          userId: authResult.user!.id,
+          sessionId
+        }
+      });
+
+      if (!strategicSelection) {
+        // StrategicSubjectSelection이 없으면 생성 (기본값으로)
+        strategicSelection = await tx.strategicSubjectSelection.create({
+          data: {
+            userId: authResult.user!.id,
+            sessionId,
+            gradeLevel: 1,
+            semester: 1,
+            examType: '',
+            educationStage: '',
+            ratingSystem: ''
+          }
+        });
+      }
+
+      // 2. Upsert 패턴: 동시성 안전 + 변경분만 처리
+      if (validatedData.length > 0) {
+        // 2-1. 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)
+        const clientIds = validatedData.map((item: any) => item.id);
+        await tx.strategicSubject.deleteMany({
+          where: {
+            strategicSelectionId: strategicSelection.id,
+            id: { notIn: clientIds }
+          }
+        });
+
+        // 2-2. Upsert: 존재하면 UPDATE, 없으면 CREATE
+        await Promise.all(
+          validatedData.map((item: any) =>
+            tx.strategicSubject.upsert({
+              where: { id: item.id },
+              update: {
+                subjectName: item.subjectName?.trim() || '',
+                score: item.score || null,
+                gradeLevel: item.gradeLevel?.trim() || ''
+              },
+              create: {
+                id: item.id,  // 클라이언트 UUID
+                strategicSelectionId: strategicSelection!.id,
+                subjectName: item.subjectName?.trim() || '',
+                score: item.score || null,
+                gradeLevel: item.gradeLevel?.trim() || ''
+              }
+            })
+          )
+        );
+      } else {
+        // 데이터가 없으면 전체 삭제
+        await tx.strategicSubject.deleteMany({
+          where: {
+            strategicSelectionId: strategicSelection.id
+          }
+        });
+      }
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: '저장되었습니다.',
+      count: validatedData.length
+    });
+
+  } catch (error) {
+    console.error('StrategicSubject 저장 중 오류:', error);
+    return NextResponse.json(
+      { success: false, message: '서버 오류가 발생했습니다.' },
+      { status: 500 }
+    );
+  }
+}

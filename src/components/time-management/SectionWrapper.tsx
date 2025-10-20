@@ -188,7 +188,7 @@ export default function SectionWrapper({
 									<Button
 										onClick={() => onComplete(section.data)}
 										disabled={isSaving}
-										className="bg-green-600 hover:bg-green-700 text-white px-8 py-2 disabled:opacity-50"
+										className="bg-secondary-600 hover:bg-secondary-700 text-white px-8 py-2 disabled:opacity-50"
 									>
 										{isSaving ? (
 											<>

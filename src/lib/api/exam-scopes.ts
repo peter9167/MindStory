@@ -1,3 +1,5 @@
+import { v4 as uuidv4 } from 'uuid';
+
 export interface ExamScope {
   id: string;
   strategicSelectionId: string;
@@ -108,6 +110,25 @@ export const examScopeApi = {
     if (!response.ok) {
       throw new Error('ExamScope 삭제 실패');
     }
+  },
+
+  /**
+   * 배열 데이터 일괄 저장 (Auto-save용)
+   */
+  async saveAll(sessionId: string, data: ExamScope[]): Promise<void> {
+    const response = await fetch(BASE_URL, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ sessionId, data }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'ExamScope 저장 실패');
+    }
   }
 };
 
@@ -116,7 +137,7 @@ export const examScopeApi = {
  */
 export function createDefaultExamScope(): ExamScope {
   return {
-    id: `temp-${Date.now()}-${Math.random()}`,
+    id: uuidv4(),
     strategicSelectionId: '',
     subjectName: '',
     expectedScope: '',

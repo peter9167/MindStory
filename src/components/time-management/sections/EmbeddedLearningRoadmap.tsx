@@ -26,7 +26,7 @@ import {
   Save
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
+import { useAutoSave } from '@/hooks/useAutoSave';
 import { parseMinutesToDate, formatMinutesToTimeString } from '@/lib/time-utils';
 import {
   studyGoalApi,
@@ -75,23 +75,21 @@ export default function EmbeddedLearningRoadmap({
   // AI 생성 상태
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
 
-  // 2개의 배치 핸들러
-  const subjectStudiesHandler = useBatchDataHandler<SubjectStudy>({
-    apiEndpoint: '/api/time-management/learning-roadmap/daily-subject-studies/batch',
+  // 2개의 Auto-save 핸들러
+  const subjectStudiesHandler = useAutoSave<SubjectStudy>({
     sessionId,
     defaultItem: createDefaultSubjectStudy,
-    modelName: 'DailySubjectStudy',
     validate: validateSubjectStudies,
-    loadData: subjectStudyApi.getAll
+    loadData: subjectStudyApi.getAll,
+    saveData: subjectStudyApi.saveAll
   });
 
-  const studyPlansHandler = useBatchDataHandler<RoadmapOtherPlan>({
-    apiEndpoint: '/api/time-management/learning-roadmap/study-plans/batch',
+  const studyPlansHandler = useAutoSave<RoadmapOtherPlan>({
     sessionId,
     defaultItem: createDefaultRoadmapOtherPlan,
-    modelName: 'RoadmapOtherPlan',
     validate: validateRoadmapOtherPlans,
-    loadData: roadmapOtherPlanApi.getAll
+    loadData: roadmapOtherPlanApi.getAll,
+    saveData: roadmapOtherPlanApi.saveAll
   });
 
   // 통합 handler 생성 (2개의 sub-handler + studyGoals를 통합)

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,11 +17,11 @@ import {
   Target,
   BookOpen,
   Plus,
-  Trash2,
-  Save
+  Trash2
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
+import { useAutoSave } from '@/hooks/useAutoSave';
+import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import {
   strategicSubjectApi,
   createDefaultStrategicSubject,
@@ -105,42 +105,48 @@ export default function EmbeddedStrategicSubjectSelection({
   const [basicInfo, setBasicInfo] = useState<StrategicSubjectSelection | null>(null);
   const [educationLevel, setEducationLevel] = useState<EducationLevel>('middle-high');
   const [isLoadingBasicInfo, setIsLoadingBasicInfo] = useState(true);
+  const [isBasicInfoSaving, setIsBasicInfoSaving] = useState(false);
 
-  // 4개의 배치 핸들러
-  const strategicSubjectsHandler = useBatchDataHandler<StrategicSubject>({
-    apiEndpoint: '/api/time-management/strategic-subjects/batch',
+  // Auto-save를 위한 ref (초기 로드 시에는 저장 안 함)
+  const isInitialBasicInfoLoadRef = useRef(true);
+  const basicInfoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // 현재 교육 단계에 해당하는 등급 옵션 (안전하게 가져오기)
+  const currentGradeOptions = useMemo(() => {
+    return GRADE_OPTIONS[educationLevel] || GRADE_OPTIONS['middle-high'];
+  }, [educationLevel]);
+
+  // 4개의 Auto-save 핸들러
+  const strategicSubjectsHandler = useAutoSave<StrategicSubject>({
     sessionId,
     defaultItem: createDefaultStrategicSubject,
-    modelName: 'StrategicSubject',
     validate: validateStrategicSubjects,
-    loadData: strategicSubjectApi.getAll
+    loadData: strategicSubjectApi.getAll,
+    saveData: strategicSubjectApi.saveAll
   });
 
-  const strategicPlansHandler = useBatchDataHandler<StrategicSubjectPlan>({
-    apiEndpoint: '/api/time-management/strategic-subject-plans/batch',
+  const strategicPlansHandler = useAutoSave<StrategicSubjectPlan>({
     sessionId,
     defaultItem: createDefaultStrategicSubjectPlan,
-    modelName: 'StrategicSubjectPlan',
     validate: validateStrategicSubjectPlans,
-    loadData: strategicSubjectPlanApi.getAll
+    loadData: strategicSubjectPlanApi.getAll,
+    saveData: strategicSubjectPlanApi.saveAll
   });
 
-  const otherSubjectsHandler = useBatchDataHandler<OtherSubject>({
-    apiEndpoint: '/api/time-management/other-subjects/batch',
+  const otherSubjectsHandler = useAutoSave<OtherSubject>({
     sessionId,
     defaultItem: createDefaultOtherSubject,
-    modelName: 'OtherSubject',
     validate: validateOtherSubjects,
-    loadData: otherSubjectApi.getAll
+    loadData: otherSubjectApi.getAll,
+    saveData: otherSubjectApi.saveAll
   });
 
-  const examScopesHandler = useBatchDataHandler<ExamScope>({
-    apiEndpoint: '/api/time-management/exam-scopes/batch',
+  const examScopesHandler = useAutoSave<ExamScope>({
     sessionId,
     defaultItem: createDefaultExamScope,
-    modelName: 'ExamScope',
     validate: validateExamScopes,
-    loadData: examScopeApi.getAll
+    loadData: examScopeApi.getAll,
+    saveData: examScopeApi.saveAll
   });
 
   // 기본 정보 로드
@@ -151,12 +157,20 @@ export default function EmbeddedStrategicSubjectSelection({
         const info = await strategicSubjectSelectionApi.get(sessionId);
         if (info) {
           setBasicInfo(info);
-          setEducationLevel(info.educationStage as EducationLevel);
+          // educationStage가 유효한 값인지 확인 후 설정
+          const stage = info.educationStage as EducationLevel;
+          if (stage === 'middle-high' || stage === 'university') {
+            setEducationLevel(stage);
+          } else {
+            // 유효하지 않은 경우 기본값 유지
+            console.warn('Invalid educationStage:', info.educationStage);
+          }
         }
       } catch (error) {
         console.error('기본 정보 로드 실패:', error);
       } finally {
         setIsLoadingBasicInfo(false);
+        isInitialBasicInfoLoadRef.current = false; // 초기 로드 완료
       }
     };
 
@@ -165,26 +179,56 @@ export default function EmbeddedStrategicSubjectSelection({
 
   // 기본 정보 저장
   const saveBasicInfo = useCallback(async () => {
+    if (!basicInfo) return;
+
     try {
+      setIsBasicInfoSaving(true);
+
       const data = {
         sessionId,
-        gradeLevel: basicInfo?.gradeLevel || 1,
-        semester: basicInfo?.semester || 1,
-        examType: basicInfo?.examType || '중간고사',
+        gradeLevel: basicInfo.gradeLevel || 1,
+        semester: basicInfo.semester || 1,
+        examType: basicInfo.examType || '중간고사',
         educationStage: educationLevel,
         ratingSystem: educationLevel === 'middle-high' ? '9등급제' : '학점제'
       };
 
-      const saved = await strategicSubjectSelectionApi.createOrUpdate(data);
-      setBasicInfo(saved);
-      toast.success('기본 정보가 저장되었습니다.');
+      await strategicSubjectSelectionApi.createOrUpdate(data);
+      // setBasicInfo(saved) 제거 - 클라이언트 상태가 이미 최신이므로 불필요
+      // 이렇게 하면 무한 루프 방지 (useAutoSave 패턴과 동일)
     } catch (error) {
       console.error('기본 정보 저장 실패:', error);
       toast.error('기본 정보 저장에 실패했습니다.');
+    } finally {
+      setIsBasicInfoSaving(false);
     }
   }, [sessionId, basicInfo, educationLevel]);
 
-  // 통합 handler 생성 (4개의 sub-handler + basicInfo를 통합)
+  // 기본 정보 Auto-save (학년/학기/교육단계 변경 시)
+  useEffect(() => {
+    // 초기 로드 중에는 저장 안 함 (useAutoSave와 동일한 패턴)
+    if (isInitialBasicInfoLoadRef.current) return;
+    if (!basicInfo) return;
+
+    // 기존 타이머 취소
+    if (basicInfoSaveTimerRef.current) {
+      clearTimeout(basicInfoSaveTimerRef.current);
+    }
+
+    // 새 타이머 설정 (1초 debounce)
+    basicInfoSaveTimerRef.current = setTimeout(() => {
+      saveBasicInfo();
+    }, 1000);
+
+    // 클린업
+    return () => {
+      if (basicInfoSaveTimerRef.current) {
+        clearTimeout(basicInfoSaveTimerRef.current);
+      }
+    };
+  }, [basicInfo, educationLevel, saveBasicInfo]);
+
+  // 통합 handler 생성 (4개의 sub-handler 통합)
   const unifiedHandler = useMemo(() => ({
     checkSaveStatus: async () => {
       const strategicValidation = await strategicSubjectsHandler.checkSaveStatus();
@@ -212,45 +256,8 @@ export default function EmbeddedStrategicSubjectSelection({
         isValid,
         missingItems
       };
-    },
-    hasUnsavedChanges:
-      strategicSubjectsHandler.hasUnsavedChanges ||
-      strategicPlansHandler.hasUnsavedChanges ||
-      otherSubjectsHandler.hasUnsavedChanges ||
-      examScopesHandler.hasUnsavedChanges,
-    saveAll: async () => {
-      try {
-        // 기본 정보 먼저 저장
-        await saveBasicInfo();
-
-        // 4개의 배치 저장 병렬 실행
-        const results = await Promise.all([
-          strategicSubjectsHandler.saveAll(),
-          strategicPlansHandler.saveAll(),
-          otherSubjectsHandler.saveAll(),
-          examScopesHandler.saveAll()
-        ]);
-
-        const serverErrors: string[] = [];
-        results.forEach((result) => {
-          if (!result.success && result.serverErrors) {
-            serverErrors.push(...result.serverErrors);
-          }
-        });
-
-        return {
-          success: results.every(r => r.success),
-          serverErrors: serverErrors.length > 0 ? serverErrors : undefined
-        };
-      } catch (error) {
-        console.error('저장 실패:', error);
-        return {
-          success: false,
-          serverErrors: ['일부 데이터 저장에 실패했습니다.']
-        };
-      }
     }
-  }), [saveBasicInfo, strategicSubjectsHandler, strategicPlansHandler, otherSubjectsHandler, examScopesHandler]);
+  }), [strategicSubjectsHandler, strategicPlansHandler, otherSubjectsHandler, examScopesHandler]);
 
   // 통합 handler를 상위 컴포넌트에 전달
   useEffect(() => {
@@ -259,47 +266,6 @@ export default function EmbeddedStrategicSubjectSelection({
     }
   }, [onHandlerReady, unifiedHandler]);
 
-  // 개별 섹션 저장 함수들
-  const handleSaveCurrentGrades = useCallback(async () => {
-    try {
-      await saveBasicInfo();
-      await strategicSubjectsHandler.saveAll();
-      toast.success('현재 내신 성적이 저장되었습니다.');
-    } catch (error) {
-      console.error('현재 내신 성적 저장 실패:', error);
-      toast.error('현재 내신 성적 저장에 실패했습니다.');
-    }
-  }, [saveBasicInfo, strategicSubjectsHandler]);
-
-  const handleSaveStrategicPlans = useCallback(async () => {
-    try {
-      await strategicPlansHandler.saveAll();
-      toast.success('전략과목이 저장되었습니다.');
-    } catch (error) {
-      console.error('전략과목 저장 실패:', error);
-      toast.error('전략과목 저장에 실패했습니다.');
-    }
-  }, [strategicPlansHandler]);
-
-  const handleSaveOtherSubjects = useCallback(async () => {
-    try {
-      await otherSubjectsHandler.saveAll();
-      toast.success('기타 과목이 저장되었습니다.');
-    } catch (error) {
-      console.error('기타 과목 저장 실패:', error);
-      toast.error('기타 과목 저장에 실패했습니다.');
-    }
-  }, [otherSubjectsHandler]);
-
-  const handleSaveExamScopes = useCallback(async () => {
-    try {
-      await examScopesHandler.saveAll();
-      toast.success('예상 시험 범위가 저장되었습니다.');
-    } catch (error) {
-      console.error('예상 시험 범위 저장 실패:', error);
-      toast.error('예상 시험 범위 저장에 실패했습니다.');
-    }
-  }, [examScopesHandler]);
 
   // 교육 단계 변경 시 모든 등급 초기화
   const handleEducationLevelChange = useCallback((level: EducationLevel) => {
@@ -333,9 +299,10 @@ export default function EmbeddedStrategicSubjectSelection({
     }, 0);
   }, [educationLevel, strategicSubjectsHandler, strategicPlansHandler, otherSubjectsHandler]);
 
-  // 전체 저장 상태 - 현재 사용하지 않음 (개별 섹션별 저장 버튼만 사용)
-  // const isSaving = strategicSubjectsHandler.isSaving || strategicPlansHandler.isSaving ||
-  //                  otherSubjectsHandler.isSaving || examScopesHandler.isSaving;
+  // 전체 저장 상태
+  const isSaving = isBasicInfoSaving || strategicSubjectsHandler.isSaving ||
+                   strategicPlansHandler.isSaving || otherSubjectsHandler.isSaving ||
+                   examScopesHandler.isSaving;
 
   if (isLoadingBasicInfo || strategicSubjectsHandler.isLoading || strategicPlansHandler.isLoading ||
       otherSubjectsHandler.isLoading || examScopesHandler.isLoading) {
@@ -363,39 +330,18 @@ export default function EmbeddedStrategicSubjectSelection({
               </div>
             </CardTitle>
             <div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
-              {hasPendingChanges && (
-                <div className="flex items-center gap-2 px-2 py-1 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">
-                  <div className="h-2 w-2 bg-yellow-500 rounded-full" />
-                  <span>저장 대기 중</span>
-                </div>
-              )}
+              <AutoSaveIndicator isSaving={strategicSubjectsHandler.isSaving} />
 
               {isEditMode && (
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <Button
-                    onClick={() => strategicSubjectsHandler.addItem()}
-                    variant="outline"
-                    size="sm"
-                    className="flex items-center justify-center space-x-2"
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>과목 추가</span>
-                  </Button>
-                  <Button
-                    onClick={handleSaveCurrentGrades}
-                    disabled={strategicSubjectsHandler.isSaving}
-                    variant="default"
-                    size="sm"
-                    className="flex items-center justify-center space-x-2"
-                  >
-                    {strategicSubjectsHandler.isSaving ? (
-                      <div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
-                    ) : (
-                      <Save className="h-4 w-4" />
-                    )}
-                    <span>{strategicSubjectsHandler.isSaving ? '저장 중...' : '저장'}</span>
-                  </Button>
-                </div>
+                <Button
+                  onClick={() => strategicSubjectsHandler.addItem()}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center justify-center space-x-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>과목 추가</span>
+                </Button>
               )}
             </div>
           </div>
@@ -404,6 +350,10 @@ export default function EmbeddedStrategicSubjectSelection({
           {/* 학년/학기/교육단계 */}
           {isEditMode && (
             <div className="mb-6 p-4 bg-gray-50 rounded-lg border">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-sm font-medium text-gray-700">기본 정보</h4>
+                <AutoSaveIndicator isSaving={isBasicInfoSaving} />
+              </div>
               <div className="flex flex-col space-y-3 sm:space-y-0 sm:flex-row sm:flex-wrap sm:gap-3">
                 <div className="flex flex-col space-y-1">
                   <label className="text-xs font-medium text-gray-700">학년</label>
@@ -495,11 +445,11 @@ export default function EmbeddedStrategicSubjectSelection({
             <div className="text-sm text-primary-800">
               <strong>선택된 등급 체계:</strong>
               <div className="mt-1 flex flex-wrap gap-1">
-                {GRADE_OPTIONS[educationLevel].map((grade, index) => (
+                {currentGradeOptions.map((grade, index) => (
                   <span key={grade} className="px-2 py-1 bg-primary-100 text-primary-700 rounded text-xs font-medium">
                     {grade}
                     {educationLevel === 'middle-high' && index === 0 && ' (최상위)'}
-                    {educationLevel === 'middle-high' && index === GRADE_OPTIONS[educationLevel].length - 1 && ' (최하위)'}
+                    {educationLevel === 'middle-high' && index === currentGradeOptions.length - 1 && ' (최하위)'}
                     {educationLevel === 'university' && grade === 'A' && ' (최상)'}
                     {educationLevel === 'university' && grade === 'F' && ' (낙제)'}
                   </span>
@@ -556,7 +506,7 @@ export default function EmbeddedStrategicSubjectSelection({
                     <TableCell>
                       {isEditMode ? (
                         <div className="flex flex-wrap gap-1 justify-center">
-                          {GRADE_OPTIONS[educationLevel].map((grade) => (
+                          {currentGradeOptions.map((grade) => (
                             <Button
                               key={grade}
                               onClick={() => strategicSubjectsHandler.updateItem(subject.id, { gradeLevel: grade })}
@@ -634,7 +584,7 @@ export default function EmbeddedStrategicSubjectSelection({
                   <div className="text-xs text-gray-500 mb-1">등급</div>
                   {isEditMode ? (
                     <div className="flex flex-wrap gap-1">
-                      {GRADE_OPTIONS[educationLevel].map((grade) => (
+                      {currentGradeOptions.map((grade) => (
                         <Button
                           key={grade}
                           onClick={() => strategicSubjectsHandler.updateItem(subject.id, { gradeLevel: grade })}
@@ -684,8 +634,10 @@ export default function EmbeddedStrategicSubjectSelection({
                 <p className="text-sm text-gray-500 font-normal">우선순위별로 전략과목을 선정해주세요</p>
               </div>
             </CardTitle>
-            {isEditMode && (
-              <div className="flex items-center space-x-2 w-full md:w-auto">
+            <div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
+              <AutoSaveIndicator isSaving={strategicPlansHandler.isSaving} />
+
+              {isEditMode && (
                 <Button
                   onClick={() => strategicPlansHandler.addItem()}
                   variant="outline"
@@ -695,22 +647,8 @@ export default function EmbeddedStrategicSubjectSelection({
                   <Plus className="h-4 w-4" />
                   <span>과목 추가</span>
                 </Button>
-                <Button
-                  onClick={handleSaveStrategicPlans}
-                  disabled={strategicPlansHandler.isSaving}
-                  variant="default"
-                  size="sm"
-                  className="flex items-center space-x-2"
-                >
-                  {strategicPlansHandler.isSaving ? (
-                    <div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  <span>{strategicPlansHandler.isSaving ? '저장 중...' : '저장'}</span>
-                </Button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -1048,8 +986,10 @@ export default function EmbeddedStrategicSubjectSelection({
                 <p className="text-sm text-gray-500 font-normal">전략과목 외의 다른 과목들을 입력해주세요</p>
               </div>
             </CardTitle>
-            {isEditMode && (
-              <div className="flex items-center space-x-2 w-full md:w-auto">
+            <div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
+              <AutoSaveIndicator isSaving={otherSubjectsHandler.isSaving} />
+
+              {isEditMode && (
                 <Button
                   onClick={() => otherSubjectsHandler.addItem()}
                   variant="outline"
@@ -1059,22 +999,8 @@ export default function EmbeddedStrategicSubjectSelection({
                   <Plus className="h-4 w-4" />
                   <span>과목 추가</span>
                 </Button>
-                <Button
-                  onClick={handleSaveOtherSubjects}
-                  disabled={otherSubjectsHandler.isSaving}
-                  variant="default"
-                  size="sm"
-                  className="flex items-center space-x-2"
-                >
-                  {otherSubjectsHandler.isSaving ? (
-                    <div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  <span>{otherSubjectsHandler.isSaving ? '저장 중...' : '저장'}</span>
-                </Button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -1127,7 +1053,7 @@ export default function EmbeddedStrategicSubjectSelection({
                     <TableCell>
                       {isEditMode ? (
                         <div className="flex flex-wrap gap-1">
-                          {GRADE_OPTIONS[educationLevel].map((grade) => (
+                          {currentGradeOptions.map((grade) => (
                             <Button
                               key={grade}
                               onClick={() => otherSubjectsHandler.updateItem(subject.id, { gradeLevel: grade })}
@@ -1216,7 +1142,7 @@ export default function EmbeddedStrategicSubjectSelection({
                   <div className="text-xs text-gray-500 mb-1">등급</div>
                   {isEditMode ? (
                     <div className="flex flex-wrap gap-1">
-                      {GRADE_OPTIONS[educationLevel].map((grade) => (
+                      {currentGradeOptions.map((grade) => (
                         <Button
                           key={grade}
                           onClick={() => otherSubjectsHandler.updateItem(subject.id, { gradeLevel: grade })}
@@ -1281,8 +1207,10 @@ export default function EmbeddedStrategicSubjectSelection({
                 <p className="text-sm text-gray-500 font-normal">과목별 예상 시험 범위를 입력해주세요</p>
               </div>
             </CardTitle>
-            {isEditMode && (
-              <div className="flex items-center space-x-2 w-full md:w-auto">
+            <div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
+              <AutoSaveIndicator isSaving={examScopesHandler.isSaving} />
+
+              {isEditMode && (
                 <Button
                   onClick={() => examScopesHandler.addItem()}
                   variant="outline"
@@ -1292,22 +1220,8 @@ export default function EmbeddedStrategicSubjectSelection({
                   <Plus className="h-4 w-4" />
                   <span>과목 추가</span>
                 </Button>
-                <Button
-                  onClick={handleSaveExamScopes}
-                  disabled={examScopesHandler.isSaving}
-                  variant="default"
-                  size="sm"
-                  className="flex items-center space-x-2"
-                >
-                  {examScopesHandler.isSaving ? (
-                    <div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  <span>{examScopesHandler.isSaving ? '저장 중...' : '저장'}</span>
-                </Button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>

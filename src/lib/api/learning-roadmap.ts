@@ -1,3 +1,5 @@
+import { v4 as uuidv4 } from 'uuid';
+
 // ==================== 타입 정의 ====================
 
 export interface StudyGoal {
@@ -114,6 +116,24 @@ export const dailySubjectStudyApi = {
 
     const result = await response.json();
     return result.data || [];
+  },
+
+  /**
+   * Daily Subject Study 전체 저장 (Auto-save용)
+   */
+  async saveAll(sessionId: string, data: DailySubjectStudy[]): Promise<void> {
+    const response = await fetch(DAILY_SUBJECT_STUDY_BASE, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ sessionId, data }),
+    });
+
+    if (!response.ok) {
+      throw new Error('Daily Subject Study 저장 실패');
+    }
   }
 };
 
@@ -125,7 +145,7 @@ export const subjectStudyApi = dailySubjectStudyApi;
  */
 export function createDefaultSubjectStudy(): DailySubjectStudy {
   return {
-    id: `temp-${Date.now()}-${Math.random()}`,
+    id: uuidv4(),
     sessionId: '',
     userId: '',
     subject: '',
@@ -191,6 +211,24 @@ export const roadmapOtherPlanApi = {
 
     const result = await response.json();
     return result.data || [];
+  },
+
+  /**
+   * Roadmap Other Plan 전체 저장 (Auto-save용)
+   */
+  async saveAll(sessionId: string, data: RoadmapOtherPlan[]): Promise<void> {
+    const response = await fetch(ROADMAP_OTHER_PLAN_BASE, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ sessionId, data }),
+    });
+
+    if (!response.ok) {
+      throw new Error('Roadmap Other Plan 저장 실패');
+    }
   }
 };
 
@@ -199,7 +237,7 @@ export const roadmapOtherPlanApi = {
  */
 export function createDefaultRoadmapOtherPlan(): RoadmapOtherPlan {
   return {
-    id: `temp-${Date.now()}-${Math.random()}`,
+    id: uuidv4(),
     sessionId: '',
     userId: '',
     plan: '',

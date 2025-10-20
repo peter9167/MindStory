@@ -1,23 +1,22 @@
 'use client';
 
-// React 훅과 UI 컴포넌트 import
-import React, { useState } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useBatchDataHandler } from '@/hooks/useBatchDataHandler';
+import { useAutoSave } from '@/hooks/useAutoSave';
 import {
 	createDefaultStudySubject,
 	studySubjectApi,
 	validateStudySubjects
 } from '@/lib/api/study-subjects';
-import { Plus, Save, Loader2, AlertCircle } from 'lucide-react';
+import { Plus, Loader2 } from 'lucide-react';
 import StudyStatusTable from '../StudyStatusTable';
-import ValidationModal from '@/components/ui/validation-modal';
+import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 
 interface StudyStatusSectionProps {
 	isEditMode: boolean;
 	sessionId: string;
-	onHandlerReady?: (handler: ReturnType<typeof useBatchDataHandler>) => void;
+	onHandlerReady?: (handler: ReturnType<typeof useAutoSave>) => void;
 }
 
 export default function StudyStatusSection({
@@ -25,68 +24,24 @@ export default function StudyStatusSection({
 	sessionId,
 	onHandlerReady,
 }: StudyStatusSectionProps) {
-	// 검증 모달 상태
-	const [validationModal, setValidationModal] = useState<{
-		isOpen: boolean;
-		title: string;
-		items: string[];
-	}>({
-		isOpen: false,
-		title: '',
-		items: []
-	});
-
-	// 범용 배치 핸들러 사용
-	const studyHandler = useBatchDataHandler({
-		apiEndpoint: '/api/time-management/study-subjects/batch',
+	const studyHandler = useAutoSave({
 		sessionId,
 		defaultItem: createDefaultStudySubject,
-		modelName: 'StudySubject',
 		validate: validateStudySubjects,
-		loadData: studySubjectApi.getAll
+		loadData: studySubjectApi.getAll,
+		saveData: studySubjectApi.saveAll
 	});
 
-	// 핸들러를 부모에게 전달
 	React.useEffect(() => {
 		if (onHandlerReady) {
 			onHandlerReady(studyHandler);
 		}
 	}, [onHandlerReady, studyHandler]);
 
-	// 저장 버튼 핸들러 (검증 포함)
-	const handleSaveAll = async () => {
-		// 1. 클라이언트 검증 실행
-		const validationResult = validateStudySubjects(studyHandler.data);
-
-		if (!validationResult.isValid) {
-			// 클라이언트 검증 실패 → 모달 표시
-			setValidationModal({
-				isOpen: true,
-				title: '학습 현황 저장 불가',
-				items: validationResult.missingItems
-			});
-			return;
-		}
-
-		// 2. 서버 저장 진행
-		const saveResult = await studyHandler.saveAll();
-
-		// 3. 서버 에러 처리
-		if (!saveResult.success && saveResult.serverErrors) {
-			setValidationModal({
-				isOpen: true,
-				title: '학습 현황 저장 실패',
-				items: saveResult.serverErrors
-			});
-		}
-	};
-
 	return (
 		<div className="space-y-6">
-			{/* 활동 목표 및 방법 안내 카드 */}
 			<Card>
 				<CardContent className="pt-6 space-y-4">
-					{/* 활동목표 섹션 */}
 					<div>
 						<h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
 						<div className="bg-gray-50 p-4 rounded-lg border border-border">
@@ -118,7 +73,6 @@ export default function StudyStatusSection({
 				</CardContent>
 			</Card>
 
-			{/* 학습 현황 테이블 */}
 			<Card>
 				<CardHeader>
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -126,17 +80,10 @@ export default function StudyStatusSection({
 							<CardTitle className="text-lg sm:text-xl font-semibold text-gray-800">
 								학습 현황 관리
 							</CardTitle>
-							{/* 저장 안 된 변경사항 표시 */}
-							{isEditMode && studyHandler.hasUnsavedChanges && (
-								<div className="text-xs text-orange-600 flex items-center gap-1">
-									<AlertCircle className="h-3 w-3" />
-									저장되지 않은 변경사항이 있습니다
-								</div>
-							)}
+							<AutoSaveIndicator isSaving={studyHandler.isSaving} />
 						</div>
 
 						<div className="flex items-center gap-2">
-							{/* 과목 추가 버튼 */}
 							{isEditMode && (
 								<Button
 									onClick={() => studyHandler.addItem()}
@@ -145,28 +92,6 @@ export default function StudyStatusSection({
 								>
 									<Plus className="h-4 w-4" />
 									<span className="text-sm">과목 추가</span>
-								</Button>
-							)}
-
-							{/* 전체 저장 버튼 */}
-							{isEditMode && studyHandler.data.length > 0 && (
-								<Button
-									onClick={handleSaveAll}
-									disabled={studyHandler.isSaving}
-									className="bg-secondary-600 hover:bg-secondary-700 flex items-center gap-1.5 disabled:opacity-50 flex-1 sm:flex-initial transition-all"
-									size="sm"
-								>
-									{studyHandler.isSaving ? (
-										<>
-											<Loader2 className="h-4 w-4 animate-spin" />
-											<span className="text-sm">저장 중...</span>
-										</>
-									) : (
-										<>
-											<Save className="h-4 w-4" />
-											<span className="text-sm">저장</span>
-										</>
-									)}
 								</Button>
 							)}
 						</div>
@@ -179,35 +104,15 @@ export default function StudyStatusSection({
 							<span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
 						</div>
 					) : (
-						<div className="relative">
-							{/* 저장 중 오버레이 */}
-							{studyHandler.isSaving && (
-								<div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-10 flex items-center justify-center rounded-lg">
-									<div className="bg-white rounded-lg shadow-lg p-4 flex items-center gap-3 border">
-										<Loader2 className="h-5 w-5 animate-spin text-primary" />
-										<span className="text-sm font-medium">저장 중...</span>
-									</div>
-								</div>
-							)}
-
-							<StudyStatusTable
-								data={studyHandler.data}
-								isEditMode={isEditMode}
-								onUpdate={studyHandler.updateItem}
-								onDelete={async (id: string) => studyHandler.deleteItem(id)}
-							/>
-						</div>
+						<StudyStatusTable
+							data={studyHandler.data}
+							isEditMode={isEditMode}
+							onUpdate={studyHandler.updateItem}
+							onDelete={async (id: string) => studyHandler.deleteItem(id)}
+						/>
 					)}
 				</CardContent>
 			</Card>
-
-			{/* 검증 모달 */}
-			<ValidationModal
-				isOpen={validationModal.isOpen}
-				onClose={() => setValidationModal(prev => ({ ...prev, isOpen: false }))}
-				title={validationModal.title}
-				items={validationModal.items}
-			/>
 		</div>
 	);
 }

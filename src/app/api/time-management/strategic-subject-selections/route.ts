@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST: StrategicSubjectSelection 생성 또는 수정
+// POST: StrategicSubjectSelection 생성 또는 수정 (완료 버튼용)
 export async function POST(request: NextRequest) {
   try {
     const authResult = await verifyTokenFromRequest(request);
@@ -114,6 +114,87 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     console.error('StrategicSubjectSelection 저장 실패:', error);
+    return NextResponse.json(
+      { success: false, message: '서버 오류가 발생했습니다.' },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * PUT /api/time-management/strategic-subject-selections
+ * 전략과목 선정 기본 정보 자동 저장 (Auto-save용)
+ * 검증 없이 데이터 그대로 저장
+ */
+export async function PUT(request: NextRequest) {
+  try {
+    const authResult = await verifyTokenFromRequest(request);
+
+    if (!authResult.success || !authResult.user) {
+      return NextResponse.json(
+        { success: false, message: '인증이 필요합니다.' },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json();
+    const { sessionId, data } = body;
+
+    if (!sessionId) {
+      return NextResponse.json(
+        { success: false, message: 'sessionId가 필요합니다.' },
+        { status: 400 }
+      );
+    }
+
+    // Auto-save용: 검증 없이 데이터 그대로 저장 (불완전한 데이터도 허용)
+    const { gradeLevel, semester, examType, educationStage, ratingSystem } = data || {};
+
+    // 기존 데이터 확인 후 upsert
+    const existing = await prisma.strategicSubjectSelection.findFirst({
+      where: {
+        userId: authResult.user.id,
+        sessionId
+      }
+    });
+
+    let selection;
+
+    if (existing) {
+      // 업데이트
+      selection = await prisma.strategicSubjectSelection.update({
+        where: { id: existing.id },
+        data: {
+          gradeLevel: gradeLevel || 1,
+          semester: semester || 1,
+          examType: examType || '',
+          educationStage: educationStage || '',
+          ratingSystem: ratingSystem || ''
+        }
+      });
+    } else {
+      // 생성
+      selection = await prisma.strategicSubjectSelection.create({
+        data: {
+          userId: authResult.user.id,
+          sessionId,
+          gradeLevel: gradeLevel || 1,
+          semester: semester || 1,
+          examType: examType || '',
+          educationStage: educationStage || '',
+          ratingSystem: ratingSystem || ''
+        }
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      data: selection,
+      message: '저장되었습니다.'
+    });
+
+  } catch (error) {
+    console.error('StrategicSubjectSelection Auto-save 실패:', error);
     return NextResponse.json(
       { success: false, message: '서버 오류가 발생했습니다.' },
       { status: 500 }

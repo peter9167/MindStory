@@ -1,10 +1,11 @@
+import { v4 as uuidv4 } from 'uuid';
 import type { NetStudyTime } from '@/types/time-management';
 
 //===========================================
 // 기본 항목 생성 함수
 //===========================================
 export const createDefaultNetStudyTime = (date?: Date): NetStudyTime => ({
-	id: `temp-${Date.now()}`,
+	id: uuidv4(),
 	date: date || new Date(),
 	duration: 0,
 	createdAt: new Date(),
@@ -65,37 +66,6 @@ const API_BASE = '/api/time-management/net-study-times';
 
 export const netStudyTimesApi = {
 	/**
-	 * 순공시간 배치 저장
-	 */
-	async batch(request: {
-		operations: {
-			create?: Partial<NetStudyTime>[];
-			update?: { id: string; data: Partial<NetStudyTime> }[];
-			delete?: string[];
-		};
-	}): Promise<any> {
-		try {
-			const response = await fetch(`${API_BASE}/batch`, {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json'
-				},
-				credentials: 'include',
-				body: JSON.stringify(request)
-			});
-
-			if (!response.ok) {
-				throw new Error(`HTTP error! status: ${response.status}`);
-			}
-
-			return response.json();
-		} catch (error) {
-			console.error('NetStudyTimes batch error:', error);
-			throw error;
-		}
-	},
-
-	/**
 	 * 날짜 범위로 순공시간 조회
 	 */
 	async getByDateRange(startDate: Date, endDate: Date): Promise<NetStudyTime[]> {
@@ -141,5 +111,24 @@ export const netStudyTimesApi = {
 
 		const data = await response.json();
 		return data.data || null;
+	},
+
+	/**
+	 * 전체 저장 (Auto-save용)
+	 */
+	async saveAll(data: NetStudyTime[]): Promise<void> {
+		const response = await fetch(API_BASE, {
+			method: 'PUT',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			credentials: 'include',
+			body: JSON.stringify({ data }),
+		});
+
+		if (!response.ok) {
+			const error = await response.json();
+			throw new Error(error.message || '저장에 실패했습니다.');
+		}
 	}
 };

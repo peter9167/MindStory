@@ -59,5 +59,24 @@ export const strategicSubjectSelectionApi = {
 
     const result = await response.json();
     return result.data;
+  },
+
+  /**
+   * StrategicSubjectSelection 자동 저장 (Auto-save용)
+   */
+  async saveAll(sessionId: string, data: Partial<CreateStrategicSubjectSelectionData>): Promise<void> {
+    const response = await fetch(BASE_URL, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ sessionId, data }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'StrategicSubjectSelection 저장 실패');
+    }
   }
 };

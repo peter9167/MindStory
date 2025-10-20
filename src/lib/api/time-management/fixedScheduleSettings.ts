@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from 'uuid';
 import type {
 	FixedScheduleSettings,
 	FixedScheduleSettingsBatchOperationResponse
@@ -7,7 +8,7 @@ import type {
 // 기본 항목 생성 함수
 //===========================================
 export const createDefaultFixedScheduleSettings = (): FixedScheduleSettings => ({
-	id: `temp-${Date.now()}`,
+	id: uuidv4(),
 	userId: '',
 	sessionId: '',
 	name: '',
@@ -61,40 +62,9 @@ const API_BASE = '/api/time-management/fixed-schedule-settings';
 
 export const fixedScheduleSettingsApi = {
 	/**
-	 * 고정 스케줄 설정 배치 저장 (StudyStatusSection 패턴과 동일)
-	 */
-	async batch(request: { sessionId: string; operations: any }): Promise<FixedScheduleSettingsBatchOperationResponse> {
-		try {
-			const response = await fetch(`${API_BASE}/batch`, {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json',
-				},
-				body: JSON.stringify(request),
-			});
-
-			if (!response.ok) {
-				throw new Error(`HTTP error! status: ${response.status}`);
-			}
-
-			return response.json();
-		} catch (error) {
-			console.error('Fixed schedule settings batch error:', error);
-			throw error;
-		}
-	},
-
-	/**
 	 * 세션별 고정 스케줄 설정 전체 조회
 	 */
 	async getAll(sessionId: string): Promise<FixedScheduleSettings[]> {
-		return fixedScheduleSettingsApi.getBySession(sessionId);
-	},
-
-	/**
-	 * 세션별 고정 스케줄 설정 조회
-	 */
-	async getBySession(sessionId: string): Promise<FixedScheduleSettings[]> {
 		const response = await fetch(`${API_BASE}?sessionId=${sessionId}`, {
 			method: 'GET',
 			headers: {
@@ -108,5 +78,24 @@ export const fixedScheduleSettingsApi = {
 
 		const data = await response.json();
 		return data.data || [];
+	},
+
+	/**
+	 * 전체 저장 (Auto-save용)
+	 */
+	async saveAll(sessionId: string, data: FixedScheduleSettings[]): Promise<void> {
+		const response = await fetch(API_BASE, {
+			method: 'PUT',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			credentials: 'include',
+			body: JSON.stringify({ sessionId, data }),
+		});
+
+		if (!response.ok) {
+			const error = await response.json();
+			throw new Error(error.message || '저장에 실패했습니다.');
+		}
 	}
 };

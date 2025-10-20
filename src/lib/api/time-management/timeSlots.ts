@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from 'uuid';
 import type {
 	TimeSlot,
 	WeeklyTimeTableBatchOperationResponse,
@@ -8,7 +9,7 @@ import type {
 // 기본 항목 생성 함수
 //===========================================
 export const createDefaultTimeSlot = (): TimeSlot => ({
-	id: `temp-${Date.now()}`,
+	id: uuidv4(),
 	fixedScheduleId: '',
 	startDateTime: new Date(),
 	endDateTime: new Date(),
@@ -90,40 +91,9 @@ const API_BASE = '/api/time-management/time-slots';
 
 export const timeSlotsApi = {
 	/**
-	 * 시간슬롯 배치 저장
-	 */
-	async batch(request: { sessionId: string; operations: WeeklyTimeTableBatchOperationRequest['operations'] }): Promise<WeeklyTimeTableBatchOperationResponse> {
-		try {
-			const response = await fetch(`${API_BASE}/batch`, {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json',
-				},
-				body: JSON.stringify(request),
-			});
-
-			if (!response.ok) {
-				throw new Error(`HTTP error! status: ${response.status}`);
-			}
-
-			return response.json();
-		} catch (error) {
-			console.error('Time slots batch error:', error);
-			throw error;
-		}
-	},
-
-	/**
 	 * 세션별 시간슬롯 전체 조회
 	 */
 	async getAll(sessionId: string): Promise<TimeSlot[]> {
-		return this.getBySession(sessionId);
-	},
-
-	/**
-	 * 세션별 시간슬롯 조회
-	 */
-	async getBySession(sessionId: string): Promise<TimeSlot[]> {
 		const response = await fetch(`/api/time-management/time-slots?sessionId=${sessionId}`, {
 			method: 'GET',
 			headers: {
@@ -162,5 +132,24 @@ export const timeSlotsApi = {
 
 		const data = await response.json();
 		return data.data || [];
+	},
+
+	/**
+	 * 전체 저장 (Auto-save용)
+	 */
+	async saveAll(sessionId: string, data: TimeSlot[]): Promise<void> {
+		const response = await fetch(API_BASE, {
+			method: 'PUT',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			credentials: 'include',
+			body: JSON.stringify({ sessionId, data }),
+		});
+
+		if (!response.ok) {
+			const error = await response.json();
+			throw new Error(error.message || '저장에 실패했습니다.');
+		}
 	}
 };

@@ -1,3 +1,5 @@
+import { v4 as uuidv4 } from 'uuid';
+
 // ProjectBasicInfo 타입 정의
 export interface ProjectBasicInfo {
   id: string;
@@ -56,6 +58,23 @@ export const projectGoalsApi = {
       console.error('ProjectGoal 로드 실패:', error);
       return [];
     }
+  },
+
+  // 전체 저장 (Auto-save용)
+  saveAll: async (sessionId: string, data: ProjectGoal[]): Promise<void> => {
+    const response = await fetch('/api/time-management/project-goals', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ sessionId, data }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || '저장에 실패했습니다.');
+    }
   }
 };
 
@@ -76,6 +95,23 @@ export const studyPlansApi = {
     } catch (error) {
       console.error('StudyPlan 로드 실패:', error);
       return [];
+    }
+  },
+
+  // 전체 저장 (Auto-save용)
+  saveAll: async (sessionId: string, data: StudyPlan[]): Promise<void> => {
+    const response = await fetch('/api/time-management/study-plans', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ sessionId, data }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || '저장에 실패했습니다.');
     }
   }
 };
@@ -98,19 +134,36 @@ export const otherPlansApi = {
       console.error('OtherPlan 로드 실패:', error);
       return [];
     }
+  },
+
+  // 전체 저장 (Auto-save용)
+  saveAll: async (sessionId: string, data: OtherPlan[]): Promise<void> => {
+    const response = await fetch('/api/time-management/other-plans', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ sessionId, data }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || '저장에 실패했습니다.');
+    }
   }
 };
 
 // 기본 아이템 생성 함수들
 export const createDefaultProjectGoal = (): ProjectGoal => ({
-  id: `temp-${Date.now()}`,
+  id: uuidv4(),
   category: '',
   goal: '',
   confirmed: false
 });
 
 export const createDefaultStudyPlan = (): StudyPlan => ({
-  id: `temp-${Date.now()}`,
+  id: uuidv4(),
   subject: '',
   learningContent: '',
   targetGoal: '',
@@ -121,7 +174,7 @@ export const createDefaultStudyPlan = (): StudyPlan => ({
 });
 
 export const createDefaultOtherPlan = (): OtherPlan => ({
-  id: `temp-${Date.now()}`,
+  id: uuidv4(),
   planContent: '',
   expectedPeriodStartDate: null,
   expectedPeriodEndDate: null,
@@ -225,6 +278,28 @@ export const projectBasicInfoApi = {
       console.error('프로젝트 기본 정보 로드 실패:', error);
       return [];
     }
+  },
+
+  // 전체 저장 (Auto-save용)
+  saveAll: async (sessionId: string, data: ProjectBasicInfo[]): Promise<void> => {
+    // 배열의 첫 번째 항목만 사용 (단일 기본 정보)
+    const basicInfo = data[0] || { projectName: '', strategy: '' };
+
+    const response = await fetch('/api/time-management/project-plans', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ sessionId, data: basicInfo }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      console.error('[ProjectBasicInfo saveAll] Server error:', error);
+      console.error('[ProjectBasicInfo saveAll] Request data:', { sessionId, data: basicInfo });
+      throw new Error(error.message || '저장에 실패했습니다.');
+    }
   }
 };
 
@@ -232,7 +307,7 @@ export const projectBasicInfoApi = {
 // 기본 항목 생성 함수들
 //===========================================
 export const createDefaultProjectBasicInfo = (): ProjectBasicInfo => ({
-  id: `temp-${Date.now()}`,
+  id: uuidv4(),
   projectName: '',
   strategy: ''
 });

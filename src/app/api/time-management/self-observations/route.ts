@@ -326,3 +326,101 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+/**
+ * PUT /api/time-management/self-observations
+ * 자기 관찰 기본 설정 저장 (Auto-save용)
+ * sessionId당 1개만 존재하므로 특별한 Upsert 패턴 사용
+ */
+export async function PUT(request: NextRequest) {
+  try {
+    const authResult = await verifyTokenFromRequest(request);
+
+    if (!authResult.success || !authResult.user) {
+      return NextResponse.json(
+        { success: false, message: '인증이 필요합니다.' },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json();
+    const { sessionId, data } = body;
+
+    if (!sessionId) {
+      return NextResponse.json(
+        { success: false, message: 'sessionId가 필요합니다.' },
+        { status: 400 }
+      );
+    }
+
+    if (!Array.isArray(data)) {
+      return NextResponse.json(
+        { success: false, message: 'data는 배열이어야 합니다.' },
+        { status: 400 }
+      );
+    }
+
+    const userId = authResult.user.id;
+
+    // Auto-save용: 검증 없이 데이터 그대로 저장
+    // sessionId당 1개만 존재 → findFirst로 찾은 후 update or create
+
+    // 기존 데이터 확인
+    const existing = await prisma.selfObservation.findFirst({
+      where: {
+        userId,
+        sessionId
+      }
+    });
+
+    if (data.length > 0) {
+      const item = data[0]; // sessionId당 1개만 처리
+
+      // 날짜 필드 처리
+      const observationDate = item.observationDate ? new Date(item.observationDate) : new Date();
+      const observationStartDate = item.observationStartDate ? new Date(item.observationStartDate) : null;
+      const observationEndDate = item.observationEndDate ? new Date(item.observationEndDate) : null;
+
+      if (existing) {
+        // 기존 데이터 업데이트
+        await prisma.selfObservation.update({
+          where: { id: existing.id },
+          data: {
+            observationDate,
+            observationStartDate,
+            observationEndDate
+          }
+        });
+      } else {
+        // 새 데이터 생성
+        await prisma.selfObservation.create({
+          data: {
+            id: item.id, // 클라이언트 UUID 사용
+            userId,
+            sessionId,
+            observationDate,
+            observationStartDate,
+            observationEndDate
+          }
+        });
+      }
+    } else if (existing) {
+      // 데이터가 없으면 기존 데이터 삭제
+      await prisma.selfObservation.delete({
+        where: { id: existing.id }
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: '저장되었습니다.'
+    });
+
+  } catch (error) {
+    console.error('자기 관찰 기본 설정 저장 중 오류:', error);
+    return NextResponse.json(
+      { success: false, message: '서버 오류가 발생했습니다.' },
+      { status: 500 }
+    );
+  }
+}

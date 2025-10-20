@@ -63,3 +63,106 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+/**
+ * PUT /api/time-management/other-subjects
+ * 기타 과목 자동 저장 (Auto-save용)
+ */
+export async function PUT(request: NextRequest) {
+  try {
+    const authResult = await verifyTokenFromRequest(request);
+
+    if (!authResult.success || !authResult.user) {
+      return NextResponse.json(
+        { success: false, message: '인증이 필요합니다.' },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json();
+    const { sessionId, data } = body;
+
+    if (!sessionId) {
+      return NextResponse.json(
+        { success: false, message: 'sessionId가 필요합니다.' },
+        { status: 400 }
+      );
+    }
+
+    const validatedData = Array.isArray(data) ? data : [];
+
+    await prisma.$transaction(async (tx) => {
+      let strategicSelection = await tx.strategicSubjectSelection.findFirst({
+        where: {
+          userId: authResult.user!.id,
+          sessionId
+        }
+      });
+
+      if (!strategicSelection) {
+        strategicSelection = await tx.strategicSubjectSelection.create({
+          data: {
+            userId: authResult.user!.id,
+            sessionId,
+            gradeLevel: 1,
+            semester: 1,
+            examType: '',
+            educationStage: '',
+            ratingSystem: ''
+          }
+        });
+      }
+
+      if (validatedData.length > 0) {
+        const clientIds = validatedData.map((item: any) => item.id);
+        await tx.otherSubject.deleteMany({
+          where: {
+            strategicSelectionId: strategicSelection.id,
+            id: { notIn: clientIds }
+          }
+        });
+
+        await Promise.all(
+          validatedData.map((item: any) =>
+            tx.otherSubject.upsert({
+              where: { id: item.id },
+              update: {
+                subjectName: item.subjectName?.trim() || '',
+                score: item.score || null,
+                gradeLevel: item.gradeLevel?.trim() || '',
+                notes: item.notes?.trim() || null
+              },
+              create: {
+                id: item.id,
+                strategicSelectionId: strategicSelection!.id,
+                subjectName: item.subjectName?.trim() || '',
+                score: item.score || null,
+                gradeLevel: item.gradeLevel?.trim() || '',
+                notes: item.notes?.trim() || null
+              }
+            })
+          )
+        );
+      } else {
+        await tx.otherSubject.deleteMany({
+          where: {
+            strategicSelectionId: strategicSelection.id
+          }
+        });
+      }
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: '저장되었습니다.',
+      count: validatedData.length
+    });
+
+  } catch (error) {
+    console.error('OtherSubject 저장 중 오류:', error);
+    return NextResponse.json(
+      { success: false, message: '서버 오류가 발생했습니다.' },
+      { status: 500 }
+    );
+  }
+}

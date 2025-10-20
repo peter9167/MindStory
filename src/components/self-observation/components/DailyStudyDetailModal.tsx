@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Plus, Trash2 } from 'lucide-react';
+import { v4 as uuidv4 } from 'uuid';
 import type { MonthlyPlan, SubjectContent } from '@/types/monthly-plan';
 import type { SubjectStudy } from '@/lib/api/learning-roadmap';
 import SimpleTimeSelector from '@/components/ui/simple-time-selector';
@@ -112,7 +113,7 @@ export default function DailyStudyDetailModal({
 
       if (studiesForDate.length > 0) {
         const autoSubjects: SubjectContentForm[] = studiesForDate.map((study, index) => ({
-          tempId: `temp-${Date.now()}-${index}`,
+          tempId: uuidv4(),
           subject: study.subject,
           studyAmount: study.studyAmount || '',
           executionOrder: index + 1,
@@ -138,7 +139,7 @@ export default function DailyStudyDetailModal({
   // 과목 추가
   const handleAddSubject = () => {
     const newSubject: SubjectContentForm = {
-      tempId: `temp-${Date.now()}`,
+      tempId: uuidv4(),
       subject: '',
       studyAmount: '',
       executionOrder: subjectContents.length + 1,
@@ -174,7 +175,7 @@ export default function DailyStudyDetailModal({
       mediaScore,
       reflection: reflection.trim() || null,
       subjectContents: subjectContents.map((sc, index) => ({
-        id: sc.tempId.startsWith('temp-') ? '' : sc.tempId,
+        id: sc.tempId,  // 클라이언트 UUID 그대로 사용
         monthlyPlanId: existingPlan?.id || '',
         subject: sc.subject,
         studyAmount: sc.studyAmount || '',
@@ -310,7 +311,7 @@ export default function DailyStudyDetailModal({
                             <Button
                               type="button"
                               size="sm"
-                              variant="secondary"
+                              className="bg-secondary-600 hover:bg-secondary-700"
                               onClick={() => handleRemoveSubject(subject.tempId)}
                             >
                               <Trash2 className="w-4 h-4 text-white" />
@@ -336,9 +337,8 @@ export default function DailyStudyDetailModal({
                         <Button
                           type="button"
                           size="sm"
-                          variant="secondary"
+                          className="bg-secondary-600 hover:bg-secondary-700 h-8 w-8 p-0 -mr-2"
                           onClick={() => handleRemoveSubject(subject.tempId)}
-                          className="h-8 w-8 p-0 -mr-2"
                         >
                           <Trash2 className="w-4 h-4 text-white" />
                         </Button>
@@ -421,9 +421,8 @@ export default function DailyStudyDetailModal({
             {onDelete && (
               <Button
                 type="button"
-                variant="secondary"
+                className="bg-secondary-600 hover:bg-secondary-700 w-full sm:w-auto"
                 onClick={onDelete}
-                className="w-full sm:w-auto"
               >
                 삭제
               </Button>
