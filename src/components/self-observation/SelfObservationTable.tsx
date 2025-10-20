@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { formatMinutesToTimeString } from '@/lib/time-utils';
-import { Check, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Trash2, X } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ObservationRow } from './SelfObservationManager';
 import { DEFAULT_CATEGORIES, type ActivityCategory } from '@/lib/constants/activity-categories';
@@ -95,6 +95,8 @@ export default function SelfObservationTable({
 	const [customInputs, setCustomInputs] = useState<Record<string, string>>({});
 	// 사용자 정의 활동 목록 (DB 기반)
 	const [customActivities, setCustomActivities] = useState<string[]>([]);
+	// 아코디언 펼침/접힘 상태 (활동명 기준)
+	const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
 	// DB에서 사용자 정의 활동 로드
 	const loadCustomActivities = useCallback(async () => {
@@ -254,6 +256,21 @@ export default function SelfObservationTable({
 		});
 	}, [onUpdate]);
 
+	/**
+	 * 아코디언 토글 핸들러
+	 */
+	const toggleGroup = useCallback((activity: string) => {
+		setExpandedGroups(prev => {
+			const next = new Set(prev);
+			if (next.has(activity)) {
+				next.delete(activity);
+			} else {
+				next.add(activity);
+			}
+			return next;
+		});
+	}, []);
+
 
 	/**
 	 * 만족도 영어 값을 한국어로 변환
@@ -320,8 +337,7 @@ export default function SelfObservationTable({
 						<TableHeader>
 							<TableRow className="bg-gray-50">
 								<TableHead className="text-center font-semibold min-w-[120px]">활동</TableHead>
-								<TableHead className="text-center font-semibold min-w-[200px]">시간</TableHead>
-								<TableHead className="text-center font-semibold min-w-[100px]">총합시간</TableHead>
+								<TableHead className="text-center font-semibold min-w-[250px]">시간</TableHead>
 								<TableHead className="text-center font-semibold min-w-[100px]">만족</TableHead>
 								<TableHead className="text-center font-semibold min-w-[200px]">요인 분석</TableHead>
 								<TableHead className="text-center font-semibold min-w-[200px]">개선 방법</TableHead>
@@ -335,44 +351,61 @@ export default function SelfObservationTable({
 										className="hover:bg-gray-50"
 									>
 										{/* 활동 컬럼 */}
-										<TableCell className="text-center align-top font-medium">
+										<TableCell className="text-center align-middle font-medium">
 											{group.activity}
 										</TableCell>
 
-										{/* 시간 컬럼 - 칩/태그 형태로 가로 나열 */}
+										{/* 시간 컬럼 - 아코디언 방식 */}
 										<TableCell className="align-top">
-											<div className="flex flex-wrap gap-2">
-												{group.timeSlots.map((slot) => (
-													<div key={slot.id} className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
-														{slot.startTime !== null && slot.endTime !== null
-															? `${formatMinutesToTimeString(Number(slot.startTime))} ~ ${formatMinutesToTimeString(Number(slot.endTime))}`
-															: '-'}
-													</div>
-												))}
-											</div>
-										</TableCell>
-
-										{/* 총합시간 컬럼 */}
-										<TableCell className="text-center align-top">
 											{group.timeSlots.length > 1 ? (
-												<div className="font-semibold text-primary-700">
-													{formatMinutesToTimeString(group.totalMinutes)}
-													<div className="text-xs text-gray-500">
-														({group.timeSlots.length}개)
-													</div>
+												<div>
+													{/* 총합시간 헤더 (클릭 가능) */}
+													<button
+														onClick={() => toggleGroup(group.activity)}
+														className="w-full flex items-center justify-start gap-2 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-md py-2 px-4 transition-colors"
+													>
+														<span>총합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
+														{expandedGroups.has(group.activity) ? (
+															<ChevronUp className="h-4 w-4" />
+														) : (
+															<ChevronDown className="h-4 w-4" />
+														)}
+													</button>
+
+													{/* 시간 슬롯 목록 (펼쳐졌을 때만 표시) */}
+													{expandedGroups.has(group.activity) && (
+														<div className="mt-2 flex flex-wrap gap-2">
+															{group.timeSlots.map((slot) => (
+																<div key={slot.id} className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
+																	{slot.startTime !== null && slot.endTime !== null
+																		? `${formatMinutesToTimeString(Number(slot.startTime))} ~ ${formatMinutesToTimeString(Number(slot.endTime))}`
+																		: '-'}
+																</div>
+															))}
+														</div>
+													)}
 												</div>
 											) : (
-												<span className="text-gray-400">-</span>
+												// 시간 슬롯이 1개일 때는 바로 표시
+												<div className="flex justify-center">
+													{group.timeSlots[0] && (
+														<div className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
+															{group.timeSlots[0].startTime !== null && group.timeSlots[0].endTime !== null
+																? `${formatMinutesToTimeString(Number(group.timeSlots[0].startTime))} ~ ${formatMinutesToTimeString(Number(group.timeSlots[0].endTime))}`
+																: '-'}
+														</div>
+													)}
+												</div>
 											)}
 										</TableCell>
 
 										{/* 만족도 컬럼 - 그룹당 1개 */}
-										<TableCell className="text-center align-top">
+										<TableCell className="text-center align-middle">
 											{group.interruption ? getSatisfactionText(group.interruption) : '-'}
 										</TableCell>
 
 										{/* 요인 분석 컬럼 - 만족도 선택 시에만 표시 */}
-										<TableCell className="align-top">
+										<TableCell className="align-middle">
 											{group.interruption ? (
 												<>
 													<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
@@ -386,7 +419,7 @@ export default function SelfObservationTable({
 										</TableCell>
 
 										{/* 개선 방법 컬럼 - 만족도 선택 시에만 표시 */}
-										<TableCell className="align-top">
+										<TableCell className="align-middle">
 											{group.interruption ? (
 												<>
 													<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
@@ -410,16 +443,6 @@ export default function SelfObservationTable({
 					{groupedData.map((group) => {
 						return (
 							<div key={group.activity} className="border border-border rounded-lg bg-white">
-								{/* 그룹 헤더 (총합시간 표시) */}
-								{group.timeSlots.length > 1 && (
-									<div className="p-3 border-b bg-white bg-opacity-50">
-										<div className="font-semibold text-primary-700">
-											{group.activity} - 총 {formatMinutesToTimeString(group.totalMinutes)}
-											<span className="text-xs text-gray-500 ml-1">({group.timeSlots.length}개)</span>
-										</div>
-									</div>
-								)}
-
 								{/* 활동별 단일 카드 (시간 목록 포함) */}
 								<div className="p-4 space-y-3">
 									<div>
@@ -428,24 +451,47 @@ export default function SelfObservationTable({
 									</div>
 									<div>
 										<div className="text-xs text-gray-500 mb-2">시간</div>
-										<div className="flex flex-wrap gap-2">
-											{group.timeSlots.map((slot) => (
-												<div key={slot.id} className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
-													{slot.startTime !== null && slot.endTime !== null
-														? `${formatMinutesToTimeString(Number(slot.startTime))} ~ ${formatMinutesToTimeString(Number(slot.endTime))}`
-														: '-'}
-												</div>
-											))}
-										</div>
-									</div>
-									{group.timeSlots.length > 1 && (
-										<div>
-											<div className="text-xs text-gray-500 mb-1">총합시간</div>
-											<div className="text-sm font-semibold text-primary-700">
-												{formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)
+										{group.timeSlots.length > 1 ? (
+											<div>
+												{/* 총합시간 헤더 (클릭 가능) */}
+												<button
+													onClick={() => toggleGroup(group.activity)}
+													className="w-full flex items-center justify-start gap-2 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-md py-2 px-4 transition-colors"
+												>
+													<span>총합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
+													{expandedGroups.has(group.activity) ? (
+														<ChevronUp className="h-4 w-4" />
+													) : (
+														<ChevronDown className="h-4 w-4" />
+													)}
+												</button>
+
+												{/* 시간 슬롯 목록 (펼쳐졌을 때만 표시) */}
+												{expandedGroups.has(group.activity) && (
+													<div className="mt-2 flex flex-wrap gap-2">
+														{group.timeSlots.map((slot) => (
+															<div key={slot.id} className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
+																{slot.startTime !== null && slot.endTime !== null
+																	? `${formatMinutesToTimeString(Number(slot.startTime))} ~ ${formatMinutesToTimeString(Number(slot.endTime))}`
+																	: '-'}
+															</div>
+														))}
+													</div>
+												)}
 											</div>
-										</div>
-									)}
+										) : (
+											// 시간 슬롯이 1개일 때는 바로 표시
+											<div className="flex flex-wrap gap-2">
+												{group.timeSlots[0] && (
+													<div className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
+														{group.timeSlots[0].startTime !== null && group.timeSlots[0].endTime !== null
+															? `${formatMinutesToTimeString(Number(group.timeSlots[0].startTime))} ~ ${formatMinutesToTimeString(Number(group.timeSlots[0].endTime))}`
+															: '-'}
+													</div>
+												)}
+											</div>
+										)}
+									</div>
 									<div>
 										<div className="text-xs text-gray-500 mb-1">만족</div>
 										<div className="text-sm text-gray-700">
@@ -486,12 +532,10 @@ export default function SelfObservationTable({
 					<TableHeader>
 						<TableRow className="bg-gray-50">
 							<TableHead className="text-center font-semibold min-w-[120px]">활동</TableHead>
-							<TableHead className="text-center font-semibold min-w-[200px]">시간</TableHead>
-							<TableHead className="text-center font-semibold min-w-[100px]">총합시간</TableHead>
+							<TableHead className="text-center font-semibold min-w-[300px]" colSpan={2}>시간 및 작업</TableHead>
 							<TableHead className="text-center font-semibold min-w-[100px]">만족</TableHead>
 							<TableHead className="text-center font-semibold min-w-[200px]">요인 분석</TableHead>
 							<TableHead className="text-center font-semibold min-w-[200px]">개선 방법</TableHead>
-							<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
 						</TableRow>
 					</TableHeader>
 					<TableBody>
@@ -503,7 +547,8 @@ export default function SelfObservationTable({
 								<TableRow key={group.activity} className="hover:bg-gray-50">
 									{/* 활동 내용 */}
 									<TableCell className="align-top">
-										<div className="flex-1">
+										{/* 총합시간 헤더 높이만큼 여백 추가 */}
+										<div className="pt-[50px]">
 											<ActivityCombobox
 												categories={categories}
 												value={firstRecord?.content === 'custom' ? 'custom' : group.activity}
@@ -566,63 +611,108 @@ export default function SelfObservationTable({
 										</div>
 									</TableCell>
 
-									{/* 시간 - 칩/태그 형태로 가로 나열 */}
-									<TableCell className="align-top">
-										<div className="flex flex-wrap gap-2">
-											{group.timeSlots.map((slot) => (
-												<div key={slot.id} className="inline-flex items-center px-3 py-1.5 bg-gray-50 rounded-md border border-gray-200">
-													<SimpleTimeSelector
-														startTime={slot.startTime}
-														endTime={slot.endTime}
-														onStartTimeChange={(time) => handleCellUpdate(slot.id, 'startTime', time)}
-														onEndTimeChange={(time) => handleCellUpdate(slot.id, 'endTime', time)}
-														className="justify-center"
-													/>
-												</div>
-											))}
-										</div>
-									</TableCell>
-
-									{/* 총합시간 */}
-									<TableCell className="text-center align-top">
+									{/* 시간 및 삭제 - 아코디언 방식 */}
+									<TableCell className="align-top" colSpan={2}>
 										{group.timeSlots.length > 1 ? (
-											<div className="font-semibold text-primary-700">
-												{formatMinutesToTimeString(group.totalMinutes)}
-												<div className="text-xs text-gray-500">
-													({group.timeSlots.length}개)
-												</div>
+											<div>
+												{/* 총합시간 헤더 (클릭 가능) */}
+												<button
+													onClick={() => toggleGroup(group.activity)}
+													className="w-full flex items-center justify-start gap-2 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-md py-2 px-4 transition-colors"
+												>
+													<span>총합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
+													{expandedGroups.has(group.activity) ? (
+														<ChevronUp className="h-4 w-4" />
+													) : (
+														<ChevronDown className="h-4 w-4" />
+													)}
+												</button>
+
+												{/* 시간 슬롯 목록 (펼쳐졌을 때만 표시) */}
+												{expandedGroups.has(group.activity) && (
+													<div className="mt-2 flex flex-col items-center space-y-2">
+														{group.timeSlots.map((slot) => (
+															<div key={slot.id} className="flex items-center gap-2">
+																<div className="px-3 py-2 bg-gray-50 rounded-md border border-gray-200">
+																	<SimpleTimeSelector
+																		startTime={slot.startTime}
+																		endTime={slot.endTime}
+																		onStartTimeChange={(time) => handleCellUpdate(slot.id, 'startTime', time)}
+																		onEndTimeChange={(time) => handleCellUpdate(slot.id, 'endTime', time)}
+																		className="justify-center"
+																	/>
+																</div>
+																<Button
+																	onClick={() => onDelete(slot.id)}
+																	className="bg-secondary-600 hover:bg-secondary-700 shrink-0"
+																	size="sm"
+																>
+																	<Trash2 className="h-3.5 w-3.5" />
+																</Button>
+															</div>
+														))}
+													</div>
+												)}
 											</div>
-										) : (
-											<span className="text-gray-400">-</span>
-										)}
+										) : (() => {
+											// 시간 슬롯이 1개일 때는 바로 표시
+											const singleSlot = group.timeSlots[0];
+											if (!singleSlot) return null;
+
+											return (
+												<div className="flex items-center justify-center gap-2">
+													<div className="px-3 py-2 bg-gray-50 rounded-md border border-gray-200">
+														<SimpleTimeSelector
+															startTime={singleSlot.startTime}
+															endTime={singleSlot.endTime}
+															onStartTimeChange={(time) => handleCellUpdate(singleSlot.id, 'startTime', time)}
+															onEndTimeChange={(time) => handleCellUpdate(singleSlot.id, 'endTime', time)}
+															className="justify-center"
+														/>
+													</div>
+													<Button
+														onClick={() => onDelete(singleSlot.id)}
+														className="bg-secondary-600 hover:bg-secondary-700 shrink-0"
+														size="sm"
+													>
+														<Trash2 className="h-3.5 w-3.5" />
+													</Button>
+												</div>
+											);
+										})()}
 									</TableCell>
 
 									{/* 만족도 - 그룹 전체 동기화 */}
 									<TableCell className="align-top">
-										<Select
-											value={group.interruption || ''}
-											onValueChange={(value) => handleGroupCellUpdate(group.activity, 'interruption', value)}
-										>
-											<SelectTrigger>
-												<SelectValue placeholder="선택" />
-											</SelectTrigger>
-											<SelectContent>
-												<SelectItem value="very-satisfied">매우 만족</SelectItem>
-												<SelectItem value="satisfied">만족</SelectItem>
-												<SelectItem value="normal">보통</SelectItem>
-												<SelectItem value="dissatisfied">불만족</SelectItem>
-												<SelectItem value="very-dissatisfied">매우 불만족</SelectItem>
-											</SelectContent>
-										</Select>
+										{/* 총합시간 헤더 높이만큼 여백 추가 */}
+										<div className="pt-[50px]">
+											<Select
+												value={group.interruption || ''}
+												onValueChange={(value) => handleGroupCellUpdate(group.activity, 'interruption', value)}
+											>
+												<SelectTrigger>
+													<SelectValue placeholder="선택" />
+												</SelectTrigger>
+												<SelectContent>
+													<SelectItem value="very-satisfied">매우 만족</SelectItem>
+													<SelectItem value="satisfied">만족</SelectItem>
+													<SelectItem value="normal">보통</SelectItem>
+													<SelectItem value="dissatisfied">불만족</SelectItem>
+													<SelectItem value="very-dissatisfied">매우 불만족</SelectItem>
+												</SelectContent>
+											</Select>
+										</div>
 									</TableCell>
 
 									{/* 요인 분석 - 만족도 선택 시에만 표시 */}
 									<TableCell className="align-top">
 										{group.interruption && (
-											<>
-												<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
+											<div className="flex flex-col">
+												{/* 라벨 (총합시간 헤더와 같은 높이) */}
+												<div className="text-sm text-primary-700 text-center font-semibold bg-primary-50 rounded px-2 py-2 mb-2 min-h-[42px] flex items-center justify-center">
 													{getObstacleLabel(group.interruption)}
 												</div>
+												{/* Textarea (그 밑으로 배치) */}
 												<Textarea
 													placeholder={
 														getObstacleLabel(group.interruption) === '성공 요인'
@@ -633,41 +723,27 @@ export default function SelfObservationTable({
 													onChange={(e) => handleGroupCellUpdate(group.activity, 'obstacleFactors', e.target.value)}
 													className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal text-center"
 												/>
-											</>
+											</div>
 										)}
 									</TableCell>
 
 									{/* 개선 방법 - 만족도 선택 시에만 표시 */}
 									<TableCell className="align-top">
 										{group.interruption && (
-											<>
-												<div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
+											<div className="flex flex-col">
+												{/* 라벨 (총합시간 헤더와 같은 높이) */}
+												<div className="text-sm text-primary-700 text-center font-semibold bg-primary-50 rounded px-2 py-2 mb-2 min-h-[42px] flex items-center justify-center">
 													{getConversionLabel(group.interruption)}
 												</div>
+												{/* Textarea (그 밑으로 배치) */}
 												<Textarea
 													placeholder={getConversionPlaceholder(group.interruption)}
 													value={group.method}
 													onChange={(e) => handleGroupCellUpdate(group.activity, 'method', e.target.value)}
 													className="min-h-[60px] resize-none text-center"
 												/>
-											</>
+											</div>
 										)}
-									</TableCell>
-
-									{/* 작업 - 삭제 버튼들 */}
-									<TableCell className="align-top">
-										<div className="flex flex-col gap-2">
-											{group.timeSlots.map((slot) => (
-												<Button
-													key={slot.id}
-													onClick={() => onDelete(slot.id)}
-													className="bg-secondary-600 hover:bg-secondary-700"
-													size="sm"
-												>
-													<Trash2 className="h-3.5 w-3.5" />
-												</Button>
-											))}
-										</div>
 									</TableCell>
 								</TableRow>
 							);
@@ -759,32 +835,77 @@ export default function SelfObservationTable({
 									)}
 								</div>
 
-								{/* 시간 슬롯 목록 - 칩 형태로 표시 */}
+								{/* 시간 슬롯 목록 - 아코디언 방식 */}
 								<div>
 									<Label className="text-xs text-gray-600 mb-2">시간 슬롯</Label>
-									<div className="space-y-2">
-										{group.timeSlots.map((slot) => (
-											<div key={slot.id} className="flex items-center gap-2">
-												<div className="flex-1 p-2 bg-gray-50 rounded-md border border-gray-200">
-													<SimpleTimeSelector
-														startTime={slot.startTime}
-														endTime={slot.endTime}
-														onStartTimeChange={(time) => handleCellUpdate(slot.id, 'startTime', time)}
-														onEndTimeChange={(time) => handleCellUpdate(slot.id, 'endTime', time)}
-														vertical
-														className="justify-start"
-													/>
+									{group.timeSlots.length > 1 ? (
+										<div>
+											{/* 총합시간 헤더 (클릭 가능) */}
+											<button
+												onClick={() => toggleGroup(group.activity)}
+												className="w-full flex items-center justify-start gap-2 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-md py-2 px-4 transition-colors"
+											>
+												<span>총합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
+												{expandedGroups.has(group.activity) ? (
+													<ChevronUp className="h-4 w-4" />
+												) : (
+													<ChevronDown className="h-4 w-4" />
+												)}
+											</button>
+
+											{/* 시간 슬롯 목록 (펼쳐졌을 때만 표시) */}
+											{expandedGroups.has(group.activity) && (
+												<div className="mt-2 space-y-2">
+													{group.timeSlots.map((slot) => (
+														<div key={slot.id} className="flex items-center gap-2">
+															<div className="flex-1 p-2 bg-gray-50 rounded-md border border-gray-200">
+																<SimpleTimeSelector
+																	startTime={slot.startTime}
+																	endTime={slot.endTime}
+																	onStartTimeChange={(time) => handleCellUpdate(slot.id, 'startTime', time)}
+																	onEndTimeChange={(time) => handleCellUpdate(slot.id, 'endTime', time)}
+																	vertical
+																	className="justify-start"
+																/>
+															</div>
+															<Button
+																onClick={() => onDelete(slot.id)}
+																className="bg-secondary-600 hover:bg-secondary-700"
+																size="sm"
+															>
+																<Trash2 className="h-4 w-4" />
+															</Button>
+														</div>
+													))}
 												</div>
-												<Button
-													onClick={() => onDelete(slot.id)}
-													className="bg-secondary-600 hover:bg-secondary-700"
-													size="sm"
-												>
-													<Trash2 className="h-4 w-4" />
-												</Button>
-											</div>
-										))}
-									</div>
+											)}
+										</div>
+									) : (
+										// 시간 슬롯이 1개일 때는 바로 표시
+										<div className="space-y-2">
+											{group.timeSlots.map((slot) => (
+												<div key={slot.id} className="flex items-center gap-2">
+													<div className="flex-1 p-2 bg-gray-50 rounded-md border border-gray-200">
+														<SimpleTimeSelector
+															startTime={slot.startTime}
+															endTime={slot.endTime}
+															onStartTimeChange={(time) => handleCellUpdate(slot.id, 'startTime', time)}
+															onEndTimeChange={(time) => handleCellUpdate(slot.id, 'endTime', time)}
+															vertical
+															className="justify-start"
+														/>
+													</div>
+													<Button
+														onClick={() => onDelete(slot.id)}
+														className="bg-secondary-600 hover:bg-secondary-700"
+														size="sm"
+													>
+														<Trash2 className="h-4 w-4" />
+													</Button>
+												</div>
+											))}
+										</div>
+									)}
 								</div>
 
 								{/* 만족도 - 그룹 전체 공유 */}
