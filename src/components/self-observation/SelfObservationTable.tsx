@@ -39,24 +39,6 @@ interface ActivityGroup {
 	backgroundColor: string;       // 그룹 배경색
 }
 
-// 활동별 배경색 할당 (해시 기반)
-const getActivityColor = (activity: string): string => {
-	const colors = [
-		'bg-blue-50',
-		'bg-green-50',
-		'bg-yellow-50',
-		'bg-purple-50',
-		'bg-pink-50',
-		'bg-indigo-50',
-		'bg-orange-50',
-		'bg-cyan-50'
-	];
-
-	// activity를 해시화하여 색상 인덱스 결정
-	const hash = activity.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-	return colors[hash % colors.length];
-};
-
 // 만족도에 따른 저해 요인 제안
 const OBSTACLE_SUGGESTIONS = {
 	'very-satisfied': [
@@ -175,7 +157,7 @@ export default function SelfObservationTable({
 					interruption: record.interruption || '',
 					obstacleFactors: record.obstacleFactors || '',
 					method: record.method || '',
-					backgroundColor: getActivityColor(activity)
+					backgroundColor: '' // 배경색 제거
 				});
 			}
 
@@ -350,18 +332,18 @@ export default function SelfObservationTable({
 								return (
 									<TableRow
 										key={group.activity}
-										className={`${group.backgroundColor} hover:opacity-90`}
+										className="hover:bg-gray-50"
 									>
 										{/* 활동 컬럼 */}
 										<TableCell className="text-center align-top font-medium">
 											{group.activity}
 										</TableCell>
 
-										{/* 시간 컬럼 - 모든 슬롯을 세로로 나열 */}
+										{/* 시간 컬럼 - 칩/태그 형태로 가로 나열 */}
 										<TableCell className="align-top">
-											<div className="space-y-2">
+											<div className="flex flex-wrap gap-2">
 												{group.timeSlots.map((slot) => (
-													<div key={slot.id} className="p-2 bg-white bg-opacity-50 rounded border border-gray-200 text-center text-sm">
+													<div key={slot.id} className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
 														{slot.startTime !== null && slot.endTime !== null
 															? `${formatMinutesToTimeString(Number(slot.startTime))} ~ ${formatMinutesToTimeString(Number(slot.endTime))}`
 															: '-'}
@@ -427,7 +409,7 @@ export default function SelfObservationTable({
 				<div className="block md:hidden space-y-3">
 					{groupedData.map((group) => {
 						return (
-							<div key={group.activity} className={`border border-border rounded-lg ${group.backgroundColor}`}>
+							<div key={group.activity} className="border border-border rounded-lg bg-white">
 								{/* 그룹 헤더 (총합시간 표시) */}
 								{group.timeSlots.length > 1 && (
 									<div className="p-3 border-b bg-white bg-opacity-50">
@@ -445,10 +427,10 @@ export default function SelfObservationTable({
 										<div className="text-sm font-medium text-gray-900">{group.activity}</div>
 									</div>
 									<div>
-										<div className="text-xs text-gray-500 mb-1">시간</div>
-										<div className="space-y-2">
+										<div className="text-xs text-gray-500 mb-2">시간</div>
+										<div className="flex flex-wrap gap-2">
 											{group.timeSlots.map((slot) => (
-												<div key={slot.id} className="p-2 bg-white bg-opacity-50 rounded border border-gray-200 text-sm">
+												<div key={slot.id} className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
 													{slot.startTime !== null && slot.endTime !== null
 														? `${formatMinutesToTimeString(Number(slot.startTime))} ~ ${formatMinutesToTimeString(Number(slot.endTime))}`
 														: '-'}
@@ -518,7 +500,7 @@ export default function SelfObservationTable({
 							const firstRecord = sortedData.find(r => r.id === group.timeSlots[0]?.id);
 
 							return (
-								<TableRow key={group.activity} className={`${group.backgroundColor} hover:opacity-90`}>
+								<TableRow key={group.activity} className="hover:bg-gray-50">
 									{/* 활동 내용 */}
 									<TableCell className="align-top">
 										<div className="flex-1">
@@ -584,11 +566,11 @@ export default function SelfObservationTable({
 										</div>
 									</TableCell>
 
-									{/* 시간 - 모든 슬롯을 세로로 나열 */}
+									{/* 시간 - 칩/태그 형태로 가로 나열 */}
 									<TableCell className="align-top">
-										<div className="space-y-2">
+										<div className="flex flex-wrap gap-2">
 											{group.timeSlots.map((slot) => (
-												<div key={slot.id} className="flex items-center justify-center gap-2 p-2 bg-white bg-opacity-50 rounded border border-gray-200">
+												<div key={slot.id} className="inline-flex items-center px-3 py-1.5 bg-gray-50 rounded-md border border-gray-200">
 													<SimpleTimeSelector
 														startTime={slot.startTime}
 														endTime={slot.endTime}
@@ -596,13 +578,6 @@ export default function SelfObservationTable({
 														onEndTimeChange={(time) => handleCellUpdate(slot.id, 'endTime', time)}
 														className="justify-center"
 													/>
-													<Button
-														onClick={() => onDelete(slot.id)}
-														className="bg-secondary-600 hover:bg-secondary-700"
-														size="sm"
-													>
-														<Trash2 className="h-3 w-3" />
-													</Button>
 												</div>
 											))}
 										</div>
@@ -679,10 +654,19 @@ export default function SelfObservationTable({
 										)}
 									</TableCell>
 
-									{/* 작업 버튼 - 빈 셀 (각 시간 슬롯에 삭제 버튼이 있으므로) */}
+									{/* 작업 - 삭제 버튼들 */}
 									<TableCell className="align-top">
-										<div className="text-center text-gray-400 text-xs">
-											시간 슬롯별 삭제
+										<div className="flex flex-col gap-2">
+											{group.timeSlots.map((slot) => (
+												<Button
+													key={slot.id}
+													onClick={() => onDelete(slot.id)}
+													className="bg-secondary-600 hover:bg-secondary-700"
+													size="sm"
+												>
+													<Trash2 className="h-3.5 w-3.5" />
+												</Button>
+											))}
 										</div>
 									</TableCell>
 								</TableRow>
@@ -699,7 +683,7 @@ export default function SelfObservationTable({
 					const firstRecord = sortedData.find(r => r.id === group.timeSlots[0]?.id);
 
 					return (
-						<div key={group.activity} className={`border border-border rounded-lg ${group.backgroundColor}`}>
+						<div key={group.activity} className="border border-border rounded-lg bg-white">
 							{/* 그룹 헤더 (총합시간 표시) */}
 							{group.timeSlots.length > 1 && (
 								<div className="p-3 border-b bg-white bg-opacity-50">
@@ -775,27 +759,28 @@ export default function SelfObservationTable({
 									)}
 								</div>
 
-								{/* 시간 슬롯 목록 - 모든 슬롯 표시 */}
+								{/* 시간 슬롯 목록 - 칩 형태로 표시 */}
 								<div>
 									<Label className="text-xs text-gray-600 mb-2">시간 슬롯</Label>
 									<div className="space-y-2">
 										{group.timeSlots.map((slot) => (
-											<div key={slot.id} className="p-3 border rounded-lg bg-white bg-opacity-50 space-y-2">
-												<SimpleTimeSelector
-													startTime={slot.startTime}
-													endTime={slot.endTime}
-													onStartTimeChange={(time) => handleCellUpdate(slot.id, 'startTime', time)}
-													onEndTimeChange={(time) => handleCellUpdate(slot.id, 'endTime', time)}
-													vertical
-													className="justify-start"
-												/>
+											<div key={slot.id} className="flex items-center gap-2">
+												<div className="flex-1 p-2 bg-gray-50 rounded-md border border-gray-200">
+													<SimpleTimeSelector
+														startTime={slot.startTime}
+														endTime={slot.endTime}
+														onStartTimeChange={(time) => handleCellUpdate(slot.id, 'startTime', time)}
+														onEndTimeChange={(time) => handleCellUpdate(slot.id, 'endTime', time)}
+														vertical
+														className="justify-start"
+													/>
+												</div>
 												<Button
 													onClick={() => onDelete(slot.id)}
-													className="bg-secondary-600 hover:bg-secondary-700 w-full"
+													className="bg-secondary-600 hover:bg-secondary-700"
 													size="sm"
 												>
-													<Trash2 className="h-4 w-4 mr-2" />
-													이 시간 슬롯 삭제
+													<Trash2 className="h-4 w-4" />
 												</Button>
 											</div>
 										))}
