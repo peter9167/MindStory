@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAutoSave } from '@/hooks/useAutoSave';
@@ -9,9 +9,9 @@ import {
 	studySubjectApi,
 	validateStudySubjects
 } from '@/lib/api/study-subjects';
-import { Plus, Loader2 } from 'lucide-react';
+import { Loader2, Plus } from 'lucide-react';
+import React from 'react';
 import StudyStatusTable from '../StudyStatusTable';
-import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 
 interface StudyStatusSectionProps {
 	isEditMode: boolean;
@@ -64,7 +64,7 @@ export default function StudyStatusSection({
 							<div className="pt-2 border-t border-gray-200">
 								<p className="text-xs text-gray-600 font-medium">※ 필수 입력 항목</p>
 								<ul className="text-xs text-gray-600 mt-1 space-y-0.5 ml-4">
-									<li>• 과목명, 교재명, 목적</li>
+									<li>• 과목명, 교재명(출판사), 목적</li>
 									<li>• 시작일 (진행상태가 &apos;종료&apos;일 경우 종료일도 필수)</li>
 								</ul>
 							</div>

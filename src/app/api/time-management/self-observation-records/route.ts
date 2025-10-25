@@ -174,7 +174,7 @@ export async function PUT(request: NextRequest) {
                   activity: item.activity?.trim() || '',
                   startTime: parseInt(item.startTime) || 0,
                   endTime: parseInt(item.endTime) || 0,
-                  satisfactionLevel: parseInt(item.satisfactionLevel) || 3,
+                  satisfactionLevel: parseInt(item.satisfactionLevel) || 0,
                   obstacleFactors: item.obstacleFactors?.trim() || null,
                   conversionMethod: item.conversionMethod?.trim() || null,
                   isAutoLoaded: item.isAutoLoaded ?? false,
@@ -186,7 +186,7 @@ export async function PUT(request: NextRequest) {
                   activity: item.activity?.trim() || '',
                   startTime: parseInt(item.startTime) || 0,
                   endTime: parseInt(item.endTime) || 0,
-                  satisfactionLevel: parseInt(item.satisfactionLevel) || 3,
+                  satisfactionLevel: parseInt(item.satisfactionLevel) || 0,
                   obstacleFactors: item.obstacleFactors?.trim() || null,
                   conversionMethod: item.conversionMethod?.trim() || null,
                   isAutoLoaded: item.isAutoLoaded ?? false,
@@ -195,14 +195,9 @@ export async function PUT(request: NextRequest) {
               })
             )
         );
-      } else {
-        // 데이터가 없으면 전체 삭제
-        await tx.selfObservationRecord.deleteMany({
-          where: {
-            selfObservationId: selfObservation.id
-          }
-        });
       }
+      // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
+      // 명시적인 삭제는 사용자가 DELETE 버튼을 클릭했을 때만 실행됨
     });
 
     return NextResponse.json({

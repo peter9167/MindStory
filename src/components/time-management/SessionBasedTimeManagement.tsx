@@ -1,624 +1,627 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { BookOpen, ArrowLeft } from 'lucide-react';
-import { toast } from 'sonner';
-import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import ValidationModal from '@/components/ui/validation-modal';
+import { SubjectStudySyncProvider } from '@/contexts/SubjectStudySyncContext';
 import { TimeSlotSyncProvider } from '@/contexts/TimeSlotSyncContext';
+import {
+	TimeManagementSessionData,
+	timeManagementSessionsApi
+} from '@/lib/api/time-management';
+import { ArrowLeft, BookOpen } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import SectionWrapper from './SectionWrapper';
-import StudyStatusSection from './sections/StudyStatusSection';
-import ProjectPlanningSection from './sections/ProjectPlanningSection';
 import FixedScheduleSection from './sections/FixedScheduleSection';
-import SelfObservationSection from './sections/SelfObservationSection';
-import StrategicSubjectSelectionSection from './sections/StrategicSubjectSelectionSection';
 import LearningRoadmapSection from './sections/LearningRoadmapSection';
 import MonthlyPlanningSection from './sections/MonthlyPlanningSection';
-import {
-  timeManagementSessionsApi,
-  TimeManagementSessionData
-} from '@/lib/api/time-management';
-import ValidationModal from '@/components/ui/validation-modal';
+import ProjectPlanningSection from './sections/ProjectPlanningSection';
+import SelfObservationSection from './sections/SelfObservationSection';
+import StrategicSubjectSelectionSection from './sections/StrategicSubjectSelectionSection';
+import StudyStatusSection from './sections/StudyStatusSection';
 
 interface SessionBasedTimeManagementProps {
-  sessionId: string;
+	sessionId: string;
 }
 
 interface SectionStatus {
-  isCompleted: boolean;
-  isActive: boolean;
-  isLocked: boolean;
-  data?: any;
+	isCompleted: boolean;
+	isActive: boolean;
+	isLocked: boolean;
+	data?: any;
 }
 
 interface SessionProgressState {
-  timeManagement: SectionStatus;
-  projectPlanning: SectionStatus;
-  fixedSchedule: SectionStatus;
-  selfObservation: SectionStatus;
-  strategicSubjects: SectionStatus;
-  learningRoadmap: SectionStatus;
-  monthlyPlanning: SectionStatus;
+	timeManagement: SectionStatus;
+	projectPlanning: SectionStatus;
+	fixedSchedule: SectionStatus;
+	selfObservation: SectionStatus;
+	strategicSubjects: SectionStatus;
+	learningRoadmap: SectionStatus;
+	monthlyPlanning: SectionStatus;
 }
 
 export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTimeManagementProps) {
-  const router = useRouter();
-
-  // 각 섹션의 배치 핸들러 ref (저장 및 검증을 위해)
-  const sectionHandlersRef = useRef<{
-    timeManagement?: any;
-    projectPlanning?: any;
-    fixedSchedule?: any;
-    selfObservation?: any;
-    strategicSubjects?: any;
-    learningRoadmap?: any;
-    monthlyPlanning?: any;
-  }>({});
-
-  // 세션 데이터 상태
-  const [sessionData, setSessionData] = useState<TimeManagementSessionData | null>(null);
-  const [isSessionLoading, setIsSessionLoading] = useState(true);
-
-  // 검증 모달 상태
-  const [validationModal, setValidationModal] = useState<{
-    isOpen: boolean;
-    title: string;
-    items: string[];
-  }>({
-    isOpen: false,
-    title: '',
-    items: []
-  });
-  
-  // 섹션 진행 상태
-  const [sections, setSections] = useState<SessionProgressState>({
-    timeManagement: { isCompleted: false, isActive: true, isLocked: false },
-    projectPlanning: { isCompleted: false, isActive: false, isLocked: true },
-    fixedSchedule: { isCompleted: false, isActive: false, isLocked: true },
-    selfObservation: { isCompleted: false, isActive: false, isLocked: true },
-    strategicSubjects: { isCompleted: false, isActive: false, isLocked: true },
-    learningRoadmap: { isCompleted: false, isActive: false, isLocked: true },
-    monthlyPlanning: { isCompleted: false, isActive: false, isLocked: true }
-  });
-
-  // 각 섹션별 편집 모드 상태
-  const [editModes, setEditModes] = useState({
-    timeManagement: false,
-    projectPlanning: false,
-    fixedSchedule: false,
-    selfObservation: false,
-    strategicSubjects: false,
-    learningRoadmap: false,
-    monthlyPlanning: false
-  });
-
-  // 각 섹션별 완료 처리 중 상태
-  const [sectionSaving, setSectionSaving] = useState<{
-    [key in keyof SessionProgressState]?: boolean;
-  }>({});
-
-  // 각 섹션별 데이터 상태
-  const [sectionData, setSectionData] = useState<{
-    timeManagement: any;
-    projectPlanning: any;
-    fixedSchedule: any;
-    selfObservation: any;
-    strategicSubjects: any;
-    learningRoadmap: any;
-    monthlyPlanning: any;
-  }>({
-    timeManagement: null,
-    projectPlanning: null,
-    fixedSchedule: null,
-    selfObservation: null,
-    strategicSubjects: null,
-    learningRoadmap: null,
-    monthlyPlanning: null
-  });
-
-  // 세션 데이터 로드 (배치 방식)
-  useEffect(() => {
-    loadSessionData();
-  }, [sessionId]);
-
-
-
-  const loadSessionData = async () => {
-    try {
-      setIsSessionLoading(true);
-
-      // 세션 정보만 로드 (배치 API 제거)
-      const session = await timeManagementSessionsApi.get(sessionId);
-      setSessionData(session);
-
-      // 세션 데이터로부터 섹션 상태 복원
-      const sectionOrder = ['timeManagement', 'projectPlanning', 'fixedSchedule', 'selfObservation', 'strategicSubjects', 'learningRoadmap', 'monthlyPlanning'];
-      const completedSections = {
-        timeManagement: session.timeManagementCompleted,
-        projectPlanning: session.projectPlanningCompleted,
-        fixedSchedule: session.fixedScheduleCompleted,
-        selfObservation: session.selfObservationCompleted || false,
-        strategicSubjects: session.strategicSubjectsCompleted || false,
-        learningRoadmap: session.learningRoadmapCompleted || false,
-        monthlyPlanning: session.monthlyPlanningCompleted
-      };
-
-      let currentActiveIndex = -1;
-      const newSections = { ...sections };
-
-      sectionOrder.forEach((sectionName, index) => {
-        const typedSectionName = sectionName as keyof SessionProgressState;
-        const isCompleted = completedSections[typedSectionName];
-
-        // 현재 활성 섹션의 인덱스를 찾기
-        if (!isCompleted && currentActiveIndex === -1) {
-          currentActiveIndex = index;
-        }
-
-        // 섹션 상태 설정
-        const isLocked = index > 0 && !completedSections[sectionOrder[index - 1] as keyof SessionProgressState] && index !== currentActiveIndex;
-        const isActive = index === currentActiveIndex;
-
-        newSections[typedSectionName] = {
-          ...newSections[typedSectionName],
-          isCompleted,
-          isLocked,
-          isActive
-        };
-
-        // 활성 섹션인 경우 자동으로 편집 모드로 설정
-        if (isActive && !isCompleted) {
-          setEditModes(prev => ({
-            ...prev,
-            [typedSectionName]: true
-          }));
-        }
-      });
-
-      // 모든 섹션이 완료된 경우 모든 섹션을 접근 가능하게 설정
-      if (currentActiveIndex === -1) {
-        sectionOrder.forEach((sectionName) => {
-          const typedSectionName = sectionName as keyof SessionProgressState;
-          newSections[typedSectionName].isLocked = false;
-        });
-      }
-
-      setSections(newSections);
-    } catch (error) {
-      toast.error('세션을 불러오는데 실패했습니다.');
-      router.push('/time-management');
-    } finally {
-      setIsSessionLoading(false);
-    }
-  };
-
-  // 나가기 처리 함수
-  const handleExit = () => {
-    router.push('/time-management');
-  };
-
-  // 섹션별 편집 모드 토글
-  const toggleEditMode = (sectionName: keyof typeof editModes) => {
-    setEditModes(prev => ({
-      ...prev,
-      [sectionName]: !prev[sectionName]
-    }));
-  };
-
-  // 섹션 데이터 변경 핸들러
-  const handleSectionDataChange = useCallback((sectionName: keyof typeof sectionData, data: any) => {
-    setSectionData(prev => ({
-      ...prev,
-      [sectionName]: data
-    }));
-  }, []);
-
-
-
-
-  // 섹션 완료 핸들러
-  const handleSectionComplete = async (sectionName: keyof SessionProgressState) => {
-    if (!sessionData) return;
-
-    // 완료 처리 시작
-    setSectionSaving(prev => ({ ...prev, [sectionName]: true }));
-
-    try {
-      // 1. 해당 섹션의 핸들러 가져오기
-      const handler = sectionHandlersRef.current[sectionName];
-
-      if (handler) {
-        // 2. 클라이언트 검증 실행
-        const validationResult = await handler.checkSaveStatus();
-
-        if (!validationResult.isValid) {
-          // 검증 실패 모달 표시
-          setValidationModal({
-            isOpen: true,
-            title: `${getSectionTitle(sectionName)} 완료 불가`,
-            items: validationResult.missingItems
-          });
-          setSectionSaving(prev => ({ ...prev, [sectionName]: false }));
-          return;
-        }
-
-        // 3. Auto-save 방식의 경우: 이미 자동 저장되어 있으므로 추가 저장 불필요
-        // (기존 배치 방식 섹션은 여전히 hasUnsavedChanges와 saveAll 사용 가능)
-        if (handler.hasUnsavedChanges !== undefined) {
-          // 기존 배치 방식 핸들러인 경우
-          const hasUnsavedChanges = handler.hasUnsavedChanges;
-
-          if (hasUnsavedChanges) {
-            const saveResult = await handler.saveAll();
-
-            // 서버 저장 실패 시 에러 표시
-            if (!saveResult.success && saveResult.serverErrors) {
-              setValidationModal({
-                isOpen: true,
-                title: `${getSectionTitle(sectionName)} 저장 실패`,
-                items: saveResult.serverErrors
-              });
-              setSectionSaving(prev => ({ ...prev, [sectionName]: false }));
-              return;
-            }
-          }
-        }
-        // Auto-save 방식 핸들러는 hasUnsavedChanges가 없으므로 여기서 아무것도 안 함
-      }
-
-      // 4. 완료 처리
-      // 현재 섹션 완료 처리 후 모든 섹션이 완료되는지 확인
-      const newSections = { ...sections };
-      newSections[sectionName] = {
-        ...sections[sectionName],
-        isCompleted: true
-      };
-      const willBeAllCompleted = Object.values(newSections).every(section => section.isCompleted);
-
-      // DB에 완료 상태 업데이트
-      const updateData: Record<string, boolean | number> = {
-        [`${sectionName}Completed`]: true,
-        currentStep: Math.min(sessionData.currentStep + 1, 7)
-      };
-
-      // 모든 섹션이 완료되면 세션 완료 플래그도 업데이트
-      if (willBeAllCompleted) {
-        updateData.isCompleted = true;
-      }
-
-      const updatedSession = await timeManagementSessionsApi.update(sessionId, updateData);
-      setSessionData(updatedSession);
-
-      // 로컬 상태 업데이트
-      setSections(prev => {
-        const newSections = { ...prev };
-        newSections[sectionName] = {
-          ...prev[sectionName],
-          isCompleted: true
-        };
-
-        // 다음 섹션 활성화
-        const sectionOrder: (keyof SessionProgressState)[] = ['timeManagement', 'projectPlanning', 'fixedSchedule', 'selfObservation', 'strategicSubjects', 'learningRoadmap', 'monthlyPlanning'];
-        const currentIndex = sectionOrder.indexOf(sectionName);
-
-        if (currentIndex >= 0 && currentIndex < sectionOrder.length - 1) {
-          const nextSection = sectionOrder[currentIndex + 1];
-          if (nextSection) {
-            newSections[nextSection] = {
-              ...prev[nextSection],
-              isActive: true,
-              isLocked: false
-            };
-
-            // 다음 섹션을 자동으로 편집 모드로 설정
-            setEditModes(prevEdit => ({
-              ...prevEdit,
-              [nextSection]: true
-            }));
-
-            // 다음 섹션으로 스크롤
-            setTimeout(() => {
-              const element = document.getElementById(`section-${nextSection}`);
-              if (element) {
-                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }
-            }, 500);
-          }
-        }
-
-        return newSections;
-      });
-
-      // 편집 모드 종료
-      setEditModes(prev => ({
-        ...prev,
-        [sectionName]: false
-      }));
-
-      toast.success(`${getSectionTitle(sectionName)} 섹션이 완료되었습니다!`);
-
-    } catch (error) {
-      toast.error('완료 상태 저장에 실패했습니다.');
-    } finally {
-      // 완료 처리 종료
-      setSectionSaving(prev => ({ ...prev, [sectionName]: false }));
-    }
-  };
-
-  // 섹션 제목 가져오기
-  const getSectionTitle = (sectionName: keyof SessionProgressState): string => {
-    const titles = {
-      timeManagement: '학습 현황 관리',
-      projectPlanning: '프로젝트 계획',
-      fixedSchedule: '고정 시간표',
-      selfObservation: '자기 관찰 분석',
-      strategicSubjects: '전략과목 선정',
-      learningRoadmap: '학습 로드맵',
-      monthlyPlanning: '월간 계획'
-    };
-    return titles[sectionName];
-  };
-
-  // 전체 완료 여부 확인
-  const isAllCompleted = Object.values(sections).every(section => section.isCompleted);
-
-  if (isSessionLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto mb-4" />
-          <p className="text-gray-600">세션을 불러오는 중...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!sessionData) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-gray-600 mb-4">세션을 찾을 수 없습니다.</p>
-          <Button onClick={() => router.push('/time-management')}>
-            시간관리 대시보드로 돌아가기
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <TimeSlotSyncProvider>
-      <div className="min-h-screen bg-gray-50">
-        <div className="container mx-auto px-4 py-8 pb-16">
-        {/* 페이지 헤더 */}
-        <div className="mb-8">
-          {/* 뒤로가기 버튼 */}
-          <div className="mb-6">
-            <Button
-              onClick={handleExit}
-              variant="outline"
-              size="sm"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              세션 목록
-            </Button>
-          </div>
-
-          {/* 세션 정보 - 중앙 정렬 */}
-          <div className="text-center">
-            <div className="inline-flex items-center text-sm text-gray-500 mb-2">
-              <BookOpen className="h-4 w-4 mr-1.5" />
-              시간관리
-            </div>
-
-            <h1 className="text-4xl font-bold text-gray-900 mb-2">
-              {sessionData.sessionName}
-            </h1>
-
-            {sessionData.description && (
-              <p className="text-lg text-gray-600 mb-6">
-                {sessionData.description}
-              </p>
-            )}
-
-            {/* 진행 상태 */}
-            <div className="max-w-md mx-auto">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-gray-700">
-                  진행 단계: {sessionData.currentStep}/7
-                </span>
-                <Badge variant={isAllCompleted ? "default" : "secondary"}>
-                  {isAllCompleted ? "완료" : "진행 중"}
-                </Badge>
-              </div>
-              <Progress value={(sessionData.currentStep / 7) * 100} className="h-2" />
-            </div>
-          </div>
-        </div>
-
-        {/* 섹션들 */}
-        <div className="space-y-12">
-          {/* 1. 학습 현황 관리 */}
-          <SectionWrapper
-            id="timeManagement"
-            title="1. 개인 학습자의 공부 현황"
-            description="각 과목별 학습 계획을 체계적으로 수립하고 우선순위를 설정하여 효율적인 시간 배분을 실현합니다."
-            section={sections.timeManagement}
-            isEditMode={editModes.timeManagement}
-            onToggleEditMode={() => toggleEditMode('timeManagement')}
-            onComplete={() => handleSectionComplete('timeManagement')}
-            isSaving={sectionSaving.timeManagement || false}
-            completionTip="모든 과목의 필수 정보(과목명, 교재명, 목적, 기간)를 입력하고 우선순위를 설정해주세요."
-          >
-            <StudyStatusSection
-              isEditMode={editModes.timeManagement}
-              sessionId={sessionId}
-              onHandlerReady={(handler) => {
-                sectionHandlersRef.current.timeManagement = handler;
-              }}
-            />
-          </SectionWrapper>
-
-          {/* 2. 프로젝트 계획 */}
-          <SectionWrapper
-            id="projectPlanning"
-            title="2. 프로젝트 계획 수립"
-            description="학습 계획과 기타 계획을 분리하여 관리하고, 각 항목별 확인 체크박스로 계획 완성도를 추적합니다."
-            section={sections.projectPlanning}
-            isEditMode={editModes.projectPlanning}
-            onToggleEditMode={() => toggleEditMode('projectPlanning')}
-            onComplete={() => handleSectionComplete('projectPlanning')}
-            isSaving={sectionSaving.projectPlanning || false}
-            completionTip="프로젝트명과 전략을 입력하고, 최소 1개 이상의 학습 계획(과목, 학습 내용)을 작성해주세요."
-          >
-            <ProjectPlanningSection
-              isEditMode={editModes.projectPlanning}
-              sessionId={sessionId}
-              onHandlerReady={(handler) => {
-                sectionHandlersRef.current.projectPlanning = handler;
-              }}
-            />
-          </SectionWrapper>
-
-          {/* 3. 고정 시간표 관리 */}
-          <SectionWrapper
-            id="fixedSchedule"
-            title="3. 고정 시간표 관리"
-            description="주간 고정 스케줄을 체계적으로 관리하고 시간대별 활동을 계획합니다."
-            section={sections.fixedSchedule}
-            isEditMode={editModes.fixedSchedule}
-            onToggleEditMode={() => toggleEditMode('fixedSchedule')}
-            onComplete={() => handleSectionComplete('fixedSchedule')}
-            isSaving={sectionSaving.fixedSchedule || false}
-            completionTip="시작일과 종료일을 설정하고, 주간 시간표에 고정 활동들을 배치해주세요."
-          >
-            <FixedScheduleSection
-              isEditMode={editModes.fixedSchedule}
-              sessionId={sessionId}
-              onHandlerReady={(handler) => {
-                sectionHandlersRef.current.fixedSchedule = handler;
-              }}
-            />
-          </SectionWrapper>
-
-          {/* 4. 자기 관찰 분석 */}
-          <SectionWrapper
-            id="selfObservation"
-            title="4. 자기 관찰 분석 활동"
-            description="시간대별 활동을 관찰하고 분석하여 학습 패턴을 파악하고 개선점을 도출합니다."
-            section={sections.selfObservation}
-            isEditMode={editModes.selfObservation}
-            onToggleEditMode={() => toggleEditMode('selfObservation')}
-            onComplete={() => handleSectionComplete('selfObservation')}
-            isSaving={sectionSaving.selfObservation || false}
-            completionTip="관찰 날짜를 설정하고, 시간대별 활동 내용을 기록해주세요."
-          >
-            <SelfObservationSection
-              isEditMode={editModes.selfObservation}
-              sessionId={sessionId}
-              onHandlerReady={(handler) => {
-                sectionHandlersRef.current.selfObservation = handler;
-              }}
-            />
-          </SectionWrapper>
-
-          {/* 5. 전략과목 선정 */}
-          <SectionWrapper
-            id="strategicSubjects"
-            title="5. 전략과목 선정"
-            description="현재 성적을 분석하고 목표 달성을 위한 전략과목을 선정하여 체계적인 학습 계획을 수립합니다."
-            section={sections.strategicSubjects}
-            isEditMode={editModes.strategicSubjects}
-            onToggleEditMode={() => toggleEditMode('strategicSubjects')}
-            onComplete={() => handleSectionComplete('strategicSubjects')}
-            isSaving={sectionSaving.strategicSubjects || false}
-            completionTip="교육 단계를 선택하고 전략과목을 선정하여 목표점수와 활용자료를 설정해주세요."
-          >
-            <StrategicSubjectSelectionSection
-              isEditMode={editModes.strategicSubjects}
-              onDataChange={(data) => handleSectionDataChange('strategicSubjects', data)}
-              sessionId={sessionId}
-              onHandlerReady={(handler) => {
-                sectionHandlersRef.current.strategicSubjects = handler;
-              }}
-                />
-          </SectionWrapper>
-
-          {/* 6. 학습 로드맵 */}
-          <SectionWrapper
-            id="learningRoadmap"
-            title="6. 학습 로드맵"
-            description="특정 기간 동안의 공부 가능한 시간과 과목별 학습 계획을 수립하여 체계적인 학습 로드맵을 작성합니다."
-            section={sections.learningRoadmap}
-            isEditMode={editModes.learningRoadmap}
-            onToggleEditMode={() => toggleEditMode('learningRoadmap')}
-            onComplete={() => handleSectionComplete('learningRoadmap')}
-            isSaving={sectionSaving.learningRoadmap || false}
-            completionTip="공부 가능 시간을 조사하고, 과목별 학습 계획과 구체적인 공부 내용을 계획해주세요."
-          >
-            <LearningRoadmapSection
-              isEditMode={editModes.learningRoadmap}
-              onDataChange={(data) => handleSectionDataChange('learningRoadmap', data)}
-              sessionId={sessionId}
-              onHandlerReady={(handler) => {
-                sectionHandlersRef.current.learningRoadmap = handler;
-              }}
-                />
-          </SectionWrapper>
-
-          {/* 7. 월간 계획 수립 */}
-          <SectionWrapper
-            id="monthlyPlanning"
-            title="7. 월간 계획 수립"
-            description="월간 단위의 중장기 계획을 수립하여 체계적인 시간 관리와 목표 달성을 위한 로드맵을 구축합니다."
-            section={sections.monthlyPlanning}
-            isEditMode={editModes.monthlyPlanning}
-            onToggleEditMode={() => toggleEditMode('monthlyPlanning')}
-            onComplete={() => handleSectionComplete('monthlyPlanning')}
-            isSaving={sectionSaving.monthlyPlanning || false}
-            completionTip="달력에 중요한 일정과 목표를 등록해주세요."
-          >
-            <MonthlyPlanningSection
-              isEditMode={editModes.monthlyPlanning}
-              onDataChange={(data) => handleSectionDataChange('monthlyPlanning', data)}
-              sessionId={sessionId}
-              sessionData={{
-                studySubjects: sectionData.timeManagement?.studySubjects || [],
-                strategicSubjects: sectionData.strategicSubjects?.subjects || [],
-                learningRoadmap: sectionData.learningRoadmap || {}
-              }}
-              onHandlerReady={(handler) => {
-                sectionHandlersRef.current.monthlyPlanning = handler;
-              }}
-                />
-          </SectionWrapper>
-        </div>
-
-        {/* 전체 완료 축하 메시지 */}
-        {isAllCompleted && (
-          <div className="mt-12 text-center bg-gradient-to-r from-green-50 to-blue-50 p-8 rounded-lg border border-green-200">
-            <div className="text-6xl mb-4">🎉</div>
-            <h2 className="text-2xl font-bold text-green-800 mb-2">
-              모든 시간관리 단계를 완료했습니다!
-            </h2>
-            <p className="text-green-700 text-lg">
-              체계적인 시간관리 시스템이 구축되었습니다. 이제 정기적으로 업데이트하며 관리해보세요.
-            </p>
-          </div>
-        )}
-
-        {/* 검증 모달 */}
-        <ValidationModal
-          isOpen={validationModal.isOpen}
-          onClose={() => setValidationModal(prev => ({ ...prev, isOpen: false }))}
-          title={validationModal.title}
-          items={validationModal.items}
-        />
-
-        </div>
-      </div>
-    </TimeSlotSyncProvider>
-  );
+	const router = useRouter();
+
+	// 각 섹션의 배치 핸들러 ref (저장 및 검증을 위해)
+	const sectionHandlersRef = useRef<{
+		timeManagement?: any;
+		projectPlanning?: any;
+		fixedSchedule?: any;
+		selfObservation?: any;
+		strategicSubjects?: any;
+		learningRoadmap?: any;
+		monthlyPlanning?: any;
+	}>({});
+
+	// 세션 데이터 상태
+	const [sessionData, setSessionData] = useState<TimeManagementSessionData | null>(null);
+	const [isSessionLoading, setIsSessionLoading] = useState(true);
+
+	// 검증 모달 상태
+	const [validationModal, setValidationModal] = useState<{
+		isOpen: boolean;
+		title: string;
+		items: string[];
+	}>({
+		isOpen: false,
+		title: '',
+		items: []
+	});
+
+	// 섹션 진행 상태
+	const [sections, setSections] = useState<SessionProgressState>({
+		timeManagement: { isCompleted: false, isActive: true, isLocked: false },
+		projectPlanning: { isCompleted: false, isActive: false, isLocked: true },
+		fixedSchedule: { isCompleted: false, isActive: false, isLocked: true },
+		selfObservation: { isCompleted: false, isActive: false, isLocked: true },
+		strategicSubjects: { isCompleted: false, isActive: false, isLocked: true },
+		learningRoadmap: { isCompleted: false, isActive: false, isLocked: true },
+		monthlyPlanning: { isCompleted: false, isActive: false, isLocked: true }
+	});
+
+	// 각 섹션별 편집 모드 상태
+	const [editModes, setEditModes] = useState({
+		timeManagement: false,
+		projectPlanning: false,
+		fixedSchedule: false,
+		selfObservation: false,
+		strategicSubjects: false,
+		learningRoadmap: false,
+		monthlyPlanning: false
+	});
+
+	// 각 섹션별 완료 처리 중 상태
+	const [sectionSaving, setSectionSaving] = useState<{
+		[key in keyof SessionProgressState]?: boolean;
+	}>({});
+
+	// 각 섹션별 데이터 상태
+	const [sectionData, setSectionData] = useState<{
+		timeManagement: any;
+		projectPlanning: any;
+		fixedSchedule: any;
+		selfObservation: any;
+		strategicSubjects: any;
+		learningRoadmap: any;
+		monthlyPlanning: any;
+	}>({
+		timeManagement: null,
+		projectPlanning: null,
+		fixedSchedule: null,
+		selfObservation: null,
+		strategicSubjects: null,
+		learningRoadmap: null,
+		monthlyPlanning: null
+	});
+
+	// 세션 데이터 로드 (배치 방식)
+	useEffect(() => {
+		loadSessionData();
+	}, [sessionId]);
+
+
+
+	const loadSessionData = async () => {
+		try {
+			setIsSessionLoading(true);
+
+			// 세션 정보만 로드 (배치 API 제거)
+			const session = await timeManagementSessionsApi.get(sessionId);
+			setSessionData(session);
+
+			// 세션 데이터로부터 섹션 상태 복원
+			const sectionOrder = ['timeManagement', 'projectPlanning', 'fixedSchedule', 'selfObservation', 'strategicSubjects', 'learningRoadmap', 'monthlyPlanning'];
+			const completedSections = {
+				timeManagement: session.timeManagementCompleted,
+				projectPlanning: session.projectPlanningCompleted,
+				fixedSchedule: session.fixedScheduleCompleted,
+				selfObservation: session.selfObservationCompleted || false,
+				strategicSubjects: session.strategicSubjectsCompleted || false,
+				learningRoadmap: session.learningRoadmapCompleted || false,
+				monthlyPlanning: session.monthlyPlanningCompleted
+			};
+
+			let currentActiveIndex = -1;
+			const newSections = { ...sections };
+
+			sectionOrder.forEach((sectionName, index) => {
+				const typedSectionName = sectionName as keyof SessionProgressState;
+				const isCompleted = completedSections[typedSectionName];
+
+				// 현재 활성 섹션의 인덱스를 찾기
+				if (!isCompleted && currentActiveIndex === -1) {
+					currentActiveIndex = index;
+				}
+
+				// 섹션 상태 설정
+				const isLocked = index > 0 && !completedSections[sectionOrder[index - 1] as keyof SessionProgressState] && index !== currentActiveIndex;
+				const isActive = index === currentActiveIndex;
+
+				newSections[typedSectionName] = {
+					...newSections[typedSectionName],
+					isCompleted,
+					isLocked,
+					isActive
+				};
+
+				// 활성 섹션인 경우 자동으로 편집 모드로 설정
+				if (isActive && !isCompleted) {
+					setEditModes(prev => ({
+						...prev,
+						[typedSectionName]: true
+					}));
+				}
+			});
+
+			// 모든 섹션이 완료된 경우 모든 섹션을 접근 가능하게 설정
+			if (currentActiveIndex === -1) {
+				sectionOrder.forEach((sectionName) => {
+					const typedSectionName = sectionName as keyof SessionProgressState;
+					newSections[typedSectionName].isLocked = false;
+				});
+			}
+
+			setSections(newSections);
+		} catch (error) {
+			toast.error('세션을 불러오는데 실패했습니다.');
+			router.push('/time-management');
+		} finally {
+			setIsSessionLoading(false);
+		}
+	};
+
+	// 나가기 처리 함수
+	const handleExit = () => {
+		router.push('/time-management');
+	};
+
+	// 섹션별 편집 모드 토글
+	const toggleEditMode = (sectionName: keyof typeof editModes) => {
+		setEditModes(prev => ({
+			...prev,
+			[sectionName]: !prev[sectionName]
+		}));
+	};
+
+	// 섹션 데이터 변경 핸들러
+	const handleSectionDataChange = useCallback((sectionName: keyof typeof sectionData, data: any) => {
+		setSectionData(prev => ({
+			...prev,
+			[sectionName]: data
+		}));
+	}, []);
+
+
+
+
+	// 섹션 완료 핸들러
+	const handleSectionComplete = async (sectionName: keyof SessionProgressState) => {
+		if (!sessionData) return;
+
+		// 완료 처리 시작
+		setSectionSaving(prev => ({ ...prev, [sectionName]: true }));
+
+		try {
+			// 1. 해당 섹션의 핸들러 가져오기
+			const handler = sectionHandlersRef.current[sectionName];
+
+			if (handler) {
+				// 2. 클라이언트 검증 실행
+				const validationResult = await handler.checkSaveStatus();
+
+				if (!validationResult.isValid) {
+					// 검증 실패 모달 표시
+					setValidationModal({
+						isOpen: true,
+						title: `${getSectionTitle(sectionName)} 완료 불가`,
+						items: validationResult.missingItems
+					});
+					setSectionSaving(prev => ({ ...prev, [sectionName]: false }));
+					return;
+				}
+
+				// 3. Auto-save 방식의 경우: 이미 자동 저장되어 있으므로 추가 저장 불필요
+				// (기존 배치 방식 섹션은 여전히 hasUnsavedChanges와 saveAll 사용 가능)
+				if (handler.hasUnsavedChanges !== undefined) {
+					// 기존 배치 방식 핸들러인 경우
+					const hasUnsavedChanges = handler.hasUnsavedChanges;
+
+					if (hasUnsavedChanges) {
+						const saveResult = await handler.saveAll();
+
+						// 서버 저장 실패 시 에러 표시
+						if (!saveResult.success && saveResult.serverErrors) {
+							setValidationModal({
+								isOpen: true,
+								title: `${getSectionTitle(sectionName)} 저장 실패`,
+								items: saveResult.serverErrors
+							});
+							setSectionSaving(prev => ({ ...prev, [sectionName]: false }));
+							return;
+						}
+					}
+				}
+				// Auto-save 방식 핸들러는 hasUnsavedChanges가 없으므로 여기서 아무것도 안 함
+			}
+
+			// 4. 완료 처리
+			// 현재 섹션 완료 처리 후 모든 섹션이 완료되는지 확인
+			const newSections = { ...sections };
+			newSections[sectionName] = {
+				...sections[sectionName],
+				isCompleted: true
+			};
+			const willBeAllCompleted = Object.values(newSections).every(section => section.isCompleted);
+
+			// DB에 완료 상태 업데이트
+			const updateData: Record<string, boolean | number> = {
+				[`${sectionName}Completed`]: true,
+				currentStep: Math.min(sessionData.currentStep + 1, 7)
+			};
+
+			// 모든 섹션이 완료되면 세션 완료 플래그도 업데이트
+			if (willBeAllCompleted) {
+				updateData.isCompleted = true;
+			}
+
+			const updatedSession = await timeManagementSessionsApi.update(sessionId, updateData);
+			setSessionData(updatedSession);
+
+			// 로컬 상태 업데이트
+			setSections(prev => {
+				const newSections = { ...prev };
+				newSections[sectionName] = {
+					...prev[sectionName],
+					isCompleted: true
+				};
+
+				// 다음 섹션 활성화
+				const sectionOrder: (keyof SessionProgressState)[] = ['timeManagement', 'projectPlanning', 'fixedSchedule', 'selfObservation', 'strategicSubjects', 'learningRoadmap', 'monthlyPlanning'];
+				const currentIndex = sectionOrder.indexOf(sectionName);
+
+				if (currentIndex >= 0 && currentIndex < sectionOrder.length - 1) {
+					const nextSection = sectionOrder[currentIndex + 1];
+					if (nextSection) {
+						newSections[nextSection] = {
+							...prev[nextSection],
+							isActive: true,
+							isLocked: false
+						};
+
+						// 다음 섹션을 자동으로 편집 모드로 설정
+						setEditModes(prevEdit => ({
+							...prevEdit,
+							[nextSection]: true
+						}));
+
+						// 다음 섹션으로 스크롤
+						setTimeout(() => {
+							const element = document.getElementById(`section-${nextSection}`);
+							if (element) {
+								element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+							}
+						}, 500);
+					}
+				}
+
+				return newSections;
+			});
+
+			// 편집 모드 종료
+			setEditModes(prev => ({
+				...prev,
+				[sectionName]: false
+			}));
+
+			toast.success(`${getSectionTitle(sectionName)} 섹션이 완료되었습니다!`);
+
+		} catch (error) {
+			toast.error('완료 상태 저장에 실패했습니다.');
+		} finally {
+			// 완료 처리 종료
+			setSectionSaving(prev => ({ ...prev, [sectionName]: false }));
+		}
+	};
+
+	// 섹션 제목 가져오기
+	const getSectionTitle = (sectionName: keyof SessionProgressState): string => {
+		const titles = {
+			timeManagement: '학습 현황 관리',
+			projectPlanning: '프로젝트 계획',
+			fixedSchedule: '고정 시간표',
+			selfObservation: '자기 관찰 분석',
+			strategicSubjects: '전략과목 선정',
+			learningRoadmap: '학습 로드맵',
+			monthlyPlanning: '월간 계획'
+		};
+		return titles[sectionName];
+	};
+
+	// 전체 완료 여부 확인
+	const isAllCompleted = Object.values(sections).every(section => section.isCompleted);
+
+	if (isSessionLoading) {
+		return (
+			<div className="min-h-screen bg-gray-50 flex items-center justify-center">
+				<div className="text-center">
+					<div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto mb-4" />
+					<p className="text-gray-600">세션을 불러오는 중...</p>
+				</div>
+			</div>
+		);
+	}
+
+	if (!sessionData) {
+		return (
+			<div className="min-h-screen bg-gray-50 flex items-center justify-center">
+				<div className="text-center">
+					<p className="text-gray-600 mb-4">세션을 찾을 수 없습니다.</p>
+					<Button onClick={() => router.push('/time-management')}>
+						시간관리 대시보드로 돌아가기
+					</Button>
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<TimeSlotSyncProvider>
+			<SubjectStudySyncProvider>
+				<div className="min-h-screen bg-gray-50">
+					<div className="container mx-auto px-4 py-8 pb-16">
+						{/* 페이지 헤더 */}
+						<div className="mb-8">
+							{/* 뒤로가기 버튼 */}
+							<div className="mb-6">
+								<Button
+									onClick={handleExit}
+									variant="outline"
+									size="sm"
+								>
+									<ArrowLeft className="h-4 w-4 mr-2" />
+									세션 목록
+								</Button>
+							</div>
+
+							{/* 세션 정보 - 중앙 정렬 */}
+							<div className="text-center">
+								<div className="inline-flex items-center text-sm text-gray-500 mb-2">
+									<BookOpen className="h-4 w-4 mr-1.5" />
+									시간관리
+								</div>
+
+								<h1 className="text-4xl font-bold text-gray-900 mb-2">
+									{sessionData.sessionName}
+								</h1>
+
+								{sessionData.description && (
+									<p className="text-lg text-gray-600 mb-6">
+										{sessionData.description}
+									</p>
+								)}
+
+								{/* 진행 상태 */}
+								<div className="max-w-md mx-auto">
+									<div className="flex items-center justify-between mb-2">
+										<span className="text-sm font-medium text-gray-700">
+											진행 단계: {sessionData.currentStep}/7
+										</span>
+										<Badge variant={isAllCompleted ? "default" : "secondary"}>
+											{isAllCompleted ? "완료" : "진행 중"}
+										</Badge>
+									</div>
+									<Progress value={(sessionData.currentStep / 7) * 100} className="h-2" />
+								</div>
+							</div>
+						</div>
+
+						{/* 섹션들 */}
+						<div className="space-y-12">
+							{/* 1. 학습 현황 관리 */}
+							<SectionWrapper
+								id="timeManagement"
+								title="1. 개인 학습자의 공부 현황"
+								description="각 과목별 학습 계획을 체계적으로 수립하고 우선순위를 설정하여 효율적인 시간 배분을 실현합니다."
+								section={sections.timeManagement}
+								isEditMode={editModes.timeManagement}
+								onToggleEditMode={() => toggleEditMode('timeManagement')}
+								onComplete={() => handleSectionComplete('timeManagement')}
+								isSaving={sectionSaving.timeManagement || false}
+								completionTip="모든 과목의 필수 정보(과목명, 교재명(출판사), 목적, 기간)를 입력하고 우선순위를 설정해주세요."
+							>
+								<StudyStatusSection
+									isEditMode={editModes.timeManagement}
+									sessionId={sessionId}
+									onHandlerReady={(handler) => {
+										sectionHandlersRef.current.timeManagement = handler;
+									}}
+								/>
+							</SectionWrapper>
+
+							{/* 2. 프로젝트 계획 */}
+							<SectionWrapper
+								id="projectPlanning"
+								title="2. 프로젝트 계획 수립"
+								description="학습 계획과 기타 계획을 분리하여 관리하고, 각 항목별 확인 체크박스로 계획 완성도를 추적합니다."
+								section={sections.projectPlanning}
+								isEditMode={editModes.projectPlanning}
+								onToggleEditMode={() => toggleEditMode('projectPlanning')}
+								onComplete={() => handleSectionComplete('projectPlanning')}
+								isSaving={sectionSaving.projectPlanning || false}
+								completionTip="프로젝트명과 전략을 입력하고, 최소 1개 이상의 학습 계획(과목, 학습 내용)을 작성해주세요."
+							>
+								<ProjectPlanningSection
+									isEditMode={editModes.projectPlanning}
+									sessionId={sessionId}
+									onHandlerReady={(handler) => {
+										sectionHandlersRef.current.projectPlanning = handler;
+									}}
+								/>
+							</SectionWrapper>
+
+							{/* 3. 고정 시간표 관리 */}
+							<SectionWrapper
+								id="fixedSchedule"
+								title="3. 고정 시간표 관리"
+								description="주간 고정 스케줄을 체계적으로 관리하고 시간대별 활동을 계획합니다."
+								section={sections.fixedSchedule}
+								isEditMode={editModes.fixedSchedule}
+								onToggleEditMode={() => toggleEditMode('fixedSchedule')}
+								onComplete={() => handleSectionComplete('fixedSchedule')}
+								isSaving={sectionSaving.fixedSchedule || false}
+								completionTip="시작일과 종료일을 설정하고, 주간 시간표에 고정 활동들을 배치해주세요."
+							>
+								<FixedScheduleSection
+									isEditMode={editModes.fixedSchedule}
+									sessionId={sessionId}
+									onHandlerReady={(handler) => {
+										sectionHandlersRef.current.fixedSchedule = handler;
+									}}
+								/>
+							</SectionWrapper>
+
+							{/* 4. 자기 관찰 분석 */}
+							<SectionWrapper
+								id="selfObservation"
+								title="4. 자기 관찰 분석 활동"
+								description="시간대별 활동을 관찰하고 분석하여 학습 패턴을 파악하고 개선점을 도출합니다."
+								section={sections.selfObservation}
+								isEditMode={editModes.selfObservation}
+								onToggleEditMode={() => toggleEditMode('selfObservation')}
+								onComplete={() => handleSectionComplete('selfObservation')}
+								isSaving={sectionSaving.selfObservation || false}
+								completionTip="관찰 날짜를 설정하고, 시간대별 활동 내용을 기록해주세요."
+							>
+								<SelfObservationSection
+									isEditMode={editModes.selfObservation}
+									sessionId={sessionId}
+									onHandlerReady={(handler) => {
+										sectionHandlersRef.current.selfObservation = handler;
+									}}
+								/>
+							</SectionWrapper>
+
+							{/* 5. 전략과목 선정 */}
+							<SectionWrapper
+								id="strategicSubjects"
+								title="5. 전략과목 선정"
+								description="현재 성적을 분석하고 목표 달성을 위한 전략과목을 선정하여 체계적인 학습 계획을 수립합니다."
+								section={sections.strategicSubjects}
+								isEditMode={editModes.strategicSubjects}
+								onToggleEditMode={() => toggleEditMode('strategicSubjects')}
+								onComplete={() => handleSectionComplete('strategicSubjects')}
+								isSaving={sectionSaving.strategicSubjects || false}
+								completionTip="교육 단계를 선택하고 전략과목을 선정하여 목표점수와 활용자료를 설정해주세요."
+							>
+								<StrategicSubjectSelectionSection
+									isEditMode={editModes.strategicSubjects}
+									onDataChange={(data) => handleSectionDataChange('strategicSubjects', data)}
+									sessionId={sessionId}
+									onHandlerReady={(handler) => {
+										sectionHandlersRef.current.strategicSubjects = handler;
+									}}
+								/>
+							</SectionWrapper>
+
+							{/* 6. 학습 로드맵 */}
+							<SectionWrapper
+								id="learningRoadmap"
+								title="6. 학습 로드맵"
+								description="특정 기간 동안의 공부 가능한 시간과 과목별 학습 계획을 수립하여 체계적인 학습 로드맵을 작성합니다."
+								section={sections.learningRoadmap}
+								isEditMode={editModes.learningRoadmap}
+								onToggleEditMode={() => toggleEditMode('learningRoadmap')}
+								onComplete={() => handleSectionComplete('learningRoadmap')}
+								isSaving={sectionSaving.learningRoadmap || false}
+								completionTip="공부 가능 시간을 조사하고, 과목별 학습 계획과 구체적인 공부 내용을 계획해주세요."
+							>
+								<LearningRoadmapSection
+									isEditMode={editModes.learningRoadmap}
+									onDataChange={(data) => handleSectionDataChange('learningRoadmap', data)}
+									sessionId={sessionId}
+									onHandlerReady={(handler) => {
+										sectionHandlersRef.current.learningRoadmap = handler;
+									}}
+								/>
+							</SectionWrapper>
+
+							{/* 7. 월간 계획 수립 */}
+							<SectionWrapper
+								id="monthlyPlanning"
+								title="7. 월간 계획 수립"
+								description="월간 단위의 중장기 계획을 수립하여 체계적인 시간 관리와 목표 달성을 위한 로드맵을 구축합니다."
+								section={sections.monthlyPlanning}
+								isEditMode={editModes.monthlyPlanning}
+								onToggleEditMode={() => toggleEditMode('monthlyPlanning')}
+								onComplete={() => handleSectionComplete('monthlyPlanning')}
+								isSaving={sectionSaving.monthlyPlanning || false}
+								completionTip="달력에 중요한 일정과 목표를 등록해주세요."
+							>
+								<MonthlyPlanningSection
+									isEditMode={editModes.monthlyPlanning}
+									onDataChange={(data) => handleSectionDataChange('monthlyPlanning', data)}
+									sessionId={sessionId}
+									sessionData={{
+										studySubjects: sectionData.timeManagement?.studySubjects || [],
+										strategicSubjects: sectionData.strategicSubjects?.subjects || [],
+										learningRoadmap: sectionData.learningRoadmap || {}
+									}}
+									onHandlerReady={(handler) => {
+										sectionHandlersRef.current.monthlyPlanning = handler;
+									}}
+								/>
+							</SectionWrapper>
+						</div>
+
+						{/* 전체 완료 축하 메시지 */}
+						{isAllCompleted && (
+							<div className="mt-12 text-center bg-gradient-to-r from-green-50 to-blue-50 p-8 rounded-lg border border-green-200">
+								<div className="text-6xl mb-4">🎉</div>
+								<h2 className="text-2xl font-bold text-green-800 mb-2">
+									모든 시간관리 단계를 완료했습니다!
+								</h2>
+								<p className="text-green-700 text-lg">
+									체계적인 시간관리 시스템이 구축되었습니다. 이제 정기적으로 업데이트하며 관리해보세요.
+								</p>
+							</div>
+						)}
+
+						{/* 검증 모달 */}
+						<ValidationModal
+							isOpen={validationModal.isOpen}
+							onClose={() => setValidationModal(prev => ({ ...prev, isOpen: false }))}
+							title={validationModal.title}
+							items={validationModal.items}
+						/>
+
+					</div>
+				</div>
+			</SubjectStudySyncProvider>
+		</TimeSlotSyncProvider>
+	);
 }

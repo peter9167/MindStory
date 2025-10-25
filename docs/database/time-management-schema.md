@@ -44,7 +44,7 @@ model StudySubject {
   id            String   @id @default(uuid()) @db.Uuid
   userId        String   @map("user_id") @db.Uuid
   subject       String   @db.VarChar(100)        // 과목명
-  textbook      String   @db.VarChar(200)        // 교재명
+  textbook      String   @db.VarChar(200)        // 교재명(출판사)
   purpose       String   @db.Text                // 학습 목적
   priority      Priority @default(MEDIUM)        // 우선순위
   weeklyHours   Int      @default(0) @map("weekly_hours")  // 주간 평균 시간

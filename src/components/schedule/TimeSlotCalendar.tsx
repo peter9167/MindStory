@@ -69,7 +69,7 @@ interface TimeSlotCalendarProps {
 	sessionId: string;
 	onUpdateTimeSlot: (id: string, updates: TimeSlotUpdateFields) => void;
 	onDeleteTimeSlot: (id: string) => void;
-	onAddTimeSlot: (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available', activity: string) => void;
+	onAddTimeSlot: (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available', activity: string) => void | Promise<void>;
 	onDateSelect?: (date: Date) => void;
 	onViewChange?: (view: 'timeGridWeek' | 'dayGridMonth') => void;
 	onDateRangeChange?: (start: Date, end: Date) => void;

@@ -1,0 +1,380 @@
+'use client';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import HoursTimePicker from '@/components/ui/hours-time-picker';
+import { Input } from '@/components/ui/input';
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from '@/components/ui/select';
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from '@/components/ui/table';
+import { parseMinutesToDate } from '@/lib/time-utils';
+import type { WeeklyPlan } from '@/types/monthly-plan';
+import { Plus, Trash2 } from 'lucide-react';
+
+interface WeeklyPlanCardProps {
+	date: string; // YYYY-MM-DD
+	dayOfWeek: string; // 요일 (월, 화, ...)
+	weeklyPlans: WeeklyPlan[];
+	onAddSubject: () => void;
+	onRemoveSubject: (planId: string) => void;
+	onUpdatePlan: (planId: string, field: string, value: any) => void;
+	isEditMode?: boolean;
+}
+
+export default function WeeklyPlanCard({
+	date,
+	dayOfWeek,
+	weeklyPlans,
+	onAddSubject,
+	onRemoveSubject,
+	onUpdatePlan,
+	isEditMode = true,
+}: WeeklyPlanCardProps) {
+	// 날짜 포맷 (MM월 DD일)
+	const formatDate = (dateStr: string) => {
+		const d = new Date(dateStr);
+		const month = d.getMonth() + 1;
+		const day = d.getDate();
+		return `${month}월 ${day}일`;
+	};
+
+	return (
+		<Card className="mb-4">
+			<CardHeader className="pb-3">
+				<div className="flex items-center justify-between">
+					<CardTitle className="text-base sm:text-lg">
+						📆 {formatDate(date)} ({dayOfWeek})
+					</CardTitle>
+					{isEditMode && (
+						<Button type="button" size="sm" onClick={onAddSubject}>
+							<Plus className="w-4 h-4 mr-1" />
+							과목 추가
+						</Button>
+					)}
+				</div>
+			</CardHeader>
+			<CardContent>
+				{weeklyPlans.length > 0 ? (
+					<>
+						{/* 데스크탑 테이블 뷰 */}
+						<div className="hidden md:block border rounded-md overflow-x-auto">
+							<Table>
+								<TableHeader>
+									<TableRow>
+										<TableHead className="w-[50px]">순서</TableHead>
+										<TableHead className="min-w-[100px]">과목</TableHead>
+										<TableHead className="min-w-[120px]">교재명(출판사)</TableHead>
+										<TableHead className="min-w-[150px]">학습내용</TableHead>
+										<TableHead className="min-w-[200px]" colSpan={2}>
+											시간
+										</TableHead>
+										<TableHead className="min-w-[100px]">만족도 (1-5)</TableHead>
+										{isEditMode && <TableHead className="w-[50px]"></TableHead>}
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{weeklyPlans.map((plan, index) => (
+										<TableRow key={plan.id}>
+											<TableCell className="text-center">{index + 1}</TableCell>
+
+											{/* 과목 */}
+											<TableCell>
+												{isEditMode ? (
+													<Input
+														value={plan.subject}
+														onChange={(e) => onUpdatePlan(plan.id, 'subject', e.target.value)}
+														placeholder="과목명"
+														className="min-w-[100px]"
+													/>
+												) : (
+													<span>{plan.subject}</span>
+												)}
+											</TableCell>
+
+											{/* 교재명(출판사) */}
+											<TableCell>
+												{isEditMode ? (
+													<Input
+														value={plan.textbook || ''}
+														onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
+														placeholder="교재명(출판사)"
+														className="min-w-[120px]"
+													/>
+												) : (
+													<span>{plan.textbook || '-'}</span>
+												)}
+											</TableCell>
+
+											{/* 학습내용 */}
+											<TableCell>
+												{isEditMode ? (
+													<Input
+														value={plan.learningContent || ''}
+														onChange={(e) =>
+															onUpdatePlan(plan.id, 'learningContent', e.target.value)
+														}
+														placeholder="학습내용"
+														className="min-w-[150px]"
+													/>
+												) : (
+													<span>{plan.learningContent || '-'}</span>
+												)}
+											</TableCell>
+
+											{/* 시작시간 */}
+											<TableCell>
+												{isEditMode ? (
+													<div className="flex justify-center">
+														<HoursTimePicker
+															date={parseMinutesToDate(plan.startTime)}
+															setDate={(newDate) => {
+																const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+																onUpdatePlan(plan.id, 'startTime', minutes);
+															}}
+														/>
+													</div>
+												) : (
+													<span className="text-center">
+														{plan.startTime !== null
+															? `${Math.floor(plan.startTime / 60)
+																.toString()
+																.padStart(2, '0')}:${(plan.startTime % 60)
+																	.toString()
+																	.padStart(2, '0')}`
+															: '-'}
+													</span>
+												)}
+											</TableCell>
+
+											{/* 끝시간 */}
+											<TableCell>
+												{isEditMode ? (
+													<div className="flex justify-center">
+														<HoursTimePicker
+															date={parseMinutesToDate(plan.endTime)}
+															setDate={(newDate) => {
+																const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+																onUpdatePlan(plan.id, 'endTime', minutes);
+															}}
+														/>
+													</div>
+												) : (
+													<span className="text-center">
+														{plan.endTime !== null
+															? `${Math.floor(plan.endTime / 60)
+																.toString()
+																.padStart(2, '0')}:${(plan.endTime % 60)
+																	.toString()
+																	.padStart(2, '0')}`
+															: '-'}
+													</span>
+												)}
+											</TableCell>
+
+											{/* 만족도 (1-5) */}
+											<TableCell>
+												{isEditMode ? (
+													<Select
+														value={plan.satisfaction?.toString() || ''}
+														onValueChange={(value) =>
+															onUpdatePlan(plan.id, 'satisfaction', value ? parseInt(value) : null)
+														}
+													>
+														<SelectTrigger className="w-[80px]">
+															<SelectValue placeholder="-" />
+														</SelectTrigger>
+														<SelectContent>
+															<SelectItem value="1">1</SelectItem>
+															<SelectItem value="2">2</SelectItem>
+															<SelectItem value="3">3</SelectItem>
+															<SelectItem value="4">4</SelectItem>
+															<SelectItem value="5">5</SelectItem>
+														</SelectContent>
+													</Select>
+												) : (
+													<span>{plan.satisfaction || '-'}</span>
+												)}
+											</TableCell>
+
+											{/* 삭제 버튼 */}
+											{isEditMode && (
+												<TableCell>
+													<Button
+														variant="ghost"
+														size="sm"
+														onClick={() => onRemoveSubject(plan.id)}
+														className="text-red-600 hover:text-red-700 hover:bg-red-50"
+													>
+														<Trash2 className="h-4 w-4" />
+													</Button>
+												</TableCell>
+											)}
+										</TableRow>
+									))}
+								</TableBody>
+							</Table>
+						</div>
+
+						{/* 모바일 카드 뷰 */}
+						<div className="md:hidden space-y-4">
+							{weeklyPlans.map((plan, index) => (
+								<Card key={plan.id} className="p-4">
+									<div className="flex items-center justify-between mb-3">
+										<div className="text-sm font-semibold">과목 {index + 1}</div>
+										{isEditMode && (
+											<Button
+												variant="ghost"
+												size="sm"
+												onClick={() => onRemoveSubject(plan.id)}
+												className="text-red-600"
+											>
+												<Trash2 className="h-4 w-4" />
+											</Button>
+										)}
+									</div>
+
+									<div className="space-y-3">
+										{/* 과목 */}
+										<div>
+											<label className="text-xs text-gray-600 block mb-1">과목명</label>
+											{isEditMode ? (
+												<Input
+													value={plan.subject}
+													onChange={(e) => onUpdatePlan(plan.id, 'subject', e.target.value)}
+													placeholder="과목명"
+												/>
+											) : (
+												<div className="text-sm">{plan.subject}</div>
+											)}
+										</div>
+
+										{/* 교재명(출판사) */}
+										<div>
+											<label className="text-xs text-gray-600 block mb-1">교재명(출판사)</label>
+											{isEditMode ? (
+												<Input
+													value={plan.textbook || ''}
+													onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
+													placeholder="교재명(출판사)"
+												/>
+											) : (
+												<div className="text-sm">{plan.textbook || '-'}</div>
+											)}
+										</div>
+
+										{/* 학습내용 */}
+										<div>
+											<label className="text-xs text-gray-600 block mb-1">학습내용</label>
+											{isEditMode ? (
+												<Input
+													value={plan.learningContent || ''}
+													onChange={(e) =>
+														onUpdatePlan(plan.id, 'learningContent', e.target.value)
+													}
+													placeholder="학습내용"
+												/>
+											) : (
+												<div className="text-sm">{plan.learningContent || '-'}</div>
+											)}
+										</div>
+
+										{/* 시간 */}
+										<div className="grid grid-cols-2 gap-2">
+											<div>
+												<label className="text-xs text-gray-600 block mb-1">시작시간</label>
+												{isEditMode ? (
+													<HoursTimePicker
+														date={parseMinutesToDate(plan.startTime)}
+														setDate={(newDate) => {
+															const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+															onUpdatePlan(plan.id, 'startTime', minutes);
+														}}
+													/>
+												) : (
+													<div className="text-sm">
+														{plan.startTime !== null
+															? `${Math.floor(plan.startTime / 60)
+																.toString()
+																.padStart(2, '0')}:${(plan.startTime % 60)
+																	.toString()
+																	.padStart(2, '0')}`
+															: '-'}
+													</div>
+												)}
+											</div>
+											<div>
+												<label className="text-xs text-gray-600 block mb-1">끝시간</label>
+												{isEditMode ? (
+													<HoursTimePicker
+														date={parseMinutesToDate(plan.endTime)}
+														setDate={(newDate) => {
+															const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+															onUpdatePlan(plan.id, 'endTime', minutes);
+														}}
+													/>
+												) : (
+													<div className="text-sm">
+														{plan.endTime !== null
+															? `${Math.floor(plan.endTime / 60)
+																.toString()
+																.padStart(2, '0')}:${(plan.endTime % 60)
+																	.toString()
+																	.padStart(2, '0')}`
+															: '-'}
+													</div>
+												)}
+											</div>
+										</div>
+
+										{/* 만족도 */}
+										<div>
+											<label className="text-xs text-gray-600 block mb-1">만족도 (1-5)</label>
+											{isEditMode ? (
+												<Select
+													value={plan.satisfaction?.toString() || ''}
+													onValueChange={(value) =>
+														onUpdatePlan(plan.id, 'satisfaction', value ? parseInt(value) : null)
+													}
+												>
+													<SelectTrigger>
+														<SelectValue placeholder="-" />
+													</SelectTrigger>
+													<SelectContent>
+														<SelectItem value="1">1</SelectItem>
+														<SelectItem value="2">2</SelectItem>
+														<SelectItem value="3">3</SelectItem>
+														<SelectItem value="4">4</SelectItem>
+														<SelectItem value="5">5</SelectItem>
+													</SelectContent>
+												</Select>
+											) : (
+												<div className="text-sm">{plan.satisfaction || '-'}</div>
+											)}
+										</div>
+									</div>
+								</Card>
+							))}
+						</div>
+					</>
+				) : (
+					<div className="text-center py-8 text-gray-500">
+						<p className="text-sm">과목이 없습니다.</p>
+						{isEditMode && <p className="text-xs mt-1">과목 추가 버튼을 클릭하세요.</p>}
+					</div>
+				)}
+			</CardContent>
+		</Card>
+	);
+}

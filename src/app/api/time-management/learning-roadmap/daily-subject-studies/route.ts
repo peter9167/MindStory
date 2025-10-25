@@ -107,12 +107,13 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
               update: {
                 subject: item.subject?.trim() || '',
                 isCustomSubject: item.isCustomSubject ?? false,
-                studyContent: item.studyContent?.trim() || '',
+                textbook: item.textbook?.trim() || '',
+                learningContent: item.learningContent?.trim() || '',
                 studyAmount: item.studyAmount?.trim() || '',
-                studyStartTime: item.studyStartTime ?? null,
-                studyEndTime: item.studyEndTime ?? null,
+                startTime: item.startTime ?? null,
+                endTime: item.endTime ?? null,
                 dailyGoal: item.dailyGoal?.trim() || '',
-                studyDate: item.studyDate?.trim() || ''
+                studyDate: Array.isArray(item.studyDate) ? item.studyDate : []
               },
               create: {
                 id: item.id,  // 클라이언트 UUID 사용
@@ -120,25 +121,20 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 sessionId,
                 subject: item.subject?.trim() || '',
                 isCustomSubject: item.isCustomSubject ?? false,
-                studyContent: item.studyContent?.trim() || '',
+                textbook: item.textbook?.trim() || '',
+                learningContent: item.learningContent?.trim() || '',
                 studyAmount: item.studyAmount?.trim() || '',
-                studyStartTime: item.studyStartTime ?? null,
-                studyEndTime: item.studyEndTime ?? null,
+                startTime: item.startTime ?? null,
+                endTime: item.endTime ?? null,
                 dailyGoal: item.dailyGoal?.trim() || '',
-                studyDate: item.studyDate?.trim() || ''
+                studyDate: Array.isArray(item.studyDate) ? item.studyDate : []
               }
             })
           )
         );
-      } else {
-        // 데이터가 없으면 전체 삭제
-        await tx.dailySubjectStudy.deleteMany({
-          where: {
-            userId: authResult.user!.id,
-            sessionId
-          }
-        });
       }
+      // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
+      // 명시적인 삭제는 사용자가 DELETE 버튼을 클릭했을 때만 실행됨
     });
 
     return NextResponse.json({

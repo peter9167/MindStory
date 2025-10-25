@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -33,6 +33,7 @@ import type { MonthlyPlan, SubjectContent } from '@/types/monthly-plan';
 import type { SubjectStudy } from '@/lib/api/learning-roadmap';
 import SimpleTimeSelector from '@/components/ui/simple-time-selector';
 import { formatMinutesToTimeString } from '@/lib/time-utils';
+import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 
 interface DailyStudyDetailModalProps {
   isOpen: boolean;
@@ -44,6 +45,8 @@ interface DailyStudyDetailModalProps {
   subjectStudies: SubjectStudy[]; // 학습 로드맵의 과목별 학습 데이터
 }
 
+// 역방향 연동 제거: 월간 계획 수정이 과목별 학습에 영향을 주지 않음
+
 interface SubjectContentForm {
   tempId: string;
   subject: string;
@@ -51,6 +54,7 @@ interface SubjectContentForm {
   executionOrder: number;
   startTime: number | null;
   endTime: number | null;
+  sourceSubjectStudyId?: string; // 학습 로드맵 과목별 학습과 연결
 }
 
 export default function DailyStudyDetailModal({
@@ -76,8 +80,67 @@ export default function DailyStudyDetailModal({
   // 공부 후 성찰
   const [reflection, setReflection] = useState('');
 
+  // Auto-save 상태
+  const [isSaving, setIsSaving] = useState(false);
+  const saveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isInitialLoadRef = useRef(true);
+
+  // 저장 함수
+  const handleSave = useCallback(() => {
+    // 과목별 학습 내용만 저장
+    const allContents = subjectContents.map((sc, index) => ({
+      id: sc.tempId,
+      monthlyPlanId: existingPlan?.id || '',
+      subject: sc.subject,
+      studyAmount: sc.studyAmount || '',
+      executionOrder: index + 1,
+      startTime: sc.startTime,
+      endTime: sc.endTime,
+      sourceSubjectStudyId: sc.sourceSubjectStudyId,
+    }));
+
+    const planData: Partial<MonthlyPlan> = {
+      date: selectedDate,
+      previewScore,
+      noteScore,
+      reviewScore,
+      understandScore,
+      rememberScore,
+      mediaScore,
+      reflection: reflection.trim() || null,
+      subjectContents: allContents,
+    };
+
+    onSave(planData);
+  }, [subjectContents, existingPlan, selectedDate, previewScore, noteScore, reviewScore, understandScore, rememberScore, mediaScore, reflection, onSave]);
+
+  // Auto-save 함수 (debounced)
+  const triggerAutoSave = useCallback(() => {
+    // 초기 로드 중에는 저장하지 않음
+    if (isInitialLoadRef.current) return;
+
+    // 기존 타이머 취소
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+    }
+
+    // 저장 중 표시
+    setIsSaving(true);
+
+    // 1초 후 저장
+    saveTimerRef.current = setTimeout(() => {
+      handleSave();
+      // 저장 완료 후 2초간 "저장됨" 표시
+      setTimeout(() => {
+        setIsSaving(false);
+      }, 2000);
+    }, 1000);
+  }, [handleSave]);
+
   // 기존 계획이 있으면 데이터 로드
   useEffect(() => {
+    isInitialLoadRef.current = true;
+
     if (existingPlan) {
       setPreviewScore(existingPlan.previewScore || null);
       setNoteScore(existingPlan.noteScore || null);
@@ -88,21 +151,27 @@ export default function DailyStudyDetailModal({
       setReflection(existingPlan.reflection || '');
 
       if (existingPlan.subjectContents) {
-        setSubjectContents(
-          existingPlan.subjectContents.map((sc) => ({
-            tempId: sc.id,
-            subject: sc.subject,
-            studyAmount: sc.studyAmount || '',
-            executionOrder: sc.executionOrder || 0,
-            startTime: sc.startTime ?? null,
-            endTime: sc.endTime ?? null,
-          }))
-        );
+        // 모든 과목별 학습 내용 로드
+        const subjects: SubjectContentForm[] = existingPlan.subjectContents.map((sc) => ({
+          tempId: sc.id,
+          subject: sc.subject,
+          studyAmount: sc.studyAmount || '',
+          executionOrder: sc.executionOrder || 0,
+          startTime: sc.startTime ?? null,
+          endTime: sc.endTime ?? null,
+          sourceSubjectStudyId: sc.sourceSubjectStudyId,
+        }));
+        setSubjectContents(subjects);
       }
     } else {
       // 초기화
       resetForm();
     }
+
+    // 초기 로드 완료
+    setTimeout(() => {
+      isInitialLoadRef.current = false;
+    }, 100);
   }, [existingPlan, isOpen]);
 
   // 새 계획 작성 시 SubjectStudy를 자동으로 과목에 추가
@@ -115,10 +184,11 @@ export default function DailyStudyDetailModal({
         const autoSubjects: SubjectContentForm[] = studiesForDate.map((study, index) => ({
           tempId: uuidv4(),
           subject: study.subject,
-          studyAmount: study.studyAmount || '',
+          studyAmount: study.learningContent || study.studyAmount || '', // learningContent 우선 (순방향과 일치)
           executionOrder: index + 1,
           startTime: null,
           endTime: null,
+          sourceSubjectStudyId: study.id, // 연결 ID 추가 (역방향 연동을 위함)
         }));
         setSubjectContents(autoSubjects);
       }
@@ -145,61 +215,58 @@ export default function DailyStudyDetailModal({
       executionOrder: subjectContents.length + 1,
       startTime: null,
       endTime: null,
+      sourceSubjectStudyId: undefined, // 새 항목은 학습 로드맵과 연결 안 됨
     };
     setSubjectContents([...subjectContents, newSubject]);
+    triggerAutoSave();
   };
 
   // 과목 삭제
   const handleRemoveSubject = (tempId: string) => {
     setSubjectContents(subjectContents.filter((sc) => sc.tempId !== tempId));
+    triggerAutoSave();
+  };
+
+  // 점수 업데이트 (auto-save 포함)
+  const handleScoreChange = (setter: React.Dispatch<React.SetStateAction<number | null>>, value: number | null) => {
+    setter(value);
+    triggerAutoSave();
+  };
+
+  // Reflection 업데이트 (auto-save 포함)
+  const handleReflectionChange = (value: string) => {
+    setReflection(value);
+    triggerAutoSave();
   };
 
   // 과목 업데이트
   const handleUpdateSubject = (tempId: string, field: string, value: any) => {
-    setSubjectContents(
-      subjectContents.map((sc) =>
-        sc.tempId === tempId ? { ...sc, [field]: value } : sc
-      )
+    const updatedContents = subjectContents.map((sc) =>
+      sc.tempId === tempId ? { ...sc, [field]: value } : sc
     );
+    setSubjectContents(updatedContents);
+    triggerAutoSave();
   };
 
-  // 저장
-  const handleSave = () => {
-    const planData: Partial<MonthlyPlan> = {
-      date: selectedDate,
-      previewScore,
-      noteScore,
-      reviewScore,
-      understandScore,
-      rememberScore,
-      mediaScore,
-      reflection: reflection.trim() || null,
-      subjectContents: subjectContents.map((sc, index) => ({
-        id: sc.tempId,  // 클라이언트 UUID 그대로 사용
-        monthlyPlanId: existingPlan?.id || '',
-        subject: sc.subject,
-        studyAmount: sc.studyAmount || '',
-        executionOrder: index + 1,
-        startTime: sc.startTime,
-        endTime: sc.endTime,
-      })),
-    };
-
-    onSave(planData);
-  };
-
-  // 모달 닫기 시 자동 저장
+  // 모달 닫기
   const handleClose = () => {
-    handleSave();
+    // 대기 중인 auto-save 취소
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+    }
+    onClose();
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-2xl md:max-w-3xl lg:max-w-4xl p-3 sm:p-4 md:p-6 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-lg sm:text-xl">
-            {selectedDate} 일일 학습 계획
-          </DialogTitle>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <DialogTitle className="text-lg sm:text-xl">
+              {selectedDate} 일일 학습 계획
+            </DialogTitle>
+            <AutoSaveIndicator isSaving={isSaving} />
+          </div>
         </DialogHeader>
 
         <div className="space-y-4 sm:space-y-6">
@@ -221,7 +288,7 @@ export default function DailyStudyDetailModal({
                   <Label className="text-sm text-gray-600 block mb-1.5">{attitude.label}</Label>
                   <Select
                     value={attitude.value?.toString() || 'none'}
-                    onValueChange={(val) => attitude.setter(val === 'none' ? null : parseInt(val))}
+                    onValueChange={(val) => handleScoreChange(attitude.setter, val === 'none' ? null : parseInt(val))}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="점수 선택" />
@@ -247,7 +314,6 @@ export default function DailyStudyDetailModal({
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
                 onClick={handleAddSubject}
                 className="w-full sm:w-auto"
               >
@@ -403,33 +469,36 @@ export default function DailyStudyDetailModal({
 
           {/* 공부 후 성찰 */}
           <div>
-            <Label htmlFor="reflection" className="block mb-1.5">
+            <Label htmlFor="reflection" className="text-base font-semibold block mb-3">
               공부 후 느낌 / 다짐 / 각오 / 소감
             </Label>
             <Textarea
               id="reflection"
               value={reflection}
-              onChange={(e) => setReflection(e.target.value)}
+              onChange={(e) => handleReflectionChange(e.target.value)}
               placeholder="오늘 학습한 내용에 대한 느낌, 다짐, 각오, 소감을 자유롭게 작성하세요..."
               rows={5}
             />
           </div>
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row gap-3 sm:gap-4 justify-between">
-          <div className="w-full sm:w-auto">
-            {onDelete && (
-              <Button
-                type="button"
-                className="bg-secondary-600 hover:bg-secondary-700 w-full sm:w-auto"
-                onClick={onDelete}
-              >
-                삭제
-              </Button>
-            )}
-          </div>
-          <Button type="button" onClick={handleClose} className="w-full sm:w-auto">
-            완료
+        <DialogFooter className="flex-col sm:flex-row gap-2 sm:gap-3">
+          {onDelete && (
+            <Button
+              type="button"
+              className="bg-secondary-600 hover:bg-secondary-700 w-full sm:w-auto"
+              onClick={onDelete}
+            >
+              삭제
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full sm:w-auto sm:ml-auto"
+            onClick={handleClose}
+          >
+            닫기
           </Button>
         </DialogFooter>
       </DialogContent>

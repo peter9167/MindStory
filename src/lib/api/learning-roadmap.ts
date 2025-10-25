@@ -19,12 +19,13 @@ export interface DailySubjectStudy {
   userId: string;
   subject: string;
   isCustomSubject: boolean;
-  studyContent: string;
+  textbook: string;
+  learningContent: string;
   studyAmount: string;
-  studyStartTime: number | null; // Int (분 단위)
-  studyEndTime: number | null; // Int (분 단위)
+  startTime: number | null; // Int (분 단위, 할당 시작시간)
+  endTime: number | null; // Int (분 단위, 할당 끝시간)
   dailyGoal: string;
-  studyDate: string;
+  studyDate: string[]; // 여러 날짜 선택 가능
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,6 +42,7 @@ export interface RoadmapOtherPlan {
   focusItems: string;
   achievementStrategy: string;
   thingsToGiveUp: string;
+  studyDate: string[]; // 여러 날짜 선택 가능
   createdAt: Date;
   updatedAt: Date;
 }
@@ -150,12 +152,13 @@ export function createDefaultSubjectStudy(): DailySubjectStudy {
     userId: '',
     subject: '',
     isCustomSubject: false,
-    studyContent: '',
+    textbook: '',
+    learningContent: '',
     studyAmount: '',
-    studyStartTime: null,
-    studyEndTime: null,
+    startTime: null,
+    endTime: null,
     dailyGoal: '',
-    studyDate: '',
+    studyDate: [], // 빈 배열로 시작
     createdAt: new Date(),
     updatedAt: new Date()
   };
@@ -245,6 +248,7 @@ export function createDefaultRoadmapOtherPlan(): RoadmapOtherPlan {
     focusItems: '',
     achievementStrategy: '',
     thingsToGiveUp: '',
+    studyDate: [], // 빈 배열로 시작
     createdAt: new Date(),
     updatedAt: new Date()
   };

@@ -149,13 +149,9 @@ export async function PUT(request: NextRequest) {
             })
           )
         );
-      } else {
-        await tx.strategicSubjectPlan.deleteMany({
-          where: {
-            strategicSelectionId: strategicSelection.id
-          }
-        });
       }
+      // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
+      // 명시적인 삭제는 사용자가 DELETE 버튼을 클릭했을 때만 실행됨
     });
 
     return NextResponse.json({

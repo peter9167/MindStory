@@ -85,7 +85,7 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
             obstacleFactors: String(record.obstacleFactors || ''),
             startTime: record.startTime ?? null,
             endTime: record.endTime ?? null,
-            interruption: satisfactionMap[record.satisfactionLevel] || 'normal',
+            interruption: satisfactionMap[record.satisfactionLevel] || '',
             content: String(record.activity || ''),
             method: String(record.conversionMethod || '')
           };
@@ -193,7 +193,7 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
             activity: row.content,
             startTime: row.startTime,
             endTime: row.endTime,
-            satisfactionLevel: satisfactionMap[row.interruption] || parseInt(row.interruption) || 3,
+            satisfactionLevel: satisfactionMap[row.interruption] || parseInt(row.interruption) || 0,
             obstacleFactors: row.obstacleFactors,
             conversionMethod: row.method
           };

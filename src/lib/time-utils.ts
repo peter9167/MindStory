@@ -65,6 +65,36 @@ export function formatMinutesToTimeString(
 }
 
 /**
+ * 분(minutes)을 한국어 시간 표현으로 변환
+ *
+ * @param minutes - 분 단위 숫자 또는 null/undefined
+ * @returns "N시간" 또는 "N시간 M분" 형식의 문자열 또는 빈 문자열
+ *
+ * @example
+ * formatMinutesToDuration(120) // → "2시간"
+ * formatMinutesToDuration(90) // → "1시간 30분"
+ * formatMinutesToDuration(45) // → "45분"
+ * formatMinutesToDuration(0) // → "0분"
+ */
+export function formatMinutesToDuration(
+  minutes: number | null | undefined
+): string {
+  if (minutes === null || minutes === undefined) return '';
+  if (minutes === 0) return '0분';
+
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+
+  if (hours > 0 && mins > 0) {
+    return `${hours}시간 ${mins}분`;
+  } else if (hours > 0) {
+    return `${hours}시간`;
+  } else {
+    return `${mins}분`;
+  }
+}
+
+/**
  * Date 문자열/객체를 분(minutes) 형식으로 변환
  *
  * formatTimeForApi()로 변환된 "1970-01-01T01:00:00.000Z" 형태의 값을

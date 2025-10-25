@@ -1,96 +1,144 @@
 /**
- * 월간 계획 관련 타입 정의 (새 스키마 기반)
+ * 월간 계획 관련 타입 정의 (재설계된 스키마 기반)
  */
 
-// 과목별 학습 내용
+// 탭 타입 (UI용)
+export type PlanType = 'monthly' | 'weekly' | 'daily';
+
+// 과목별 학습 내용 (월간 계획 - 화면에 숨김)
 export interface SubjectContent {
-  id: string;
-  monthlyPlanId: string;
-  subject: string; // 과목명
-  studyAmount?: string; // 학습 분량
-  executionOrder?: number; // 실행순서
-  startTime?: number | null; // 시작시간 (분 단위)
-  endTime?: number | null; // 끝시간 (분 단위)
-  createdAt?: string;
-  updatedAt?: string;
+	id: string;
+	monthlyPlanId: string;
+	subject: string; // 과목명
+	textbook?: string; // 교재명(출판사)
+	learningContent?: string; // 학습 내용
+	startTime?: number | null; // 시작시간 (분 단위)
+	endTime?: number | null; // 끝시간 (분 단위)
+	sourceSubjectStudyId?: string; // 학습 로드맵의 DailySubjectStudy ID
+	sourceRoadmapOtherPlanId?: string; // 학습 로드맵의 RoadmapOtherPlan ID
+	plan?: string; // 그 밖에 공부 외의 계획 - 계획 내용
+	expectedTime?: string; // 예상 시기
+	focusItems?: string; // 중점 사항
+	achievementStrategy?: string; // 달성 전략
+	thingsToGiveUp?: string; // 버려야 할 것들
+	createdAt?: string;
+	updatedAt?: string;
 }
 
-// 월간 계획 (일일 학습 계획 포함)
+// 월간 계획 (일자별 학습태도 포함)
 export interface MonthlyPlan {
-  id: string;
-  userId: string;
-  sessionId?: string | null;
-  date: string; // YYYY-MM-DD 또는 Date 객체
+	id: string;
+	userId: string;
+	sessionId?: string | null;
+	date: string; // YYYY-MM-DD 또는 Date 객체
 
-  // 학습태도 점수 (1-5점)
-  previewScore?: number | null; // 예습
-  noteScore?: number | null; // 필기
-  reviewScore?: number | null; // 복습
-  understandScore?: number | null; // 이해
-  rememberScore?: number | null; // 기억
-  mediaScore?: number | null; // 미디어
+	// 학습태도 점수 (1-5점, 일자별 전체 평균)
+	postureScore?: number | null; // 자세
+	previewScore?: number | null; // 예습
+	classScore?: number | null; // 수업
+	reviewScore?: number | null; // 복습
+	noteScore?: number | null; // 필기
+	mediaScore?: number | null; // 미디어
 
-  reflection?: string | null; // 공부 후 느낌/다짐/각오/소감
+	createdAt?: string;
+	updatedAt?: string;
 
-  createdAt?: string;
-  updatedAt?: string;
-
-  // 관계
-  subjectContents?: SubjectContent[];
+	// 관계
+	subjectContents?: SubjectContent[];
 }
 
 // 학습태도 점수 인터페이스 (편의용)
 export interface LearningAttitudeScores {
-  preview?: number; // 예습
-  note?: number; // 필기
-  review?: number; // 복습
-  understand?: number; // 이해
-  remember?: number; // 기억
-  media?: number; // 미디어
+	posture?: number; // 자세
+	preview?: number; // 예습
+	class?: number; // 수업
+	review?: number; // 복습
+	note?: number; // 필기
+	media?: number; // 미디어
+}
+
+// 주간 계획
+export interface WeeklyPlan {
+	id: string;
+	userId: string;
+	sessionId?: string | null;
+	weekStartDate: string; // YYYY-MM-DD
+	weekEndDate: string; // YYYY-MM-DD
+	date: string; // YYYY-MM-DD (특정 날짜)
+	subject: string;
+	textbook?: string | null;
+	learningContent?: string | null;
+	startTime?: number | null;
+	endTime?: number | null;
+	satisfaction?: number | null; // 1-5점
+	sourceSubjectContentId?: string | null;
+	createdAt?: string;
+	updatedAt?: string;
+}
+
+// 일일 계획
+export interface DailyPlan {
+	id: string;
+	userId: string;
+	sessionId?: string | null;
+	date: string; // YYYY-MM-DD
+	weeklyPlanId?: string | null;
+	subject: string;
+	textbook?: string | null;
+	learningContent?: string | null;
+	startTime?: number | null;
+	endTime?: number | null;
+	executionOrder?: number | null;
+	progress?: number | null; // 1-9
+	selfStudyStory?: string | null;
+	coreTalk?: string | null;
+	meta?: string | null;
+	reflection?: string | null;
+	sourceWeeklyPlanId?: string | null;
+	createdAt?: string;
+	updatedAt?: string;
 }
 
 // API 요청용 타입
 export interface CreateMonthlyPlanRequest {
-  sessionId?: string;
-  date: string;
-  previewScore?: number;
-  noteScore?: number;
-  reviewScore?: number;
-  understandScore?: number;
-  rememberScore?: number;
-  mediaScore?: number;
-  reflection?: string;
-  subjectContents?: Omit<SubjectContent, 'id' | 'monthlyPlanId' | 'createdAt' | 'updatedAt'>[];
+	sessionId?: string;
+	date: string;
+	postureScore?: number;
+	previewScore?: number;
+	classScore?: number;
+	reviewScore?: number;
+	noteScore?: number;
+	mediaScore?: number;
+	subjectContents?: Omit<SubjectContent, 'id' | 'monthlyPlanId' | 'createdAt' | 'updatedAt'>[];
 }
 
 export interface UpdateMonthlyPlanRequest extends Partial<CreateMonthlyPlanRequest> {
-  id: string;
+	id: string;
 }
 
 // API 응답용 타입
 export interface MonthlyPlanResponse {
-  success: boolean;
-  data?: MonthlyPlan;
-  message?: string;
+	success: boolean;
+	data?: MonthlyPlan;
+	message?: string;
 }
 
 export interface MonthlyPlanListResponse {
-  success: boolean;
-  data?: MonthlyPlan[];
-  message?: string;
+	success: boolean;
+	data?: MonthlyPlan[];
+	message?: string;
 }
 
 // FullCalendar 이벤트용 타입
 export interface MonthlyPlanCalendarEvent {
-  id: string;
-  title: string; // 과목명 요약 표시
-  date: string; // YYYY-MM-DD
-  backgroundColor?: string;
-  borderColor?: string;
-  extendedProps?: {
-    monthlyPlanId: string;
-    hasReflection: boolean;
-    subjectCount: number;
-    averageAttitudeScore?: number; // 학습태도 평균 점수
-  };
+	id: string;
+	title: string; // 과목명 요약 표시
+	date: string; // YYYY-MM-DD
+	backgroundColor?: string;
+	borderColor?: string;
+	extendedProps?: {
+		monthlyPlanId: string;
+		subjectCount: number;
+		averageAttitudeScore?: number; // 학습태도 평균 점수
+	};
 }

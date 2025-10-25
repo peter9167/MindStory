@@ -247,13 +247,13 @@ export default function FixedScheduleSection({
 	}), [settingsHandler, timeSlotsHandler]);
 
 	// 고정 스케줄 설정 정보 로드를 위한 설정 확인
-	const loadFixedScheduleInfo = useCallback(async () => {
+	const loadFixedScheduleInfo = useCallback(async (): Promise<FixedScheduleSettings | null> => {
 		try {
 			const settingsData = await fixedScheduleSettingsApi.getAll(sessionId);
 			if (settingsData.length > 0) {
 				const setting = settingsData[0];
 				if (setting?.id) {
-					setFixedScheduleSettings({
+					const scheduleSettings: FixedScheduleSettings = {
 						id: setting.id,
 						userId: setting.userId,
 						sessionId: setting.sessionId,
@@ -263,11 +263,15 @@ export default function FixedScheduleSection({
 						createdAt: setting.createdAt,
 						updatedAt: setting.updatedAt,
 						timeSlots: []
-					});
+					};
+					setFixedScheduleSettings(scheduleSettings);
+					return scheduleSettings;
 				}
 			}
+			return null;
 		} catch (error) {
 			console.error('고정 스케줄 설정 정보 로드 실패:', error);
+			return null;
 		}
 	}, [sessionId]);
 
@@ -365,15 +369,41 @@ export default function FixedScheduleSection({
 	/**
 	 * 달력에서 특정 요일에 새로운 시간 슬롯 추가
 	 */
-	const handleAddTimeSlotToCalendar = (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available', activity: string) => {
+	const handleAddTimeSlotToCalendar = async (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available', activity: string) => {
 		// 임시 스케줄이라도 시간 슬롯 추가를 허용
 		if (!fixedScheduleSettings && (!settingsHandler.data[0]?.name?.trim())) {
 			toast.error('먼저 스케줄 이름을 입력해주세요.');
 			return;
 		}
 
-		// fixedScheduleId 설정
-		const fixedScheduleId = fixedScheduleSettings?.id || settingsHandler.data[0]?.id || '';
+		let currentScheduleSettings = fixedScheduleSettings;
+
+		// fixedScheduleSettings가 없으면 먼저 settings를 저장하고 로드
+		if (!currentScheduleSettings) {
+			try {
+				// 1. settingsHandler를 즉시 저장
+				await settingsHandler.saveNow();
+				// 2. DB에서 저장된 settings를 다시 로드하고 반환값 사용
+				currentScheduleSettings = await loadFixedScheduleInfo();
+
+				if (!currentScheduleSettings) {
+					toast.error('스케줄 설정을 저장하는 중 오류가 발생했습니다.');
+					return;
+				}
+			} catch (error) {
+				console.error('고정 스케줄 설정 저장/로드 실패:', error);
+				toast.error('스케줄 설정을 저장하는 중 오류가 발생했습니다.');
+				return;
+			}
+		}
+
+		// fixedScheduleId 설정 (currentScheduleSettings 사용)
+		const fixedScheduleId = currentScheduleSettings.id;
+
+		if (!fixedScheduleId) {
+			toast.error('스케줄 설정을 먼저 저장해주세요.');
+			return;
+		}
 
 		// duration 계산
 		const durationMinutes = (endDateTime.getTime() - startDateTime.getTime()) / (1000 * 60);

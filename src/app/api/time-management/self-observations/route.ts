@@ -243,7 +243,7 @@ export async function POST(request: NextRequest) {
                     activity: createData.activity?.trim() || '',
                     startTime: parseInt(createData.startTime) || 0,
                     endTime: parseInt(createData.endTime) || 0,
-                    satisfactionLevel: parseInt(createData.satisfactionLevel) || 3,
+                    satisfactionLevel: parseInt(createData.satisfactionLevel) || 0,
                     obstacleFactors: createData.obstacleFactors?.trim() || null,
                     conversionMethod: createData.conversionMethod?.trim() || null,
                     isAutoLoaded: createData.isAutoLoaded || false,
@@ -276,7 +276,7 @@ export async function POST(request: NextRequest) {
                     activity: updateData.activity?.trim() || '',
                     startTime: parseInt(updateData.startTime) || 0,
                     endTime: parseInt(updateData.endTime) || 0,
-                    satisfactionLevel: parseInt(updateData.satisfactionLevel) || 3,
+                    satisfactionLevel: parseInt(updateData.satisfactionLevel) || 0,
                     obstacleFactors: updateData.obstacleFactors?.trim() || null,
                     conversionMethod: updateData.conversionMethod?.trim() || null,
                     isAutoLoaded: updateData.isAutoLoaded !== undefined ? updateData.isAutoLoaded : undefined,
@@ -404,12 +404,9 @@ export async function PUT(request: NextRequest) {
           }
         });
       }
-    } else if (existing) {
-      // 데이터가 없으면 기존 데이터 삭제
-      await prisma.selfObservation.delete({
-        where: { id: existing.id }
-      });
     }
+    // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
+    // 명시적인 삭제는 사용자가 DELETE 버튼을 클릭했을 때만 실행됨
 
     return NextResponse.json({
       success: true,

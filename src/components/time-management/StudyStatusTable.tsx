@@ -42,7 +42,7 @@ interface StudyStatusTableProps {
  * - 반응형 디자인으로 모바일 지원
  *
  * 특징:
- * - 7개 컬럼: 과목, 교재명, 목적, 우선순위, 주간 평균시간, 기간, 역할 수행
+ * - 7개 컬럼: 과목, 교재명(출판사), 목적, 우선순위, 주간 평균시간, 기간, 역할 수행
  * - 편집 모드에서 실시간 데이터 수정 가능
  */
 export default function StudyStatusTable({
@@ -78,7 +78,7 @@ export default function StudyStatusTable({
 									과목 <span className="text-red-500">*</span>
 								</TableHead>
 								<TableHead className="text-center">
-									교재명 <span className="text-red-500">*</span>
+									교재명(출판사) <span className="text-red-500">*</span>
 								</TableHead>
 								<TableHead className="text-center">
 									목적 <span className="text-red-500">*</span>
@@ -124,14 +124,14 @@ export default function StudyStatusTable({
 											)}
 										</TableCell>
 
-										{/* 교재명 */}
+										{/* 교재명(출판사) */}
 										<TableCell className="text-center">
 											{isEditMode ? (
 												<Input
 													value={displayData.textbook}
 													onChange={(e) => handleEditChange(item.id, 'textbook', e.target.value)}
 													className="min-w-[110px] text-sm text-center"
-													placeholder="교재명"
+													placeholder="교재명(출판사)"
 												/>
 											) : (
 												<div className="text-sm text-gray-700">
@@ -319,17 +319,17 @@ export default function StudyStatusTable({
 									)}
 								</div>
 
-								{/* 교재명 */}
+								{/* 교재명(출판사) */}
 								<div>
 									<Label className="text-xs text-gray-600 mb-1">
-										교재명 <span className="text-red-500">*</span>
+										교재명(출판사) <span className="text-red-500">*</span>
 									</Label>
 									{isEditMode ? (
 										<Input
 											value={displayData.textbook}
 											onChange={(e) => handleEditChange(item.id, 'textbook', e.target.value)}
 											className="text-sm"
-											placeholder="교재명"
+											placeholder="교재명(출판사)"
 										/>
 									) : (
 										<div className="text-sm text-gray-700">

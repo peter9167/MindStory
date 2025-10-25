@@ -79,6 +79,7 @@ interface SelfObservationTableProps {
 	sessionId: string;
 	isEditMode: boolean;
 	onUpdate: (id: string, updatedRow: Partial<ObservationRow>) => void;
+	onSimpleUpdate: (id: string, updates: { obstacleFactors?: string | null; conversionMethod?: string | null }) => void;
 	onDelete: (id: string) => void;
 }
 
@@ -89,6 +90,7 @@ export default function SelfObservationTable({
 	sessionId,
 	isEditMode,
 	onUpdate,
+	onSimpleUpdate,
 	onDelete
 }: SelfObservationTableProps) {
 	// 직접 입력 관리를 위한 state
@@ -194,22 +196,37 @@ export default function SelfObservationTable({
 	}, [onUpdate]);
 
 	/**
-	 * 그룹 내 공통 필드 업데이트 핸들러
-	 * interruption, obstacleFactors, method 필드는 그룹 내 모든 시간 슬롯에 동기화
+	 * 그룹 내 공통 필드 업데이트 핸들러 (만족도용 - 즉시 업데이트)
 	 */
-	const handleGroupCellUpdate = useCallback((
+	const handleGroupInterruptionUpdate = useCallback((
 		activity: string,
-		field: 'interruption' | 'obstacleFactors' | 'method',
 		value: string
 	) => {
-		// 해당 활동의 모든 레코드 찾기
-		const activityRecords = sortedData.filter(record => record.content === activity);
-
-		// 모든 레코드 업데이트
+		const activityRecords = data.filter(record => record.content === activity);
 		activityRecords.forEach(record => {
-			onUpdate(record.id, { [field]: value });
+			onUpdate(record.id, { interruption: value });
 		});
-	}, [sortedData, onUpdate]);
+	}, [data, onUpdate]);
+
+	/**
+	 * 요인 분석 필드 업데이트 (useAutoSave의 debounce 사용)
+	 */
+	const handleObstacleFactorsChange = useCallback((activity: string, value: string) => {
+		const activityRecords = data.filter(record => record.content === activity);
+		activityRecords.forEach(record => {
+			onSimpleUpdate(record.id, { obstacleFactors: value || null });
+		});
+	}, [data, onSimpleUpdate]);
+
+	/**
+	 * 개선 방법 필드 업데이트 (useAutoSave의 debounce 사용)
+	 */
+	const handleMethodChange = useCallback((activity: string, value: string) => {
+		const activityRecords = data.filter(record => record.content === activity);
+		activityRecords.forEach(record => {
+			onSimpleUpdate(record.id, { conversionMethod: value || null });
+		});
+	}, [data, onSimpleUpdate]);
 
 	/**
 	 * 직접 입력 핸들러
@@ -628,10 +645,34 @@ export default function SelfObservationTable({
 													)}
 												</button>
 
-												{/* 시간 슬롯 목록 (펼쳐졌을 때만 표시) */}
-												{expandedGroups.has(group.activity) && (
+												{/* 첫 번째 시간 슬롯 (항상 표시) */}
+												<div className="mt-2 flex flex-col items-center space-y-2">
+													{group.timeSlots.slice(0, 1).map((slot) => (
+														<div key={slot.id} className="flex items-center gap-2">
+															<div className="px-3 py-2 bg-gray-50 rounded-md border border-gray-200">
+																<SimpleTimeSelector
+																	startTime={slot.startTime}
+																	endTime={slot.endTime}
+																	onStartTimeChange={(time) => handleCellUpdate(slot.id, 'startTime', time)}
+																	onEndTimeChange={(time) => handleCellUpdate(slot.id, 'endTime', time)}
+																	className="justify-center"
+																/>
+															</div>
+															<Button
+																onClick={() => onDelete(slot.id)}
+																className="bg-secondary-600 hover:bg-secondary-700 shrink-0"
+																size="sm"
+															>
+																<Trash2 className="h-3.5 w-3.5" />
+															</Button>
+														</div>
+													))}
+												</div>
+
+												{/* 나머지 시간 슬롯 목록 (펼쳐졌을 때만 표시) */}
+												{expandedGroups.has(group.activity) && group.timeSlots.length > 1 && (
 													<div className="mt-2 flex flex-col items-center space-y-2">
-														{group.timeSlots.map((slot) => (
+														{group.timeSlots.slice(1).map((slot) => (
 															<div key={slot.id} className="flex items-center gap-2">
 																<div className="px-3 py-2 bg-gray-50 rounded-md border border-gray-200">
 																	<SimpleTimeSelector
@@ -655,28 +696,33 @@ export default function SelfObservationTable({
 												)}
 											</div>
 										) : (() => {
-											// 시간 슬롯이 1개일 때는 바로 표시
+											// 시간 슬롯이 1개일 때
 											const singleSlot = group.timeSlots[0];
 											if (!singleSlot) return null;
 
 											return (
-												<div className="flex items-center justify-center gap-2">
-													<div className="px-3 py-2 bg-gray-50 rounded-md border border-gray-200">
-														<SimpleTimeSelector
-															startTime={singleSlot.startTime}
-															endTime={singleSlot.endTime}
-															onStartTimeChange={(time) => handleCellUpdate(singleSlot.id, 'startTime', time)}
-															onEndTimeChange={(time) => handleCellUpdate(singleSlot.id, 'endTime', time)}
-															className="justify-center"
-														/>
+												<div>
+													{/* 총합 헤더 높이만큼 빈 공간 확보 */}
+													<div className="h-[42px]" />
+													{/* 시간 슬롯 */}
+													<div className="mt-2 flex items-center justify-center gap-2">
+														<div className="px-3 py-2 bg-gray-50 rounded-md border border-gray-200">
+															<SimpleTimeSelector
+																startTime={singleSlot.startTime}
+																endTime={singleSlot.endTime}
+																onStartTimeChange={(time) => handleCellUpdate(singleSlot.id, 'startTime', time)}
+																onEndTimeChange={(time) => handleCellUpdate(singleSlot.id, 'endTime', time)}
+																className="justify-center"
+															/>
+														</div>
+														<Button
+															onClick={() => onDelete(singleSlot.id)}
+															className="bg-secondary-600 hover:bg-secondary-700 shrink-0"
+															size="sm"
+														>
+															<Trash2 className="h-3.5 w-3.5" />
+														</Button>
 													</div>
-													<Button
-														onClick={() => onDelete(singleSlot.id)}
-														className="bg-secondary-600 hover:bg-secondary-700 shrink-0"
-														size="sm"
-													>
-														<Trash2 className="h-3.5 w-3.5" />
-													</Button>
 												</div>
 											);
 										})()}
@@ -687,8 +733,8 @@ export default function SelfObservationTable({
 										{/* 총합시간 헤더 높이만큼 여백 추가 */}
 										<div className="pt-[50px]">
 											<Select
-												value={group.interruption || ''}
-												onValueChange={(value) => handleGroupCellUpdate(group.activity, 'interruption', value)}
+												value={group.interruption || undefined}
+												onValueChange={(value) => handleGroupInterruptionUpdate(group.activity, value)}
 											>
 												<SelectTrigger>
 													<SelectValue placeholder="선택" />
@@ -712,15 +758,15 @@ export default function SelfObservationTable({
 												<div className="text-sm text-primary-700 text-center font-semibold bg-primary-50 rounded px-2 py-2 mb-2 min-h-[42px] flex items-center justify-center">
 													{getObstacleLabel(group.interruption)}
 												</div>
-												{/* Textarea (그 밑으로 배치) */}
+												{/* Textarea - useAutoSave의 debounce 사용 */}
 												<Textarea
 													placeholder={
 														getObstacleLabel(group.interruption) === '성공 요인'
 															? '잘된 점을 입력하세요'
 															: getObstaclePlaceholder(group.interruption)
 													}
-													value={group.obstacleFactors}
-													onChange={(e) => handleGroupCellUpdate(group.activity, 'obstacleFactors', e.target.value)}
+													value={group.obstacleFactors || ''}
+													onChange={(e) => handleObstacleFactorsChange(group.activity, e.target.value)}
 													className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal text-center"
 												/>
 											</div>
@@ -735,11 +781,11 @@ export default function SelfObservationTable({
 												<div className="text-sm text-primary-700 text-center font-semibold bg-primary-50 rounded px-2 py-2 mb-2 min-h-[42px] flex items-center justify-center">
 													{getConversionLabel(group.interruption)}
 												</div>
-												{/* Textarea (그 밑으로 배치) */}
+												{/* Textarea - useAutoSave의 debounce 사용 */}
 												<Textarea
 													placeholder={getConversionPlaceholder(group.interruption)}
-													value={group.method}
-													onChange={(e) => handleGroupCellUpdate(group.activity, 'method', e.target.value)}
+													value={group.method || ''}
+													onChange={(e) => handleMethodChange(group.activity, e.target.value)}
 													className="min-h-[60px] resize-none text-center"
 												/>
 											</div>
@@ -912,8 +958,8 @@ export default function SelfObservationTable({
 								<div>
 									<Label className="text-xs text-gray-600 mb-1">만족도</Label>
 									<Select
-										value={group.interruption || ''}
-										onValueChange={(value) => handleGroupCellUpdate(group.activity, 'interruption', value)}
+										value={group.interruption || undefined}
+										onValueChange={(value) => handleGroupInterruptionUpdate(group.activity, value)}
 									>
 										<SelectTrigger>
 											<SelectValue placeholder="선택" />
@@ -940,8 +986,8 @@ export default function SelfObservationTable({
 													? '잘된 점을 입력하세요'
 													: getObstaclePlaceholder(group.interruption)
 											}
-											value={group.obstacleFactors}
-											onChange={(e) => handleGroupCellUpdate(group.activity, 'obstacleFactors', e.target.value)}
+											value={group.obstacleFactors || ''}
+											onChange={(e) => handleObstacleFactorsChange(group.activity, e.target.value)}
 											className="min-h-[60px] resize-none text-sm"
 										/>
 									</div>
@@ -955,8 +1001,8 @@ export default function SelfObservationTable({
 										</div>
 										<Textarea
 											placeholder={getConversionPlaceholder(group.interruption)}
-											value={group.method}
-											onChange={(e) => handleGroupCellUpdate(group.activity, 'method', e.target.value)}
+											value={group.method || ''}
+											onChange={(e) => handleMethodChange(group.activity, e.target.value)}
 											className="min-h-[60px] resize-none text-sm"
 										/>
 									</div>

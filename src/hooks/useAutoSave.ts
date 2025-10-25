@@ -30,7 +30,7 @@ interface AutoSaveOperations<T> {
   isSaving: boolean;
 
   // 데이터 조작
-  addItem: (customData?: Partial<T>) => void;
+  addItem: (customData?: Partial<T>) => T;
   updateItem: (id: string, updates: Partial<T>) => void;
   deleteItem: (id: string) => void;
 
@@ -64,6 +64,15 @@ export function useAutoSave<T extends { id: string }>(
   const saveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isInitialLoadRef = useRef(true);
 
+  // 최신 데이터와 config를 ref로 저장 (언마운트 시 사용)
+  const dataRef = useRef(data);
+  const configRef = useRef(config);
+
+  useEffect(() => {
+    dataRef.current = data;
+    configRef.current = config;
+  }, [data, config]);
+
   // Debounce 지연 시간 (기본 1초)
   const debounceMs = config.debounceMs ?? 1000;
 
@@ -71,7 +80,7 @@ export function useAutoSave<T extends { id: string }>(
   const loadData = useCallback(async () => {
     try {
       setIsLoading(true);
-      const loadedData = await config.loadData(config.sessionId);
+      const loadedData = await configRef.current.loadData(configRef.current.sessionId);
       setData(loadedData);
     } catch (error) {
       console.error('Failed to load data:', error);
@@ -79,7 +88,7 @@ export function useAutoSave<T extends { id: string }>(
       setIsLoading(false);
       isInitialLoadRef.current = false;
     }
-  }, [config.loadData, config.sessionId]);
+  }, []); // dependency 제거 - ref 사용
 
   // 초기 데이터 로드
   useEffect(() => {
@@ -92,14 +101,14 @@ export function useAutoSave<T extends { id: string }>(
 
     try {
       setIsSaving(true);
-      await config.saveData(config.sessionId, data);
+      await configRef.current.saveData(configRef.current.sessionId, dataRef.current);
       // 클라이언트에서 UUID를 생성하므로 reload 불필요
     } catch (error) {
       console.error('Auto-save failed:', error);
     } finally {
       setIsSaving(false);
     }
-  }, [data, config.sessionId, config.saveData]);
+  }, []); // dependency 제거 - ref 사용
 
   // 데이터 변경 시 Debounced auto-save
   useEffect(() => {
@@ -115,19 +124,37 @@ export function useAutoSave<T extends { id: string }>(
       autoSave();
     }, debounceMs);
 
-    // 클린업: 페이지를 벗어날 때 즉시 저장
+    // 클린업: 타이머만 취소
     return () => {
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
-        // 타이머가 남아있다면 즉시 저장 (페이지 이동 시)
-        autoSave();
       }
     };
   }, [data, debounceMs, autoSave]);
 
+  // 언마운트 시에만 즉시 저장
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
+
+      // 빈 배열이면 저장하지 않음 (다른 컴포넌트의 데이터를 삭제하지 않도록)
+      if (dataRef.current.length === 0) {
+        return;
+      }
+
+      // 언마운트 시에만 즉시 저장 (ref 사용으로 최신 데이터 보장)
+      configRef.current.saveData(configRef.current.sessionId, dataRef.current).catch(err => {
+        console.error('Unmount save failed:', err);
+      });
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // 빈 dependency - 언마운트 시에만 실행
+
   // 아이템 추가
-  const addItem = useCallback((customData?: Partial<T>) => {
-    const defaultItem = config.defaultItem();
+  const addItem = useCallback((customData?: Partial<T>): T => {
+    const defaultItem = configRef.current.defaultItem();
     // customData가 실제 객체이고 이벤트 객체가 아닌 경우에만 병합
     const isValidCustomData = customData &&
       typeof customData === 'object' &&
@@ -135,7 +162,8 @@ export function useAutoSave<T extends { id: string }>(
       !('target' in customData);
     const newItem = isValidCustomData ? { ...defaultItem, ...customData } : defaultItem;
     setData(prev => [...prev, newItem]);
-  }, [config.defaultItem]);
+    return newItem; // 생성된 아이템 반환
+  }, []); // dependency 제거 - ref 사용
 
   // 아이템 수정
   const updateItem = useCallback((id: string, updates: Partial<T>) => {
@@ -165,18 +193,18 @@ export function useAutoSave<T extends { id: string }>(
 
   // 저장 상태 체크 (검증)
   const checkSaveStatus = useCallback(async () => {
-    if (config.validate) {
-      return config.validate(data);
+    if (configRef.current.validate) {
+      return configRef.current.validate(dataRef.current);
     }
 
     // 기본 검증: 데이터가 있는지만 확인
-    const hasData = data.length > 0;
+    const hasData = dataRef.current.length > 0;
     return {
       hasData,
       isValid: hasData,
       missingItems: hasData ? [] : ['데이터가 없습니다']
     };
-  }, [data, config.validate]);
+  }, []); // dependency 제거 - ref 사용
 
   return {
     data,

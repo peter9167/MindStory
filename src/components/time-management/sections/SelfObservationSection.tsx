@@ -52,6 +52,12 @@ export default function SelfObservationSection({
 		saveData: selfObservationsApi.saveAll
 	});
 
+	// settingsHandler를 ref에 저장 (recordsHandler에서 사용)
+	const settingsHandlerRef = React.useRef(settingsHandler);
+	React.useEffect(() => {
+		settingsHandlerRef.current = settingsHandler;
+	}, [settingsHandler]);
+
 	const recordsHandler = useAutoSave<SelfObservationRecord>({
 		sessionId,
 		defaultItem: () => {
@@ -63,7 +69,15 @@ export default function SelfObservationSection({
 		},
 		validate: validateSelfObservationRecords,
 		loadData: selfObservationRecordsApi.getAll,
-		saveData: selfObservationRecordsApi.saveAll
+		saveData: async (sessionId: string, data: SelfObservationRecord[]) => {
+			// Settings가 없으면 저장 스킵 (에러 던지지 않음)
+			const currentSettings = settingsHandlerRef.current.data[0];
+			if (!currentSettings) {
+				return;
+			}
+			// Settings가 있으면 정상 저장
+			await selfObservationRecordsApi.saveAll(sessionId, data);
+		}
 	});
 
 	// recordsHandler를 ref에 저장 (무한 루프 방지)
@@ -71,12 +85,6 @@ export default function SelfObservationSection({
 	React.useEffect(() => {
 		recordsHandlerRef.current = recordsHandler;
 	}, [recordsHandler]);
-
-	// settingsHandler도 ref에 저장 (무한 루프 방지)
-	const settingsHandlerRef = React.useRef(settingsHandler);
-	React.useEffect(() => {
-		settingsHandlerRef.current = settingsHandler;
-	}, [settingsHandler]);
 
 	// ValidationModal 상태
 	const [validationModal, setValidationModal] = React.useState<{
@@ -136,7 +144,7 @@ export default function SelfObservationSection({
 				activity: slot.activity || '',
 				startTime: startTimeMinutes,
 				endTime: endTimeMinutes,
-				satisfactionLevel: 3, // 기본값 '보통'
+				satisfactionLevel: 0, // 기본값: 미선택
 				obstacleFactors: null,
 				conversionMethod: null,
 				isAutoLoaded: true,
@@ -230,7 +238,7 @@ export default function SelfObservationSection({
 							activity: timeSlot.activity || '',
 							startTime: startTimeMinutes,
 							endTime: endTimeMinutes,
-							satisfactionLevel: 3,
+							satisfactionLevel: 0, // 기본값: 미선택
 							obstacleFactors: null,
 							conversionMethod: null,
 							isAutoLoaded: true,
@@ -402,6 +410,14 @@ export default function SelfObservationSection({
 			}
 		}
 	}, [emitSelfObservationEvent]);
+
+	/**
+	 * 간단한 필드 업데이트 (변환 로직 없이 직접 updateItem 호출)
+	 * obstacleFactors, conversionMethod 등 단순 텍스트 필드용
+	 */
+	const handleSimpleUpdate = useCallback((id: string, updates: Partial<SelfObservationRecord>) => {
+		recordsHandlerRef.current.updateItem(id, updates);
+	}, []);
 
 	/**
 	 * 관찰 데이터 행 삭제
@@ -576,6 +592,7 @@ export default function SelfObservationSection({
 							sessionId={sessionId}
 							isEditMode={isEditMode}
 							onUpdate={handleUpdateRow}
+							onSimpleUpdate={handleSimpleUpdate}
 							onDelete={handleDeleteRow}
 						/>
 					)}

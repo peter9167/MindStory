@@ -109,7 +109,8 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 expectedTime: item.expectedTime?.trim() || '',
                 focusItems: item.focusItems?.trim() || '',
                 achievementStrategy: item.achievementStrategy?.trim() || '',
-                thingsToGiveUp: item.thingsToGiveUp?.trim() || ''
+                thingsToGiveUp: item.thingsToGiveUp?.trim() || '',
+                studyDate: Array.isArray(item.studyDate) ? item.studyDate : []
               },
               create: {
                 id: item.id,  // 클라이언트 UUID 사용
@@ -119,20 +120,15 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 expectedTime: item.expectedTime?.trim() || '',
                 focusItems: item.focusItems?.trim() || '',
                 achievementStrategy: item.achievementStrategy?.trim() || '',
-                thingsToGiveUp: item.thingsToGiveUp?.trim() || ''
+                thingsToGiveUp: item.thingsToGiveUp?.trim() || '',
+                studyDate: Array.isArray(item.studyDate) ? item.studyDate : []
               }
             })
           )
         );
-      } else {
-        // 데이터가 없으면 전체 삭제
-        await tx.roadmapOtherPlan.deleteMany({
-          where: {
-            userId: authResult.user!.id,
-            sessionId
-          }
-        });
       }
+      // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
+      // 명시적인 삭제는 사용자가 DELETE 버튼을 클릭했을 때만 실행됨
     });
 
     return NextResponse.json({

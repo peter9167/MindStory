@@ -676,7 +676,7 @@ const handleSectionComplete = async (sectionName: keyof SessionProgressState) =>
 │  다음 항목을 확인해주세요:           │
 │                                     │
 │  • 1번째 항목: 과목명이 비어있습니다 │
-│  • 1번째 항목: 교재명이 비어있습니다 │
+│  • 1번째 항목: 교재명(출판사)이 비어있습니다 │
 │  • 2번째 항목: 시작일이 필요합니다   │
 │                                     │
 │                       [확인]        │
@@ -754,7 +754,7 @@ export function validateStudySubjects(data: StudySubject[]): ValidationResult {
       missingItems.push(`${index + 1}번째 항목: 과목명이 비어있습니다`);
     }
     if (!item.textbook) {
-      missingItems.push(`${index + 1}번째 항목: 교재명이 비어있습니다`);
+      missingItems.push(`${index + 1}번째 항목: 교재명(출판사)이 비어있습니다`);
     }
     // ... 추가 검증
   });

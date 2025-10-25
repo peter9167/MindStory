@@ -159,9 +159,8 @@ export async function POST(request: NextRequest) {
             })
           )
         );
-      } else {
-        await prisma.projectGoal.deleteMany({ where: { projectPlanId: projectPlan.id } });
       }
+      // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
 
       // 2. 학습 계획 저장 (Upsert)
       if (studyPlans && studyPlans.length > 0) {
@@ -196,9 +195,8 @@ export async function POST(request: NextRequest) {
             })
           )
         );
-      } else {
-        await prisma.studyPlan.deleteMany({ where: { projectPlanId: projectPlan.id } });
       }
+      // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
 
       // 3. 기타 계획 저장 (Upsert)
       if (otherPlans && otherPlans.length > 0) {
@@ -227,9 +225,8 @@ export async function POST(request: NextRequest) {
             })
           )
         );
-      } else {
-        await prisma.otherPlan.deleteMany({ where: { projectPlanId: projectPlan.id } });
       }
+      // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
 
       return projectPlan;
     });
