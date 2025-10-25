@@ -183,6 +183,7 @@ export default function ProjectPlanningSection({
 								onUpdate={projectGoalHandler.updateItem}
 								onDelete={projectGoalHandler.deleteItem}
 								onAdd={() => projectGoalHandler.addItem()}
+								onReorder={projectGoalHandler.reorderItems}
 							/>
 						</div>
 					)}
@@ -227,6 +228,7 @@ export default function ProjectPlanningSection({
 							isEditMode={isEditMode}
 							onUpdate={studyPlanHandler.updateItem}
 							onDelete={studyPlanHandler.deleteItem}
+							onReorder={studyPlanHandler.reorderItems}
 						/>
 					)}
 				</CardContent>

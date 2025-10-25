@@ -6,7 +6,7 @@ import { z } from 'zod';
 export const studySubjectSchema = z.object({
 	id: z.string(),
 	subject: z.string()
-		.min(1, '과목명이 비어있습니다')
+		.min(1, '과목이 비어있습니다')
 		.transform(val => val.trim()),
 	textbook: z.string()
 		.min(1, '교재명(출판사)이 비어있습니다')

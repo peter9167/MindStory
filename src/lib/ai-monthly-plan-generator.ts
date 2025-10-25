@@ -481,8 +481,8 @@ function createMonthlyPlanPrompt(input: MonthlyPlanInput): string {
           "media": {"checked": false, "startTime": "", "endTime": ""}
         },
         "subjects": [
-          {"id": "1", "subject": "[과목별 학습에 있는 과목명]", "content": "[해당 과목의 교재와 목적에 맞는 구체적 학습 내용]"},
-          {"id": "2", "subject": "[과목별 학습에 있는 과목명]", "content": "[해당 과목의 교재와 목적에 맞는 구체적 학습 내용]"}
+          {"id": "1", "subject": "[과목별 학습에 있는 과목]", "content": "[해당 과목의 교재와 목적에 맞는 구체적 학습 내용]"},
+          {"id": "2", "subject": "[과목별 학습에 있는 과목]", "content": "[해당 과목의 교재와 목적에 맞는 구체적 학습 내용]"}
         ],
         "meta": "우선순위가 높은 과목 중심 학습"
       }

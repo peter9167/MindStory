@@ -204,6 +204,14 @@ export default function WeeklyPlanView({
     [weeklyPlanHandler]
   );
 
+  // 과목 순서 변경
+  const handleReorderPlans = useCallback(
+    (date: string, reorderedPlans: WeeklyPlan[]) => {
+      weeklyPlanHandler.reorderItems(reorderedPlans);
+    },
+    [weeklyPlanHandler]
+  );
+
   return (
     <>
       <div className="space-y-4">
@@ -239,6 +247,7 @@ export default function WeeklyPlanView({
             onAddSubject={() => handleAddSubject(date)}
             onRemoveSubject={(planId) => handleRemoveSubject(date, planId)}
             onUpdatePlan={(planId, field, value) => handleUpdatePlan(date, planId, field, value)}
+            onReorder={(plans) => handleReorderPlans(date, plans)}
             isEditMode={isEditMode}
           />
         ))}

@@ -170,8 +170,8 @@ const StrategicSubjectSection = ({ sessionId, isEditMode }) => {
 | 기존 프론트엔드 | 새 백엔드 모델 | 매핑 설명 |
 |----------------|---------------|----------|
 | `currentGrades.rows[].subjectScores[]` | `StrategicSubject` | 학년/학기/시험별 과목 점수를 단순 리스트로 변환 필요 |
-| `strategicSubjects[]` | `StrategicSubjectPlan` | 전략과목 계획 (순위, 과목명, 목표 등) |
-| `otherSubjects[]` | `OtherSubject` | 기타 과목 (과목명, 점수, 등급, 비고) |
+| `strategicSubjects[]` | `StrategicSubjectPlan` | 전략과목 계획 (순위, 과목, 목표 등) |
+| `otherSubjects[]` | `OtherSubject` | 기타 과목 (과목, 점수, 등급, 비고) |
 | `examScopes[]` | `ExamScope` | 예상 시험 범위 (과목, 범위, 쪽 수, 자료) |
 
 ### 주의사항

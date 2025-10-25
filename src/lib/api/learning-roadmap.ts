@@ -3,48 +3,48 @@ import { v4 as uuidv4 } from 'uuid';
 // ==================== 타입 정의 ====================
 
 export interface StudyGoal {
-  id: string;
-  sessionId: string;
-  userId: string;
-  targetRank: string;
-  totalSubjectScore: string;
-  strategicSubjectScore: string;
-  createdAt: Date;
-  updatedAt: Date;
+	id: string;
+	sessionId: string;
+	userId: string;
+	targetRank: string;
+	totalSubjectScore: string;
+	strategicSubjectScore: string;
+	createdAt: Date;
+	updatedAt: Date;
 }
 
 export interface DailySubjectStudy {
-  id: string;
-  sessionId: string;
-  userId: string;
-  subject: string;
-  isCustomSubject: boolean;
-  textbook: string;
-  learningContent: string;
-  studyAmount: string;
-  startTime: number | null; // Int (분 단위, 할당 시작시간)
-  endTime: number | null; // Int (분 단위, 할당 끝시간)
-  dailyGoal: string;
-  studyDate: string[]; // 여러 날짜 선택 가능
-  createdAt: Date;
-  updatedAt: Date;
+	id: string;
+	sessionId: string;
+	userId: string;
+	subject: string;
+	isCustomSubject: boolean;
+	textbook: string;
+	learningContent: string;
+	studyAmount: string;
+	startTime: number | null; // Int (분 단위, 할당 시작시간)
+	endTime: number | null; // Int (분 단위, 할당 끝시간)
+	dailyGoal: string;
+	studyDate: string[]; // 여러 날짜 선택 가능
+	createdAt: Date;
+	updatedAt: Date;
 }
 
 // 하위 호환성을 위한 alias
 export type SubjectStudy = DailySubjectStudy;
 
 export interface RoadmapOtherPlan {
-  id: string;
-  sessionId: string;
-  userId: string;
-  plan: string;
-  expectedTime: string;
-  focusItems: string;
-  achievementStrategy: string;
-  thingsToGiveUp: string;
-  studyDate: string[]; // 여러 날짜 선택 가능
-  createdAt: Date;
-  updatedAt: Date;
+	id: string;
+	sessionId: string;
+	userId: string;
+	plan: string;
+	expectedTime: string;
+	focusItems: string;
+	achievementStrategy: string;
+	thingsToGiveUp: string;
+	studyDate: string[]; // 여러 날짜 선택 가능
+	createdAt: Date;
+	updatedAt: Date;
 }
 
 // ==================== Study Goal API (단일 객체) ====================
@@ -52,49 +52,49 @@ export interface RoadmapOtherPlan {
 const STUDY_GOAL_BASE = '/api/time-management/learning-roadmap/study-goals';
 
 export const studyGoalApi = {
-  /**
-   * Study Goal 조회
-   */
-  async get(sessionId: string): Promise<StudyGoal | null> {
-    const response = await fetch(`${STUDY_GOAL_BASE}?sessionId=${sessionId}`, {
-      method: 'GET',
-      credentials: 'include',
-    });
+	/**
+	 * Study Goal 조회
+	 */
+	async get(sessionId: string): Promise<StudyGoal | null> {
+		const response = await fetch(`${STUDY_GOAL_BASE}?sessionId=${sessionId}`, {
+			method: 'GET',
+			credentials: 'include',
+		});
 
-    if (!response.ok) {
-      console.error('Study Goal 조회 실패:', response.status);
-      return null;
-    }
+		if (!response.ok) {
+			console.error('Study Goal 조회 실패:', response.status);
+			return null;
+		}
 
-    const result = await response.json();
-    return result.data;
-  },
+		const result = await response.json();
+		return result.data;
+	},
 
-  /**
-   * Study Goal 생성/업데이트
-   */
-  async createOrUpdate(data: {
-    sessionId: string;
-    targetRank: string;
-    totalSubjectScore: string;
-    strategicSubjectScore: string;
-  }): Promise<StudyGoal> {
-    const response = await fetch(STUDY_GOAL_BASE, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-      body: JSON.stringify(data),
-    });
+	/**
+	 * Study Goal 생성/업데이트
+	 */
+	async createOrUpdate(data: {
+		sessionId: string;
+		targetRank: string;
+		totalSubjectScore: string;
+		strategicSubjectScore: string;
+	}): Promise<StudyGoal> {
+		const response = await fetch(STUDY_GOAL_BASE, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			credentials: 'include',
+			body: JSON.stringify(data),
+		});
 
-    if (!response.ok) {
-      throw new Error('Study Goal 저장 실패');
-    }
+		if (!response.ok) {
+			throw new Error('Study Goal 저장 실패');
+		}
 
-    const result = await response.json();
-    return result.data;
-  }
+		const result = await response.json();
+		return result.data;
+	}
 };
 
 // ==================== Daily Subject Study API (배열) ====================
@@ -102,41 +102,41 @@ export const studyGoalApi = {
 const DAILY_SUBJECT_STUDY_BASE = '/api/time-management/learning-roadmap/daily-subject-studies';
 
 export const dailySubjectStudyApi = {
-  /**
-   * 세션의 모든 Daily Subject Study 조회
-   */
-  async getAll(sessionId: string): Promise<DailySubjectStudy[]> {
-    const response = await fetch(`${DAILY_SUBJECT_STUDY_BASE}?sessionId=${sessionId}`, {
-      method: 'GET',
-      credentials: 'include',
-    });
+	/**
+	 * 세션의 모든 Daily Subject Study 조회
+	 */
+	async getAll(sessionId: string): Promise<DailySubjectStudy[]> {
+		const response = await fetch(`${DAILY_SUBJECT_STUDY_BASE}?sessionId=${sessionId}`, {
+			method: 'GET',
+			credentials: 'include',
+		});
 
-    if (!response.ok) {
-      console.error('Daily Subject Study 조회 실패:', response.status);
-      return [];
-    }
+		if (!response.ok) {
+			console.error('Daily Subject Study 조회 실패:', response.status);
+			return [];
+		}
 
-    const result = await response.json();
-    return result.data || [];
-  },
+		const result = await response.json();
+		return result.data || [];
+	},
 
-  /**
-   * Daily Subject Study 전체 저장 (Auto-save용)
-   */
-  async saveAll(sessionId: string, data: DailySubjectStudy[]): Promise<void> {
-    const response = await fetch(DAILY_SUBJECT_STUDY_BASE, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-      body: JSON.stringify({ sessionId, data }),
-    });
+	/**
+	 * Daily Subject Study 전체 저장 (Auto-save용)
+	 */
+	async saveAll(sessionId: string, data: DailySubjectStudy[]): Promise<void> {
+		const response = await fetch(DAILY_SUBJECT_STUDY_BASE, {
+			method: 'PUT',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			credentials: 'include',
+			body: JSON.stringify({ sessionId, data }),
+		});
 
-    if (!response.ok) {
-      throw new Error('Daily Subject Study 저장 실패');
-    }
-  }
+		if (!response.ok) {
+			throw new Error('Daily Subject Study 저장 실패');
+		}
+	}
 };
 
 // 하위 호환성을 위한 alias
@@ -146,51 +146,51 @@ export const subjectStudyApi = dailySubjectStudyApi;
  * 기본 DailySubjectStudy 생성 함수
  */
 export function createDefaultSubjectStudy(): DailySubjectStudy {
-  return {
-    id: uuidv4(),
-    sessionId: '',
-    userId: '',
-    subject: '',
-    isCustomSubject: false,
-    textbook: '',
-    learningContent: '',
-    studyAmount: '',
-    startTime: null,
-    endTime: null,
-    dailyGoal: '',
-    studyDate: [], // 빈 배열로 시작
-    createdAt: new Date(),
-    updatedAt: new Date()
-  };
+	return {
+		id: uuidv4(),
+		sessionId: '',
+		userId: '',
+		subject: '',
+		isCustomSubject: false,
+		textbook: '',
+		learningContent: '',
+		studyAmount: '',
+		startTime: null,
+		endTime: null,
+		dailyGoal: '',
+		studyDate: [], // 빈 배열로 시작
+		createdAt: new Date(),
+		updatedAt: new Date()
+	};
 }
 
 /**
  * Subject Study 검증 함수
  */
 export function validateSubjectStudies(items: SubjectStudy[]): {
-  hasData: boolean;
-  isValid: boolean;
-  missingItems: string[];
+	hasData: boolean;
+	isValid: boolean;
+	missingItems: string[];
 } {
-  const hasData = items.length > 0;
-  const missingItems: string[] = [];
+	const hasData = items.length > 0;
+	const missingItems: string[] = [];
 
-  if (!hasData) {
-    missingItems.push('최소 1개 이상의 과목이 필요합니다.');
-    return { hasData: false, isValid: false, missingItems };
-  }
+	if (!hasData) {
+		missingItems.push('최소 1개 이상의 과목이 필요합니다.');
+		return { hasData: false, isValid: false, missingItems };
+	}
 
-  items.forEach((item, index) => {
-    if (!item.subject?.trim()) {
-      missingItems.push(`${index + 1}번째 행: 과목명이 필요합니다.`);
-    }
-  });
+	items.forEach((item, index) => {
+		if (!item.subject?.trim()) {
+			missingItems.push(`${index + 1}번째 행: 과목이 필요합니다.`);
+		}
+	});
 
-  return {
-    hasData,
-    isValid: missingItems.length === 0,
-    missingItems
-  };
+	return {
+		hasData,
+		isValid: missingItems.length === 0,
+		missingItems
+	};
 }
 
 // ==================== Roadmap Other Plan API (배열) ====================
@@ -198,123 +198,123 @@ export function validateSubjectStudies(items: SubjectStudy[]): {
 const ROADMAP_OTHER_PLAN_BASE = '/api/time-management/learning-roadmap/study-plans';
 
 export const roadmapOtherPlanApi = {
-  /**
-   * 세션의 모든 Roadmap Other Plan 조회
-   */
-  async getAll(sessionId: string): Promise<RoadmapOtherPlan[]> {
-    const response = await fetch(`${ROADMAP_OTHER_PLAN_BASE}?sessionId=${sessionId}`, {
-      method: 'GET',
-      credentials: 'include',
-    });
+	/**
+	 * 세션의 모든 Roadmap Other Plan 조회
+	 */
+	async getAll(sessionId: string): Promise<RoadmapOtherPlan[]> {
+		const response = await fetch(`${ROADMAP_OTHER_PLAN_BASE}?sessionId=${sessionId}`, {
+			method: 'GET',
+			credentials: 'include',
+		});
 
-    if (!response.ok) {
-      console.error('Roadmap Other Plan 조회 실패:', response.status);
-      return [];
-    }
+		if (!response.ok) {
+			console.error('Roadmap Other Plan 조회 실패:', response.status);
+			return [];
+		}
 
-    const result = await response.json();
-    return result.data || [];
-  },
+		const result = await response.json();
+		return result.data || [];
+	},
 
-  /**
-   * Roadmap Other Plan 전체 저장 (Auto-save용)
-   */
-  async saveAll(sessionId: string, data: RoadmapOtherPlan[]): Promise<void> {
-    const response = await fetch(ROADMAP_OTHER_PLAN_BASE, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-      body: JSON.stringify({ sessionId, data }),
-    });
+	/**
+	 * Roadmap Other Plan 전체 저장 (Auto-save용)
+	 */
+	async saveAll(sessionId: string, data: RoadmapOtherPlan[]): Promise<void> {
+		const response = await fetch(ROADMAP_OTHER_PLAN_BASE, {
+			method: 'PUT',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			credentials: 'include',
+			body: JSON.stringify({ sessionId, data }),
+		});
 
-    if (!response.ok) {
-      throw new Error('Roadmap Other Plan 저장 실패');
-    }
-  }
+		if (!response.ok) {
+			throw new Error('Roadmap Other Plan 저장 실패');
+		}
+	}
 };
 
 /**
  * 기본 Roadmap Other Plan 생성 함수
  */
 export function createDefaultRoadmapOtherPlan(): RoadmapOtherPlan {
-  return {
-    id: uuidv4(),
-    sessionId: '',
-    userId: '',
-    plan: '',
-    expectedTime: '',
-    focusItems: '',
-    achievementStrategy: '',
-    thingsToGiveUp: '',
-    studyDate: [], // 빈 배열로 시작
-    createdAt: new Date(),
-    updatedAt: new Date()
-  };
+	return {
+		id: uuidv4(),
+		sessionId: '',
+		userId: '',
+		plan: '',
+		expectedTime: '',
+		focusItems: '',
+		achievementStrategy: '',
+		thingsToGiveUp: '',
+		studyDate: [], // 빈 배열로 시작
+		createdAt: new Date(),
+		updatedAt: new Date()
+	};
 }
 
 /**
  * Roadmap Other Plan 검증 함수
  */
 export function validateRoadmapOtherPlans(items: RoadmapOtherPlan[]): {
-  hasData: boolean;
-  isValid: boolean;
-  missingItems: string[];
+	hasData: boolean;
+	isValid: boolean;
+	missingItems: string[];
 } {
-  const hasData = items.length > 0;
-  const missingItems: string[] = [];
+	const hasData = items.length > 0;
+	const missingItems: string[] = [];
 
-  if (!hasData) {
-    missingItems.push('최소 1개 이상의 계획이 필요합니다.');
-    return { hasData: false, isValid: false, missingItems };
-  }
+	if (!hasData) {
+		missingItems.push('최소 1개 이상의 계획이 필요합니다.');
+		return { hasData: false, isValid: false, missingItems };
+	}
 
-  // 모든 필드가 선택사항이므로 추가 검증 없음
-  return {
-    hasData,
-    isValid: true,
-    missingItems
-  };
+	// 모든 필드가 선택사항이므로 추가 검증 없음
+	return {
+		hasData,
+		isValid: true,
+		missingItems
+	};
 }
 
 // ==================== 기존 호환성 유지 ====================
 
 export interface LearningRoadmapData {
-  studyGoal: StudyGoal | null;
-  subjectStudies: SubjectStudy[];
-  otherPlans: RoadmapOtherPlan[];
+	studyGoal: StudyGoal | null;
+	subjectStudies: SubjectStudy[];
+	otherPlans: RoadmapOtherPlan[];
 }
 
 /**
  * 학습 로드맵 전체 조회 (호환성 유지)
  */
 export const learningRoadmapApi = {
-  async get(sessionId: string): Promise<LearningRoadmapData> {
-    const [studyGoal, subjectStudies, otherPlans] = await Promise.all([
-      studyGoalApi.get(sessionId),
-      subjectStudyApi.getAll(sessionId),
-      roadmapOtherPlanApi.getAll(sessionId)
-    ]);
+	async get(sessionId: string): Promise<LearningRoadmapData> {
+		const [studyGoal, subjectStudies, otherPlans] = await Promise.all([
+			studyGoalApi.get(sessionId),
+			subjectStudyApi.getAll(sessionId),
+			roadmapOtherPlanApi.getAll(sessionId)
+		]);
 
-    return {
-      studyGoal,
-      subjectStudies,
-      otherPlans
-    };
-  },
+		return {
+			studyGoal,
+			subjectStudies,
+			otherPlans
+		};
+	},
 
-  /**
-   * 학습 로드맵 삭제 (전체)
-   */
-  async delete(sessionId: string): Promise<void> {
-    const response = await fetch(`/api/time-management/learning-roadmap?sessionId=${sessionId}`, {
-      method: 'DELETE',
-      credentials: 'include',
-    });
+	/**
+	 * 학습 로드맵 삭제 (전체)
+	 */
+	async delete(sessionId: string): Promise<void> {
+		const response = await fetch(`/api/time-management/learning-roadmap?sessionId=${sessionId}`, {
+			method: 'DELETE',
+			credentials: 'include',
+		});
 
-    if (!response.ok) {
-      throw new Error('학습 로드맵 삭제 실패');
-    }
-  }
+		if (!response.ok) {
+			throw new Error('학습 로드맵 삭제 실패');
+		}
+	}
 };

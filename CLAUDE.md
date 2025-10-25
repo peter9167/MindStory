@@ -532,7 +532,7 @@ UUID v4의 충돌 확률: **1 / 2^122 ≈ 1 / 5.3 × 10^36**
 // src/lib/validations/study-subject.ts
 export const studySubjectSchema = z.object({
   id: z.string(),
-  subject: z.string().min(1, '과목명이 비어있습니다'),
+  subject: z.string().min(1, '과목이 비어있습니다'),
   // ...
 });
 
@@ -675,7 +675,7 @@ const handleSectionComplete = async (sectionName: keyof SessionProgressState) =>
 │                                     │
 │  다음 항목을 확인해주세요:           │
 │                                     │
-│  • 1번째 항목: 과목명이 비어있습니다 │
+│  • 1번째 항목: 과목이 비어있습니다 │
 │  • 1번째 항목: 교재명(출판사)이 비어있습니다 │
 │  • 2번째 항목: 시작일이 필요합니다   │
 │                                     │
@@ -751,7 +751,7 @@ export function validateStudySubjects(data: StudySubject[]): ValidationResult {
 
   data.forEach((item, index) => {
     if (!item.subject) {
-      missingItems.push(`${index + 1}번째 항목: 과목명이 비어있습니다`);
+      missingItems.push(`${index + 1}번째 항목: 과목이 비어있습니다`);
     }
     if (!item.textbook) {
       missingItems.push(`${index + 1}번째 항목: 교재명(출판사)이 비어있습니다`);

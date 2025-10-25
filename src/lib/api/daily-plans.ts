@@ -1,122 +1,128 @@
-import { v4 as uuidv4 } from 'uuid';
 import { DailyPlan } from '@/types/monthly-plan';
+import { v4 as uuidv4 } from 'uuid';
 
 const DAILY_PLAN_BASE = '/api/time-management/daily-plans';
 
 export const dailyPlanApi = {
-  /**
-   * 일일 계획 조회
-   */
-  async getAll(sessionId: string, date: string): Promise<DailyPlan[]> {
-    const response = await fetch(
-      `${DAILY_PLAN_BASE}?sessionId=${sessionId}&date=${date}`,
-      {
-        method: 'GET',
-        credentials: 'include',
-      }
-    );
+	/**
+	 * 일일 계획 조회
+	 */
+	async getAll(sessionId: string, date: string): Promise<DailyPlan[]> {
+		const response = await fetch(
+			`${DAILY_PLAN_BASE}?sessionId=${sessionId}&date=${date}`,
+			{
+				method: 'GET',
+				credentials: 'include',
+			}
+		);
 
-    if (!response.ok) {
-      console.error('일일 계획 조회 실패:', response.status);
-      return [];
-    }
+		if (!response.ok) {
+			console.error('일일 계획 조회 실패:', response.status);
+			return [];
+		}
 
-    const result = await response.json();
-    return result.data || [];
-  },
+		const result = await response.json();
+		return result.data || [];
+	},
 
-  /**
-   * 일일 계획 전체 저장 (Upsert)
-   */
-  async saveAll(sessionId: string, date: string, data: DailyPlan[]): Promise<void> {
-    const response = await fetch(DAILY_PLAN_BASE, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-      body: JSON.stringify({ sessionId, date, data }),
-    });
+	/**
+	 * 일일 계획 전체 저장 (Upsert)
+	 */
+	async saveAll(sessionId: string, date: string, data: DailyPlan[]): Promise<void> {
+		const response = await fetch(DAILY_PLAN_BASE, {
+			method: 'PUT',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			credentials: 'include',
+			body: JSON.stringify({ sessionId, date, data }),
+		});
 
-    if (!response.ok) {
-      throw new Error('일일 계획 저장 실패');
-    }
-  },
+		if (!response.ok) {
+			throw new Error('일일 계획 저장 실패');
+		}
+	},
 
-  /**
-   * 주간 계획에서 일일 계획으로 자동 복사
-   */
-  async copyFromWeekly(sessionId: string, date: string): Promise<number> {
-    const response = await fetch(DAILY_PLAN_BASE, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-      body: JSON.stringify({ sessionId, date }),
-    });
+	/**
+	 * 주간 계획에서 일일 계획으로 자동 복사
+	 */
+	async copyFromWeekly(sessionId: string, date: string): Promise<number> {
+		const response = await fetch(DAILY_PLAN_BASE, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			credentials: 'include',
+			body: JSON.stringify({ sessionId, date }),
+		});
 
-    if (!response.ok) {
-      throw new Error('일일 계획 복사 실패');
-    }
+		if (!response.ok) {
+			throw new Error('일일 계획 복사 실패');
+		}
 
-    const result = await response.json();
-    return result.copied || 0;
-  }
+		const result = await response.json();
+		return result.copied || 0;
+	}
 };
 
 /**
  * 기본 일일 계획 생성 함수
  */
 export function createDefaultDailyPlan(date: string): DailyPlan {
-  return {
-    id: uuidv4(),
-    userId: '',
-    sessionId: null,
-    date,
-    weeklyPlanId: null,
-    subject: '',
-    textbook: null,
-    learningContent: null,
-    startTime: null,
-    endTime: null,
-    executionOrder: null,
-    progress: null,
-    selfStudyStory: null,
-    coreTalk: null,
-    meta: null,
-    reflection: null,
-    sourceWeeklyPlanId: null,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
+	return {
+		id: uuidv4(),
+		userId: '',
+		sessionId: null,
+		date,
+		weeklyPlanId: null,
+		subject: '',
+		textbook: null,
+		learningContent: null,
+		startTime: null,
+		endTime: null,
+		executionOrder: null,
+		progress: null,
+		selfStudyStory: null,
+		coreTalk: null,
+		meta: null,
+		reflection: null,
+		sourceWeeklyPlanId: null,
+		previewScore: null,
+		noteScore: null,
+		reviewScore: null,
+		understandingScore: null,
+		memoryScore: null,
+		mediaScore: null,
+		createdAt: new Date().toISOString(),
+		updatedAt: new Date().toISOString()
+	};
 }
 
 /**
  * 일일 계획 검증 함수
  */
 export function validateDailyPlans(items: DailyPlan[]): {
-  hasData: boolean;
-  isValid: boolean;
-  missingItems: string[];
+	hasData: boolean;
+	isValid: boolean;
+	missingItems: string[];
 } {
-  const hasData = items.length > 0;
-  const missingItems: string[] = [];
+	const hasData = items.length > 0;
+	const missingItems: string[] = [];
 
-  if (!hasData) {
-    missingItems.push('최소 1개 이상의 일일 계획이 필요합니다.');
-    return { hasData: false, isValid: false, missingItems };
-  }
+	if (!hasData) {
+		missingItems.push('최소 1개 이상의 일일 계획이 필요합니다.');
+		return { hasData: false, isValid: false, missingItems };
+	}
 
-  items.forEach((item, index) => {
-    if (!item.subject?.trim()) {
-      missingItems.push(`${index + 1}번째 항목: 과목명이 필요합니다.`);
-    }
-  });
+	items.forEach((item, index) => {
+		if (!item.subject?.trim()) {
+			missingItems.push(`${index + 1}번째 항목: 과목이 필요합니다.`);
+		}
+	});
 
-  return {
-    hasData,
-    isValid: missingItems.length === 0,
-    missingItems
-  };
+	return {
+		hasData,
+		isValid: missingItems.length === 0,
+		missingItems
+	};
 }

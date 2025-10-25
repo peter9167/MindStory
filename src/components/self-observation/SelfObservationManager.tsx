@@ -7,18 +7,25 @@ import { Badge } from '@/components/ui/badge';
 import DatePicker from '@/components/ui/date-picker';
 import {
   Search,
-  Save,
   BarChart3,
   ArrowLeft,
   ArrowRight,
   RotateCcw,
   Edit,
-  Eye
+  Eye,
+  Plus
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import SelfObservationTable from './SelfObservationTable';
-import { selfObservationBatchApi } from '@/lib/api/time-management';
+import { useAutoSave } from '@/hooks/useAutoSave';
+import {
+  selfObservationRecordsApi,
+  createDefaultSelfObservationRecord,
+  validateSelfObservationRecords
+} from '@/lib/api/time-management/selfObservationRecords';
+import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
+import type { SelfObservationRecord } from '@/types/time-management';
 
 // 자기 관찰 분석 데이터 타입 정의
 export interface ObservationRow {
@@ -42,187 +49,106 @@ interface SelfObservationManagerProps {
 export default function SelfObservationManager({ sessionId }: SelfObservationManagerProps) {
   const router = useRouter();
 
-  // 기본 정보 상태
-  const [observationDate, setObservationDate] = useState('');
-
-  // 관찰 데이터 상태
-  const [observationData, setObservationData] = useState<ObservationRow[]>([]);
-
   // View/Edit 모드 상태 관리
   const [isEditMode, setIsEditMode] = useState(true);
 
-  // 저장 상태
-  const [isSaving, setIsSaving] = useState(false);
+  // 만족도 숫자 ↔ 문자열 매핑
+  const satisfactionToString: Record<number, string> = {
+    5: 'very-satisfied',
+    4: 'satisfied',
+    3: 'normal',
+    2: 'dissatisfied',
+    1: 'very-dissatisfied'
+  };
 
-  // DB에서 데이터 로드
-  useEffect(() => {
-    loadObservationData();
-  }, [sessionId]);
+  const satisfactionToNumber: Record<string, number> = {
+    'very-satisfied': 5,
+    'satisfied': 4,
+    'normal': 3,
+    'dissatisfied': 2,
+    'very-dissatisfied': 1
+  };
 
-  const loadObservationData = useCallback(async () => {
-    try {
-      const observationData = await selfObservationBatchApi.get(sessionId);
+  // SelfObservationRecord → ObservationRow 변환
+  const recordToRow = useCallback((record: SelfObservationRecord): ObservationRow => ({
+    id: record.id,
+    obstacleFactors: record.obstacleFactors || '',
+    startTime: record.startTime,
+    endTime: record.endTime,
+    interruption: satisfactionToString[record.satisfactionLevel] || '',
+    content: record.activity || '',
+    method: record.conversionMethod || ''
+  }), []);
 
-      if (observationData) {
-        // 날짜 설정
-        const rawDate = observationData.observationDate;
-        const dateValue = rawDate ? new Date(rawDate).toISOString().split('T')[0] : '';
-        setObservationDate(dateValue);
+  // ObservationRow → SelfObservationRecord 변환
+  const rowToRecord = useCallback((row: ObservationRow, selfObservationId: string): SelfObservationRecord => ({
+    id: row.id,
+    selfObservationId,
+    activity: row.content,
+    startTime: row.startTime ?? 0,
+    endTime: row.endTime ?? 0,
+    satisfactionLevel: satisfactionToNumber[row.interruption] || 0,
+    obstacleFactors: row.obstacleFactors || null,
+    conversionMethod: row.method || null,
+    isAutoLoaded: false,
+    sourceTimeSlotId: null,
+    createdAt: new Date(),
+    updatedAt: new Date()
+  }), []);
 
-        // 관찰 기록을 ObservationRow 형식으로 변환
-        const records: ObservationRow[] = (observationData.selfObservationRecords || []).map((record: any) => {
-          // 만족도 숫자를 문자열로 변환
-          const satisfactionMap: Record<number, string> = {
-            5: 'very-satisfied',
-            4: 'satisfied',
-            3: 'normal',
-            2: 'dissatisfied',
-            1: 'very-dissatisfied'
-          };
+  // 커스텀 loadData: SelfObservationRecord[] → ObservationRow[]
+  const loadObservationRows = useCallback(async (sessionId: string): Promise<ObservationRow[]> => {
+    const records = await selfObservationRecordsApi.getAll(sessionId);
+    return records.map(recordToRow);
+  }, [recordToRow]);
 
-          return {
-            id: String(record.id || `record-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`),
-            obstacleFactors: String(record.obstacleFactors || ''),
-            startTime: record.startTime ?? null,
-            endTime: record.endTime ?? null,
-            interruption: satisfactionMap[record.satisfactionLevel] || '',
-            content: String(record.activity || ''),
-            method: String(record.conversionMethod || '')
-          };
-        });
+  // 커스텀 saveData: ObservationRow[] → SelfObservationRecord[]
+  const saveObservationRows = useCallback(async (sessionId: string, rows: ObservationRow[]): Promise<void> => {
+    // selfObservationId가 필요한데, 여기서는 임시로 빈 문자열 사용
+    // 실제로는 selfObservations 테이블에서 가져와야 함
+    const records = rows.map(row => rowToRecord(row, 'temp-id'));
+    await selfObservationRecordsApi.saveAll(sessionId, records);
+  }, [rowToRecord]);
 
-        setObservationData(records);
-      }
-    } catch (error) {
-      console.error('관찰 데이터 로드 실패:', error);
-      toast.error('관찰 데이터를 불러오는데 실패했습니다.');
-    }
-  }, [sessionId]);
-
-  /**
-   * 관찰 데이터 행 업데이트
-   */
-  const handleUpdateRow = useCallback((id: string, updatedRow: Partial<ObservationRow>) => {
-    setObservationData(prev => {
-      const currentRow = prev.find(row => row.id === id);
-
-      if (!currentRow) {
-        console.error('Row not found:', id);
-        return prev;
-      }
-
-      // 안전한 업데이트: 기존 값들을 명시적으로 보존
-      const safeUpdatedRow = {
-        id: currentRow.id,
-        obstacleFactors: updatedRow.obstacleFactors ?? currentRow.obstacleFactors,
-        startTime: updatedRow.startTime ?? currentRow.startTime,
-        endTime: updatedRow.endTime ?? currentRow.endTime,
-        interruption: updatedRow.interruption ?? currentRow.interruption,
-        content: updatedRow.content ?? currentRow.content,
-        method: updatedRow.method ?? currentRow.method,
-      };
-
-      const newData = prev.map(row =>
-        row.id === id ? safeUpdatedRow : row
-      );
-
-      return newData;
-    });
-  }, []);
-
-  /**
-   * 관찰 데이터 행 삭제
-   */
-  const handleDeleteRow = useCallback((id: string) => {
-    setObservationData(prev => prev.filter(row => row.id !== id));
-  }, []);
-
-  /**
-   * 새로운 시간대 추가
-   */
-  const handleAddTimeSlot = useCallback(() => {
-    const newRow: ObservationRow = {
-      id: `time-${Date.now()}`,
+  // Auto-save 핸들러
+  const observationHandler = useAutoSave<ObservationRow>({
+    sessionId,
+    defaultItem: () => ({
+      id: `temp-${Date.now()}`,
       obstacleFactors: '',
       startTime: null,
       endTime: null,
       interruption: '',
       content: '',
       method: ''
-    };
-
-    setObservationData(prev => [...prev, newRow]);
-  }, []);
+    }),
+    validate: (items) => {
+      // 간단한 검증 (필요시 확장)
+      const hasData = items.length > 0;
+      return {
+        hasData,
+        isValid: true,
+        missingItems: []
+      };
+    },
+    loadData: loadObservationRows,
+    saveData: saveObservationRows
+  });
 
   /**
-   * 전체 관찰 데이터 저장
+   * onSimpleUpdate: obstacleFactors, conversionMethod 업데이트용
+   * (SelfObservationTable에서 Textarea 변경 시 사용)
    */
-  const handleSaveObservation = useCallback(async () => {
-    if (!observationDate) {
-      toast.error('관찰 날짜를 입력해주세요.');
-      return;
+  const handleSimpleUpdate = useCallback((id: string, updates: { obstacleFactors?: string | null; conversionMethod?: string | null }) => {
+    const mappedUpdates: Partial<ObservationRow> = {};
+    if (updates.obstacleFactors !== undefined) {
+      mappedUpdates.obstacleFactors = updates.obstacleFactors || '';
     }
-
-    if (!observationData || observationData.length === 0) {
-      toast.error('관찰 기록을 하나 이상 추가해주세요.');
-      return;
+    if (updates.conversionMethod !== undefined) {
+      mappedUpdates.method = updates.conversionMethod || '';
     }
-
-    setIsSaving(true);
-    try {
-      // ObservationRow를 ObservationRecord로 변환
-      const observationRecords = observationData
-        .filter(row => {
-          // 빈 행은 건너뛰기
-          return row.obstacleFactors.trim() || row.startTime !== null ||
-                 row.endTime !== null || row.interruption.trim() ||
-                 row.content.trim() || row.method.trim();
-        })
-        .map(row => {
-          // 만족도 문자열을 숫자로 변환
-          const satisfactionMap: Record<string, number> = {
-            'very-satisfied': 5,
-            'satisfied': 4,
-            'normal': 3,
-            'dissatisfied': 2,
-            'very-dissatisfied': 1
-          };
-
-          return {
-            id: row.id.startsWith('record-') ? row.id : `record-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-            activity: row.content,
-            startTime: row.startTime,
-            endTime: row.endTime,
-            satisfactionLevel: satisfactionMap[row.interruption] || parseInt(row.interruption) || 0,
-            obstacleFactors: row.obstacleFactors,
-            conversionMethod: row.method
-          };
-        });
-
-      // 기존 데이터 확인하여 create/update 구분
-      const existingData = await selfObservationBatchApi.get(sessionId);
-
-      await selfObservationBatchApi.batch({
-        sessionId,
-        settingsOperations: existingData
-          ? { create: [], update: [{ id: existingData.id, data: { observationDate } }] }
-          : { create: [{ observationDate }], update: [] },
-        recordsOperations: {
-          create: observationRecords,
-          update: [],
-          delete: []
-        }
-      });
-
-      toast.success(`자기 관찰 분석이 저장되었습니다. (${observationRecords.length}개 기록)`);
-      setIsEditMode(false);
-    } catch (error) {
-      console.error('관찰 데이터 저장 실패:', error);
-      toast.error('저장에 실패했습니다.');
-    } finally {
-      setIsSaving(false);
-    }
-  }, [observationDate, observationData, sessionId]);
+    observationHandler.updateItem(id, mappedUpdates);
+  }, [observationHandler]);
 
   /**
    * 관찰 데이터 초기화
@@ -233,26 +159,19 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
     }
 
     try {
-      // DB에서 자기관찰 데이터 삭제
-      const existingData = await selfObservationBatchApi.get(sessionId);
-      if (existingData && existingData.id) {
-        await selfObservationBatchApi.batch({
-          sessionId,
-          settingsOperations: { create: [], update: [], delete: [existingData.id] },
-          recordsOperations: { create: [], update: [], delete: [] }
-        });
-      }
+      // 모든 레코드 삭제 (빈 배열로 저장)
+      await observationHandler.saveNow();
+      await selfObservationRecordsApi.saveAll(sessionId, []);
 
-      // 로컬 상태 초기화
-      setObservationData([]);
-      setObservationDate('');
+      // 데이터 새로고침
+      await observationHandler.reload();
 
       toast.success('관찰 데이터가 초기화되었습니다.');
     } catch (error) {
       console.error('데이터 초기화 실패:', error);
       toast.error('초기화에 실패했습니다.');
     }
-  }, [sessionId]);
+  }, [sessionId, observationHandler]);
 
   /**
    * 이전 단계로 이동 (고정 시간 관리)
@@ -271,14 +190,14 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
 
   // 통계 계산
   const getStats = useCallback(() => {
-    const totalRows = observationData.length;
-    const filledRows = observationData.filter(row =>
+    const totalRows = observationHandler.data.length;
+    const filledRows = observationHandler.data.filter(row =>
       row.content.trim() !== ''
     ).length;
 
     // 카테고리별 통계
     const categoryStats = DEFAULT_CATEGORIES.reduce((acc, category) => {
-      const count = observationData.filter(row =>
+      const count = observationHandler.data.filter(row =>
         category.activities.includes(row.content.trim())
       ).length;
       acc[category.label] = count;
@@ -290,7 +209,7 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
       filledRows,
       categoryStats
     };
-  }, [observationData]);
+  }, [observationHandler.data]);
 
   const stats = getStats();
 
@@ -438,6 +357,7 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
                 <div>
                   <h3 className="text-lg font-semibold">자기 관찰 분석 활동</h3>
                   <p className="text-sm text-gray-500 font-normal">시간별로 활동을 관찰하고 분석해보세요</p>
+                  <AutoSaveIndicator isSaving={observationHandler.isSaving} />
                 </div>
               </CardTitle>
               {isEditMode && (
@@ -457,11 +377,14 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
           </CardHeader>
           <CardContent>
             <SelfObservationTable
-              data={observationData}
+              data={observationHandler.data}
+              sessionId={sessionId}
               isEditMode={isEditMode}
-              onUpdate={handleUpdateRow}
-              onDelete={handleDeleteRow}
-              onAddTimeSlot={handleAddTimeSlot}
+              onUpdate={observationHandler.updateItem}
+              onSimpleUpdate={handleSimpleUpdate}
+              onDelete={observationHandler.deleteItem}
+              onAddTimeSlot={() => observationHandler.addItem()}
+              onReorder={observationHandler.reorderItems}
             />
           </CardContent>
         </Card>
@@ -479,31 +402,14 @@ export default function SelfObservationManager({ sessionId }: SelfObservationMan
           <span>고정 시간 관리</span>
         </Button>
 
-        {/* 저장 및 다음 버튼 */}
-        <div className="flex items-center space-x-4">
-          {isEditMode ? (
-            <Button
-              onClick={handleSaveObservation}
-              disabled={isSaving}
-              className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 px-8 py-3 text-base font-medium"
-            >
-              {isSaving ? (
-                <div className="animate-spin rounded-full h-5 w-5 border border-white border-t-transparent" />
-              ) : (
-                <Save className="h-5 w-5" />
-              )}
-              <span>{isSaving ? '저장 중...' : '자기 관찰 분석 저장하기'}</span>
-            </Button>
-          ) : (
-            <Button
-              onClick={handleNextStep}
-              className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 px-8 py-3 text-base font-medium"
-            >
-              <span>다음 단계</span>
-              <ArrowRight className="h-5 w-5" />
-            </Button>
-          )}
-        </div>
+        {/* 다음 버튼 */}
+        <Button
+          onClick={handleNextStep}
+          className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 px-8 py-3 text-base font-medium"
+        >
+          <span>다음 단계</span>
+          <ArrowRight className="h-5 w-5" />
+        </Button>
       </div>
     </div>
   );

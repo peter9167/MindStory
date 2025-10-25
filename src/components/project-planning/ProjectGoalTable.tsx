@@ -5,6 +5,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CheckCircle, Plus, Trash2 } from 'lucide-react';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { useDraggableTable } from '@/hooks/useDraggableTable';
+import { useEffect } from 'react';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { GripVertical } from 'lucide-react';
 
 interface ProjectGoal {
 	id: string;
@@ -19,6 +26,104 @@ interface ProjectGoalTableProps {
 	onUpdate: (id: string, updates: Partial<ProjectGoal>) => void;
 	onDelete: (id: string) => void;
 	onAdd: () => void;
+	onReorder?: (items: ProjectGoal[]) => void;
+}
+
+// 드래그 가능한 테이블 행 컴포넌트
+function DraggableGoalRow({
+	goal,
+	isEditMode,
+	onUpdate,
+	onDelete
+}: {
+	goal: ProjectGoal;
+	isEditMode: boolean;
+	onUpdate: (id: string, updates: Partial<ProjectGoal>) => void;
+	onDelete: (id: string) => void;
+}) {
+	const {
+		attributes,
+		listeners,
+		setNodeRef,
+		transform,
+		transition,
+		isDragging
+	} = useSortable({ id: goal.id });
+
+	const style = {
+		transform: CSS.Transform.toString(transform),
+		transition,
+		opacity: isDragging ? 0.5 : 1
+	};
+
+	return (
+		<tr ref={setNodeRef} style={style} className={`hover ${isDragging ? 'z-50' : ''}`}>
+			{isEditMode && (
+				<td className="px-2 py-3 cursor-grab active:cursor-grabbing">
+					<div {...attributes} {...listeners}>
+						<GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+					</div>
+				</td>
+			)}
+			<td className="px-4 py-3">
+				{isEditMode ? (
+					<Input
+						value={goal.category || ''}
+						onChange={(e) => onUpdate(goal.id, { category: e.target.value })}
+						placeholder="학습"
+						className="w-full h-8"
+					/>
+				) : (
+					<span className="text-sm text-gray-900">{goal.category || '-'}</span>
+				)}
+			</td>
+
+			<td className="px-4 py-3">
+				{isEditMode ? (
+					<Input
+						value={goal.goal || ''}
+						onChange={(e) => onUpdate(goal.id, { goal: e.target.value })}
+						placeholder="구체적인 목표 입력"
+						className="w-full h-8"
+					/>
+				) : (
+					<span className="text-sm text-gray-900">{goal.goal || '-'}</span>
+				)}
+			</td>
+
+			<td className="px-4 py-3 text-center">
+				{isEditMode ? (
+					<div className="flex items-center justify-center">
+						<Checkbox
+							checked={goal.confirmed}
+							onCheckedChange={(checked) => onUpdate(goal.id, { confirmed: !!checked })}
+							className="w-5 h-5"
+						/>
+					</div>
+				) : (
+					<div className="flex items-center justify-center">
+						{goal.confirmed ? (
+							<CheckCircle className="w-5 h-5 text-green-500" />
+						) : (
+							<div className="w-5 h-5 border-2 border-gray-300 rounded" />
+						)}
+					</div>
+				)}
+			</td>
+
+			{isEditMode && (
+				<td className="px-4 py-3 text-center">
+					<Button
+						onClick={() => onDelete(goal.id)}
+						size="sm"
+						className="bg-secondary-600 hover:bg-secondary-700"
+					>
+						<Trash2 className="h-4 w-4" />
+					</Button>
+				</td>
+			)}
+		</tr>
+	);
 }
 
 export default function ProjectGoalTable({
@@ -26,8 +131,23 @@ export default function ProjectGoalTable({
 	isEditMode,
 	onUpdate,
 	onDelete,
-	onAdd
+	onAdd,
+	onReorder
 }: ProjectGoalTableProps) {
+	const { items, handleDragEnd, updateItems } = useDraggableTable(data, onReorder);
+
+	const sensors = useSensors(
+		useSensor(PointerSensor),
+		useSensor(KeyboardSensor, {
+			coordinateGetter: sortableKeyboardCoordinates
+		})
+	);
+
+	// data가 변경되면 items 업데이트
+	useEffect(() => {
+		updateItems(data);
+	}, [data, updateItems]);
+
 	return (
 		<div className="space-y-3 sm:space-y-4">
 			<div className="flex items-center justify-between">
@@ -46,108 +166,70 @@ export default function ProjectGoalTable({
 
 			{/* 데스크톱 테이블 뷰 */}
 			<div className="hidden lg:block border rounded-lg overflow-hidden">
-				<table className="w-full">
-					<thead className="bg-gray-50 border-b">
-						<tr>
-							<th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								카테고리 <span className="text-red-500">*</span>
-							</th>
-							<th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								목표 <span className="text-red-500">*</span>
-							</th>
-							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-								확인
-							</th>
-							{isEditMode && (
-								<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-									작업
-								</th>
-							)}
-						</tr>
-					</thead>
-
-					<tbody className="bg-white divide-y divide-gray-200">
-						{data.length === 0 ? (
+				<DndContext
+					sensors={sensors}
+					collisionDetection={closestCenter}
+					onDragEnd={handleDragEnd}
+				>
+					<table className="w-full">
+						<thead className="bg-gray-50 border-b">
 							<tr>
-								<td colSpan={isEditMode ? 4 : 3} className="px-4 py-8 text-center text-gray-500">
-									{isEditMode ? '목표 추가 버튼을 클릭하여 프로젝트 목표를 추가하세요.' : '등록된 목표가 없습니다.'}
-								</td>
+								{isEditMode && (
+									<th className="w-[50px]"></th>
+								)}
+								<th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+									카테고리 <span className="text-red-500">*</span>
+								</th>
+								<th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+									목표 <span className="text-red-500">*</span>
+								</th>
+								<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+									확인
+								</th>
+								{isEditMode && (
+									<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+										작업
+									</th>
+								)}
 							</tr>
-						) : (
-							data.map((goal) => (
-								<tr key={goal.id} className="hover">
-									<td className="px-4 py-3">
-										{isEditMode ? (
-											<Input
-												value={goal.category || ''}
-												onChange={(e) => onUpdate(goal.id, { category: e.target.value })}
-												placeholder="학습"
-												className="w-full h-8"
-											/>
-										) : (
-											<span className="text-sm text-gray-900">{goal.category || '-'}</span>
-										)}
-									</td>
+						</thead>
 
-									<td className="px-4 py-3">
-										{isEditMode ? (
-											<Input
-												value={goal.goal || ''}
-												onChange={(e) => onUpdate(goal.id, { goal: e.target.value })}
-												placeholder="구체적인 목표 입력"
-												className="w-full h-8"
-											/>
-										) : (
-											<span className="text-sm text-gray-900">{goal.goal || '-'}</span>
-										)}
+						<tbody className="bg-white divide-y divide-gray-200">
+							{items.length === 0 ? (
+								<tr>
+									<td colSpan={isEditMode ? 5 : 3} className="px-4 py-8 text-center text-gray-500">
+										{isEditMode ? '목표 추가 버튼을 클릭하여 프로젝트 목표를 추가하세요.' : '등록된 목표가 없습니다.'}
 									</td>
-
-									<td className="px-4 py-3 text-center">
-										{isEditMode ? (
-											<div className="flex items-center justify-center">
-												<Checkbox
-													checked={goal.confirmed}
-													onCheckedChange={(checked) => onUpdate(goal.id, { confirmed: !!checked })}
-													className="w-5 h-5"
-												/>
-											</div>
-										) : (
-											<div className="flex items-center justify-center">
-												{goal.confirmed ? (
-													<CheckCircle className="w-5 h-5 text-green-500" />
-												) : (
-													<div className="w-5 h-5 border-2 border-gray-300 rounded" />
-												)}
-											</div>
-										)}
-									</td>
-
-									{isEditMode && (
-										<td className="px-4 py-3 text-center">
-											<Button
-												onClick={() => onDelete(goal.id)}
-												size="sm"
-												className="bg-secondary-600 hover:bg-secondary-700"
-											>
-												<Trash2 className="h-4 w-4" />
-											</Button>
-										</td>
-									)}
 								</tr>
-							))
-						)}
-					</tbody>
-				</table>
+							) : (
+								<SortableContext
+									items={items.map(item => item.id)}
+									strategy={verticalListSortingStrategy}
+								>
+									{items.map((goal) => (
+										<DraggableGoalRow
+											key={goal.id}
+											goal={goal}
+											isEditMode={isEditMode}
+											onUpdate={onUpdate}
+											onDelete={onDelete}
+										/>
+									))}
+								</SortableContext>
+							)}
+						</tbody>
+					</table>
+				</DndContext>
 			</div>
 
 			{/* 모바일 카드 뷰 */}
 			<div className="block lg:hidden space-y-3 sm:space-y-4">
-				{data.length === 0 ? (
+				{items.length === 0 ? (
 					<div className="text-center py-8 text-gray-500">
 						{isEditMode ? '목표 추가 버튼을 클릭하여 프로젝트 목표를 추가하세요.' : '등록된 목표가 없습니다.'}
 					</div>
 				) : (
-					data.map((goal) => (
+					items.map((goal) => (
 						<div key={goal.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
 							{/* 카테고리 */}
 							<div>
@@ -219,9 +301,9 @@ export default function ProjectGoalTable({
 				)}
 			</div>
 
-			{data.length > 0 && (
+			{items.length > 0 && (
 				<div className="text-sm text-gray-500 text-right">
-					총 {data.length}개의 목표
+					총 {items.length}개의 목표
 				</div>
 			)}
 		</div>

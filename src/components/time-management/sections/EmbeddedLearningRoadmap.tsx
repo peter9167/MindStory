@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import HoursTimePicker from '@/components/ui/hours-time-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MultiDateSelector } from '@/components/ui/multi-date-selector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
 	Table,
@@ -23,6 +24,7 @@ import {
 	TableHeader,
 	TableRow,
 } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { useSubjectStudySync } from '@/contexts/SubjectStudySyncContext';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import {
@@ -51,7 +53,6 @@ import {
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { MultiDateSelector } from '@/components/ui/multi-date-selector';
 
 interface EmbeddedLearningRoadmapProps {
 	isEditMode: boolean;
@@ -734,8 +735,8 @@ export default function EmbeddedLearningRoadmap({
 															<Input
 																value={row.subject}
 																onChange={(e) => handleUpdateSubjectStudy(row.id, { subject: e.target.value })}
-																placeholder="과목명 입력"
-																className="h-9"
+																placeholder="과목"
+																className="h-9 w-14"
 															/>
 														)}
 													</div>
@@ -765,14 +766,14 @@ export default function EmbeddedLearningRoadmap({
 											{/* 학습내용 */}
 											<TableCell>
 												{isEditMode ? (
-													<Input
+													<Textarea
 														value={row.learningContent}
 														onChange={(e) => handleUpdateSubjectStudy(row.id, { learningContent: e.target.value })}
 														placeholder="학습내용"
-														className="h-9"
+														className="min-h-[100px] resize-none"
 													/>
 												) : (
-													<div className="text-sm">
+													<div className="text-sm whitespace-pre-wrap">
 														{row.learningContent || '-'}
 													</div>
 												)}
@@ -867,7 +868,7 @@ export default function EmbeddedLearningRoadmap({
 
 											{/* 삭제 버튼 */}
 											{isEditMode && (
-												<TableCell>
+												<TableCell className="text-right">
 													<Button
 														onClick={() => handleDeleteSubjectStudy(row.id)}
 														variant="outline"
@@ -932,8 +933,8 @@ export default function EmbeddedLearningRoadmap({
 														<Input
 															value={row.subject}
 															onChange={(e) => handleUpdateSubjectStudy(row.id, { subject: e.target.value })}
-															placeholder="과목명 입력"
-															className="text-sm"
+															placeholder="과목"
+															className="text-sm w-14"
 														/>
 													)}
 												</div>
@@ -961,14 +962,14 @@ export default function EmbeddedLearningRoadmap({
 										<div>
 											<Label className="text-xs text-gray-600 mb-1">학습내용</Label>
 											{isEditMode ? (
-												<Input
+												<Textarea
 													value={row.learningContent}
 													onChange={(e) => handleUpdateSubjectStudy(row.id, { learningContent: e.target.value })}
 													placeholder="학습내용"
-													className="text-sm"
+													className="text-sm min-h-[100px] resize-none"
 												/>
 											) : (
-												<div className="text-sm text-gray-900">{row.learningContent || '-'}</div>
+												<div className="text-sm text-gray-900 whitespace-pre-wrap">{row.learningContent || '-'}</div>
 											)}
 										</div>
 
@@ -1278,7 +1279,7 @@ export default function EmbeddedLearningRoadmap({
 
 											{/* 삭제 버튼 */}
 											{isEditMode && (
-												<TableCell>
+												<TableCell className="text-right">
 													<Button
 														onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
 														variant="outline"

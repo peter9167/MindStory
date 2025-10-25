@@ -105,7 +105,13 @@ export async function PUT(req: NextRequest) {
                 selfStudyStory: item.selfStudyStory?.trim() || null,
                 coreTalk: item.coreTalk?.trim() || null,
                 meta: item.meta?.trim() || null,
-                reflection: item.reflection?.trim() || null
+                reflection: item.reflection?.trim() || null,
+                previewScore: item.previewScore,
+                noteScore: item.noteScore,
+                reviewScore: item.reviewScore,
+                understandingScore: item.understandingScore,
+                memoryScore: item.memoryScore,
+                mediaScore: item.mediaScore
               },
               create: {
                 id: item.id,
@@ -124,7 +130,13 @@ export async function PUT(req: NextRequest) {
                 coreTalk: item.coreTalk?.trim() || null,
                 meta: item.meta?.trim() || null,
                 reflection: item.reflection?.trim() || null,
-                sourceWeeklyPlanId: item.sourceWeeklyPlanId || null
+                sourceWeeklyPlanId: item.sourceWeeklyPlanId || null,
+                previewScore: item.previewScore,
+                noteScore: item.noteScore,
+                reviewScore: item.reviewScore,
+                understandingScore: item.understandingScore,
+                memoryScore: item.memoryScore,
+                mediaScore: item.mediaScore
               }
             })
           )
@@ -234,7 +246,13 @@ export async function POST(req: NextRequest) {
           coreTalk: null,
           meta: null,
           reflection: null,
-          sourceWeeklyPlanId: item.id
+          sourceWeeklyPlanId: item.id,
+          previewScore: null,
+          noteScore: null,
+          reviewScore: null,
+          understandingScore: null,
+          memoryScore: null,
+          mediaScore: null
         }))
       });
     }

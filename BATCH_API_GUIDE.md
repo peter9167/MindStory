@@ -148,7 +148,7 @@ export const POST = createBatchApiHandler({
   modelName: 'studySubject',
   validate: (data, operation) => {
     if (operation === 'create' && !data.subject?.trim()) {
-      return '과목명은 필수입니다.';
+      return '과목은 필수입니다.';
     }
     return null;
   },

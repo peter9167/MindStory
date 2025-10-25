@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -11,20 +11,97 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, GripVertical } from 'lucide-react';
 import { TimeSlot, DayOfWeek } from '@/types/time-management';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { arrayMove } from '@dnd-kit/sortable';
 
 interface WeeklyTimeSlotTableProps {
   timeSlots: TimeSlot[];
   isEditMode: boolean;
   onUpdate: (id: string, updatedSlot: Partial<TimeSlot>) => void;
   onDelete: (id: string) => void;
+  onReorder?: (rows: TimeSlotRow[]) => void;
   isLoading?: boolean;
 }
 
 interface TimeSlotRow {
+  id: string; // 고유 ID 추가
   timeSlot: string; // "07:00-08:00" 형태
   slots: { [key in DayOfWeek]?: TimeSlot };
+}
+
+// 드래그 가능한 시간 슬롯 행 컴포넌트
+function DraggableTimeSlotRow({
+  row,
+  dayFields,
+  isEditMode,
+  renderCell,
+  onDelete
+}: {
+  row: TimeSlotRow;
+  dayFields: { key: DayOfWeek; label: string }[];
+  isEditMode: boolean;
+  renderCell: (row: TimeSlotRow, day: DayOfWeek) => React.ReactNode;
+  onDelete: (id: string) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({ id: row.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1
+  };
+
+  return (
+    <TableRow ref={setNodeRef} style={style} className={`hover:bg-gray-50/50 ${isDragging ? 'z-50' : ''}`}>
+      {isEditMode && (
+        <TableCell className="px-2 py-4 cursor-grab active:cursor-grabbing w-[50px]">
+          <div {...attributes} {...listeners}>
+            <GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+          </div>
+        </TableCell>
+      )}
+      <TableCell className="font-medium text-center text-sm bg-gray-50/50">
+        {row.timeSlot}
+      </TableCell>
+      {dayFields.map((day) => (
+        <TableCell key={day.key} className="p-2 vertical-align-top">
+          {renderCell(row, day.key)}
+        </TableCell>
+      ))}
+      {isEditMode && (
+        <TableCell className="text-center vertical-align-top">
+          <div className="flex flex-col items-center space-y-1 pt-2">
+            {dayFields.map((day) => {
+              const slot = row.slots[day.key];
+              return slot ? (
+                <Button
+                  key={day.key}
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onDelete(slot.id)}
+                  className="h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                  title={`${day.label}요일 슬롯 삭제`}
+                >
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              ) : null;
+            })}
+          </div>
+        </TableCell>
+      )}
+    </TableRow>
+  );
 }
 
 export default function WeeklyTimeSlotTable({
@@ -32,6 +109,7 @@ export default function WeeklyTimeSlotTable({
   isEditMode,
   onUpdate,
   onDelete,
+  onReorder,
   isLoading = false
 }: WeeklyTimeSlotTableProps) {
   const [editingCell, setEditingCell] = useState<{ slotId: string; field: string } | null>(null);
@@ -48,7 +126,7 @@ export default function WeeklyTimeSlotTable({
   ];
 
   // TimeSlot들을 시간대별로 그룹화
-  const timeSlotRows = useMemo(() => {
+  const initialTimeSlotRows = useMemo(() => {
     const timeSlotMap = new Map<string, TimeSlotRow>();
 
     timeSlots.forEach(slot => {
@@ -56,6 +134,7 @@ export default function WeeklyTimeSlotTable({
 
       if (!timeSlotMap.has(timeKey)) {
         timeSlotMap.set(timeKey, {
+          id: timeKey, // ID 추가
           timeSlot: timeKey,
           slots: {}
         });
@@ -72,6 +151,37 @@ export default function WeeklyTimeSlotTable({
       return timeA.localeCompare(timeB);
     });
   }, [timeSlots]);
+
+  const [timeSlotRows, setTimeSlotRows] = useState<TimeSlotRow[]>(initialTimeSlotRows);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates
+    })
+  );
+
+  // timeSlots가 변경되면 rows 업데이트
+  useEffect(() => {
+    setTimeSlotRows(initialTimeSlotRows);
+  }, [initialTimeSlotRows]);
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      setTimeSlotRows((items) => {
+        const oldIndex = items.findIndex((item) => item.id === active.id);
+        const newIndex = items.findIndex((item) => item.id === over.id);
+
+        const newItems = arrayMove(items, oldIndex, newIndex);
+        if (onReorder) {
+          onReorder(newItems);
+        }
+        return newItems;
+      });
+    }
+  };
 
   const startEdit = useCallback((slotId: string, field: string, currentValue: string) => {
     if (!isEditMode) return;
@@ -264,56 +374,47 @@ export default function WeeklyTimeSlotTable({
   return (
     <div className="w-full">
       <div className="max-h-[600px] overflow-y-auto">
-        <Table className="table-fixed w-full">
-          <TableHeader>
-            <TableRow className="bg-gray-50">
-              <TableHead className="w-[100px] font-semibold text-center">시간</TableHead>
-              {dayFields.map((day) => (
-                <TableHead key={day.key} className="text-center font-semibold min-w-[140px]">
-                  {day.label}
-                </TableHead>
-              ))}
-              {isEditMode && (
-                <TableHead className="w-[60px] text-center">관리</TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {timeSlotRows.map((row) => (
-              <TableRow key={row.timeSlot} className="hover:bg-gray-50/50">
-                <TableCell className="font-medium text-center text-sm bg-gray-50/50">
-                  {row.timeSlot}
-                </TableCell>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <Table className="table-fixed w-full">
+            <TableHeader>
+              <TableRow className="bg-gray-50">
+                {isEditMode && (
+                  <TableHead className="w-[50px]"></TableHead>
+                )}
+                <TableHead className="w-[100px] font-semibold text-center">시간</TableHead>
                 {dayFields.map((day) => (
-                  <TableCell key={day.key} className="p-2 vertical-align-top">
-                    {renderCell(row, day.key)}
-                  </TableCell>
+                  <TableHead key={day.key} className="text-center font-semibold min-w-[140px]">
+                    {day.label}
+                  </TableHead>
                 ))}
                 {isEditMode && (
-                  <TableCell className="text-center vertical-align-top">
-                    <div className="flex flex-col items-center space-y-1 pt-2">
-                      {dayFields.map((day) => {
-                        const slot = row.slots[day.key];
-                        return slot ? (
-                          <Button
-                            key={day.key}
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => onDelete(slot.id)}
-                            className="h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
-                            title={`${day.label}요일 슬롯 삭제`}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        ) : null;
-                      })}
-                    </div>
-                  </TableCell>
+                  <TableHead className="w-[60px] text-center">관리</TableHead>
                 )}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              <SortableContext
+                items={timeSlotRows.map(row => row.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                {timeSlotRows.map((row) => (
+                  <DraggableTimeSlotRow
+                    key={row.id}
+                    row={row}
+                    dayFields={dayFields}
+                    isEditMode={isEditMode}
+                    renderCell={renderCell}
+                    onDelete={onDelete}
+                  />
+                ))}
+              </SortableContext>
+            </TableBody>
+          </Table>
+        </DndContext>
       </div>
     </div>
   );

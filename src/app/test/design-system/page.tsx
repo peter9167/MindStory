@@ -333,7 +333,7 @@ export default function DesignSystemTest() {
 				onClose={() => setValidationModalOpen(false)}
 				title="학습 현황 저장 불가"
 				items={[
-					'1번째 항목: 과목명이 비어있습니다',
+					'1번째 항목: 과목이 비어있습니다',
 					'1번째 항목: 교재명(출판사)이 비어있습니다',
 					'2번째 항목: 목적이 비어있습니다',
 					'2번째 항목: 주간 평균시간이 비어있습니다',

@@ -60,36 +60,21 @@ export default function DailyPlanDetailModal({
 							value={plan.coreTalk || ''}
 							onChange={(e) => onUpdate('coreTalk', e.target.value)}
 							placeholder="핵심 talk를 입력하세요..."
-							rows={4}
+							rows={8}
 							className="resize-none"
 						/>
 					</div>
 
-					{/* 메타 */}
-					<div className="space-y-2">
-						<Label htmlFor="meta" className="text-sm font-medium">
-							메타
-						</Label>
-						<Textarea
-							id="meta"
-							value={plan.meta || ''}
-							onChange={(e) => onUpdate('meta', e.target.value)}
-							placeholder="메타 정보를 입력하세요..."
-							rows={4}
-							className="resize-none"
-						/>
-					</div>
-
-					{/* 성찰 */}
+					{/* 메타인지 학습회고 */}
 					<div className="space-y-2">
 						<Label htmlFor="reflection" className="text-sm font-medium">
-							성찰
+							메타인지 학습회고
 						</Label>
 						<Textarea
 							id="reflection"
 							value={plan.reflection || ''}
 							onChange={(e) => onUpdate('reflection', e.target.value)}
-							placeholder="성찰 내용을 입력하세요..."
+							placeholder="메타인지 학습회고를 입력하세요..."
 							rows={4}
 							className="resize-none"
 						/>

@@ -9,7 +9,7 @@ export type PlanType = 'monthly' | 'weekly' | 'daily';
 export interface SubjectContent {
 	id: string;
 	monthlyPlanId: string;
-	subject: string; // 과목명
+	subject: string; // 과목
 	textbook?: string; // 교재명(출판사)
 	learningContent?: string; // 학습 내용
 	startTime?: number | null; // 시작시간 (분 단위)
@@ -95,6 +95,12 @@ export interface DailyPlan {
 	meta?: string | null;
 	reflection?: string | null;
 	sourceWeeklyPlanId?: string | null;
+	previewScore?: number | null; // 예습 (1-5)
+	noteScore?: number | null; // 필기 (1-5)
+	reviewScore?: number | null; // 복습 (1-5)
+	understandingScore?: number | null; // 이해 (1-5)
+	memoryScore?: number | null; // 기억 (1-5)
+	mediaScore?: number | null; // 미디어 (1-5)
 	createdAt?: string;
 	updatedAt?: string;
 }
@@ -132,7 +138,7 @@ export interface MonthlyPlanListResponse {
 // FullCalendar 이벤트용 타입
 export interface MonthlyPlanCalendarEvent {
 	id: string;
-	title: string; // 과목명 요약 표시
+	title: string; // 과목 요약 표시
 	date: string; // YYYY-MM-DD
 	backgroundColor?: string;
 	borderColor?: string;

@@ -11,6 +11,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import DailyPlanCard from './DailyPlanCard';
 import DailyPlanDetailModal from './DailyPlanDetailModal';
@@ -166,6 +173,14 @@ export default function DailyPlanView({
     [dailyPlanHandler]
   );
 
+  // 과목 순서 변경
+  const handleReorderPlans = useCallback(
+    (reorderedPlans: DailyPlan[]) => {
+      dailyPlanHandler.reorderItems(reorderedPlans);
+    },
+    [dailyPlanHandler]
+  );
+
   // 상세보기 모달 열기
   const handleOpenDetail = useCallback((plan: DailyPlan) => {
     setSelectedPlanForDetail(plan);
@@ -189,6 +204,25 @@ export default function DailyPlanView({
       );
     },
     [selectedPlanForDetail, handleUpdatePlan]
+  );
+
+  // 학습태도 업데이트 (모든 과목에 동일하게 적용)
+  const handleUpdateAttitude = useCallback(
+    (field: string, value: number | null) => {
+      dailyPlanHandler.data.forEach((plan) => {
+        dailyPlanHandler.updateItem(plan.id, { [field]: value });
+      });
+    },
+    [dailyPlanHandler]
+  );
+
+  // 현재 날짜의 학습태도 점수 가져오기 (첫 번째 항목 기준)
+  const getAttitudeScore = useCallback(
+    (field: string): number | null => {
+      if (dailyPlanHandler.data.length === 0) return null;
+      return (dailyPlanHandler.data[0] as any)[field] || null;
+    },
+    [dailyPlanHandler.data]
   );
 
   return (
@@ -215,6 +249,146 @@ export default function DailyPlanView({
           <div className="w-[100px]">{/* 공간 균형을 위한 빈 div */}</div>
         </div>
 
+        {/* 학습태도 선택 */}
+        {isEditMode && (
+          <div className="bg-primary-50 border border-primary-200 rounded-lg p-4 mb-4">
+            <h3 className="text-sm font-semibold text-gray-700 mb-3">학습태도</h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+              {/* 예습 */}
+              <div className="flex flex-col gap-1">
+                <label className="text-xs text-gray-600">예습</label>
+                <Select
+                  value={getAttitudeScore('previewScore')?.toString() || ''}
+                  onValueChange={(value) =>
+                    handleUpdateAttitude('previewScore', value ? parseInt(value) : null)
+                  }
+                >
+                  <SelectTrigger className="w-full h-9">
+                    <SelectValue placeholder="-" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[1, 2, 3, 4, 5].map((score) => (
+                      <SelectItem key={score} value={score.toString()}>
+                        {score}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* 필기 */}
+              <div className="flex flex-col gap-1">
+                <label className="text-xs text-gray-600">필기</label>
+                <Select
+                  value={getAttitudeScore('noteScore')?.toString() || ''}
+                  onValueChange={(value) =>
+                    handleUpdateAttitude('noteScore', value ? parseInt(value) : null)
+                  }
+                >
+                  <SelectTrigger className="w-full h-9">
+                    <SelectValue placeholder="-" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[1, 2, 3, 4, 5].map((score) => (
+                      <SelectItem key={score} value={score.toString()}>
+                        {score}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* 복습 */}
+              <div className="flex flex-col gap-1">
+                <label className="text-xs text-gray-600">복습</label>
+                <Select
+                  value={getAttitudeScore('reviewScore')?.toString() || ''}
+                  onValueChange={(value) =>
+                    handleUpdateAttitude('reviewScore', value ? parseInt(value) : null)
+                  }
+                >
+                  <SelectTrigger className="w-full h-9">
+                    <SelectValue placeholder="-" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[1, 2, 3, 4, 5].map((score) => (
+                      <SelectItem key={score} value={score.toString()}>
+                        {score}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* 이해 */}
+              <div className="flex flex-col gap-1">
+                <label className="text-xs text-gray-600">이해</label>
+                <Select
+                  value={getAttitudeScore('understandingScore')?.toString() || ''}
+                  onValueChange={(value) =>
+                    handleUpdateAttitude('understandingScore', value ? parseInt(value) : null)
+                  }
+                >
+                  <SelectTrigger className="w-full h-9">
+                    <SelectValue placeholder="-" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[1, 2, 3, 4, 5].map((score) => (
+                      <SelectItem key={score} value={score.toString()}>
+                        {score}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* 기억 */}
+              <div className="flex flex-col gap-1">
+                <label className="text-xs text-gray-600">기억</label>
+                <Select
+                  value={getAttitudeScore('memoryScore')?.toString() || ''}
+                  onValueChange={(value) =>
+                    handleUpdateAttitude('memoryScore', value ? parseInt(value) : null)
+                  }
+                >
+                  <SelectTrigger className="w-full h-9">
+                    <SelectValue placeholder="-" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[1, 2, 3, 4, 5].map((score) => (
+                      <SelectItem key={score} value={score.toString()}>
+                        {score}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* 미디어 */}
+              <div className="flex flex-col gap-1">
+                <label className="text-xs text-gray-600">미디어</label>
+                <Select
+                  value={getAttitudeScore('mediaScore')?.toString() || ''}
+                  onValueChange={(value) =>
+                    handleUpdateAttitude('mediaScore', value ? parseInt(value) : null)
+                  }
+                >
+                  <SelectTrigger className="w-full h-9">
+                    <SelectValue placeholder="-" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[1, 2, 3, 4, 5].map((score) => (
+                      <SelectItem key={score} value={score.toString()}>
+                        {score}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* 일일 계획 카드 */}
         <DailyPlanCard
           date={selectedDate}
@@ -224,6 +398,7 @@ export default function DailyPlanView({
           onRemovePlan={handleRemovePlan}
           onUpdatePlan={handleUpdatePlan}
           onOpenDetail={handleOpenDetail}
+          onReorder={handleReorderPlans}
           isEditMode={isEditMode}
         />
       </div>
@@ -250,7 +425,7 @@ export default function DailyPlanView({
               <br />
               • 이후 수정은 각자 독립적으로 관리됩니다.
               <br />
-              • 실행순서, 진행도, 상세 내용을 추가로 입력할 수 있습니다.
+              • 진행도, 상세 내용을 추가로 입력할 수 있습니다.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

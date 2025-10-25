@@ -7,6 +7,8 @@ export interface StrategicSubjectSelection {
   examType: string;
   educationStage: string;
   ratingSystem: string;
+  otherSubjectsText: string | null;
+  totalScore: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -18,6 +20,8 @@ export interface CreateStrategicSubjectSelectionData {
   examType: string;
   educationStage: string;
   ratingSystem: string;
+  otherSubjectsText?: string | null;
+  totalScore?: string | null;
 }
 
 const BASE_URL = '/api/time-management/strategic-subject-selections';

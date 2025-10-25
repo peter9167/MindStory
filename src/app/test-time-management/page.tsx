@@ -50,7 +50,7 @@ export default function TestTimeManagement() {
 	// 새 학습 현황 추가
 	const addStudySubject = async () => {
 		if (!newSubject.trim() || !newTextbook.trim()) {
-			toast.error('과목명과 교재명(출판사)을 입력해주세요.');
+			toast.error('과목과 교재명(출판사)을 입력해주세요.');
 			return;
 		}
 
@@ -144,7 +144,7 @@ export default function TestTimeManagement() {
 						<div className="border-b pb-4">
 							<div className="grid grid-cols-2 gap-2 mb-2">
 								<Input
-									placeholder="과목명"
+									placeholder="과목"
 									value={newSubject}
 									onChange={(e) => setNewSubject(e.target.value)}
 								/>

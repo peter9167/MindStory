@@ -16,10 +16,14 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { formatMinutesToTimeString } from '@/lib/time-utils';
-import { Check, ChevronDown, ChevronUp, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Trash2, X, GripVertical } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ObservationRow } from './SelfObservationManager';
 import { DEFAULT_CATEGORIES, type ActivityCategory } from '@/lib/constants/activity-categories';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { arrayMove } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 // 시간 슬롯 정보
 interface TimeSlotInfo {
@@ -30,6 +34,7 @@ interface TimeSlotInfo {
 
 // 활동별 그룹 인터페이스
 interface ActivityGroup {
+	id: string;                    // 그룹 고유 ID (드래그용)
 	activity: string;              // 활동명
 	timeSlots: TimeSlotInfo[];     // 시간 목록 (여러 개)
 	totalMinutes: number;          // 총 합계 시간 (분)
@@ -81,8 +86,48 @@ interface SelfObservationTableProps {
 	onUpdate: (id: string, updatedRow: Partial<ObservationRow>) => void;
 	onSimpleUpdate: (id: string, updates: { obstacleFactors?: string | null; conversionMethod?: string | null }) => void;
 	onDelete: (id: string) => void;
+	onAddTimeSlot: () => void;
+	onReorder?: (items: ObservationRow[]) => void;
 }
 
+// 드래그 가능한 그룹 행 컴포넌트
+function DraggableGroupRow({
+	groupId,
+	isEditMode,
+	children
+}: {
+	groupId: string;
+	isEditMode: boolean;
+	children: React.ReactNode;
+}) {
+	const {
+		attributes,
+		listeners,
+		setNodeRef,
+		transform,
+		transition,
+		isDragging
+	} = useSortable({ id: groupId });
+
+	const style = {
+		transform: CSS.Transform.toString(transform),
+		transition,
+		opacity: isDragging ? 0.5 : 1
+	};
+
+	return (
+		<tr ref={setNodeRef} style={style} className={`hover:bg-gray-50 ${isDragging ? 'z-50' : ''}`}>
+			{isEditMode && (
+				<td className="px-2 py-3 cursor-grab active:cursor-grabbing align-top">
+					<div {...attributes} {...listeners} className="pt-[50px]">
+						<GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+					</div>
+				</td>
+			)}
+			{children}
+		</tr>
+	);
+}
 
 export default function SelfObservationTable({
 	data,
@@ -91,7 +136,9 @@ export default function SelfObservationTable({
 	isEditMode,
 	onUpdate,
 	onSimpleUpdate,
-	onDelete
+	onDelete,
+	onAddTimeSlot,
+	onReorder
 }: SelfObservationTableProps) {
 	// 직접 입력 관리를 위한 state
 	const [customInputs, setCustomInputs] = useState<Record<string, string>>({});
@@ -155,6 +202,7 @@ export default function SelfObservationTable({
 			if (!groups.has(activity)) {
 				// 첫 번째 레코드의 값을 그룹 대표값으로 사용
 				groups.set(activity, {
+					id: `group-${activity}`, // 그룹 고유 ID
 					activity,
 					timeSlots: [],
 					totalMinutes: 0,
@@ -183,6 +231,59 @@ export default function SelfObservationTable({
 
 		return Array.from(groups.values());
 	}, [sortedData]);
+
+	// 드래그 앤 드롭용 상태 및 센서
+	const [orderedGroups, setOrderedGroups] = useState<ActivityGroup[]>(groupedData);
+
+	const sensors = useSensors(
+		useSensor(PointerSensor),
+		useSensor(KeyboardSensor, {
+			coordinateGetter: sortableKeyboardCoordinates
+		})
+	);
+
+	// groupedData가 변경되면 orderedGroups 업데이트
+	useEffect(() => {
+		setOrderedGroups(groupedData);
+	}, [groupedData]);
+
+	/**
+	 * 드래그 종료 이벤트 핸들러
+	 */
+	const handleDragEnd = useCallback((event: DragEndEvent) => {
+		const { active, over } = event;
+
+		if (!over || active.id === over.id) {
+			return;
+		}
+
+		setOrderedGroups((currentGroups) => {
+			const oldIndex = currentGroups.findIndex((group) => group.id === active.id);
+			const newIndex = currentGroups.findIndex((group) => group.id === over.id);
+
+			if (oldIndex === -1 || newIndex === -1) {
+				return currentGroups;
+			}
+
+			const reorderedGroups = arrayMove(currentGroups, oldIndex, newIndex);
+
+			// 그룹 순서가 변경되면 전체 데이터도 재정렬
+			if (onReorder) {
+				const reorderedData: ObservationRow[] = [];
+				reorderedGroups.forEach((group) => {
+					group.timeSlots.forEach((slot) => {
+						const record = data.find(r => r.id === slot.id);
+						if (record) {
+							reorderedData.push(record);
+						}
+					});
+				});
+				onReorder(reorderedData);
+			}
+
+			return reorderedGroups;
+		});
+	}, [data, onReorder]);
 
 	/**
 	 * 셀 값 업데이트 핸들러
@@ -545,23 +646,33 @@ export default function SelfObservationTable({
 		<div className="space-y-4">
 			{/* 데스크톱 테이블 뷰 */}
 			<div className="hidden md:block overflow-x-auto border rounded-md">
-				<Table>
-					<TableHeader>
-						<TableRow className="bg-gray-50">
-							<TableHead className="text-center font-semibold min-w-[120px]">활동</TableHead>
-							<TableHead className="text-center font-semibold min-w-[300px]" colSpan={2}>시간 및 작업</TableHead>
-							<TableHead className="text-center font-semibold min-w-[100px]">만족</TableHead>
-							<TableHead className="text-center font-semibold min-w-[200px]">요인 분석</TableHead>
-							<TableHead className="text-center font-semibold min-w-[200px]">개선 방법</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{groupedData.map((group) => {
+				<DndContext
+					sensors={sensors}
+					collisionDetection={closestCenter}
+					onDragEnd={handleDragEnd}
+				>
+					<Table>
+						<TableHeader>
+							<TableRow className="bg-gray-50">
+								{isEditMode && <TableHead className="w-[50px]"></TableHead>}
+								<TableHead className="text-center font-semibold min-w-[120px]">활동</TableHead>
+								<TableHead className="text-center font-semibold min-w-[300px]" colSpan={2}>시간 및 작업</TableHead>
+								<TableHead className="text-center font-semibold min-w-[100px]">만족</TableHead>
+								<TableHead className="text-center font-semibold min-w-[200px]">요인 분석</TableHead>
+								<TableHead className="text-center font-semibold min-w-[200px]">개선 방법</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							<SortableContext
+								items={orderedGroups.map(group => group.id)}
+								strategy={verticalListSortingStrategy}
+							>
+								{orderedGroups.map((group) => {
 							// 첫 번째 슬롯의 레코드 데이터 (활동명, custom input 용도)
 							const firstRecord = sortedData.find(r => r.id === group.timeSlots[0]?.id);
 
 							return (
-								<TableRow key={group.activity} className="hover:bg-gray-50">
+								<DraggableGroupRow key={group.id} groupId={group.id} isEditMode={isEditMode}>
 									{/* 활동 내용 */}
 									<TableCell className="align-top">
 										{/* 총합시간 헤더 높이만큼 여백 추가 */}
@@ -791,11 +902,13 @@ export default function SelfObservationTable({
 											</div>
 										)}
 									</TableCell>
-								</TableRow>
+								</DraggableGroupRow>
 							);
 						})}
+							</SortableContext>
 					</TableBody>
 				</Table>
+				</DndContext>
 			</div>
 
 			{/* 모바일 카드 뷰 */}

@@ -15,7 +15,7 @@ import StudyStatusTable from './StudyStatusTable';
  * 학습 현황 데이터 구조
  * @interface StudyStatus
  * @property {string} id - 고유 식별자
- * @property {string} subject - 과목명
+ * @property {string} subject - 과목
  * @property {string} textbook - 교재명(출판사)
  * @property {string} purpose - 학습 목적
  * @property {string} priority - 우선순위 (높음, 보통, 낮음)

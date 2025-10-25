@@ -318,7 +318,7 @@ export default function TestToastPage() {
 						<Button
 							onClick={() =>
 								toast.warning('검증 오류', {
-									description: '필수 항목을 입력해주세요:\n• 과목명\n• 교재명(출판사)\n• 시작일',
+									description: '필수 항목을 입력해주세요:\n• 과목\n• 교재명(출판사)\n• 시작일',
 									duration: 5000,
 									action: {
 										label: '확인',

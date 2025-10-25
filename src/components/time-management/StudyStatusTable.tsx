@@ -22,6 +22,11 @@ import {
 import { parseMinutesToDate } from '@/lib/time-utils';
 import type { StudySubject } from '@/types/time-management';
 import { Trash2 } from 'lucide-react';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { useDraggableTable } from '@/hooks/useDraggableTable';
+import { DraggableTableRow } from '@/components/ui/draggable-table-row';
+import { useEffect } from 'react';
 
 /**
  * StudyStatusTable 컴포넌트 Props
@@ -31,6 +36,7 @@ interface StudyStatusTableProps {
 	isEditMode: boolean;
 	onUpdate: (id: string, updatedItem: Partial<StudySubject>) => void;
 	onDelete: (id: string) => Promise<void>;
+	onReorder?: (items: StudySubject[]) => void;
 }
 
 /**
@@ -49,8 +55,23 @@ export default function StudyStatusTable({
 	data,
 	isEditMode,
 	onUpdate,
-	onDelete
+	onDelete,
+	onReorder
 }: StudyStatusTableProps) {
+	const { items, handleDragEnd, updateItems } = useDraggableTable(data, onReorder);
+
+	const sensors = useSensors(
+		useSensor(PointerSensor),
+		useSensor(KeyboardSensor, {
+			coordinateGetter: sortableKeyboardCoordinates
+		})
+	);
+
+	// data가 변경되면 items 업데이트
+	useEffect(() => {
+		updateItems(data);
+	}, [data, updateItems]);
+
 	/**
 	 * 편집 데이터를 부모 컴포넌트에 전달
 	 */
@@ -71,51 +92,63 @@ export default function StudyStatusTable({
 			{/* 데스크톱 테이블 뷰 */}
 			<div className="hidden lg:block">
 				<div className="border rounded-md">
-					<Table>
-						<TableHeader>
-							<TableRow className="hover:bg-transparent">
-								<TableHead className="text-center">
-									과목 <span className="text-red-500">*</span>
-								</TableHead>
-								<TableHead className="text-center">
-									교재명(출판사) <span className="text-red-500">*</span>
-								</TableHead>
-								<TableHead className="text-center">
-									목적 <span className="text-red-500">*</span>
-								</TableHead>
-								<TableHead className="text-center">
-									우선순위 <span className="text-red-500">*</span>
-								</TableHead>
-								<TableHead className="text-center">
-									주간 평균시간 <span className="text-red-500">*</span>
-								</TableHead>
-								<TableHead className="text-center">
-									역할 수행 <span className="text-red-500">*</span>
-								</TableHead>
-								<TableHead className="text-center">
-									학습기간
-								</TableHead>
-								{isEditMode && (
-									<TableHead className="text-center min-w-[80px]">
-										액션
+					<DndContext
+						sensors={sensors}
+						collisionDetection={closestCenter}
+						onDragEnd={handleDragEnd}
+					>
+						<Table>
+							<TableHeader>
+								<TableRow className="hover:bg-transparent">
+									{isEditMode && (
+										<TableHead className="w-[50px]"></TableHead>
+									)}
+									<TableHead className="text-center">
+										과목 <span className="text-red-500">*</span>
 									</TableHead>
-								)}
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{data.map((item) => {
-								const displayData = item;
+									<TableHead className="text-center">
+										교재명(출판사) <span className="text-red-500">*</span>
+									</TableHead>
+									<TableHead className="text-center">
+										목적 <span className="text-red-500">*</span>
+									</TableHead>
+									<TableHead className="text-center">
+										우선순위 <span className="text-red-500">*</span>
+									</TableHead>
+									<TableHead className="text-center">
+										주간 평균시간 <span className="text-red-500">*</span>
+									</TableHead>
+									<TableHead className="text-center">
+										역할 수행 <span className="text-red-500">*</span>
+									</TableHead>
+									<TableHead className="text-center">
+										학습기간
+									</TableHead>
+									{isEditMode && (
+										<TableHead className="text-center min-w-[80px]">
+											액션
+										</TableHead>
+									)}
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								<SortableContext
+									items={items.map(item => item.id)}
+									strategy={verticalListSortingStrategy}
+								>
+									{items.map((item) => {
+										const displayData = item;
 
-								return (
-									<TableRow key={item.id} className="hover:bg-transparent">
+										return (
+											<DraggableTableRow key={item.id} id={item.id} isEditMode={isEditMode} className="hover:bg-transparent">
 										{/* 과목 */}
 										<TableCell className="text-center">
 											{isEditMode ? (
 												<Input
 													value={displayData.subject}
 													onChange={(e) => handleEditChange(item.id, 'subject', e.target.value)}
-													className="min-w-[90px] text-sm text-center"
-													placeholder="과목명"
+													className="w-14 text-sm text-center"
+													placeholder="과목"
 												/>
 											) : (
 												<div className="text-sm text-gray-900 font-medium">
@@ -254,8 +287,8 @@ export default function StudyStatusTable({
 
 										{/* 액션 버튼들 (편집 모드에서만 표시) */}
 										{isEditMode && (
-											<TableCell className="text-center">
-												<div className="flex justify-center">
+											<TableCell className="text-right">
+												<div className="flex justify-end">
 													{/* 삭제 버튼 */}
 													<Button
 														onClick={() => handleDelete(item.id)}
@@ -267,14 +300,16 @@ export default function StudyStatusTable({
 												</div>
 											</TableCell>
 										)}
-									</TableRow>
+									</DraggableTableRow>
 								);
 							})}
-						</TableBody>
-					</Table>
+								</SortableContext>
+							</TableBody>
+						</Table>
+					</DndContext>
 
 					{/* 데이터가 없을 때 표시할 메시지 */}
-					{data.length === 0 && (
+					{items.length === 0 && (
 						<div className="text-center py-8 text-gray-500">
 							<p>등록된 학습 현황이 없습니다.</p>
 							{isEditMode && (
@@ -287,7 +322,7 @@ export default function StudyStatusTable({
 
 			{/* 모바일 카드 뷰 */}
 			<div className="block lg:hidden space-y-3 sm:space-y-4">
-				{data.length === 0 ? (
+				{items.length === 0 ? (
 					<div className="text-center py-8 text-gray-500">
 						<p>등록된 학습 현황이 없습니다.</p>
 						{isEditMode && (
@@ -295,7 +330,7 @@ export default function StudyStatusTable({
 						)}
 					</div>
 				) : (
-					data.map((item) => {
+					items.map((item) => {
 						const displayData = item;
 
 						return (
@@ -309,8 +344,8 @@ export default function StudyStatusTable({
 										<Input
 											value={displayData.subject}
 											onChange={(e) => handleEditChange(item.id, 'subject', e.target.value)}
-											className="text-sm"
-											placeholder="과목명"
+											className="w-14 text-sm"
+											placeholder="과목"
 										/>
 									) : (
 										<div className="text-sm text-gray-900 font-medium">

@@ -281,6 +281,8 @@ model StrategicSubjectSelection {
   examType              String                 @map("exam_type") @db.VarChar(50)
   educationStage        String                 @map("education_stage") @db.VarChar(50)
   ratingSystem          String                 @map("rating_system") @db.VarChar(20)
+  otherSubjectsText     String?                @map("other_subjects_text")
+  totalScore            String?                @map("total_score") @db.VarChar(50)
   createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   examScopes            ExamScope[]
@@ -300,8 +302,11 @@ model StrategicSubject {
   id                   String                    @id @default(uuid()) @db.Uuid
   strategicSelectionId String                    @map("strategic_selection_id") @db.Uuid
   subjectName          String                    @map("subject_name") @db.VarChar(100)
-  score                Int?
+  score                String?                   @db.VarChar(20)
   gradeLevel           String                    @map("grade_level") @db.VarChar(10)
+  grade                String?                   @db.VarChar(50)
+  semester             String?                   @db.VarChar(50)
+  examType             String?                   @map("exam_type") @db.VarChar(100)
   createdAt            DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
   strategicSelection   StrategicSubjectSelection @relation(fields: [strategicSelectionId], references: [id], onDelete: Cascade)
@@ -517,6 +522,12 @@ model DailyPlan {
   meta                String?
   reflection          String?
   sourceWeeklyPlanId  String?                @map("source_weekly_plan_id") @db.Uuid
+  previewScore        Int?                   @map("preview_score") @db.SmallInt
+  noteScore           Int?                   @map("note_score") @db.SmallInt
+  reviewScore         Int?                   @map("review_score") @db.SmallInt
+  understandingScore  Int?                   @map("understanding_score") @db.SmallInt
+  memoryScore         Int?                   @map("memory_score") @db.SmallInt
+  mediaScore          Int?                   @map("media_score") @db.SmallInt
   createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   user                User                   @relation(fields: [userId], references: [id], onDelete: Cascade)

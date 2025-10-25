@@ -43,7 +43,7 @@
 model StudySubject {
   id            String   @id @default(uuid()) @db.Uuid
   userId        String   @map("user_id") @db.Uuid
-  subject       String   @db.VarChar(100)        // 과목명
+  subject       String   @db.VarChar(100)        // 과목
   textbook      String   @db.VarChar(200)        // 교재명(출판사)
   purpose       String   @db.Text                // 학습 목적
   priority      Priority @default(MEDIUM)        // 우선순위
@@ -202,7 +202,7 @@ enum AttitudeType {
 model SubjectContent {
   id               String   @id @default(uuid()) @db.Uuid
   dailyStudyPlanId String   @map("daily_study_plan_id") @db.Uuid
-  subject          String   @db.VarChar(100)  // 과목명
+  subject          String   @db.VarChar(100)  // 과목
   content          String   @db.Text          // 학습 내용
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)

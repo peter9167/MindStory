@@ -3,15 +3,15 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
 } from '@/components/ui/table';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, GripVertical } from 'lucide-react';
 import { TimeScheduleRow } from '@/types/schedule';
 import {
   Select,
@@ -20,19 +20,100 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { useDraggableTable } from '@/hooks/useDraggableTable';
+import { CSS } from '@dnd-kit/utilities';
 
 interface FixedScheduleTableProps {
   data: TimeScheduleRow[];
   isEditMode: boolean;
   onUpdate: (id: string, updatedRow: Partial<TimeScheduleRow>) => void;
   onDelete: (id: string) => void;
+  onReorder?: (items: TimeScheduleRow[]) => void;
 }
 
-export default function FixedScheduleTable({ 
-  data, 
-  isEditMode, 
-  onUpdate, 
-  onDelete 
+// 드래그 가능한 스케줄 행 컴포넌트
+function DraggableScheduleRow({
+  row,
+  isEditMode,
+  dayFields,
+  renderCell,
+  onDelete
+}: {
+  row: TimeScheduleRow;
+  isEditMode: boolean;
+  dayFields: { key: string; label: string }[];
+  renderCell: (row: TimeScheduleRow, field: string) => React.ReactNode;
+  onDelete: (id: string) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({ id: row.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1
+  };
+
+  return (
+    <TableRow
+      ref={setNodeRef}
+      style={style}
+      className={`hover:bg-gray-50/50 ${row.isFixed ? 'bg-purple-50/30' : ''} ${isDragging ? 'z-50' : ''}`}
+    >
+      {isEditMode && !row.isFixed && (
+        <TableCell className="px-2 py-4 cursor-grab active:cursor-grabbing w-[50px]">
+          <div {...attributes} {...listeners}>
+            <GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+          </div>
+        </TableCell>
+      )}
+      <TableCell className={`font-medium text-center text-sm ${
+        row.id === 'fixed-time' ? 'bg-indigo-50 font-semibold text-indigo-700' :
+        row.id === 'available-time' ? 'bg-blue-50 font-semibold text-blue-700' :
+        row.id === 'net-time' ? 'bg-green-50 font-semibold text-green-700' :
+        'bg-gray-50/50'
+      }`}>
+        {row.timeSlot}
+      </TableCell>
+      {dayFields.map((day) => (
+        <TableCell key={day.key} className="p-2 w-0 min-w-0 max-w-0 overflow-hidden">
+          {renderCell(row, day.key)}
+        </TableCell>
+      ))}
+      {isEditMode && (
+        <TableCell className="text-center">
+          <div className="flex items-center justify-center space-x-1">
+            {!row.isFixed && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => onDelete(row.id)}
+                className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+        </TableCell>
+      )}
+    </TableRow>
+  );
+}
+
+export default function FixedScheduleTable({
+  data,
+  isEditMode,
+  onUpdate,
+  onDelete,
+  onReorder
 }: FixedScheduleTableProps) {
   const [editingCell, setEditingCell] = useState<{ rowId: string; field: string } | null>(null);
   const [editValue, setEditValue] = useState('');
@@ -46,6 +127,20 @@ export default function FixedScheduleTable({
     { key: 'SATURDAY', label: '토' },
     { key: 'SUNDAY', label: '일' }
   ];
+
+  const { items, handleDragEnd, updateItems } = useDraggableTable(data, onReorder);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates
+    })
+  );
+
+  // data가 변경되면 items 업데이트
+  useEffect(() => {
+    updateItems(data);
+  }, [data, updateItems]);
 
   const startEdit = useCallback((rowId: string, field: string, currentValue: string) => {
     if (!isEditMode) return;
@@ -392,59 +487,53 @@ export default function FixedScheduleTable({
     );
   }
 
+  // 드래그 가능한 아이템 (고정 행 제외)
+  const draggableItems = items.filter(item => !item.isFixed);
+
   return (
     <div className="w-full">
       <div className="max-h-[500px] overflow-y-auto">
-      <Table className="table-fixed w-full">
-        <TableHeader>
-          <TableRow className="bg-gray-50">
-            <TableHead className="w-[120px] font-semibold text-center">시간</TableHead>
-            {dayFields.map((day) => (
-              <TableHead key={day.key} className="text-center font-semibold">
-                {day.label}
-              </TableHead>
-            ))}
-            {isEditMode && (
-              <TableHead className="w-[50px] text-center">관리</TableHead>
-            )}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {data.map((row) => (
-            <TableRow key={row.id} className={`hover:bg-gray-50/50 ${row.isFixed ? 'bg-purple-50/30' : ''}`}>
-              <TableCell className={`font-medium text-center text-sm ${
-                row.id === 'fixed-time' ? 'bg-indigo-50 font-semibold text-indigo-700' :
-                row.id === 'available-time' ? 'bg-blue-50 font-semibold text-blue-700' :
-                row.id === 'net-time' ? 'bg-green-50 font-semibold text-green-700' :
-                'bg-gray-50/50'
-              }`}>
-                {row.timeSlot}
-              </TableCell>
-              {dayFields.map((day) => (
-                <TableCell key={day.key} className="p-2 w-0 min-w-0 max-w-0 overflow-hidden">
-                  {renderCell(row, day.key)}
-                </TableCell>
-              ))}
-              {isEditMode && (
-                <TableCell className="text-center">
-                  <div className="flex items-center justify-center space-x-1">
-                    {!row.isFixed && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => onDelete(row.id)}
-                        className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                </TableCell>
-              )}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <Table className="table-fixed w-full">
+            <TableHeader>
+              <TableRow className="bg-gray-50">
+                {isEditMode && (
+                  <TableHead className="w-[50px]"></TableHead>
+                )}
+                <TableHead className="w-[120px] font-semibold text-center">시간</TableHead>
+                {dayFields.map((day) => (
+                  <TableHead key={day.key} className="text-center font-semibold">
+                    {day.label}
+                  </TableHead>
+                ))}
+                {isEditMode && (
+                  <TableHead className="w-[50px] text-center">관리</TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <SortableContext
+                items={draggableItems.map(item => item.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                {items.map((row) => (
+                  <DraggableScheduleRow
+                    key={row.id}
+                    row={row}
+                    isEditMode={isEditMode}
+                    dayFields={dayFields}
+                    renderCell={renderCell}
+                    onDelete={onDelete}
+                  />
+                ))}
+              </SortableContext>
+            </TableBody>
+          </Table>
+        </DndContext>
       </div>
     </div>
   );

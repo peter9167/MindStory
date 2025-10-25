@@ -33,6 +33,7 @@ interface AutoSaveOperations<T> {
   addItem: (customData?: Partial<T>) => T;
   updateItem: (id: string, updates: Partial<T>) => void;
   deleteItem: (id: string) => void;
+  reorderItems: (reorderedData: T[]) => void;
 
   // 수동 저장 (필요시)
   saveNow: () => Promise<void>;
@@ -179,6 +180,11 @@ export function useAutoSave<T extends { id: string }>(
     setData(prev => prev.filter(item => item.id !== id));
   }, []);
 
+  // 아이템 순서 변경 (드래그 앤 드롭)
+  const reorderItems = useCallback((reorderedData: T[]) => {
+    setData(reorderedData);
+  }, []);
+
   // 즉시 저장 (수동 저장)
   const saveNow = useCallback(async () => {
     // 진행 중인 타이머 취소
@@ -213,6 +219,7 @@ export function useAutoSave<T extends { id: string }>(
     addItem,
     updateItem,
     deleteItem,
+    reorderItems,
     saveNow,
     checkSaveStatus,
     reload: loadData

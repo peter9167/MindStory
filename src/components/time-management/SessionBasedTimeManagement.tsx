@@ -452,7 +452,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								onToggleEditMode={() => toggleEditMode('timeManagement')}
 								onComplete={() => handleSectionComplete('timeManagement')}
 								isSaving={sectionSaving.timeManagement || false}
-								completionTip="모든 과목의 필수 정보(과목명, 교재명(출판사), 목적, 기간)를 입력하고 우선순위를 설정해주세요."
+								completionTip="모든 과목의 필수 정보(과목, 교재명(출판사), 목적, 기간)를 입력하고 우선순위를 설정해주세요."
 							>
 								<StudyStatusSection
 									isEditMode={editModes.timeManagement}
