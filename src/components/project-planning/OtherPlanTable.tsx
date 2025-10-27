@@ -71,12 +71,12 @@ function DraggableOtherPlanRow({
         </td>
       )}
       {/* 계획 내용 */}
-      <td className="border-r border-border px-4 py-3 rounded-bl-lg">
+      <td className="border-r border-border px-2 py-3 rounded-bl-lg text-center">
         {isEditMode ? (
           <Textarea
             value={plan.planContent || ''}
             onChange={(e) => onUpdate(plan.id, { planContent: e.target.value })}
-            className="w-full min-h-[80px] resize-none rounded-md"
+            className="w-full min-h-[80px] resize-none rounded-md text-center"
             placeholder="기타 계획 내용을 입력하세요"
           />
         ) : (
@@ -87,7 +87,7 @@ function DraggableOtherPlanRow({
       </td>
 
       {/* 예상 시기 */}
-      <td className="border-r border-border px-4 py-3">
+      <td className="border-r border-border px-4 py-3 text-center">
         {isEditMode ? (
           <DateRangePicker
             value={
@@ -140,7 +140,7 @@ function DraggableOtherPlanRow({
 
       {/* 액션 버튼 */}
       {isEditMode && (
-        <td className="px-4 py-3">
+        <td className="px-2 py-3 text-center">
           <div className="flex justify-center">
             <Button
               onClick={() => onDelete(plan.id)}

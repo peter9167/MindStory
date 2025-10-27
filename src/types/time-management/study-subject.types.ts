@@ -14,10 +14,11 @@ export interface StudySubject {
   subject: string;
   textbook: string;
   purpose: string;
-  priority: '높음' | '보통' | '낮음';
+  priority: '높음' | '보통' | '낮음' | null;
   weeklyHours: number | null; // 분 단위
   learningPeriod: LearningPeriod | null;
-  rolePerformance: string;
+  rolePerformance: string | null;
+  sortOrder?: number; // 드래그 앤 드롭 순서
 }
 
 // Prisma DB 타입 (백엔드 API에서 필요시 사용)
@@ -50,9 +51,9 @@ export interface StudyStatus {
   subject: string;
   textbook: string;
   purpose: string;
-  priority: '높음' | '보통' | '낮음';
+  priority: '높음' | '보통' | '낮음' | null;
   weeklyHours: number | null;
-  rolePerformance: string;
+  rolePerformance: string | null;
   learningPeriod: '1주' | '2주' | '3주' | '1개월' | '2개월' | '3개월이상' | '6개월이상' | null;
 }
 

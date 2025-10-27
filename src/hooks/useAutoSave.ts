@@ -161,7 +161,17 @@ export function useAutoSave<T extends { id: string }>(
       typeof customData === 'object' &&
       !('nativeEvent' in customData) &&
       !('target' in customData);
-    const newItem = isValidCustomData ? { ...defaultItem, ...customData } : defaultItem;
+
+    // sortOrder 계산 (기존 배열의 마지막 순서 + 1)
+    const maxSortOrder = dataRef.current.reduce((max, item: any) => {
+      const order = item.sortOrder ?? 0;
+      return order > max ? order : max;
+    }, -1);
+
+    const newItem = isValidCustomData
+      ? { ...defaultItem, ...customData, sortOrder: maxSortOrder + 1 }
+      : { ...defaultItem, sortOrder: maxSortOrder + 1 };
+
     setData(prev => [...prev, newItem]);
     return newItem; // 생성된 아이템 반환
   }, []); // dependency 제거 - ref 사용
@@ -182,7 +192,12 @@ export function useAutoSave<T extends { id: string }>(
 
   // 아이템 순서 변경 (드래그 앤 드롭)
   const reorderItems = useCallback((reorderedData: T[]) => {
-    setData(reorderedData);
+    // sortOrder 자동 업데이트 (0부터 시작)
+    const dataWithOrder = reorderedData.map((item, index) => ({
+      ...item,
+      sortOrder: index
+    })) as T[];
+    setData(dataWithOrder);
   }, []);
 
   // 즉시 저장 (수동 저장)

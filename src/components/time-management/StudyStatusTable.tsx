@@ -19,6 +19,7 @@ import {
 	TableHeader,
 	TableRow
 } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { parseMinutesToDate } from '@/lib/time-utils';
 import type { StudySubject } from '@/types/time-management';
 import { Trash2 } from 'lucide-react';
@@ -97,35 +98,35 @@ export default function StudyStatusTable({
 						collisionDetection={closestCenter}
 						onDragEnd={handleDragEnd}
 					>
-						<Table>
+						<Table className="border-collapse">
 							<TableHeader>
 								<TableRow className="hover:bg-transparent">
 									{isEditMode && (
-										<TableHead className="w-[50px]"></TableHead>
+										<TableHead className="w-[50px] px-2"></TableHead>
 									)}
-									<TableHead className="text-center">
+									<TableHead className="text-center px-2">
 										과목 <span className="text-red-500">*</span>
 									</TableHead>
-									<TableHead className="text-center">
+									<TableHead className="text-center px-2">
 										교재명(출판사) <span className="text-red-500">*</span>
 									</TableHead>
-									<TableHead className="text-center">
+									<TableHead className="text-center px-2">
 										목적 <span className="text-red-500">*</span>
 									</TableHead>
-									<TableHead className="text-center">
+									<TableHead className="text-center px-2">
 										우선순위 <span className="text-red-500">*</span>
 									</TableHead>
-									<TableHead className="text-center">
+									<TableHead className="text-center px-2">
 										주간 평균시간 <span className="text-red-500">*</span>
 									</TableHead>
-									<TableHead className="text-center">
+									<TableHead className="text-center px-2">
 										역할 수행 <span className="text-red-500">*</span>
 									</TableHead>
-									<TableHead className="text-center">
-										학습기간
+									<TableHead className="text-center px-2">
+										학습기간 <span className="text-red-500">*</span>
 									</TableHead>
 									{isEditMode && (
-										<TableHead className="text-center min-w-[80px]">
+										<TableHead className="text-center min-w-[80px] px-2">
 											액션
 										</TableHead>
 									)}
@@ -142,12 +143,12 @@ export default function StudyStatusTable({
 										return (
 											<DraggableTableRow key={item.id} id={item.id} isEditMode={isEditMode} className="hover:bg-transparent">
 										{/* 과목 */}
-										<TableCell className="text-center">
+										<TableCell className="text-center px-2">
 											{isEditMode ? (
 												<Input
 													value={displayData.subject}
 													onChange={(e) => handleEditChange(item.id, 'subject', e.target.value)}
-													className="w-14 text-sm text-center"
+													className="w-full max-w-[80px] text-sm text-center"
 													placeholder="과목"
 												/>
 											) : (
@@ -158,7 +159,7 @@ export default function StudyStatusTable({
 										</TableCell>
 
 										{/* 교재명(출판사) */}
-										<TableCell className="text-center">
+										<TableCell className="text-center px-2">
 											{isEditMode ? (
 												<Input
 													value={displayData.textbook}
@@ -174,30 +175,31 @@ export default function StudyStatusTable({
 										</TableCell>
 
 										{/* 목적 */}
-										<TableCell className="text-center">
+										<TableCell className="text-center px-2">
 											{isEditMode ? (
-												<Input
+												<Textarea
 													value={displayData.purpose}
 													onChange={(e) => handleEditChange(item.id, 'purpose', e.target.value)}
-													className="min-w-[130px] text-sm text-center"
+													className="min-w-[200px] text-sm text-center resize-none"
 													placeholder="학습 목적"
+													rows={2}
 												/>
 											) : (
-												<div className="text-sm text-gray-700">
+												<div className="text-sm text-gray-700 whitespace-pre-wrap text-center">
 													{displayData.purpose}
 												</div>
 											)}
 										</TableCell>
 
 										{/* 우선순위 */}
-										<TableCell className="text-center">
+										<TableCell className="text-center px-2">
 											{isEditMode ? (
 												<Select
-													value={displayData.priority}
+													value={displayData.priority || undefined}
 													onValueChange={(value) => handleEditChange(item.id, 'priority', value as '높음' | '보통' | '낮음')}
 												>
 													<SelectTrigger className="min-w-[90px] text-sm text-center">
-														<SelectValue />
+														<SelectValue placeholder="우선순위 선택" />
 													</SelectTrigger>
 													<SelectContent>
 														<SelectItem value="높음">높음</SelectItem>
@@ -207,13 +209,13 @@ export default function StudyStatusTable({
 												</Select>
 											) : (
 												<div className="text-sm text-gray-700">
-													{displayData.priority}
+													{displayData.priority || '-'}
 												</div>
 											)}
 										</TableCell>
 
 										{/* 주간 평균시간 */}
-										<TableCell className="text-center">
+										<TableCell className="text-center px-2">
 											{isEditMode ? (
 												<HoursTimePicker
 													date={parseMinutesToDate(displayData.weeklyHours)}
@@ -232,14 +234,14 @@ export default function StudyStatusTable({
 										</TableCell>
 
 										{/* 역할 수행 */}
-										<TableCell className="text-center">
+										<TableCell className="text-center px-2">
 											{isEditMode ? (
 												<Select
-													value={displayData.rolePerformance}
+													value={displayData.rolePerformance || undefined}
 													onValueChange={(value) => handleEditChange(item.id, 'rolePerformance', value)}
 												>
 													<SelectTrigger className="min-w-[90px] text-sm text-center">
-														<SelectValue />
+														<SelectValue placeholder="역할 수행 선택" />
 													</SelectTrigger>
 													<SelectContent>
 														<SelectItem value="스스로">스스로</SelectItem>
@@ -248,18 +250,17 @@ export default function StudyStatusTable({
 														<SelectItem value="부모">부모</SelectItem>
 														<SelectItem value="과외선생님">과외선생님</SelectItem>
 														<SelectItem value="스터디그룹">스터디그룹</SelectItem>
-														<SelectItem value="기타">기타</SelectItem>
 													</SelectContent>
 												</Select>
 											) : (
 												<div className="text-sm text-gray-700">
-													{displayData.rolePerformance}
+													{displayData.rolePerformance || '-'}
 												</div>
 											)}
 										</TableCell>
 
 										{/* 학습기간 */}
-										<TableCell className="text-center">
+										<TableCell className="text-center px-2">
 											{isEditMode ? (
 												<Select
 													value={displayData.learningPeriod || undefined}
@@ -287,8 +288,8 @@ export default function StudyStatusTable({
 
 										{/* 액션 버튼들 (편집 모드에서만 표시) */}
 										{isEditMode && (
-											<TableCell className="text-right">
-												<div className="flex justify-end">
+											<TableCell className="text-center px-2">
+												<div className="flex justify-center">
 													{/* 삭제 버튼 */}
 													<Button
 														onClick={() => handleDelete(item.id)}
@@ -379,14 +380,15 @@ export default function StudyStatusTable({
 										목적 <span className="text-red-500">*</span>
 									</Label>
 									{isEditMode ? (
-										<Input
+										<Textarea
 											value={displayData.purpose}
 											onChange={(e) => handleEditChange(item.id, 'purpose', e.target.value)}
-											className="text-sm"
+											className="text-sm text-center resize-none"
 											placeholder="학습 목적"
+											rows={3}
 										/>
 									) : (
-										<div className="text-sm text-gray-700">
+										<div className="text-sm text-gray-700 whitespace-pre-wrap text-center">
 											{displayData.purpose}
 										</div>
 									)}
@@ -397,11 +399,11 @@ export default function StudyStatusTable({
 									<Label className="text-xs text-gray-600 mb-1">우선순위 <span className="text-red-500">*</span></Label>
 									{isEditMode ? (
 										<Select
-											value={displayData.priority}
+											value={displayData.priority || undefined}
 											onValueChange={(value) => handleEditChange(item.id, 'priority', value as '높음' | '보통' | '낮음')}
 										>
 											<SelectTrigger className="text-sm">
-												<SelectValue />
+												<SelectValue placeholder="우선순위 선택" />
 											</SelectTrigger>
 											<SelectContent>
 												<SelectItem value="높음">높음</SelectItem>
@@ -411,7 +413,7 @@ export default function StudyStatusTable({
 										</Select>
 									) : (
 										<div className="text-sm text-gray-700">
-											{displayData.priority}
+											{displayData.priority || '-'}
 										</div>
 									)}
 								</div>
@@ -441,11 +443,11 @@ export default function StudyStatusTable({
 									<Label className="text-xs text-gray-600 mb-1">역할 수행 <span className="text-red-500">*</span></Label>
 									{isEditMode ? (
 										<Select
-											value={displayData.rolePerformance}
+											value={displayData.rolePerformance || undefined}
 											onValueChange={(value) => handleEditChange(item.id, 'rolePerformance', value)}
 										>
 											<SelectTrigger className="text-sm">
-												<SelectValue />
+												<SelectValue placeholder="역할 수행 선택" />
 											</SelectTrigger>
 											<SelectContent>
 												<SelectItem value="스스로">스스로</SelectItem>
@@ -454,19 +456,20 @@ export default function StudyStatusTable({
 												<SelectItem value="부모">부모</SelectItem>
 												<SelectItem value="과외선생님">과외선생님</SelectItem>
 												<SelectItem value="스터디그룹">스터디그룹</SelectItem>
-												<SelectItem value="기타">기타</SelectItem>
 											</SelectContent>
 										</Select>
 									) : (
 										<div className="text-sm text-gray-700">
-											{displayData.rolePerformance}
+											{displayData.rolePerformance || '-'}
 										</div>
 									)}
 								</div>
 
 								{/* 학습기간 */}
 								<div>
-									<Label className="text-xs text-gray-600 mb-1">학습기간</Label>
+									<Label className="text-xs text-gray-600 mb-1">
+										학습기간 <span className="text-red-500">*</span>
+									</Label>
 									{isEditMode ? (
 										<Select
 											value={displayData.learningPeriod || undefined}

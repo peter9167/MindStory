@@ -154,9 +154,11 @@ export default function ProjectPlanningSection({
 					<div className="flex items-center justify-between">
 						<CardTitle className="flex items-center space-x-3">
 							<div className="flex flex-col gap-1">
-								<h3 className="text-lg font-semibold">프로젝트 기본 정보</h3>
+								<div className="flex items-center gap-3">
+									<h3 className="text-lg font-semibold">프로젝트 기본 정보</h3>
+									<AutoSaveIndicator isSaving={basicInfoHandler.isSaving || projectGoalHandler.isSaving} />
+								</div>
 								<p className="text-sm text-gray-500 font-normal">프로젝트의 핵심 정보를 설정합니다</p>
-								<AutoSaveIndicator isSaving={basicInfoHandler.isSaving || projectGoalHandler.isSaving} />
 							</div>
 						</CardTitle>
 					</div>
@@ -194,7 +196,7 @@ export default function ProjectPlanningSection({
 			<Card>
 				<CardHeader>
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-						<div className="flex flex-col gap-1">
+						<div className="flex items-center gap-3">
 							<CardTitle className="text-base sm:text-lg font-semibold text-gray-800">
 								학습 계획
 							</CardTitle>
@@ -238,7 +240,7 @@ export default function ProjectPlanningSection({
 			<Card>
 				<CardHeader>
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-						<div className="flex flex-col gap-1">
+						<div className="flex items-center gap-3">
 							<CardTitle className="text-base sm:text-lg font-semibold text-gray-800">
 								그밖에 계획
 							</CardTitle>

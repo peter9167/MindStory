@@ -34,7 +34,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<StudySubje
     const studySubjects = await prisma.studySubject.findMany({
       where: whereClause,
       orderBy: {
-        createdAt: 'desc',
+        sortOrder: 'asc',
       },
     });
 
@@ -106,7 +106,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
 
         // 2. Upsert: 존재하면 UPDATE, 없으면 CREATE
         await Promise.all(
-          validatedData.map((item: any) =>
+          validatedData.map((item: any, index: number) =>
             tx.studySubject.upsert({
               where: { id: item.id },
               update: {
@@ -116,7 +116,8 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 priority: item.priority || '보통',
                 weeklyHours: item.weeklyHours || null,
                 rolePerformance: item.rolePerformance?.trim() || '스스로',
-                learningPeriod: item.learningPeriod || '1주'
+                learningPeriod: item.learningPeriod || '1주',
+                sortOrder: item.sortOrder ?? index
               },
               create: {
                 id: item.id,  // 클라이언트 UUID 사용
@@ -128,7 +129,8 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 priority: item.priority || '보통',
                 weeklyHours: item.weeklyHours || null,
                 rolePerformance: item.rolePerformance?.trim() || '스스로',
-                learningPeriod: item.learningPeriod || '1주'
+                learningPeriod: item.learningPeriod || '1주',
+                sortOrder: item.sortOrder ?? index
               }
             })
           )

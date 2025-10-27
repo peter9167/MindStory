@@ -14,8 +14,11 @@ export const studySubjectSchema = z.object({
 	purpose: z.string()
 		.min(1, '목적이 비어있습니다')
 		.transform(val => val.trim()),
-	priority: z.enum(['높음', '보통', '낮음'], {
-		errorMap: () => ({ message: '우선순위가 선택되지 않았습니다' })
+	priority: z.union([
+		z.enum(['높음', '보통', '낮음']),
+		z.null()
+	]).refine(val => val !== null, {
+		message: '우선순위가 선택되지 않았습니다'
 	}),
 	weeklyHours: z.union([
 		z.number().positive('주간 평균시간은 0보다 커야 합니다'),
@@ -23,11 +26,19 @@ export const studySubjectSchema = z.object({
 	]).refine(val => val !== null && val !== undefined && val > 0, {
 		message: '주간 평균시간이 비어있습니다'
 	}),
-	learningPeriod: z.enum(['1주', '2주', '3주', '1개월', '2개월', '3개월이상', '6개월이상'])
-		.nullable()
-		.default('1주'),
-	rolePerformance: z.string()
-		.min(1, '역할 수행이 비어있습니다')
+	learningPeriod: z.union([
+		z.enum(['1주', '2주', '3주', '1개월', '2개월', '3개월이상', '6개월이상']),
+		z.null()
+	]).refine(val => val !== null, {
+		message: '학습기간이 선택되지 않았습니다'
+	}),
+	rolePerformance: z.union([
+		z.string().min(1),
+		z.null()
+	]).refine(val => val !== null && val !== undefined && val.trim() !== '', {
+		message: '역할 수행이 선택되지 않았습니다'
+	}),
+	sortOrder: z.number().optional()
 });
 
 /**
@@ -69,7 +80,7 @@ export function validateStudySubjects(items: unknown[]) {
 
 				if (match) {
 					const [, index] = match;
-					const itemNumber = parseInt(index) + 1;
+					const itemNumber = parseInt(index || '0') + 1;
 					missingItems.push(`${itemNumber}번째 항목: ${error.message}`);
 				} else if (path === '') {
 					// 빈 path는 배열 자체 에러 (예: 최소 1개 이상)

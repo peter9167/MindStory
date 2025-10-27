@@ -76,7 +76,7 @@ export default function StudyStatusSection({
 			<Card>
 				<CardHeader>
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-						<div className="flex flex-col gap-1">
+						<div className="flex items-center gap-3">
 							<CardTitle className="text-lg sm:text-xl font-semibold text-gray-800">
 								학습 현황 관리
 							</CardTitle>

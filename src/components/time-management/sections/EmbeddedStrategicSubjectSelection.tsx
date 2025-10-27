@@ -948,14 +948,15 @@ export default function EmbeddedStrategicSubjectSelection({
 							<div className="p-2 rounded-lg bg-primary-600 text-white">
 								<BookOpen className="h-5 w-5" />
 							</div>
-							<div>
-								<h3 className="text-lg font-semibold">현재 내신 성적</h3>
+							<div className="flex flex-col gap-1">
+								<div className="flex items-center gap-3">
+									<h3 className="text-lg font-semibold">현재 내신 성적</h3>
+									<AutoSaveIndicator isSaving={strategicSubjectsHandler.isSaving} />
+								</div>
 								<p className="text-sm text-gray-500 font-normal">과목별 성적을 입력해주세요</p>
 							</div>
 						</CardTitle>
 						<div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
-							<AutoSaveIndicator isSaving={strategicSubjectsHandler.isSaving} />
-
 							{isEditMode && (
 								<Button
 									onClick={() => strategicSubjectsHandler.addItem()}
@@ -1209,14 +1210,15 @@ export default function EmbeddedStrategicSubjectSelection({
 							<div className="p-2 rounded-lg bg-green-500 text-white">
 								<Target className="h-5 w-5" />
 							</div>
-							<div>
-								<h3 className="text-lg font-semibold">전략과목 선정하기</h3>
+							<div className="flex flex-col gap-1">
+								<div className="flex items-center gap-3">
+									<h3 className="text-lg font-semibold">전략과목 선정하기</h3>
+									<AutoSaveIndicator isSaving={strategicPlansHandler.isSaving} />
+								</div>
 								<p className="text-sm text-gray-500 font-normal">우선순위별로 전략과목을 선정해주세요</p>
 							</div>
 						</CardTitle>
 						<div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
-							<AutoSaveIndicator isSaving={strategicPlansHandler.isSaving} />
-
 							{isEditMode && (
 								<Button
 									onClick={() => strategicPlansHandler.addItem()}
@@ -1445,14 +1447,15 @@ export default function EmbeddedStrategicSubjectSelection({
 							<div className="p-2 rounded-lg bg-purple-500 text-white">
 								<BookOpen className="h-5 w-5" />
 							</div>
-							<div>
-								<h3 className="text-lg font-semibold">기타 과목</h3>
+							<div className="flex flex-col gap-1">
+								<div className="flex items-center gap-3">
+									<h3 className="text-lg font-semibold">기타 과목</h3>
+									<AutoSaveIndicator isSaving={otherSubjectsHandler.isSaving} />
+								</div>
 								<p className="text-sm text-gray-500 font-normal">전략과목 외의 다른 과목들을 입력해주세요</p>
 							</div>
 						</CardTitle>
 						<div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
-							<AutoSaveIndicator isSaving={otherSubjectsHandler.isSaving} />
-
 							{isEditMode && (
 								<Button
 									onClick={() => otherSubjectsHandler.addItem()}
@@ -1611,14 +1614,15 @@ export default function EmbeddedStrategicSubjectSelection({
 							<div className="p-2 rounded-lg bg-orange-500 text-white">
 								<BookOpen className="h-5 w-5" />
 							</div>
-							<div>
-								<h3 className="text-lg font-semibold">예상 시험 범위</h3>
+							<div className="flex flex-col gap-1">
+								<div className="flex items-center gap-3">
+									<h3 className="text-lg font-semibold">예상 시험 범위</h3>
+									<AutoSaveIndicator isSaving={examScopesHandler.isSaving} />
+								</div>
 								<p className="text-sm text-gray-500 font-normal">과목별 예상 시험 범위를 입력해주세요</p>
 							</div>
 						</CardTitle>
 						<div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
-							<AutoSaveIndicator isSaving={examScopesHandler.isSaving} />
-
 							{isEditMode && (
 								<Button
 									onClick={() => examScopesHandler.addItem()}

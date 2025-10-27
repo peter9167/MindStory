@@ -10,7 +10,7 @@ export interface ProjectBasicInfo {
 // ProjectGoal 타입 정의
 export interface ProjectGoal {
   id: string;
-  category: string;
+  category: string | null;
   goal: string;
   confirmed: boolean;
 }
@@ -157,7 +157,7 @@ export const otherPlansApi = {
 // 기본 아이템 생성 함수들
 export const createDefaultProjectGoal = (): ProjectGoal => ({
   id: uuidv4(),
-  category: '',
+  category: null,
   goal: '',
   confirmed: false
 });

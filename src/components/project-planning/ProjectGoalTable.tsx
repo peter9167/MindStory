@@ -2,8 +2,9 @@
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle, Plus, Trash2 } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -15,7 +16,7 @@ import { GripVertical } from 'lucide-react';
 
 interface ProjectGoal {
 	id: string;
-	category: string;
+	category: string | null;
 	goal: string;
 	confirmed: boolean;
 }
@@ -65,33 +66,39 @@ function DraggableGoalRow({
 					</div>
 				</td>
 			)}
-			<td className="px-4 py-3">
+			<td className="px-4 py-3 text-center w-[100px]">
 				{isEditMode ? (
-					<Input
-						value={goal.category || ''}
-						onChange={(e) => onUpdate(goal.id, { category: e.target.value })}
-						placeholder="학습"
-						className="w-full h-8"
-					/>
+					<Select
+						value={goal.category || undefined}
+						onValueChange={(value) => onUpdate(goal.id, { category: value })}
+					>
+						<SelectTrigger className="w-[100px] h-8 text-center mx-auto">
+							<SelectValue placeholder="선택" />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value="학습">학습</SelectItem>
+							<SelectItem value="학습 외">학습 외</SelectItem>
+						</SelectContent>
+					</Select>
 				) : (
-					<span className="text-sm text-gray-900">{goal.category || '-'}</span>
+					<span className="text-sm text-gray-900 text-center">{goal.category || '-'}</span>
 				)}
 			</td>
 
-			<td className="px-4 py-3">
+			<td className="px-4 py-3 text-center w-auto">
 				{isEditMode ? (
-					<Input
+					<Textarea
 						value={goal.goal || ''}
 						onChange={(e) => onUpdate(goal.id, { goal: e.target.value })}
 						placeholder="구체적인 목표 입력"
-						className="w-full h-8"
+						className="w-full min-h-[60px] text-center resize-none"
 					/>
 				) : (
 					<span className="text-sm text-gray-900">{goal.goal || '-'}</span>
 				)}
 			</td>
 
-			<td className="px-4 py-3 text-center">
+			<td className="px-4 py-3 text-center w-[80px]">
 				{isEditMode ? (
 					<div className="flex items-center justify-center">
 						<Checkbox
@@ -112,7 +119,7 @@ function DraggableGoalRow({
 			</td>
 
 			{isEditMode && (
-				<td className="px-4 py-3 text-center">
+				<td className="px-4 py-3 text-center w-[80px]">
 					<Button
 						onClick={() => onDelete(goal.id)}
 						size="sm"
@@ -177,10 +184,10 @@ export default function ProjectGoalTable({
 								{isEditMode && (
 									<th className="w-[50px]"></th>
 								)}
-								<th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+								<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
 									카테고리 <span className="text-red-500">*</span>
 								</th>
-								<th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+								<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
 									목표 <span className="text-red-500">*</span>
 								</th>
 								<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -237,14 +244,20 @@ export default function ProjectGoalTable({
 									카테고리 <span className="text-red-500">*</span>
 								</Label>
 								{isEditMode ? (
-									<Input
-										value={goal.category || ''}
-										onChange={(e) => onUpdate(goal.id, { category: e.target.value })}
-										placeholder="학습"
-										className="text-sm"
-									/>
+									<Select
+										value={goal.category || undefined}
+										onValueChange={(value) => onUpdate(goal.id, { category: value })}
+									>
+										<SelectTrigger className="text-sm text-center">
+											<SelectValue placeholder="선택" />
+										</SelectTrigger>
+										<SelectContent>
+											<SelectItem value="학습">학습</SelectItem>
+											<SelectItem value="학습 외">학습 외</SelectItem>
+										</SelectContent>
+									</Select>
 								) : (
-									<div className="text-sm text-gray-900">{goal.category || '-'}</div>
+									<div className="text-sm text-gray-900 text-center">{goal.category || '-'}</div>
 								)}
 							</div>
 
@@ -254,11 +267,11 @@ export default function ProjectGoalTable({
 									목표 <span className="text-red-500">*</span>
 								</Label>
 								{isEditMode ? (
-									<Input
+									<Textarea
 										value={goal.goal || ''}
 										onChange={(e) => onUpdate(goal.id, { goal: e.target.value })}
 										placeholder="구체적인 목표 입력"
-										className="text-sm"
+										className="text-sm min-h-[60px] resize-none"
 									/>
 								) : (
 									<div className="text-sm text-gray-900">{goal.goal || '-'}</div>

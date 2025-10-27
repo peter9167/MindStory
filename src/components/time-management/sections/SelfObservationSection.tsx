@@ -305,20 +305,7 @@ export default function SelfObservationSection({
 				missingItems.push('관찰 날짜 범위(시작일~종료일)를 설정해주세요');
 			}
 
-			// 2. 시간대별 기록 체크 (하나라도 내용이 있으면 됨)
-			const hasValidRecords = recordsHandlerRef.current.data.some(record => {
-				return (
-					record.activity?.trim() ||
-					record.startTime > 0 ||
-					record.endTime > 0 ||
-					record.obstacleFactors?.trim() ||
-					record.conversionMethod?.trim()
-				);
-			});
-
-			if (!hasValidRecords) {
-				missingItems.push('시간대별 자기 관찰 기록을 하나 이상 추가해주세요');
-			}
+			// 2. 시간대별 기록 체크 - 제거됨 (기록 없어도 완료 가능)
 
 			const hasData = (currentSettings?.observationStartDate && currentSettings?.observationEndDate) || recordsHandlerRef.current.data.length > 0;
 			const isValid = missingItems.length === 0;
@@ -594,6 +581,8 @@ export default function SelfObservationSection({
 							onUpdate={handleUpdateRow}
 							onSimpleUpdate={handleSimpleUpdate}
 							onDelete={handleDeleteRow}
+						onAddTimeSlot={() => recordsHandler.addItem()}
+						onReorder={recordsHandler.reorderItems}
 						/>
 					)}
 				</CardContent>

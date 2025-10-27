@@ -100,6 +100,7 @@ model StudySubject {
   weeklyHours     Int?                   @map("weekly_hours")
   rolePerformance String                 @map("role_performance") @db.VarChar(50)
   learningPeriod  String?                @default("1주") @map("learning_period") @db.VarChar(20)
+  sortOrder       Int                    @default(0) @map("sort_order")
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   session         TimeManagementSession? @relation(fields: [sessionId], references: [id])
@@ -108,6 +109,7 @@ model StudySubject {
   @@index([userId])
   @@index([sessionId])
   @@index([userId, sessionId])
+  @@index([userId, sessionId, sortOrder])
   @@map("study_subjects")
 }
 

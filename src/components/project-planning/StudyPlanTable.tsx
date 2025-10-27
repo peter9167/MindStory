@@ -89,13 +89,13 @@ function DraggablePlanRow({
 				</td>
 			)}
 			{/* 과목 */}
-			<td className="border-r border-border px-4 py-3 first:border-l-0 rounded-bl-lg">
+			<td className="border-r border-border px-2 py-3 first:border-l-0 rounded-bl-lg text-center">
 				{isEditMode ? (
 					<div className="flex h-full">
 						<Input
 							value={plan.subject || ''}
 							onChange={(e) => onUpdate(plan.id, { subject: e.target.value })}
-							className="w-full flex-1 border-gray-300 rounded-md"
+							className="w-full flex-1 border-gray-300 rounded-md text-center"
 							placeholder="과목"
 						/>
 					</div>
@@ -107,12 +107,12 @@ function DraggablePlanRow({
 			</td>
 
 			{/* 학습 내용 */}
-			<td className="border-r border-border px-4 py-3">
+			<td className="border-r border-border px-4 py-3 text-center">
 				{isEditMode ? (
 					<Textarea
 						value={plan.learningContent || ''}
 						onChange={(e) => onUpdate(plan.id, { learningContent: e.target.value })}
-						className="w-full min-h-[80px] resize-none border-gray-300 rounded-md"
+						className="w-full min-h-[80px] resize-none border-gray-300 rounded-md text-center"
 						placeholder="구체적인 학습 내용"
 					/>
 				) : (
@@ -123,12 +123,12 @@ function DraggablePlanRow({
 			</td>
 
 			{/* 도달 목표 */}
-			<td className="border-r border-border px-4 py-3">
+			<td className="border-r border-border px-4 py-3 text-center">
 				{isEditMode ? (
 					<Textarea
 						value={plan.targetGoal || ''}
 						onChange={(e) => onUpdate(plan.id, { targetGoal: e.target.value })}
-						className="w-full min-h-[80px] resize-none border-gray-300 rounded-md"
+						className="w-full min-h-[80px] resize-none border-gray-300 rounded-md text-center"
 						placeholder="달성하고자 하는 목표"
 					/>
 				) : (
@@ -139,12 +139,12 @@ function DraggablePlanRow({
 			</td>
 
 			{/* 활용 자원 */}
-			<td className="border-r border-border px-4 py-3">
+			<td className="border-r border-border px-4 py-3 text-center">
 				{isEditMode ? (
 					<Textarea
 						value={plan.resources || ''}
 						onChange={(e) => onUpdate(plan.id, { resources: e.target.value })}
-						className="w-full min-h-[80px] resize-none border-gray-300 rounded-md"
+						className="w-full min-h-[80px] resize-none border-gray-300 rounded-md text-center"
 						placeholder="교재, 도구 등"
 					/>
 				) : (
@@ -155,7 +155,7 @@ function DraggablePlanRow({
 			</td>
 
 			{/* 연결된 목표 */}
-			<td className="border-r border-border px-4 py-3">
+			<td className="border-r border-border px-4 py-3 text-center">
 				{isEditMode ? (
 					<Select
 						value={plan.projectGoalId || 'none'}
@@ -194,9 +194,9 @@ function DraggablePlanRow({
 			</td>
 
 			{/* 예상시간 */}
-			<td className="border-r border-border px-4 py-3">
+			<td className="border-r border-border px-4 py-3 text-center">
 				{isEditMode ? (
-					<div className="rounded-md">
+					<div className="rounded-md flex justify-center">
 						<HoursTimePicker
 							date={parseMinutesToDate(plan.expectedHours)}
 							setDate={(newDate) => onUpdate(plan.id, { expectedHours: newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null })}
@@ -237,7 +237,7 @@ function DraggablePlanRow({
 
 			{/* 액션 버튼 */}
 			{isEditMode && (
-				<td className="px-4 py-3">
+				<td className="px-2 py-3 text-center">
 					<div className="flex justify-center">
 						<Button
 							onClick={() => onDelete(plan.id)}

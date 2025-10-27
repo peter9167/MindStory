@@ -54,10 +54,11 @@ export const createDefaultStudySubject = (): StudySubject => ({
   subject: '',
   textbook: '',
   purpose: '',
-  priority: '보통',
+  priority: null,
   weeklyHours: null,
-  learningPeriod: '1주',
-  rolePerformance: '스스로'
+  learningPeriod: null,
+  rolePerformance: null,
+  sortOrder: 0
 });
 
 // Zod 검증 함수 re-export

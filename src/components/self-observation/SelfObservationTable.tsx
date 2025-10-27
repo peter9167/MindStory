@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { formatMinutesToTimeString } from '@/lib/time-utils';
-import { Check, ChevronDown, ChevronUp, Trash2, X, GripVertical } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Trash2, X, GripVertical, Plus } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ObservationRow } from './SelfObservationManager';
 import { DEFAULT_CATEGORIES, type ActivityCategory } from '@/lib/constants/activity-categories';
@@ -644,6 +644,17 @@ export default function SelfObservationTable({
 	// Edit 모드: 편집 가능한 테이블
 	return (
 		<div className="space-y-4">
+			{/* 추가 버튼 */}
+			<div className="flex justify-end">
+				<Button
+					onClick={onAddTimeSlot}
+					className="flex items-center space-x-2"
+				>
+					<Plus className="h-4 w-4" />
+					<span>시간대 추가</span>
+				</Button>
+			</div>
+
 			{/* 데스크톱 테이블 뷰 */}
 			<div className="hidden md:block overflow-x-auto border rounded-md">
 				<DndContext
