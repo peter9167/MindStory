@@ -204,9 +204,13 @@ export default function ProjectGoalTable({
 						<tbody className="bg-white divide-y divide-gray-200">
 							{items.length === 0 ? (
 								<tr>
-									<td colSpan={isEditMode ? 5 : 3} className="px-4 py-8 text-center text-gray-500">
+									{isEditMode && <td className="px-2 py-8"></td>}
+									<td className="px-4 py-8 text-center"></td>
+									<td className="px-4 py-8 text-center text-gray-500">
 										{isEditMode ? '목표 추가 버튼을 클릭하여 프로젝트 목표를 추가하세요.' : '등록된 목표가 없습니다.'}
 									</td>
+									<td className="px-4 py-8 text-center"></td>
+									{isEditMode && <td className="px-2 py-8 text-center"></td>}
 								</tr>
 							) : (
 								<SortableContext

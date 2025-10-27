@@ -33,9 +33,6 @@ export async function GET(request: NextRequest) {
       },
       include: {
         studyPlans: {
-          include: {
-            projectGoal: true
-          },
           orderBy: { createdAt: 'asc' }
         }
       }
@@ -127,7 +124,6 @@ export async function PUT(request: NextRequest) {
             tx.studyPlan.upsert({
               where: { id: item.id },
               update: {
-                projectGoalId: item.projectGoalId || null,
                 subject: item.subject?.trim() || '',
                 learningContent: item.learningContent?.trim() || '',
                 targetGoal: item.targetGoal?.trim() || '',
@@ -138,7 +134,6 @@ export async function PUT(request: NextRequest) {
               create: {
                 id: item.id,  // 클라이언트 UUID 명시적 지정
                 projectPlanId: projectPlan!.id,
-                projectGoalId: item.projectGoalId || null,
                 subject: item.subject?.trim() || '',
                 learningContent: item.learningContent?.trim() || '',
                 targetGoal: item.targetGoal?.trim() || '',

@@ -21,7 +21,6 @@ export interface StudyPlan {
   subject: string;
   learningContent: string;
   targetGoal: string;
-  projectGoalId?: string;
   resources: string;
   expectedHours: number | null;
   confirmed: boolean;
@@ -167,7 +166,6 @@ export const createDefaultStudyPlan = (): StudyPlan => ({
   subject: '',
   learningContent: '',
   targetGoal: '',
-  projectGoalId: undefined,
   resources: '',
   expectedHours: null,
   confirmed: false
@@ -186,12 +184,7 @@ export const validateProjectGoals = (items: ProjectGoal[]) => {
   const hasData = items.length > 0;
   const missingItems: string[] = [];
 
-  // 목표가 0개인 경우
-  if (!hasData) {
-    missingItems.push('프로젝트 목표를 추가해주세요');
-    return { hasData, isValid: false, missingItems };
-  }
-
+  // 목표가 추가된 경우에만 각 항목 검증
   items.forEach((item, index) => {
     if (!item.category?.trim()) missingItems.push(`${index + 1}번째 목표: 카테고리가 비어있습니다`);
     if (!item.goal?.trim()) missingItems.push(`${index + 1}번째 목표: 목표가 비어있습니다`);
@@ -199,7 +192,7 @@ export const validateProjectGoals = (items: ProjectGoal[]) => {
 
   return {
     hasData,
-    isValid: hasData && missingItems.length === 0,
+    isValid: missingItems.length === 0,  // 빈 배열도 유효
     missingItems
   };
 };
@@ -214,7 +207,6 @@ export const validateStudyPlans = (items: StudyPlan[]) => {
     if (!item.targetGoal?.trim()) missingItems.push(`${index + 1}번째 계획: 도달 목표가 비어있습니다`);
     if (!item.resources?.trim()) missingItems.push(`${index + 1}번째 계획: 활용 자원이 비어있습니다`);
     if (!item.expectedHours) missingItems.push(`${index + 1}번째 계획: 예상 시간이 비어있습니다`);
-    if (!item.projectGoalId) missingItems.push(`${index + 1}번째 계획: 연결된 목표가 비어있습니다`);
   });
 
   return {

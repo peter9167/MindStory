@@ -226,7 +226,6 @@ export default function ProjectPlanningSection({
 					) : (
 						<StudyPlanTable
 							data={studyPlanHandler.data}
-							projectGoals={projectGoalHandler.data}
 							isEditMode={isEditMode}
 							onUpdate={studyPlanHandler.updateItem}
 							onDelete={studyPlanHandler.deleteItem}

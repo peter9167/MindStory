@@ -41,11 +41,13 @@ import {
 	type SubjectStudy
 } from '@/lib/api/learning-roadmap';
 import { strategicSubjectPlanApi } from '@/lib/api/strategic-subject-plans';
+import { studyPlansApi, type StudyPlan } from '@/lib/api/project-planning';
 import { formatMinutesToDuration, parseMinutesToDate } from '@/lib/time-utils';
 import {
 	BookOpen,
 	Calendar,
 	Clock,
+	Download,
 	Info,
 	Plus,
 	Save,
@@ -73,7 +75,7 @@ export default function EmbeddedLearningRoadmap({
 	isAutoSaving = false,
 	onHandlerReady
 }: EmbeddedLearningRoadmapProps) {
-	// SubjectStudy 동기화 Context (순방향만)
+	// SubjectStudy 동기화 Context
 	const {
 		emitSubjectStudyEvent,
 		emitRoadmapOtherPlanEvent
@@ -115,6 +117,8 @@ export default function EmbeddedLearningRoadmap({
 	React.useEffect(() => {
 		subjectStudiesHandlerRef.current = subjectStudiesHandler;
 	}, [subjectStudiesHandler]);
+
+	// 자동 생성 제거: "학습 계획에서 불러오기" 버튼으로만 동기화
 
 	/**
 	 * SubjectStudy 추가 with 이벤트 발행
@@ -473,6 +477,75 @@ export default function EmbeddedLearningRoadmap({
 		}
 	}, [isEditMode, sessionId]);
 
+	/**
+	 * 학습 계획에서 불러오기 (명시적 동기화)
+	 * ID가 같으면 업데이트, 없으면 생성 (같은 ID 사용)
+	 */
+	const handleImportFromStudyPlans = useCallback(async () => {
+		if (!isEditMode) return;
+
+		try {
+			// 학습 계획 데이터 불러오기
+			const studyPlans = await studyPlansApi.getAll(sessionId);
+
+			if (studyPlans.length === 0) {
+				toast.info('불러올 학습 계획이 없습니다.');
+				return;
+			}
+
+			let addedCount = 0;
+			let updatedCount = 0;
+
+			studyPlans.forEach((plan) => {
+				// ID로 기존 항목 찾기 (같은 UUID를 사용하므로)
+				const existingItem = subjectStudiesHandler.data.find(
+					(existing) => existing.id === plan.id
+				);
+
+				if (existingItem) {
+					// ID가 같으면 업데이트 (과목명이 달라도 업데이트)
+					subjectStudiesHandler.updateItem(existingItem.id, {
+						subject: plan.subject || '',
+						learningContent: plan.learningContent || '',
+						dailyGoal: plan.targetGoal || '',
+						textbook: plan.resources || ''
+						// studyAmount, startTime, endTime, studyDate는 유지
+					});
+					updatedCount++;
+				} else {
+					// ID가 없으면 새로 생성 (같은 ID 사용)
+					const newSubjectStudy: Partial<SubjectStudy> = {
+						id: plan.id, // 같은 UUID 사용
+						subject: plan.subject || '',
+						learningContent: plan.learningContent || '',
+						dailyGoal: plan.targetGoal || '',
+						textbook: plan.resources || '',
+						studyAmount: '',
+						startTime: null,
+						endTime: null,
+						studyDate: []
+					};
+					subjectStudiesHandler.addItem(newSubjectStudy);
+					addedCount++;
+				}
+			});
+
+			// 결과 메시지
+			const messages = [];
+			if (addedCount > 0) messages.push(`${addedCount}개 항목 추가`);
+			if (updatedCount > 0) messages.push(`${updatedCount}개 항목 업데이트`);
+
+			if (messages.length > 0) {
+				toast.success(`학습 계획에서 불러왔습니다: ${messages.join(', ')}`);
+			} else {
+				toast.info('변경된 내용이 없습니다.');
+			}
+		} catch (error) {
+			console.error('학습 계획 불러오기 실패:', error);
+			toast.error('학습 계획을 불러오는데 실패했습니다.');
+		}
+	}, [isEditMode, sessionId, subjectStudiesHandler]);
+
 	const isSaving = subjectStudiesHandler.isSaving || studyPlansHandler.isSaving;
 
 	if (isLoadingStudyGoals || subjectStudiesHandler.isLoading || studyPlansHandler.isLoading) {
@@ -608,6 +681,15 @@ export default function EmbeddedLearningRoadmap({
 									<span>과목 추가</span>
 								</Button>
 								<Button
+									onClick={handleImportFromStudyPlans}
+									variant="outline"
+									size="sm"
+									className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+								>
+									<Download className="h-4 w-4" />
+									<span>학습 계획에서 불러오기</span>
+								</Button>
+								<Button
 									onClick={handleSaveSubjectStudies}
 									disabled={subjectStudiesHandler.isSaving}
 									variant="default"
@@ -647,29 +729,40 @@ export default function EmbeddedLearningRoadmap({
 
 					{/* 모바일 전용 버튼 */}
 					{isEditMode && (
-						<div className="flex md:hidden justify-start gap-2 mb-4">
+						<div className="flex md:hidden flex-col gap-2 mb-4">
+							<div className="flex gap-2">
+								<Button
+									onClick={() => handleAddSubjectStudy()}
+									variant="outline"
+									size="sm"
+									className="flex items-center space-x-2"
+								>
+									<Plus className="h-4 w-4" />
+									<span>과목 추가</span>
+								</Button>
+								<Button
+									onClick={handleSaveSubjectStudies}
+									disabled={subjectStudiesHandler.isSaving}
+									variant="default"
+									size="sm"
+									className="flex items-center space-x-2"
+								>
+									{subjectStudiesHandler.isSaving ? (
+										<div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
+									) : (
+										<Save className="h-4 w-4" />
+									)}
+									<span>{subjectStudiesHandler.isSaving ? '저장 중...' : '저장'}</span>
+								</Button>
+							</div>
 							<Button
-								onClick={() => handleAddSubjectStudy()}
+								onClick={handleImportFromStudyPlans}
 								variant="outline"
 								size="sm"
-								className="flex items-center space-x-2"
+								className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50 w-full"
 							>
-								<Plus className="h-4 w-4" />
-								<span>과목 추가</span>
-							</Button>
-							<Button
-								onClick={handleSaveSubjectStudies}
-								disabled={subjectStudiesHandler.isSaving}
-								variant="default"
-								size="sm"
-								className="flex items-center space-x-2"
-							>
-								{subjectStudiesHandler.isSaving ? (
-									<div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
-								) : (
-									<Save className="h-4 w-4" />
-								)}
-								<span>{subjectStudiesHandler.isSaving ? '저장 중...' : '저장'}</span>
+								<Download className="h-4 w-4" />
+								<span>학습 계획에서 불러오기</span>
 							</Button>
 						</div>
 					)}

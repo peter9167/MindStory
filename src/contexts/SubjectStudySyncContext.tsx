@@ -1,6 +1,7 @@
 'use client';
 
 import type { SubjectStudy, RoadmapOtherPlan } from '@/lib/api/learning-roadmap';
+import type { StudyPlan } from '@/lib/api/project-planning';
 import React, { createContext, useContext, useCallback, useRef } from 'react';
 
 /**
@@ -22,10 +23,19 @@ export type RoadmapOtherPlanEvent =
 	| { type: 'DELETE'; id: string };
 
 /**
+ * StudyPlan 이벤트 타입 정의
+ * 학습 계획 ↔ 학습 로드맵 최초 생성 시 연동
+ */
+export type StudyPlanEvent =
+	| { type: 'ADD'; studyPlan: StudyPlan }
+	| { type: 'DELETE'; id: string };
+
+/**
  * 이벤트 리스너 타입
  */
 type SubjectStudyEventListener = (event: SubjectStudyEvent) => void;
 type RoadmapOtherPlanEventListener = (event: RoadmapOtherPlanEvent) => void;
+type StudyPlanEventListener = (event: StudyPlanEvent) => void;
 
 interface SubjectStudySyncContextType {
 	// 학습 로드맵 → 월간 계획 수립 (순방향만 지원)
@@ -33,16 +43,22 @@ interface SubjectStudySyncContextType {
 	emitRoadmapOtherPlanEvent: (event: RoadmapOtherPlanEvent) => void;
 	subscribeToSubjectStudyEvents: (listener: SubjectStudyEventListener) => () => void;
 	subscribeToRoadmapOtherPlanEvents: (listener: RoadmapOtherPlanEventListener) => () => void;
+
+	// 학습 계획 ↔ 학습 로드맵 (최초 생성 시에만 연동)
+	emitStudyPlanEvent: (event: StudyPlanEvent) => void;
+	subscribeToStudyPlanEvents: (listener: StudyPlanEventListener) => () => void;
 }
 
 const SubjectStudySyncContext = createContext<SubjectStudySyncContextType | undefined>(undefined);
 
 /**
  * SubjectStudy → MonthlyPlanning 실시간 동기화 Provider (순방향만)
+ * StudyPlan ↔ SubjectStudy 최초 생성 시 연동
  */
 export function SubjectStudySyncProvider({ children }: { children: React.ReactNode }) {
 	const subjectStudyListeners = useRef<Set<SubjectStudyEventListener>>(new Set());
 	const roadmapOtherPlanListeners = useRef<Set<RoadmapOtherPlanEventListener>>(new Set());
+	const studyPlanListeners = useRef<Set<StudyPlanEventListener>>(new Set());
 
 	// ========== 학습 로드맵 → 월간 계획 (순방향) ==========
 
@@ -94,11 +110,39 @@ export function SubjectStudySyncProvider({ children }: { children: React.ReactNo
 		};
 	}, []);
 
+	// ========== 학습 계획 ↔ 학습 로드맵 (최초 생성 시만) ==========
+
+	/**
+	 * StudyPlan 이벤트 발행
+	 */
+	const emitStudyPlanEvent = useCallback((event: StudyPlanEvent) => {
+		studyPlanListeners.current.forEach(listener => {
+			try {
+				listener(event);
+			} catch (error) {
+				console.error('StudyPlan event listener error:', error);
+			}
+		});
+	}, []);
+
+	/**
+	 * StudyPlan 이벤트 구독
+	 */
+	const subscribeToStudyPlanEvents = useCallback((listener: StudyPlanEventListener) => {
+		studyPlanListeners.current.add(listener);
+
+		return () => {
+			studyPlanListeners.current.delete(listener);
+		};
+	}, []);
+
 	const value: SubjectStudySyncContextType = {
 		emitSubjectStudyEvent,
 		emitRoadmapOtherPlanEvent,
 		subscribeToSubjectStudyEvents,
 		subscribeToRoadmapOtherPlanEvents,
+		emitStudyPlanEvent,
+		subscribeToStudyPlanEvents,
 	};
 
 	return (

@@ -16,15 +16,6 @@ import { CSS } from '@dnd-kit/utilities';
 import { useEffect } from 'react';
 
 /**
- * 프로젝트 목표 데이터 구조
- */
-interface ProjectGoal {
-	id: string;
-	category: string;
-	goal: string;
-}
-
-/**
  * 학습 계획 데이터 구조
  */
 interface StudyPlan {
@@ -32,7 +23,6 @@ interface StudyPlan {
 	subject: string;
 	learningContent: string;
 	targetGoal: string;
-	projectGoalId?: string;
 	resources: string;
 	expectedHours: number | null;
 	confirmed: boolean;
@@ -43,7 +33,6 @@ interface StudyPlan {
  */
 interface StudyPlanTableProps {
 	data: StudyPlan[];
-	projectGoals: ProjectGoal[];
 	isEditMode: boolean;
 	onUpdate: (id: string, updatedPlan: Partial<StudyPlan>) => void;
 	onDelete: (id: string) => void;
@@ -53,13 +42,11 @@ interface StudyPlanTableProps {
 // 드래그 가능한 학습 계획 행 컴포넌트
 function DraggablePlanRow({
 	plan,
-	projectGoals,
 	isEditMode,
 	onUpdate,
 	onDelete
 }: {
 	plan: StudyPlan;
-	projectGoals: ProjectGoal[];
 	isEditMode: boolean;
 	onUpdate: (id: string, updatedPlan: Partial<StudyPlan>) => void;
 	onDelete: (id: string) => void;
@@ -154,46 +141,7 @@ function DraggablePlanRow({
 				)}
 			</td>
 
-			{/* 연결된 목표 */}
-			<td className="border-r border-border px-4 py-3 text-center">
-				{isEditMode ? (
-					<Select
-						value={plan.projectGoalId || 'none'}
-						onValueChange={(value) => onUpdate(plan.id, { projectGoalId: value === 'none' ? undefined : value })}
-					>
-						<SelectTrigger className="w-full">
-							<SelectValue placeholder="목표 선택" />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value="none">선택 안함</SelectItem>
-							{projectGoals.map((goal) => (
-								<SelectItem key={goal.id} value={goal.id}>
-									<div className="flex flex-col items-start">
-										<span className="font-medium text-xs text-gray-600">{goal.category}</span>
-										<span className="text-sm">{goal.goal}</span>
-									</div>
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				) : (
-					<span className="text-sm text-gray-700">
-						{plan.projectGoalId ? (
-							(() => {
-								const linkedGoal = projectGoals.find(g => g.id === plan.projectGoalId);
-								return linkedGoal ? (
-									<div className="flex flex-col">
-										<span className="font-medium text-xs text-gray-600">{linkedGoal.category}</span>
-										<span className="text-sm">{linkedGoal.goal}</span>
-									</div>
-								) : '목표 없음';
-							})()
-						) : '연결 안함'}
-					</span>
-				)}
-			</td>
-
-			{/* 예상시간 */}
+{/* 예상시간 */}
 			<td className="border-r border-border px-4 py-3 text-center">
 				{isEditMode ? (
 					<div className="rounded-md flex justify-center">
@@ -258,7 +206,6 @@ function DraggablePlanRow({
  */
 export default function StudyPlanTable({
 	data,
-	projectGoals,
 	isEditMode,
 	onUpdate,
 	onDelete,
@@ -296,12 +243,11 @@ export default function StudyPlanTable({
 				<table className="hidden lg:table w-full border-separate border border-border rounded-lg">
 					<colgroup>
 						{isEditMode && <col className="w-[50px]" />}
-						<col className={isEditMode ? "w-[8%]" : "w-[10%]"} />
-						<col className={isEditMode ? "w-[20%]" : "w-[22%]"} />
-						<col className={isEditMode ? "w-[20%]" : "w-[22%]"} />
-						<col className={isEditMode ? "w-[18%]" : "w-[20%]"} />
-						<col className={isEditMode ? "w-[18%]" : "w-[14%]"} />
-						<col className={isEditMode ? "w-[8%]" : "w-[10%]"} />
+						<col className={isEditMode ? "w-[10%]" : "w-[12%]"} />
+						<col className={isEditMode ? "w-[25%]" : "w-[28%]"} />
+						<col className={isEditMode ? "w-[25%]" : "w-[28%]"} />
+						<col className={isEditMode ? "w-[22%]" : "w-[20%]"} />
+						<col className={isEditMode ? "w-[10%]" : "w-[10%]"} />
 						<col className="w-[4%]" />
 						{isEditMode && <col className="w-[4%]" />}
 					</colgroup>
@@ -321,9 +267,6 @@ export default function StudyPlanTable({
 							</th>
 							<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
 								활용 자원 <span className="text-red-500">*</span>
-							</th>
-							<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
-								연결된 목표 <span className="text-red-500">*</span>
 							</th>
 							<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
 								예상시간 <span className="text-red-500">*</span>
@@ -355,7 +298,6 @@ export default function StudyPlanTable({
 									<DraggablePlanRow
 										key={plan.id}
 										plan={plan}
-										projectGoals={projectGoals}
 										isEditMode={isEditMode}
 										onUpdate={onUpdate}
 										onDelete={handleDelete}
@@ -447,49 +389,7 @@ export default function StudyPlanTable({
 								)}
 							</div>
 
-							{/* 연결된 목표 */}
-							<div>
-								<Label className="text-xs text-gray-600 mb-1">
-									연결된 목표 <span className="text-red-500">*</span>
-								</Label>
-								{isEditMode ? (
-									<Select
-										value={plan.projectGoalId || 'none'}
-										onValueChange={(value) => onUpdate(plan.id, { projectGoalId: value === 'none' ? undefined : value })}
-									>
-										<SelectTrigger className="text-sm">
-											<SelectValue placeholder="목표 선택" />
-										</SelectTrigger>
-										<SelectContent>
-											<SelectItem value="none">선택 안함</SelectItem>
-											{projectGoals.map((goal) => (
-												<SelectItem key={goal.id} value={goal.id}>
-													<div className="flex flex-col items-start">
-														<span className="font-medium text-xs text-gray-600">{goal.category}</span>
-														<span className="text-sm">{goal.goal}</span>
-													</div>
-												</SelectItem>
-											))}
-										</SelectContent>
-									</Select>
-								) : (
-									<div className="text-sm text-gray-700">
-										{plan.projectGoalId ? (
-											(() => {
-												const linkedGoal = projectGoals.find(g => g.id === plan.projectGoalId);
-												return linkedGoal ? (
-													<div className="flex flex-col">
-														<span className="font-medium text-xs text-gray-600">{linkedGoal.category}</span>
-														<span className="text-sm">{linkedGoal.goal}</span>
-													</div>
-												) : '목표 없음';
-											})()
-										) : '연결 안함'}
-									</div>
-								)}
-							</div>
-
-							{/* 예상시간 */}
+{/* 예상시간 */}
 							<div>
 								<Label className="text-xs text-gray-600 mb-1">
 									예상시간 <span className="text-red-500">*</span>
