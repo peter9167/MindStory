@@ -41,6 +41,7 @@ interface CalendarEvent {
 	extendedProps: {
 		timeSlotId: string;
 		isFixed: boolean;
+		isNetStudy: boolean;
 		activity: string;
 		originalStartDateTime: string; // 원본 시간 정보 보존 (ISO string)
 		originalEndDateTime: string;   // 원본 시간 정보 보존 (ISO string)
@@ -60,6 +61,11 @@ const EVENT_COLORS = {
 		backgroundColor: 'var(--color-primary-50)',
 		borderColor: 'var(--color-primary-500)',
 		textColor: 'var(--color-primary-600)'
+	},
+	netStudy: {
+		backgroundColor: '#faf5ff',
+		borderColor: '#9333ea',
+		textColor: '#7e22ce'
 	}
 };
 
@@ -69,7 +75,7 @@ interface TimeSlotCalendarProps {
 	sessionId: string;
 	onUpdateTimeSlot: (id: string, updates: TimeSlotUpdateFields) => void;
 	onDeleteTimeSlot: (id: string) => void;
-	onAddTimeSlot: (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available', activity: string) => void | Promise<void>;
+	onAddTimeSlot: (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available' | 'net', activity: string) => void | Promise<void>;
 	onDateSelect?: (date: Date) => void;
 	onViewChange?: (view: 'timeGridWeek' | 'dayGridMonth') => void;
 	onDateRangeChange?: (start: Date, end: Date) => void;
@@ -229,7 +235,11 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 			const startDateTime = dayjs(slot.startDateTime);
 			const endDateTime = dayjs(slot.endDateTime);
 
-			const colorTheme = slot.isFixed ? EVENT_COLORS.fixed : EVENT_COLORS.available;
+			const colorTheme = slot.isNetStudy
+				? EVENT_COLORS.netStudy
+				: slot.isFixed
+					? EVENT_COLORS.fixed
+					: EVENT_COLORS.available;
 
 			// FullCalendar에 ISO string으로 전달 (timeZone 설정과 함께 사용)
 			const event: CalendarEvent = {
@@ -247,6 +257,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 				extendedProps: {
 					timeSlotId: slot.id,
 					isFixed: slot.isFixed,
+					isNetStudy: slot.isNetStudy || false,
 					activity: slot.activity,
 					originalStartDateTime: startDateTime.toISOString(), // 원본 시간 보존
 					originalEndDateTime: endDateTime.toISOString()      // 원본 시간 보존
@@ -265,7 +276,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 	}, [timeSlots, currentView, convertTimeSlotsToCalendarEvents]);
 
 	// 시간 슬롯 추가 다이얼로그 핸들러
-	const handleAddTimeSlot = (timeType: 'fixed' | 'available') => {
+	const handleAddTimeSlot = (timeType: 'fixed' | 'available' | 'net') => {
 		if (!pendingTimeSlot) return;
 
 		// 직접 입력 모드인 경우 customInputValue 사용, 아니면 activityInput 사용
@@ -359,8 +370,8 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 		setEditSelectedCustomActivity(null);
 	};
 
-	// 수정 완료 핸들러 (고정시간 또는 가용시간)
-	const handleUpdateTimeSlot = (isFixed: boolean) => {
+	// 수정 완료 핸들러 (고정시간 또는 가용시간 또는 순공시간)
+	const handleUpdateTimeSlot = (timeType: 'fixed' | 'available' | 'net') => {
 		if (!editingTimeSlot) return;
 
 		const finalActivity = editIsCustomInput
@@ -385,7 +396,8 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 		try {
 			onUpdateTimeSlot(editingTimeSlot.id, {
 				activity: finalActivity,
-				isFixed: isFixed
+				isFixed: timeType === 'fixed',
+				isNetStudy: timeType === 'net'
 			});
 
 			// Optimistic Update: 직접 입력한 활동이면 즉시 customActivities에 추가
@@ -564,7 +576,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 				}}
 				eventClick={(info) => {
 					if (isEditMode) {
-						const { timeSlotId, activity, isFixed } = info.event.extendedProps;
+						const { timeSlotId, activity, isFixed, isNetStudy } = info.event.extendedProps;
 
 						// Shift + 클릭이면 바로 삭제
 						if (info.jsEvent.shiftKey) {
@@ -575,11 +587,31 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 							return;
 						}
 
-						// Ctrl/Cmd + 클릭이면 고정/가용 시간 전환
+						// Ctrl/Cmd + 클릭이면 고정 → 가용 → 순공 → 고정 순으로 순환
 						if (info.jsEvent.ctrlKey || info.jsEvent.metaKey) {
-							const newIsFixed = !isFixed;
-							onUpdateTimeSlot(timeSlotId, { isFixed: newIsFixed });
-							toast.success(`${newIsFixed ? '고정시간' : '가용시간'}으로 변경되었습니다.`);
+							let newIsFixed = false;
+							let newIsNetStudy = false;
+							let typeName = '';
+
+							if (isFixed) {
+								// 고정 → 가용
+								newIsFixed = false;
+								newIsNetStudy = false;
+								typeName = '가용시간';
+							} else if (isNetStudy) {
+								// 순공 → 고정
+								newIsFixed = true;
+								newIsNetStudy = false;
+								typeName = '고정시간';
+							} else {
+								// 가용 → 순공
+								newIsFixed = false;
+								newIsNetStudy = true;
+								typeName = '순공시간';
+							}
+
+							onUpdateTimeSlot(timeSlotId, { isFixed: newIsFixed, isNetStudy: newIsNetStudy });
+							toast.success(`${typeName}으로 변경되었습니다.`);
 							return;
 						}
 
@@ -587,10 +619,10 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 						if (info.event.start && info.event.end) {
 							handleOpenEditDialog({
 								id: timeSlotId,
-								activity: activity,
+								activity,
 								start: info.event.start,
 								end: info.event.end,
-								isFixed: isFixed
+								isFixed
 							});
 						}
 					}
@@ -706,6 +738,12 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 						<Button onClick={() => handleAddTimeSlot('available')}>
 							가용시간
 						</Button>
+						<Button
+							onClick={() => handleAddTimeSlot('net')}
+							className="bg-purple-600 hover:bg-purple-700 text-white"
+						>
+							순공시간
+						</Button>
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
@@ -767,7 +805,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 										onKeyDown={(e) => {
 											// Enter 키로 가용시간으로 수정
 											if (e.key === 'Enter' && editCustomInputValue.trim()) {
-												handleUpdateTimeSlot(false);
+												handleUpdateTimeSlot('available');
 											}
 										}}
 										autoFocus
@@ -792,13 +830,19 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 							취소
 						</Button>
 						<Button
-							onClick={() => handleUpdateTimeSlot(true)}
+							onClick={() => handleUpdateTimeSlot('fixed')}
 							className="bg-secondary-600 hover:bg-secondary-700"
 						>
 							고정시간
 						</Button>
-						<Button onClick={() => handleUpdateTimeSlot(false)}>
+						<Button onClick={() => handleUpdateTimeSlot('available')}>
 							가용시간
+						</Button>
+						<Button
+							onClick={() => handleUpdateTimeSlot('net')}
+							className="bg-purple-600 hover:bg-purple-700 text-white"
+						>
+							순공시간
 						</Button>
 					</DialogFooter>
 				</DialogContent>

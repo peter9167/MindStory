@@ -278,7 +278,7 @@ export default function FixedScheduleSection({
 	// 데이터 초기화 - settingsHandler가 자동으로 처리
 	useEffect(() => {
 		if (settingsHandler.data.length === 0 && settingsHandler.isLoading == false) {
-			settingsHandler.addItem(true); // 조용히 기본 데이터 추가
+			settingsHandler.addItem(); // 조용히 기본 데이터 추가
 		}
 	}, []);
 
@@ -369,7 +369,7 @@ export default function FixedScheduleSection({
 	/**
 	 * 달력에서 특정 요일에 새로운 시간 슬롯 추가
 	 */
-	const handleAddTimeSlotToCalendar = async (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available', activity: string) => {
+	const handleAddTimeSlotToCalendar = async (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available' | 'net', activity: string) => {
 		// 임시 스케줄이라도 시간 슬롯 추가를 허용
 		if (!fixedScheduleSettings && (!settingsHandler.data[0]?.name?.trim())) {
 			toast.error('먼저 스케줄 이름을 입력해주세요.');
@@ -417,6 +417,7 @@ export default function FixedScheduleSection({
 			endDateTime,
 			activity,
 			isFixed: timeType === 'fixed',
+			isNetStudy: timeType === 'net',
 			studyHours: durationMinutes,
 			netStudyTimeId: null,
 			netStudyTime: null,
@@ -427,6 +428,10 @@ export default function FixedScheduleSection({
 		timeSlotsHandler.addItem(newTimeSlot as any);
 
 		// 자기 관찰 섹션에 이벤트 발행
+		console.log('[FixedSchedule] TimeSlot ADD 이벤트 발행:', {
+			type: 'ADD',
+			timeSlot: newTimeSlot
+		});
 		emitTimeSlotEvent({
 			type: 'ADD',
 			timeSlot: newTimeSlot
@@ -467,7 +472,9 @@ export default function FixedScheduleSection({
 				return {
 					id: existingItem?.id || uuidv4(),
 					date: dayjs.utc(dateStr).toDate(),
-					duration
+					duration,
+					createdAt: existingItem?.createdAt || new Date(),
+					updatedAt: new Date()
 				};
 			});
 
@@ -539,23 +546,21 @@ export default function FixedScheduleSection({
 			// 해당 날짜의 TimeSlot 필터링 및 합계
 			let fixedMinutes = 0;
 			let availableMinutes = 0;
+			let netStudyMinutes = 0;
 
 			timeSlotsHandler.data.forEach(slot => {
 				const slotDate = dayjs(slot.startDateTime).format('YYYY-MM-DD');
 				if (slotDate === dateStr) {
 					const duration = (new Date(slot.endDateTime).getTime() - new Date(slot.startDateTime).getTime()) / (1000 * 60);
-					if (slot.isFixed) {
+					if (slot.isNetStudy) {
+						netStudyMinutes += duration;
+					} else if (slot.isFixed) {
 						fixedMinutes += duration;
 					} else {
 						availableMinutes += duration;
 					}
 				}
 			});
-
-			// 해당 날짜의 NetStudyTime 찾기 (UTC 기준으로 비교)
-			const netTime = netStudyTimes.find(
-				nt => dayjs.utc(nt.date).format('YYYY-MM-DD') === dateStr
-			);
 
 			// 요일 이름 배열
 			const dayNames = ['일', '월', '화', '수', '목', '금', '토'] as const;
@@ -565,14 +570,14 @@ export default function FixedScheduleSection({
 				dayOfWeek: dayNames[currentDate.getDay()] as string,
 				fixedMinutes: Math.round(fixedMinutes),
 				availableMinutes: Math.round(availableMinutes),
-				netStudyMinutes: netTime?.duration || 0
+				netStudyMinutes: Math.round(netStudyMinutes)
 			});
 
 			currentDate.setDate(currentDate.getDate() + 1);
 		}
 
 		return stats;
-	}, [currentDateRange, currentView, timeSlotsHandler.data, netStudyTimes]);
+	}, [currentDateRange, currentView, timeSlotsHandler.data]);
 
 	return (
 		<div className="space-y-6">
@@ -874,19 +879,8 @@ export default function FixedScheduleSection({
 													</TableCell>
 													<TableCell className="text-center">{formatMinutes(stat.fixedMinutes)}</TableCell>
 													<TableCell className="text-center">{formatMinutes(stat.availableMinutes)}</TableCell>
-													<TableCell>
-														{isEditMode ? (
-															<div className="flex justify-center items-center">
-																<HoursTimePicker
-																	date={currentNetStudyDate}
-																	setDate={(date) => handleNetStudyTimeChange(dateStr, date)}
-																/>
-															</div>
-														) : (
-															<div className="text-center">
-																{formatMinutes(currentNetStudyDate.getHours() * 60 + currentNetStudyDate.getMinutes())}
-															</div>
-														)}
+													<TableCell className="text-center">
+														{formatMinutes(stat.netStudyMinutes)}
 													</TableCell>
 												</TableRow>
 											);
@@ -917,14 +911,7 @@ export default function FixedScheduleSection({
 												</div>
 												<div className="flex justify-between items-center">
 													<span className="text-sm text-gray-600">순공시간</span>
-													{isEditMode ? (
-														<HoursTimePicker
-															date={currentNetStudyDate}
-															setDate={(date) => handleNetStudyTimeChange(dateStr, date ?? null)}
-														/>
-													) : (
-														<span className="text-sm font-medium">{formatMinutes(currentNetStudyDate.getHours() * 60 + currentNetStudyDate.getMinutes())}</span>
-													)}
+													<span className="text-sm font-medium">{formatMinutes(stat.netStudyMinutes)}</span>
 												</div>
 											</div>
 										</div>

@@ -241,7 +241,7 @@ export default function ProjectPlanningSection({
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 						<div className="flex items-center gap-3">
 							<CardTitle className="text-base sm:text-lg font-semibold text-gray-800">
-								그밖에 계획
+								그 밖의 계획
 							</CardTitle>
 							<AutoSaveIndicator isSaving={otherPlanHandler.isSaving} />
 						</div>

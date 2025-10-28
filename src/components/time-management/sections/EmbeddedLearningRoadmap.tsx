@@ -25,6 +25,7 @@ import {
 	TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import DateRangePicker from '@/components/ui/date-range-picker';
 import { useSubjectStudySync } from '@/contexts/SubjectStudySyncContext';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import {
@@ -41,7 +42,7 @@ import {
 	type SubjectStudy
 } from '@/lib/api/learning-roadmap';
 import { strategicSubjectPlanApi } from '@/lib/api/strategic-subject-plans';
-import { studyPlansApi, type StudyPlan } from '@/lib/api/project-planning';
+import { studyPlansApi, otherPlansApi, type StudyPlan } from '@/lib/api/project-planning';
 import { formatMinutesToDuration, parseMinutesToDate } from '@/lib/time-utils';
 import {
 	BookOpen,
@@ -388,10 +389,10 @@ export default function EmbeddedLearningRoadmap({
 	const handleSaveStudyPlans = useCallback(async () => {
 		try {
 			await studyPlansHandler.saveAll();
-			toast.success('그밖에 공부 외의 계획과 메타인지가 저장되었습니다.');
+			toast.success('그 밖의 공부 외의 계획과 메타인지가 저장되었습니다.');
 		} catch (error) {
-			console.error('그밖에 공부 외의 계획과 메타인지 저장 실패:', error);
-			toast.error('그밖에 공부 외의 계획과 메타인지 저장에 실패했습니다.');
+			console.error('그 밖의 공부 외의 계획과 메타인지 저장 실패:', error);
+			toast.error('그 밖의 공부 외의 계획과 메타인지 저장에 실패했습니다.');
 		}
 	}, [studyPlansHandler]);
 
@@ -545,6 +546,73 @@ export default function EmbeddedLearningRoadmap({
 			toast.error('학습 계획을 불러오는데 실패했습니다.');
 		}
 	}, [isEditMode, sessionId, subjectStudiesHandler]);
+
+	/**
+	 * 그 밖의 계획에서 불러오기 (명시적 동기화)
+	 * ID가 같으면 업데이트, 없으면 생성 (같은 ID 사용)
+	 */
+	const handleImportFromOtherPlans = useCallback(async () => {
+		if (!isEditMode) return;
+
+		try {
+			// 프로젝트 계획의 "그 밖의 계획" 불러오기
+			const otherPlans = await otherPlansApi.getAll(sessionId);
+
+			if (otherPlans.length === 0) {
+				toast.info('불러올 그 밖의 계획이 없습니다.');
+				return;
+			}
+
+			let addedCount = 0;
+			let updatedCount = 0;
+
+			otherPlans.forEach((plan) => {
+				// ID로 기존 항목 찾기 (같은 UUID를 사용하므로)
+				const existingItem = studyPlansHandler.data.find(
+					(existing) => existing.id === plan.id
+				);
+
+				if (existingItem) {
+					// ID가 같으면 업데이트 (필드가 같으므로 그대로 복사)
+					studyPlansHandler.updateItem(existingItem.id, {
+						planContent: plan.planContent || '',
+						expectedPeriodStartDate: plan.expectedPeriodStartDate,
+						expectedPeriodEndDate: plan.expectedPeriodEndDate
+						// focusItems 등 나머지 필드는 유지
+					});
+					updatedCount++;
+				} else {
+					// ID가 없으면 새로 생성 (같은 ID 사용, 필드가 같으므로 그대로 복사)
+					const newRoadmapOtherPlan: Partial<RoadmapOtherPlan> = {
+						id: plan.id, // 같은 UUID 사용
+						planContent: plan.planContent || '',
+						expectedPeriodStartDate: plan.expectedPeriodStartDate,
+						expectedPeriodEndDate: plan.expectedPeriodEndDate,
+						focusItems: '',
+						achievementStrategy: '',
+						thingsToGiveUp: '',
+						studyDate: []
+					};
+					studyPlansHandler.addItem(newRoadmapOtherPlan);
+					addedCount++;
+				}
+			});
+
+			// 결과 메시지
+			const messages = [];
+			if (addedCount > 0) messages.push(`${addedCount}개 항목 추가`);
+			if (updatedCount > 0) messages.push(`${updatedCount}개 항목 업데이트`);
+
+			if (messages.length > 0) {
+				toast.success(`그 밖의 계획에서 불러왔습니다: ${messages.join(', ')}`);
+			} else {
+				toast.info('변경된 내용이 없습니다.');
+			}
+		} catch (error) {
+			console.error('그 밖의 계획 불러오기 실패:', error);
+			toast.error('그 밖의 계획을 불러오는데 실패했습니다.');
+		}
+	}, [isEditMode, sessionId, studyPlansHandler]);
 
 	const isSaving = subjectStudiesHandler.isSaving || studyPlansHandler.isSaving;
 
@@ -1172,7 +1240,7 @@ export default function EmbeddedLearningRoadmap({
 				</CardContent>
 			</Card>
 
-			{/* 그밖에 공부 외의 계획과 메타인지 */}
+			{/* 그 밖의 공부 외의 계획과 메타인지 */}
 			<Card>
 				<CardHeader>
 					<div className="flex items-center justify-between">
@@ -1181,12 +1249,53 @@ export default function EmbeddedLearningRoadmap({
 								<Calendar className="h-4 w-4 md:h-5 md:w-5" />
 							</div>
 							<div>
-								<h3 className="text-base md:text-lg font-semibold">그밖에 공부 외의 계획과 메타인지</h3>
+								<h3 className="text-base md:text-lg font-semibold">그 밖의 공부 외의 계획과 메타인지</h3>
 								<p className="text-xs md:text-sm text-gray-500 font-normal">학습 외 계획과 메타인지 전략을 수립해주세요</p>
 							</div>
 						</CardTitle>
 						{isEditMode && (
 							<div className="hidden md:flex items-center space-x-2">
+								<Button
+									onClick={() => handleAddRoadmapOtherPlan()}
+									variant="outline"
+									size="sm"
+									className="flex items-center space-x-2"
+								>
+									<Plus className="h-4 w-4" />
+									<span>계획 추가</span>
+								</Button>
+								<Button
+									onClick={handleImportFromOtherPlans}
+									variant="outline"
+									size="sm"
+									className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+								>
+									<Download className="h-4 w-4" />
+									<span>그 밖의 계획에서 불러오기</span>
+								</Button>
+								<Button
+									onClick={handleSaveStudyPlans}
+									disabled={studyPlansHandler.isSaving}
+									variant="default"
+									size="sm"
+									className="flex items-center space-x-2"
+								>
+									{studyPlansHandler.isSaving ? (
+										<div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
+									) : (
+										<Save className="h-4 w-4" />
+									)}
+									<span>{studyPlansHandler.isSaving ? '저장 중...' : '저장'}</span>
+								</Button>
+							</div>
+						)}
+					</div>
+				</CardHeader>
+				<CardContent>
+					{/* 모바일 전용 버튼 */}
+					{isEditMode && (
+						<div className="flex md:hidden flex-col gap-2 mb-4">
+							<div className="flex gap-2">
 								<Button
 									onClick={() => handleAddRoadmapOtherPlan()}
 									variant="outline"
@@ -1211,35 +1320,14 @@ export default function EmbeddedLearningRoadmap({
 									<span>{studyPlansHandler.isSaving ? '저장 중...' : '저장'}</span>
 								</Button>
 							</div>
-						)}
-					</div>
-				</CardHeader>
-				<CardContent>
-					{/* 모바일 전용 버튼 */}
-					{isEditMode && (
-						<div className="flex md:hidden justify-start gap-2 mb-4">
 							<Button
-								onClick={() => handleAddRoadmapOtherPlan()}
+								onClick={handleImportFromOtherPlans}
 								variant="outline"
 								size="sm"
-								className="flex items-center space-x-2"
+								className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50 w-full"
 							>
-								<Plus className="h-4 w-4" />
-								<span>계획 추가</span>
-							</Button>
-							<Button
-								onClick={handleSaveStudyPlans}
-								disabled={studyPlansHandler.isSaving}
-								variant="default"
-								size="sm"
-								className="flex items-center space-x-2"
-							>
-								{studyPlansHandler.isSaving ? (
-									<div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
-								) : (
-									<Save className="h-4 w-4" />
-								)}
-								<span>{studyPlansHandler.isSaving ? '저장 중...' : '저장'}</span>
+								<Download className="h-4 w-4" />
+								<span>그 밖의 계획에서 불러오기</span>
 							</Button>
 						</div>
 					)}
@@ -1277,14 +1365,14 @@ export default function EmbeddedLearningRoadmap({
 											<TableCell>
 												{isEditMode ? (
 													<Input
-														value={row.plan}
-														onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { plan: e.target.value })}
+														value={row.planContent}
+														onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { planContent: e.target.value })}
 														placeholder="계획"
 														className="h-9"
 													/>
 												) : (
 													<div className="text-sm">
-														{row.plan || '-'}
+														{row.planContent || '-'}
 													</div>
 												)}
 											</TableCell>
@@ -1292,15 +1380,19 @@ export default function EmbeddedLearningRoadmap({
 											{/* 예상시기 */}
 											<TableCell>
 												{isEditMode ? (
-													<Input
-														value={row.expectedTime}
-														onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { expectedTime: e.target.value })}
-														placeholder="예상시기"
-														className="h-9"
+													<DateRangePicker
+														startDate={row.expectedPeriodStartDate}
+														endDate={row.expectedPeriodEndDate}
+														onDateChange={(start, end) => handleUpdateRoadmapOtherPlan(row.id, {
+															expectedPeriodStartDate: start,
+															expectedPeriodEndDate: end
+														})}
 													/>
 												) : (
 													<div className="text-center text-sm">
-														{row.expectedTime || '-'}
+														{row.expectedPeriodStartDate && row.expectedPeriodEndDate
+															? `${new Date(row.expectedPeriodStartDate).toLocaleDateString('ko-KR')} ~ ${new Date(row.expectedPeriodEndDate).toLocaleDateString('ko-KR')}`
+															: '-'}
 													</div>
 												)}
 											</TableCell>
@@ -1411,13 +1503,13 @@ export default function EmbeddedLearningRoadmap({
 											<Label className="text-xs text-gray-600 mb-1">계획</Label>
 											{isEditMode ? (
 												<Input
-													value={row.plan}
-													onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { plan: e.target.value })}
+													value={row.planContent}
+													onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { planContent: e.target.value })}
 													placeholder="계획"
 													className="text-sm"
 												/>
 											) : (
-												<div className="text-sm text-gray-900">{row.plan || '-'}</div>
+												<div className="text-sm text-gray-900">{row.planContent || '-'}</div>
 											)}
 										</div>
 
@@ -1425,14 +1517,20 @@ export default function EmbeddedLearningRoadmap({
 										<div>
 											<Label className="text-xs text-gray-600 mb-1">예상시기</Label>
 											{isEditMode ? (
-												<Input
-													value={row.expectedTime}
-													onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { expectedTime: e.target.value })}
-													placeholder="예상시기"
-													className="text-sm"
+												<DateRangePicker
+													startDate={row.expectedPeriodStartDate}
+													endDate={row.expectedPeriodEndDate}
+													onDateChange={(start, end) => handleUpdateRoadmapOtherPlan(row.id, {
+														expectedPeriodStartDate: start,
+														expectedPeriodEndDate: end
+													})}
 												/>
 											) : (
-												<div className="text-sm text-gray-900">{row.expectedTime || '-'}</div>
+												<div className="text-sm text-gray-900">
+													{row.expectedPeriodStartDate && row.expectedPeriodEndDate
+														? `${new Date(row.expectedPeriodStartDate).toLocaleDateString('ko-KR')} ~ ${new Date(row.expectedPeriodEndDate).toLocaleDateString('ko-KR')}`
+														: '-'}
+												</div>
 											)}
 										</div>
 

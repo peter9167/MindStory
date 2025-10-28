@@ -139,11 +139,17 @@ export const createDefaultSubjectContent = (monthlyPlanId: string): SubjectConte
   monthlyPlanId,
   subject: '',
   textbook: '',
-  studyAmount: '',
-  executionOrder: 1,
+  learningContent: '',
   startTime: null,
   endTime: null,
-  satisfaction: null
+  sourceSubjectStudyId: undefined,
+  sourceRoadmapOtherPlanId: undefined,
+  planContent: '',
+  expectedPeriodStartDate: null,
+  expectedPeriodEndDate: null,
+  focusItems: '',
+  achievementStrategy: '',
+  thingsToGiveUp: ''
 });
 
 // ==================== 검증 ====================

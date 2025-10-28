@@ -1,9 +1,8 @@
-export { default as SelfObservationManager } from './SelfObservationManager';
 export { default as SelfObservationTable } from './SelfObservationTable';
 export { default as StrategicSubjectSelection } from './StrategicSubjectSelection';
 export { default as LearningRoadmap } from './LearningRoadmap';
 export { default as MonthlyPlanning } from './MonthlyPlanning';
-export type { ObservationRow } from './SelfObservationManager';
+export type { ObservationRow } from './SelfObservationTable';
 
 // StrategicSubjectSelection 관련 타입들 - 테이블 컴포넌트에서 import
 export type { StrategicSubjectRow } from './tables/StrategicSubjectsTable';

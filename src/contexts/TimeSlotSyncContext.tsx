@@ -48,26 +48,41 @@ export function TimeSlotSyncProvider({ children }: { children: React.ReactNode }
 	 * TimeSlot 이벤트 발행 (주간 시간표 → 자기 관찰)
 	 */
 	const emitTimeSlotEvent = useCallback((event: TimeSlotEvent) => {
+		console.log('[TimeSlotSyncContext] emitTimeSlotEvent 호출:', {
+			event,
+			listenersCount: timeSlotListeners.size
+		});
+
 		timeSlotListeners.forEach(listener => {
 			try {
+				console.log('[TimeSlotSyncContext] 리스너 호출 중...');
 				listener(event);
 			} catch (error) {
 				console.error('TimeSlot event listener error:', error);
 			}
 		});
+
+		console.log('[TimeSlotSyncContext] emitTimeSlotEvent 완료');
 	}, [timeSlotListeners]);
 
 	/**
 	 * TimeSlot 이벤트 구독
 	 */
 	const subscribeToTimeSlotEvents = useCallback((listener: TimeSlotEventListener) => {
-		setTimeSlotListeners(prev => new Set(prev).add(listener));
+		console.log('[TimeSlotSyncContext] subscribeToTimeSlotEvents 호출 - 새 리스너 등록');
+		setTimeSlotListeners(prev => {
+			const newSet = new Set(prev).add(listener);
+			console.log('[TimeSlotSyncContext] 리스너 등록 완료 - 총 리스너 수:', newSet.size);
+			return newSet;
+		});
 
 		// 구독 해제 함수 반환
 		return () => {
+			console.log('[TimeSlotSyncContext] 리스너 구독 해제');
 			setTimeSlotListeners(prev => {
 				const newSet = new Set(prev);
 				newSet.delete(listener);
+				console.log('[TimeSlotSyncContext] 구독 해제 완료 - 남은 리스너 수:', newSet.size);
 				return newSet;
 			});
 		};

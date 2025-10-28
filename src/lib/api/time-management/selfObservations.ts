@@ -83,7 +83,11 @@ export const selfObservationsApi = {
 
 		const data = await response.json();
 		// sessionId당 1개이므로 배열로 반환 (useAutoSave 패턴에 맞춤)
-		return data.data ? [data.data] : [];
+		// sessionId가 유효한 데이터만 반환 (빈 문자열 필터링)
+		if (data.data && data.data.sessionId) {
+			return [data.data];
+		}
+		return [];
 	},
 
 	/**

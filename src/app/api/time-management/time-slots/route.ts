@@ -171,7 +171,8 @@ export async function PUT(request: NextRequest) {
                 startDateTime: new Date(item.startDateTime),
                 endDateTime: new Date(item.endDateTime),
                 activity: item.activity?.trim() || '',
-                isFixed: item.isFixed ?? true,
+                isFixed: item.isFixed ?? false,
+                isNetStudy: item.isNetStudy ?? false,
                 studyHours: item.studyHours || 0,
                 netStudyTimeId: item.netStudyTimeId || null
               },
@@ -181,7 +182,8 @@ export async function PUT(request: NextRequest) {
                 startDateTime: new Date(item.startDateTime),
                 endDateTime: new Date(item.endDateTime),
                 activity: item.activity?.trim() || '',
-                isFixed: item.isFixed ?? true,
+                isFixed: item.isFixed ?? false,
+                isNetStudy: item.isNetStudy ?? false,
                 studyHours: item.studyHours || 0,
                 netStudyTimeId: item.netStudyTimeId || null
               }

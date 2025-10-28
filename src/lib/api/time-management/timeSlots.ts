@@ -15,6 +15,7 @@ export const createDefaultTimeSlot = (): TimeSlot => ({
 	endDateTime: new Date(),
 	activity: '',
 	isFixed: false,
+	isNetStudy: false,
 	studyHours: null,
 	netStudyTimeId: null,
 	netStudyTime: null,

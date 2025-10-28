@@ -128,7 +128,13 @@ export const otherPlansApi = {
       }
 
       // 독립적인 other-plans API에서 직접 데이터 반환
-      return response.data || [];
+      // 날짜 필드를 Date 객체로 변환
+      const data = response.data || [];
+      return data.map(item => ({
+        ...item,
+        expectedPeriodStartDate: item.expectedPeriodStartDate ? new Date(item.expectedPeriodStartDate) : null,
+        expectedPeriodEndDate: item.expectedPeriodEndDate ? new Date(item.expectedPeriodEndDate) : null
+      }));
     } catch (error) {
       console.error('OtherPlan 로드 실패:', error);
       return [];

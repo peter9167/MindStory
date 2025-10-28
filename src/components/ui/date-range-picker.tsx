@@ -16,13 +16,25 @@ import {
 
 interface DateRangePickerProps {
   /**
-   * 선택된 날짜 범위
+   * 선택된 날짜 범위 (문자열 형식: "2024.03.01 ~ 2024.12.31")
    */
   value?: string;
   /**
-   * 날짜 범위 변경 핸들러
+   * 날짜 범위 변경 핸들러 (문자열)
    */
   onChange?: (value: string) => void;
+  /**
+   * 시작 날짜 (Date 객체)
+   */
+  startDate?: Date | null;
+  /**
+   * 종료 날짜 (Date 객체)
+   */
+  endDate?: Date | null;
+  /**
+   * 날짜 범위 변경 핸들러 (Date 객체)
+   */
+  onDateChange?: (startDate: Date | null, endDate: Date | null) => void;
   /**
    * 플레이스홀더 텍스트
    */
@@ -50,14 +62,26 @@ interface DateRangePickerProps {
 export default function DateRangePicker({
   value,
   onChange,
+  startDate: propStartDate,
+  endDate: propEndDate,
+  onDateChange,
   placeholder = "날짜 범위 선택",
   disabled = false,
   className
 }: DateRangePickerProps) {
-  const [startDate, setStartDate] = React.useState<Date | undefined>();
-  const [endDate, setEndDate] = React.useState<Date | undefined>();
+  const [internalStartDate, setInternalStartDate] = React.useState<Date | undefined>();
+  const [internalEndDate, setInternalEndDate] = React.useState<Date | undefined>();
   const [isStartOpen, setIsStartOpen] = React.useState(false);
   const [isEndOpen, setIsEndOpen] = React.useState(false);
+
+  // Date 객체 prop이 제공되는 경우 controlled 모드
+  const isControlled = propStartDate !== undefined || propEndDate !== undefined;
+  const startDate = isControlled
+    ? (propStartDate ? new Date(propStartDate) : undefined)
+    : internalStartDate;
+  const endDate = isControlled
+    ? (propEndDate ? new Date(propEndDate) : undefined)
+    : internalEndDate;
 
   // 오늘 날짜 (시간 제외)
   const today = React.useMemo(() => {
@@ -66,12 +90,14 @@ export default function DateRangePicker({
     return date;
   }, []);
 
-  // value prop에서 날짜 범위 파싱
+  // value prop에서 날짜 범위 파싱 (문자열 모드)
   React.useEffect(() => {
+    if (isControlled) return; // Controlled 모드에서는 무시
+
     if (value && value.includes('~') && value !== '') {
       try {
         const [startStr, endStr] = value.split('~').map(s => s.trim());
-        
+
         // "2024.03" 또는 "2024.03.01" 형태를 Date 객체로 변환
         const parseDate = (dateStr: string) => {
           if (dateStr.includes('.')) {
@@ -86,49 +112,67 @@ export default function DateRangePicker({
 
         const parsedStart = parseDate(startStr);
         const parsedEnd = parseDate(endStr);
-        
+
         if (parsedStart && !isNaN(parsedStart.getTime())) {
-          setStartDate(parsedStart);
+          setInternalStartDate(parsedStart);
         }
         if (parsedEnd && !isNaN(parsedEnd.getTime())) {
-          setEndDate(parsedEnd);
+          setInternalEndDate(parsedEnd);
         }
       } catch (error) {
         console.warn('날짜 파싱 실패:', value);
-        setStartDate(undefined);
-        setEndDate(undefined);
+        setInternalStartDate(undefined);
+        setInternalEndDate(undefined);
       }
     } else if (!value || value === '') {
-      setStartDate(undefined);
-      setEndDate(undefined);
+      setInternalStartDate(undefined);
+      setInternalEndDate(undefined);
     }
-  }, [value]);
+  }, [value, isControlled]);
 
   // 시작일 변경 처리
   const handleStartDateChange = (newDate: Date | undefined) => {
-    setStartDate(newDate);
     setIsStartOpen(false);
 
-    // 시작일과 종료일이 모두 있을 때만 onChange 호출
-    if (newDate && endDate && onChange) {
-      const startStr = format(newDate, 'yyyy.MM.dd', { locale: ko });
-      const endStr = format(endDate, 'yyyy.MM.dd', { locale: ko });
-      const result = `${startStr} ~ ${endStr}`;
-      onChange(result);
+    if (isControlled) {
+      // Controlled 모드: onDateChange 호출
+      if (onDateChange) {
+        onDateChange(newDate || null, endDate || null);
+      }
+    } else {
+      // Uncontrolled 모드: 내부 상태 업데이트
+      setInternalStartDate(newDate);
+
+      // 시작일과 종료일이 모두 있을 때만 onChange 호출
+      if (newDate && endDate && onChange) {
+        const startStr = format(newDate, 'yyyy.MM.dd', { locale: ko });
+        const endStr = format(endDate, 'yyyy.MM.dd', { locale: ko });
+        const result = `${startStr} ~ ${endStr}`;
+        onChange(result);
+      }
     }
   };
 
   // 종료일 변경 처리
   const handleEndDateChange = (newDate: Date | undefined) => {
-    setEndDate(newDate);
     setIsEndOpen(false);
 
-    // 시작일과 종료일이 모두 있을 때만 onChange 호출
-    if (startDate && newDate && onChange) {
-      const startStr = format(startDate, 'yyyy.MM.dd', { locale: ko });
-      const endStr = format(newDate, 'yyyy.MM.dd', { locale: ko });
-      const result = `${startStr} ~ ${endStr}`;
-      onChange(result);
+    if (isControlled) {
+      // Controlled 모드: onDateChange 호출
+      if (onDateChange) {
+        onDateChange(startDate || null, newDate || null);
+      }
+    } else {
+      // Uncontrolled 모드: 내부 상태 업데이트
+      setInternalEndDate(newDate);
+
+      // 시작일과 종료일이 모두 있을 때만 onChange 호출
+      if (startDate && newDate && onChange) {
+        const startStr = format(startDate, 'yyyy.MM.dd', { locale: ko });
+        const endStr = format(newDate, 'yyyy.MM.dd', { locale: ko });
+        const result = `${startStr} ~ ${endStr}`;
+        onChange(result);
+      }
     }
   };
 

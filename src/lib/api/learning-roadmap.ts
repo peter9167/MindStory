@@ -37,8 +37,9 @@ export interface RoadmapOtherPlan {
 	id: string;
 	sessionId: string;
 	userId: string;
-	plan: string;
-	expectedTime: string;
+	planContent: string;
+	expectedPeriodStartDate: Date | null;
+	expectedPeriodEndDate: Date | null;
 	focusItems: string;
 	achievementStrategy: string;
 	thingsToGiveUp: string;
@@ -213,7 +214,13 @@ export const roadmapOtherPlanApi = {
 		}
 
 		const result = await response.json();
-		return result.data || [];
+		const data = result.data || [];
+		// 날짜 필드를 Date 객체로 변환
+		return data.map((item: any) => ({
+			...item,
+			expectedPeriodStartDate: item.expectedPeriodStartDate ? new Date(item.expectedPeriodStartDate) : null,
+			expectedPeriodEndDate: item.expectedPeriodEndDate ? new Date(item.expectedPeriodEndDate) : null
+		}));
 	},
 
 	/**
@@ -243,8 +250,9 @@ export function createDefaultRoadmapOtherPlan(): RoadmapOtherPlan {
 		id: uuidv4(),
 		sessionId: '',
 		userId: '',
-		plan: '',
-		expectedTime: '',
+		planContent: '',
+		expectedPeriodStartDate: null,
+		expectedPeriodEndDate: null,
 		focusItems: '',
 		achievementStrategy: '',
 		thingsToGiveUp: '',
@@ -265,15 +273,24 @@ export function validateRoadmapOtherPlans(items: RoadmapOtherPlan[]): {
 	const hasData = items.length > 0;
 	const missingItems: string[] = [];
 
-	if (!hasData) {
-		missingItems.push('최소 1개 이상의 계획이 필요합니다.');
-		return { hasData: false, isValid: false, missingItems };
-	}
+	items.forEach((item, index) => {
+		if (!item.planContent?.trim()) missingItems.push(`${index + 1}번째 계획: 내용이 비어있습니다`);
+		if (!item.expectedPeriodStartDate) missingItems.push(`${index + 1}번째 계획: 시작일이 비어있습니다`);
+		if (!item.expectedPeriodEndDate) missingItems.push(`${index + 1}번째 계획: 종료일이 비어있습니다`);
 
-	// 모든 필드가 선택사항이므로 추가 검증 없음
+		// 날짜 유효성 체크
+		if (item.expectedPeriodStartDate && item.expectedPeriodEndDate) {
+			const startDate = new Date(item.expectedPeriodStartDate);
+			const endDate = new Date(item.expectedPeriodEndDate);
+			if (startDate > endDate) {
+				missingItems.push(`${index + 1}번째 계획: 시작일이 종료일보다 늦습니다`);
+			}
+		}
+	});
+
 	return {
 		hasData,
-		isValid: true,
+		isValid: hasData && missingItems.length === 0,
 		missingItems
 	};
 }

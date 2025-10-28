@@ -362,9 +362,6 @@ export async function PUT(request: NextRequest) {
 
     const userId = authResult.user.id;
 
-    // Auto-save용: 검증 없이 데이터 그대로 저장
-    // sessionId당 1개만 존재 → findFirst로 찾은 후 update or create
-
     // 기존 데이터 확인
     const existing = await prisma.selfObservation.findFirst({
       where: {

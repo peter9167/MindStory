@@ -105,8 +105,9 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
             tx.roadmapOtherPlan.upsert({
               where: { id: item.id },
               update: {
-                plan: item.plan?.trim() || '',
-                expectedTime: item.expectedTime?.trim() || '',
+                planContent: item.planContent?.trim() || '',
+                expectedPeriodStartDate: item.expectedPeriodStartDate ? new Date(item.expectedPeriodStartDate) : null,
+                expectedPeriodEndDate: item.expectedPeriodEndDate ? new Date(item.expectedPeriodEndDate) : null,
                 focusItems: item.focusItems?.trim() || '',
                 achievementStrategy: item.achievementStrategy?.trim() || '',
                 thingsToGiveUp: item.thingsToGiveUp?.trim() || '',
@@ -116,8 +117,9 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 id: item.id,  // 클라이언트 UUID 사용
                 userId: authResult.user!.id,
                 sessionId,
-                plan: item.plan?.trim() || '',
-                expectedTime: item.expectedTime?.trim() || '',
+                planContent: item.planContent?.trim() || '',
+                expectedPeriodStartDate: item.expectedPeriodStartDate ? new Date(item.expectedPeriodStartDate) : null,
+                expectedPeriodEndDate: item.expectedPeriodEndDate ? new Date(item.expectedPeriodEndDate) : null,
                 focusItems: item.focusItems?.trim() || '',
                 achievementStrategy: item.achievementStrategy?.trim() || '',
                 thingsToGiveUp: item.thingsToGiveUp?.trim() || '',

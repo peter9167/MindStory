@@ -12,6 +12,7 @@ interface SimpleTimeSelectorProps {
   onEndTimeChange: (time: number | null) => void;
   className?: string;
   vertical?: boolean;
+  disabled?: boolean;
 }
 
 export default function SimpleTimeSelector({
@@ -20,7 +21,8 @@ export default function SimpleTimeSelector({
   onStartTimeChange,
   onEndTimeChange,
   className,
-  vertical = false
+  vertical = false,
+  disabled = false
 }: SimpleTimeSelectorProps) {
   const startMinuteRef = useRef<HTMLInputElement>(null);
   const startHourRef = useRef<HTMLInputElement>(null);
@@ -74,6 +76,7 @@ export default function SimpleTimeSelector({
           setDate={handleStartDateChange}
           ref={startHourRef}
           onRightFocus={() => startMinuteRef.current?.focus()}
+          disabled={disabled}
         />
         <span className="text-gray-600">:</span>
         <TimePickerInput
@@ -83,6 +86,7 @@ export default function SimpleTimeSelector({
           ref={startMinuteRef}
           onLeftFocus={() => startHourRef.current?.focus()}
           onRightFocus={() => endHourRef.current?.focus()}
+          disabled={disabled}
         />
       </div>
       {!vertical && <span className="text-gray-400 text-sm">-</span>}
@@ -91,6 +95,7 @@ export default function SimpleTimeSelector({
           picker="hours"
           date={endDate}
           setDate={handleEndDateChange}
+          disabled={disabled}
           ref={endHourRef}
           onRightFocus={() => endMinuteRef.current?.focus()}
           onLeftFocus={() => startMinuteRef.current?.focus()}
@@ -102,6 +107,7 @@ export default function SimpleTimeSelector({
           setDate={handleEndDateChange}
           ref={endMinuteRef}
           onLeftFocus={() => endHourRef.current?.focus()}
+          disabled={disabled}
         />
       </div>
     </div>

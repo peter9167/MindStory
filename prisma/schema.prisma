@@ -211,6 +211,7 @@ model TimeSlot {
   createdAt             DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
   isFixed               Boolean               @default(false) @map("is_fixed")
+  isNetStudy            Boolean               @default(false) @map("is_net_study")
   studyHours            Float?                @map("study_hours")
   netStudyTimeId        String?               @map("net_study_time_id") @db.Uuid
   fixedScheduleSettings FixedScheduleSettings @relation(fields: [fixedScheduleId], references: [id], onDelete: Cascade)
@@ -409,19 +410,20 @@ model DailySubjectStudy {
 }
 
 model RoadmapOtherPlan {
-  id                  String                @id @default(uuid()) @db.Uuid
-  sessionId           String                @map("session_id") @db.Uuid
-  userId              String                @map("user_id") @db.Uuid
-  plan                String
-  expectedTime        String                @map("expected_time")
-  focusItems          String                @map("focus_items")
-  achievementStrategy String                @map("achievement_strategy")
-  thingsToGiveUp      String                @map("things_to_give_up")
-  studyDate           String[]              @default([]) @map("study_date")
-  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  session             TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  user                User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                      String                @id @default(uuid()) @db.Uuid
+  sessionId               String                @map("session_id") @db.Uuid
+  userId                  String                @map("user_id") @db.Uuid
+  planContent             String                @map("plan_content")
+  expectedPeriodStartDate DateTime?             @map("expected_period_start_date") @db.Date
+  expectedPeriodEndDate   DateTime?             @map("expected_period_end_date") @db.Date
+  focusItems              String                @default("") @map("focus_items")
+  achievementStrategy     String                @default("") @map("achievement_strategy")
+  thingsToGiveUp          String                @default("") @map("things_to_give_up")
+  studyDate               String[]              @default([]) @map("study_date")
+  createdAt               DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  session                 TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user                    User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([sessionId])
@@ -463,8 +465,9 @@ model SubjectContent {
   endTime                  Int?        @map("end_time")
   sourceSubjectStudyId     String?     @map("source_subject_study_id") @db.Uuid
   sourceRoadmapOtherPlanId String?     @map("source_roadmap_other_plan_id") @db.Uuid
-  plan                     String?
-  expectedTime             String?     @map("expected_time")
+  planContent              String?     @map("plan_content")
+  expectedPeriodStartDate  DateTime?   @map("expected_period_start_date") @db.Date
+  expectedPeriodEndDate    DateTime?   @map("expected_period_end_date") @db.Date
   focusItems               String?     @map("focus_items")
   achievementStrategy      String?     @map("achievement_strategy")
   thingsToGiveUp           String?     @map("things_to_give_up")

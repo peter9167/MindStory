@@ -46,28 +46,26 @@ import {
 	BookOpen,
 	Plus,
 	Target,
-	Trash2,
-	GripVertical
+	Trash2
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 
-// 교육 단계별 등급 옵션
+// 교육 단계별 등급 옵션 (모든 단계 고정 5등급)
 const GRADE_OPTIONS = {
-	'middle-high': ['1', '2', '3', '4', '5', '6', '7', '8', '9'], // 중/고등학생 (9등급제)
-	'university': ['A', 'B', 'C', 'D', 'F'] // 대학생 (학점제)
+	'elementary': ['1', '2', '3', '4', '5'], // 초등학생 (5등급제)
+	'middle': ['1', '2', '3', '4', '5'], // 중학생 (5등급제)
+	'high': ['1', '2', '3', '4', '5'] // 고등학생 (5등급제)
 };
 
 // 교육 단계 옵션
 const EDUCATION_LEVELS = [
-	{ value: 'middle-high', label: '중/고등학생' },
-	{ value: 'university', label: '대학생' }
+	{ value: 'elementary', label: '초등학생' },
+	{ value: 'middle', label: '중학생' },
+	{ value: 'high', label: '고등학생' }
 ] as const;
 
-type EducationLevel = 'middle-high' | 'university';
+type EducationLevel = 'elementary' | 'middle' | 'high';
 
 // 순위 옵션
 const RANK_OPTIONS = [
@@ -85,8 +83,8 @@ const SUBJECT_TYPE_OPTIONS = [
 	{ value: '주요과목2', label: '주요과목 2', color: 'bg-green-100 text-green-700' }
 ] as const;
 
-// 드래그 가능한 행 컴포넌트 - 현재 내신 성적
-function DraggableGradeRow({
+// 현재 내신 성적 행 컴포넌트
+function GradeRow({
 	subject,
 	isEditMode,
 	currentGradeOptions,
@@ -99,88 +97,82 @@ function DraggableGradeRow({
 	onUpdate: (id: string, updates: Partial<StrategicSubject>) => void;
 	onDelete: (id: string) => void;
 }) {
-	const {
-		attributes,
-		listeners,
-		setNodeRef,
-		transform,
-		transition,
-		isDragging
-	} = useSortable({ id: subject.id });
-
-	const style = {
-		transform: CSS.Transform.toString(transform),
-		transition,
-		opacity: isDragging ? 0.5 : 1
-	};
-
 	return (
-		<tr ref={setNodeRef} style={style} className={`hover:bg-gray-50 ${isDragging ? 'z-50' : ''}`}>
-			{/* 드래그 핸들 */}
-			{isEditMode && (
-				<TableCell className="w-12 cursor-grab active:cursor-grabbing">
-					<div {...attributes} {...listeners}>
-						<GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
-					</div>
-				</TableCell>
-			)}
-
+		<tr className="hover:bg-gray-50">
 			{/* 과목 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={subject.subjectName}
 						onChange={(e) => onUpdate(subject.id, { subjectName: e.target.value })}
 						placeholder="과목"
-						className="h-8 text-center w-14"
+						className="w-full max-w-[190px] text-sm text-center h-8 mx-auto"
 					/>
 				) : (
-					<div className="text-center text-sm">{subject.subjectName || '-'}</div>
+					<div className="text-sm">{subject.subjectName || '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 점수 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						type="number"
 						value={subject.score ?? ''}
 						onChange={(e) => onUpdate(subject.id, {
-							score: e.target.value ? parseInt(e.target.value) : null
+							score: e.target.value || null
 						})}
 						placeholder="점수"
-						className="text-center h-8"
+						className="w-full max-w-[80px] text-sm text-center h-8 mx-auto"
+						maxLength={3}
 					/>
 				) : (
-					<div className="text-center text-sm">{subject.score ?? '-'}</div>
+					<div className="text-sm">{subject.score ?? '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 등급 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
-					<div className="flex flex-wrap gap-1 justify-center">
-						{currentGradeOptions.map((grade) => (
-							<Button
-								key={grade}
-								onClick={() => onUpdate(subject.id, { gradeLevel: grade })}
-								variant={subject.gradeLevel === grade ? "default" : "outline"}
-								size="sm"
-								className="w-8 h-8 p-0 text-xs"
-							>
-								{grade}
-							</Button>
-						))}
+					<div className="flex justify-center">
+						<Select
+							value={(() => {
+								const val = subject.gradeLevel || undefined;
+								console.log('현재 내신 성적 - 등급 값:', {
+									subjectId: subject.id,
+									subjectName: subject.subjectName,
+									gradeLevel: subject.gradeLevel,
+									computedValue: val,
+									type: typeof val
+								});
+								return val;
+							})()}
+							onValueChange={(value) => {
+								console.log('등급 선택됨:', value);
+								onUpdate(subject.id, { gradeLevel: value });
+							}}
+						>
+							<SelectTrigger className="h-8 w-[100px]">
+								<SelectValue placeholder="선택" />
+							</SelectTrigger>
+							<SelectContent>
+								{currentGradeOptions.map((grade) => (
+									<SelectItem key={grade} value={grade}>
+										{grade}등급
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
 					</div>
 				) : (
-					<div className="text-center text-sm font-medium">{subject.gradeLevel || '-'}</div>
+					<div className="text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 삭제 버튼 */}
 			{isEditMode && (
-				<TableCell>
-					<div className="flex justify-end">
+				<TableCell className="text-center">
+					<div className="flex justify-center">
 						<Button
 							onClick={() => onDelete(subject.id)}
 							className="bg-secondary-600 hover:bg-secondary-700"
@@ -195,8 +187,8 @@ function DraggableGradeRow({
 	);
 }
 
-// 드래그 가능한 행 컴포넌트 - 기타 과목
-function DraggableOtherSubjectRow({
+// 기타 과목 행 컴포넌트
+function OtherSubjectRow({
 	subject,
 	isEditMode,
 	currentGradeOptions,
@@ -209,48 +201,24 @@ function DraggableOtherSubjectRow({
 	onUpdate: (id: string, updates: Partial<OtherSubject>) => void;
 	onDelete: (id: string) => void;
 }) {
-	const {
-		attributes,
-		listeners,
-		setNodeRef,
-		transform,
-		transition,
-		isDragging
-	} = useSortable({ id: subject.id });
-
-	const style = {
-		transform: CSS.Transform.toString(transform),
-		transition,
-		opacity: isDragging ? 0.5 : 1
-	};
-
 	return (
-		<tr ref={setNodeRef} style={style} className={`hover:bg-gray-50 ${isDragging ? 'z-50' : ''}`}>
-			{/* 드래그 핸들 */}
-			{isEditMode && (
-				<TableCell className="w-12 cursor-grab active:cursor-grabbing">
-					<div {...attributes} {...listeners}>
-						<GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
-					</div>
-				</TableCell>
-			)}
-
+		<tr className="hover:bg-gray-50">
 			{/* 과목 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={subject.subjectName}
 						onChange={(e) => onUpdate(subject.id, { subjectName: e.target.value })}
 						placeholder="과목"
-						className="h-9 text-center w-14"
+						className="w-full max-w-[80px] text-sm text-center h-9 mx-auto"
 					/>
 				) : (
-					<div className="text-center text-sm font-medium">{subject.subjectName || '-'}</div>
+					<div className="text-sm font-medium">{subject.subjectName || '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 점수 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						type="number"
@@ -259,36 +227,54 @@ function DraggableOtherSubjectRow({
 							score: e.target.value ? parseInt(e.target.value) : null
 						})}
 						placeholder="점수"
-						className="text-center h-9"
+						className="w-full max-w-[80px] text-sm text-center h-9 mx-auto"
+						maxLength={3}
 					/>
 				) : (
-					<div className="text-center text-sm">{subject.score ?? '-'}</div>
+					<div className="text-sm">{subject.score ?? '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 등급 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
-					<div className="flex flex-wrap gap-1">
-						{currentGradeOptions.map((grade) => (
-							<Button
-								key={grade}
-								onClick={() => onUpdate(subject.id, { gradeLevel: grade })}
-								variant={subject.gradeLevel === grade ? "default" : "outline"}
-								size="sm"
-								className="w-8 h-8 p-0 text-xs"
-							>
-								{grade}
-							</Button>
-						))}
+					<div className="flex justify-center">
+						<Select
+							value={(() => {
+								const val = subject.gradeLevel || undefined;
+								console.log('기타 과목 - 등급 값:', {
+									subjectId: subject.id,
+									subjectName: subject.subjectName,
+									gradeLevel: subject.gradeLevel,
+									computedValue: val,
+									type: typeof val
+								});
+								return val;
+							})()}
+							onValueChange={(value) => {
+								console.log('기타 과목 - 등급 선택됨:', value);
+								onUpdate(subject.id, { gradeLevel: value });
+							}}
+						>
+							<SelectTrigger className="h-9 w-[100px]">
+								<SelectValue placeholder="선택" />
+							</SelectTrigger>
+							<SelectContent>
+								{currentGradeOptions.map((grade) => (
+									<SelectItem key={grade} value={grade}>
+										{grade}등급
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
 					</div>
 				) : (
-					<div className="text-center text-sm font-medium">{subject.gradeLevel || '-'}</div>
+					<div className="text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 비고 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={subject.notes ?? ''}
@@ -297,28 +283,30 @@ function DraggableOtherSubjectRow({
 						className="h-9 text-center"
 					/>
 				) : (
-					<div className="text-center text-sm">{subject.notes || '-'}</div>
+					<div className="text-sm">{subject.notes || '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 삭제 버튼 */}
 			{isEditMode && (
-				<TableCell className="text-right">
-					<Button
-						onClick={() => onDelete(subject.id)}
-						className="bg-secondary-600 hover:bg-secondary-700"
-						size="sm"
-					>
-						<Trash2 className="h-4 w-4" />
-					</Button>
+				<TableCell className="text-center">
+					<div className="flex justify-center">
+						<Button
+							onClick={() => onDelete(subject.id)}
+							className="bg-secondary-600 hover:bg-secondary-700"
+							size="sm"
+						>
+							<Trash2 className="h-4 w-4" />
+						</Button>
+					</div>
 				</TableCell>
 			)}
 		</tr>
 	);
 }
 
-// 드래그 가능한 행 컴포넌트 - 예상 시험 범위
-function DraggableExamScopeRow({
+// 예상 시험 범위 행 컴포넌트
+function ExamScopeRow({
 	scope,
 	isEditMode,
 	onUpdate,
@@ -329,48 +317,24 @@ function DraggableExamScopeRow({
 	onUpdate: (id: string, updates: Partial<ExamScope>) => void;
 	onDelete: (id: string) => void;
 }) {
-	const {
-		attributes,
-		listeners,
-		setNodeRef,
-		transform,
-		transition,
-		isDragging
-	} = useSortable({ id: scope.id });
-
-	const style = {
-		transform: CSS.Transform.toString(transform),
-		transition,
-		opacity: isDragging ? 0.5 : 1
-	};
-
 	return (
-		<tr ref={setNodeRef} style={style} className={`hover:bg-gray-50 ${isDragging ? 'z-50' : ''}`}>
-			{/* 드래그 핸들 */}
-			{isEditMode && (
-				<TableCell className="w-12 cursor-grab active:cursor-grabbing">
-					<div {...attributes} {...listeners}>
-						<GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
-					</div>
-				</TableCell>
-			)}
-
+		<tr className="hover:bg-gray-50">
 			{/* 과목 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={scope.subjectName}
 						onChange={(e) => onUpdate(scope.id, { subjectName: e.target.value })}
 						placeholder="과목"
-						className="h-9 text-center w-14"
+						className="w-full max-w-[80px] text-sm text-center h-9 mx-auto"
 					/>
 				) : (
-					<div className="text-center text-sm font-medium">{scope.subjectName || '-'}</div>
+					<div className="text-sm font-medium">{scope.subjectName || '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 예상 범위 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={scope.expectedScope}
@@ -379,12 +343,12 @@ function DraggableExamScopeRow({
 						className="h-9 text-center"
 					/>
 				) : (
-					<div className="text-center text-sm">{scope.expectedScope || '-'}</div>
+					<div className="text-sm">{scope.expectedScope || '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 개수(쪽) */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						type="number"
@@ -397,12 +361,12 @@ function DraggableExamScopeRow({
 						min="0"
 					/>
 				) : (
-					<div className="text-center text-sm">{scope.pageCount ? `${scope.pageCount}쪽` : '-'}</div>
+					<div className="text-sm">{scope.pageCount ? `${scope.pageCount}쪽` : '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 활용자료 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={scope.studyMaterials ?? ''}
@@ -411,28 +375,30 @@ function DraggableExamScopeRow({
 						className="h-9 text-center"
 					/>
 				) : (
-					<div className="text-center text-sm">{scope.studyMaterials || '-'}</div>
+					<div className="text-sm">{scope.studyMaterials || '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 삭제 버튼 */}
 			{isEditMode && (
-				<TableCell className="text-right">
-					<Button
-						onClick={() => onDelete(scope.id)}
-						className="bg-secondary-600 hover:bg-secondary-700"
-						size="sm"
-					>
-						<Trash2 className="h-4 w-4" />
-					</Button>
+				<TableCell className="text-center">
+					<div className="flex justify-center">
+						<Button
+							onClick={() => onDelete(scope.id)}
+							className="bg-secondary-600 hover:bg-secondary-700"
+							size="sm"
+						>
+							<Trash2 className="h-4 w-4" />
+						</Button>
+					</div>
 				</TableCell>
 			)}
 		</tr>
 	);
 }
 
-// 드래그 가능한 행 컴포넌트 - 전략과목 선정
-function DraggableStrategicRow({
+// 전략과목 선정 행 컴포넌트
+function StrategicRow({
 	plan,
 	isEditMode,
 	currentGradeOptions,
@@ -445,40 +411,16 @@ function DraggableStrategicRow({
 	onUpdate: (id: string, updates: Partial<StrategicSubjectPlan>) => void;
 	onDelete: (id: string) => void;
 }) {
-	const {
-		attributes,
-		listeners,
-		setNodeRef,
-		transform,
-		transition,
-		isDragging
-	} = useSortable({ id: plan.id });
-
-	const style = {
-		transform: CSS.Transform.toString(transform),
-		transition,
-		opacity: isDragging ? 0.5 : 1
-	};
-
 	return (
-		<tr ref={setNodeRef} style={style} className={`hover:bg-gray-50 ${isDragging ? 'z-50' : ''}`}>
-			{/* 드래그 핸들 */}
-			{isEditMode && (
-				<TableCell className="w-12 cursor-grab active:cursor-grabbing">
-					<div {...attributes} {...listeners}>
-						<GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
-					</div>
-				</TableCell>
-			)}
-
+		<tr className="hover:bg-gray-50">
 			{/* 순위 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Select
 						value={plan.rankOrder.toString()}
 						onValueChange={(value) => onUpdate(plan.id, { rankOrder: parseInt(value) })}
 					>
-						<SelectTrigger>
+						<SelectTrigger className="h-9">
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
@@ -490,18 +432,18 @@ function DraggableStrategicRow({
 						</SelectContent>
 					</Select>
 				) : (
-					<div className="text-center text-sm font-medium">{plan.rankOrder}순위</div>
+					<div className="text-sm font-medium">{plan.rankOrder}순위</div>
 				)}
 			</TableCell>
 
 			{/* 전략 과목 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Select
 						value={plan.strategicSubject}
 						onValueChange={(value) => onUpdate(plan.id, { strategicSubject: value })}
 					>
-						<SelectTrigger>
+						<SelectTrigger className="h-9">
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
@@ -515,7 +457,7 @@ function DraggableStrategicRow({
 						</SelectContent>
 					</Select>
 				) : (
-					<div className="text-center">
+					<div>
 						{(() => {
 							const type = SUBJECT_TYPE_OPTIONS.find(t => t.value === plan.strategicSubject);
 							return (
@@ -529,21 +471,21 @@ function DraggableStrategicRow({
 			</TableCell>
 
 			{/* 과목 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={plan.subjectName}
 						onChange={(e) => onUpdate(plan.id, { subjectName: e.target.value })}
 						placeholder="과목"
-						className="h-9 text-center w-14"
+						className="w-full max-w-[80px] text-sm text-center h-9 mx-auto"
 					/>
 				) : (
-					<div className="text-center text-sm">{plan.subjectName || '-'}</div>
+					<div className="text-sm">{plan.subjectName || '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 목표점수 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						type="number"
@@ -552,29 +494,41 @@ function DraggableStrategicRow({
 							targetScore: e.target.value ? parseInt(e.target.value) : null
 						})}
 						placeholder="목표점수"
-						className="text-center h-9"
+						className="w-full max-w-[80px] text-sm text-center h-9 mx-auto"
+						maxLength={3}
 					/>
 				) : (
-					<div className="text-center text-sm">{plan.targetScore ?? '-'}</div>
+					<div className="text-sm">{plan.targetScore ?? '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 등급 목표 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
-					<Input
-						value={plan.gradeTarget}
-						onChange={(e) => onUpdate(plan.id, { gradeTarget: e.target.value })}
-						placeholder="등급 목표"
-						className="h-9 text-center"
-					/>
+					<div className="flex justify-center">
+						<Select
+							value={plan.gradeTarget || undefined}
+							onValueChange={(value) => onUpdate(plan.id, { gradeTarget: value })}
+						>
+							<SelectTrigger className="h-9 w-[100px]">
+								<SelectValue placeholder="선택" />
+							</SelectTrigger>
+							<SelectContent>
+								{currentGradeOptions.map((grade) => (
+									<SelectItem key={grade} value={`${grade}등급`}>
+										{grade}등급
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</div>
 				) : (
-					<div className="text-center text-sm font-medium">{plan.gradeTarget || '-'}</div>
+					<div className="text-sm font-medium">{plan.gradeTarget || '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 활용자료 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={plan.studyMaterials ?? ''}
@@ -583,12 +537,12 @@ function DraggableStrategicRow({
 						className="h-9 text-center"
 					/>
 				) : (
-					<div className="text-center text-sm">{plan.studyMaterials || '-'}</div>
+					<div className="text-sm">{plan.studyMaterials || '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 활용지원 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={plan.supportResources ?? ''}
@@ -597,20 +551,22 @@ function DraggableStrategicRow({
 						className="h-9 text-center"
 					/>
 				) : (
-					<div className="text-center text-sm">{plan.supportResources || '-'}</div>
+					<div className="text-sm">{plan.supportResources || '-'}</div>
 				)}
 			</TableCell>
 
 			{/* 삭제 버튼 */}
 			{isEditMode && (
-				<TableCell className="text-right">
-					<Button
-						onClick={() => onDelete(plan.id)}
-						className="bg-secondary-600 hover:bg-secondary-700"
-						size="sm"
-					>
-						<Trash2 className="h-4 w-4" />
-					</Button>
+				<TableCell className="text-center">
+					<div className="flex justify-center">
+						<Button
+							onClick={() => onDelete(plan.id)}
+							className="bg-secondary-600 hover:bg-secondary-700"
+							size="sm"
+						>
+							<Trash2 className="h-4 w-4" />
+						</Button>
+					</div>
 				</TableCell>
 			)}
 		</tr>
@@ -639,7 +595,7 @@ export default function EmbeddedStrategicSubjectSelection({
 
 	// 기본 정보 상태
 	const [basicInfo, setBasicInfo] = useState<StrategicSubjectSelection | null>(null);
-	const [educationLevel, setEducationLevel] = useState<EducationLevel>('middle-high');
+	const [educationLevel, setEducationLevel] = useState<EducationLevel>('elementary');
 	const [isLoadingBasicInfo, setIsLoadingBasicInfo] = useState(true);
 	const [isBasicInfoSaving, setIsBasicInfoSaving] = useState(false);
 
@@ -649,7 +605,7 @@ export default function EmbeddedStrategicSubjectSelection({
 
 	// 현재 교육 단계에 해당하는 등급 옵션 (안전하게 가져오기)
 	const currentGradeOptions = useMemo(() => {
-		return GRADE_OPTIONS[educationLevel] || GRADE_OPTIONS['middle-high'];
+		return GRADE_OPTIONS[educationLevel] || GRADE_OPTIONS['elementary'];
 	}, [educationLevel]);
 
 	// 4개의 Auto-save 핸들러
@@ -685,94 +641,6 @@ export default function EmbeddedStrategicSubjectSelection({
 		saveData: examScopeApi.saveAll
 	});
 
-	// 드래그 앤 드롭 센서 설정
-	const sensors = useSensors(
-		useSensor(PointerSensor),
-		useSensor(KeyboardSensor, {
-			coordinateGetter: sortableKeyboardCoordinates
-		})
-	);
-
-	// 드래그 앤 드롭 핸들러 - 현재 내신 성적
-	const handleGradesDragEnd = useCallback((event: DragEndEvent) => {
-		const { active, over } = event;
-
-		if (!over || active.id === over.id) {
-			return;
-		}
-
-		const currentItems = strategicSubjectsHandler.data;
-		const oldIndex = currentItems.findIndex((item) => item.id === active.id);
-		const newIndex = currentItems.findIndex((item) => item.id === over.id);
-
-		if (oldIndex === -1 || newIndex === -1) {
-			return;
-		}
-
-		const reorderedItems = arrayMove(currentItems, oldIndex, newIndex);
-		strategicSubjectsHandler.reorderItems(reorderedItems);
-	}, [strategicSubjectsHandler]);
-
-	// 드래그 앤 드롭 핸들러 - 전략과목 선정
-	const handleStrategicPlansDragEnd = useCallback((event: DragEndEvent) => {
-		const { active, over } = event;
-
-		if (!over || active.id === over.id) {
-			return;
-		}
-
-		const currentItems = strategicPlansHandler.data;
-		const oldIndex = currentItems.findIndex((item) => item.id === active.id);
-		const newIndex = currentItems.findIndex((item) => item.id === over.id);
-
-		if (oldIndex === -1 || newIndex === -1) {
-			return;
-		}
-
-		const reorderedItems = arrayMove(currentItems, oldIndex, newIndex);
-		strategicPlansHandler.reorderItems(reorderedItems);
-	}, [strategicPlansHandler]);
-
-	// 드래그 앤 드롭 핸들러 - 기타 과목
-	const handleOtherSubjectsDragEnd = useCallback((event: DragEndEvent) => {
-		const { active, over } = event;
-
-		if (!over || active.id === over.id) {
-			return;
-		}
-
-		const currentItems = otherSubjectsHandler.data;
-		const oldIndex = currentItems.findIndex((item) => item.id === active.id);
-		const newIndex = currentItems.findIndex((item) => item.id === over.id);
-
-		if (oldIndex === -1 || newIndex === -1) {
-			return;
-		}
-
-		const reorderedItems = arrayMove(currentItems, oldIndex, newIndex);
-		otherSubjectsHandler.reorderItems(reorderedItems);
-	}, [otherSubjectsHandler]);
-
-	// 드래그 앤 드롭 핸들러 - 예상 시험 범위
-	const handleExamScopesDragEnd = useCallback((event: DragEndEvent) => {
-		const { active, over } = event;
-
-		if (!over || active.id === over.id) {
-			return;
-		}
-
-		const currentItems = examScopesHandler.data;
-		const oldIndex = currentItems.findIndex((item) => item.id === active.id);
-		const newIndex = currentItems.findIndex((item) => item.id === over.id);
-
-		if (oldIndex === -1 || newIndex === -1) {
-			return;
-		}
-
-		const reorderedItems = arrayMove(currentItems, oldIndex, newIndex);
-		examScopesHandler.reorderItems(reorderedItems);
-	}, [examScopesHandler]);
-
 	// 기본 정보 로드
 	useEffect(() => {
 		const loadBasicInfo = async () => {
@@ -783,7 +651,7 @@ export default function EmbeddedStrategicSubjectSelection({
 					setBasicInfo(info);
 					// educationStage가 유효한 값인지 확인 후 설정
 					const stage = info.educationStage as EducationLevel;
-					if (stage === 'middle-high' || stage === 'university') {
+					if (stage === 'elementary' || stage === 'middle' || stage === 'high') {
 						setEducationLevel(stage);
 					} else {
 						// 유효하지 않은 경우 기본값 유지
@@ -814,7 +682,7 @@ export default function EmbeddedStrategicSubjectSelection({
 				semester: basicInfo.semester || 1,
 				examType: basicInfo.examType || '중간고사',
 				educationStage: educationLevel,
-				ratingSystem: educationLevel === 'middle-high' ? '9등급제' : '학점제'
+				ratingSystem: '5등급제'
 			};
 
 			await strategicSubjectSelectionApi.createOrUpdate(data);
@@ -994,7 +862,9 @@ export default function EmbeddedStrategicSubjectSelection({
 												semester: 1,
 												examType: '중간고사',
 												educationStage: educationLevel,
-												ratingSystem: educationLevel === 'middle-high' ? '9등급제' : '학점제',
+												ratingSystem: '5등급제',
+												otherSubjectsText: null,
+												totalScore: null,
 												createdAt: new Date(),
 												updatedAt: new Date()
 											});
@@ -1007,8 +877,18 @@ export default function EmbeddedStrategicSubjectSelection({
 											<SelectItem value="1">1학년</SelectItem>
 											<SelectItem value="2">2학년</SelectItem>
 											<SelectItem value="3">3학년</SelectItem>
-											{educationLevel === 'university' && (
+											{(educationLevel === 'middle' || educationLevel === 'high') && (
 												<SelectItem value="4">4학년</SelectItem>
+											)}
+											{(educationLevel === 'middle' || educationLevel === 'high') && (
+												<SelectItem value="5">5학년</SelectItem>
+											)}
+											{educationLevel === 'elementary' && (
+												<>
+													<SelectItem value="4">4학년</SelectItem>
+													<SelectItem value="5">5학년</SelectItem>
+													<SelectItem value="6">6학년</SelectItem>
+												</>
 											)}
 										</SelectContent>
 									</Select>
@@ -1028,7 +908,9 @@ export default function EmbeddedStrategicSubjectSelection({
 												semester,
 												examType: '중간고사',
 												educationStage: educationLevel,
-												ratingSystem: educationLevel === 'middle-high' ? '9등급제' : '학점제',
+												ratingSystem: '5등급제',
+												otherSubjectsText: null,
+												totalScore: null,
 												createdAt: new Date(),
 												updatedAt: new Date()
 											});
@@ -1068,47 +950,39 @@ export default function EmbeddedStrategicSubjectSelection({
 
 					<div className="mb-4 p-3 bg-primary-50 rounded-lg border border-primary-200">
 						<div className="text-sm text-primary-800">
-							<strong>선택된 등급 체계:</strong>
+							<strong>등급 체계: 5등급제</strong>
 							<div className="mt-1 flex flex-wrap gap-1">
 								{currentGradeOptions.map((grade, index) => (
 									<span key={grade} className="px-2 py-1 bg-primary-100 text-primary-700 rounded text-xs font-medium">
-										{grade}
-										{educationLevel === 'middle-high' && index === 0 && ' (최상위)'}
-										{educationLevel === 'middle-high' && index === currentGradeOptions.length - 1 && ' (최하위)'}
-										{educationLevel === 'university' && grade === 'A' && ' (최상)'}
-										{educationLevel === 'university' && grade === 'F' && ' (낙제)'}
+										{grade}등급
+										{index === 0 && ' (최상위)'}
+										{index === currentGradeOptions.length - 1 && ' (최하위)'}
 									</span>
 								))}
 							</div>
 						</div>
 					</div>
 
-					{/* 데스크톱 테이블 뷰 */}
-					<div className="hidden md:block overflow-x-auto border rounded-md">
-						<DndContext
-							sensors={sensors}
-							collisionDetection={closestCenter}
-							onDragEnd={handleGradesDragEnd}
-						>
+					{/* 데스크톱 테이블 뷰 - 2열 레이아웃 */}
+					<div className="hidden md:grid md:grid-cols-2 gap-4">
+						{/* 왼쪽 테이블 */}
+						<div className="overflow-x-auto border rounded-md">
 							<Table>
 								<TableHeader>
 									<TableRow className="bg-white">
-										{isEditMode && <TableHead className="w-12" />}
-										<TableHead className="text-center font-semibold min-w-[100px]">과목</TableHead>
-										<TableHead className="text-center font-semibold min-w-[80px]">점수</TableHead>
-										<TableHead className="text-center font-semibold min-w-[100px]">등급</TableHead>
+										<TableHead className="text-center font-semibold">과목</TableHead>
+										<TableHead className="text-center font-semibold">점수</TableHead>
+										<TableHead className="text-center font-semibold">등급</TableHead>
 										{isEditMode && (
-											<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
+											<TableHead className="text-center font-semibold">작업</TableHead>
 										)}
 									</TableRow>
 								</TableHeader>
 								<TableBody>
-									<SortableContext
-										items={strategicSubjectsHandler.data.map(subject => subject.id)}
-										strategy={verticalListSortingStrategy}
-									>
-										{strategicSubjectsHandler.data.map((subject) => (
-											<DraggableGradeRow
+									{strategicSubjectsHandler.data
+										.filter((_, index) => index % 2 === 0)
+										.map((subject) => (
+											<GradeRow
 												key={subject.id}
 												subject={subject}
 												isEditMode={isEditMode}
@@ -1117,10 +991,39 @@ export default function EmbeddedStrategicSubjectSelection({
 												onDelete={strategicSubjectsHandler.deleteItem}
 											/>
 										))}
-									</SortableContext>
 								</TableBody>
 							</Table>
-						</DndContext>
+						</div>
+
+						{/* 오른쪽 테이블 */}
+						<div className="overflow-x-auto border rounded-md">
+							<Table>
+								<TableHeader>
+									<TableRow className="bg-white">
+										<TableHead className="text-center font-semibold">과목</TableHead>
+										<TableHead className="text-center font-semibold">점수</TableHead>
+										<TableHead className="text-center font-semibold">등급</TableHead>
+										{isEditMode && (
+											<TableHead className="text-center font-semibold">작업</TableHead>
+										)}
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{strategicSubjectsHandler.data
+										.filter((_, index) => index % 2 === 1)
+										.map((subject) => (
+											<GradeRow
+												key={subject.id}
+												subject={subject}
+												isEditMode={isEditMode}
+												currentGradeOptions={currentGradeOptions}
+												onUpdate={strategicSubjectsHandler.updateItem}
+												onDelete={strategicSubjectsHandler.deleteItem}
+											/>
+										))}
+								</TableBody>
+							</Table>
+						</div>
 					</div>
 
 					{/* 모바일 카드 뷰 */}
@@ -1135,7 +1038,7 @@ export default function EmbeddedStrategicSubjectSelection({
 											value={subject.subjectName}
 											onChange={(e) => strategicSubjectsHandler.updateItem(subject.id, { subjectName: e.target.value })}
 											placeholder="과목"
-											className="h-8 w-14"
+											className="w-full max-w-[190px] text-sm text-center h-8"
 										/>
 									) : (
 										<div className="text-sm font-medium">{subject.subjectName || '-'}</div>
@@ -1150,10 +1053,11 @@ export default function EmbeddedStrategicSubjectSelection({
 											type="number"
 											value={subject.score ?? ''}
 											onChange={(e) => strategicSubjectsHandler.updateItem(subject.id, {
-												score: e.target.value ? parseInt(e.target.value) : null
+												score: e.target.value || null
 											})}
 											placeholder="점수"
-											className="h-8"
+											className="w-full max-w-[80px] text-sm text-center h-8"
+											maxLength={3}
 										/>
 									) : (
 										<div className="text-sm">{subject.score ?? '-'}</div>
@@ -1164,21 +1068,36 @@ export default function EmbeddedStrategicSubjectSelection({
 								<div>
 									<div className="text-xs text-gray-500 mb-1">등급</div>
 									{isEditMode ? (
-										<div className="flex flex-wrap gap-1">
-											{currentGradeOptions.map((grade) => (
-												<Button
-													key={grade}
-													onClick={() => strategicSubjectsHandler.updateItem(subject.id, { gradeLevel: grade })}
-													variant={subject.gradeLevel === grade ? "default" : "outline"}
-													size="sm"
-													className="w-8 h-8 p-0 text-xs"
-												>
-													{grade}
-												</Button>
-											))}
-										</div>
+										<Select
+											value={(() => {
+												const val = subject.gradeLevel || undefined;
+												console.log('모바일 - 현재 내신 성적 - 등급 값:', {
+													subjectId: subject.id,
+													subjectName: subject.subjectName,
+													gradeLevel: subject.gradeLevel,
+													computedValue: val,
+													type: typeof val
+												});
+												return val;
+											})()}
+											onValueChange={(value) => {
+												console.log('모바일 - 등급 선택됨:', value);
+												strategicSubjectsHandler.updateItem(subject.id, { gradeLevel: value });
+											}}
+										>
+											<SelectTrigger className="h-8 w-[100px]">
+												<SelectValue placeholder="선택" />
+											</SelectTrigger>
+											<SelectContent>
+												{currentGradeOptions.map((grade) => (
+													<SelectItem key={grade} value={grade}>
+														{grade}등급
+													</SelectItem>
+												))}
+											</SelectContent>
+										</Select>
 									) : (
-										<div className="text-sm font-medium">{subject.gradeLevel || '-'}</div>
+										<div className="text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
 									)}
 								</div>
 
@@ -1236,46 +1155,34 @@ export default function EmbeddedStrategicSubjectSelection({
 				<CardContent>
 					{/* 데스크톱 테이블 뷰 */}
 					<div className="hidden md:block overflow-x-auto rounded-md border">
-						<DndContext
-							sensors={sensors}
-							collisionDetection={closestCenter}
-							onDragEnd={handleStrategicPlansDragEnd}
-						>
-							<Table>
-								<TableHeader>
-									<TableRow className="bg-gray-50">
-										{isEditMode && <TableHead className="w-12" />}
-										<TableHead className="text-center font-semibold min-w-[100px]">순위</TableHead>
-										<TableHead className="text-center font-semibold min-w-[130px]">전략 과목</TableHead>
-										<TableHead className="text-center font-semibold min-w-[120px]">과목</TableHead>
-										<TableHead className="text-center font-semibold min-w-[100px]">목표점수</TableHead>
-										<TableHead className="text-center font-semibold min-w-[120px]">등급 목표</TableHead>
-										<TableHead className="text-center font-semibold min-w-[150px]">활용자료</TableHead>
-										<TableHead className="text-center font-semibold min-w-[150px]">활용지원</TableHead>
-										{isEditMode && (
-											<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
-										)}
-									</TableRow>
-								</TableHeader>
-								<TableBody>
-									<SortableContext
-										items={strategicPlansHandler.data.map(plan => plan.id)}
-										strategy={verticalListSortingStrategy}
-									>
-										{strategicPlansHandler.data.map((plan) => (
-											<DraggableStrategicRow
-												key={plan.id}
-												plan={plan}
-												isEditMode={isEditMode}
-												currentGradeOptions={currentGradeOptions}
-												onUpdate={strategicPlansHandler.updateItem}
-												onDelete={strategicPlansHandler.deleteItem}
-											/>
-										))}
-									</SortableContext>
-								</TableBody>
-							</Table>
-						</DndContext>
+						<Table>
+							<TableHeader>
+								<TableRow className="bg-gray-50">
+									<TableHead className="text-center font-semibold min-w-[100px]">순위</TableHead>
+									<TableHead className="text-center font-semibold min-w-[130px]">전략 과목</TableHead>
+									<TableHead className="text-center font-semibold min-w-[120px]">과목</TableHead>
+									<TableHead className="text-center font-semibold min-w-[100px]">목표점수</TableHead>
+									<TableHead className="text-center font-semibold min-w-[120px]">등급 목표</TableHead>
+									<TableHead className="text-center font-semibold min-w-[150px]">활용자료</TableHead>
+									<TableHead className="text-center font-semibold min-w-[150px]">활용지원</TableHead>
+									{isEditMode && (
+										<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
+									)}
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{strategicPlansHandler.data.map((plan) => (
+									<StrategicRow
+										key={plan.id}
+										plan={plan}
+										isEditMode={isEditMode}
+										currentGradeOptions={currentGradeOptions}
+										onUpdate={strategicPlansHandler.updateItem}
+										onDelete={strategicPlansHandler.deleteItem}
+									/>
+								))}
+							</TableBody>
+						</Table>
 					</div>
 
 					{/* 모바일 카드 뷰 */}
@@ -1473,43 +1380,31 @@ export default function EmbeddedStrategicSubjectSelection({
 				<CardContent>
 					{/* 데스크톱 테이블 뷰 */}
 					<div className="hidden md:block overflow-x-auto rounded-md border">
-						<DndContext
-							sensors={sensors}
-							collisionDetection={closestCenter}
-							onDragEnd={handleOtherSubjectsDragEnd}
-						>
-							<Table>
-								<TableHeader>
-									<TableRow className="bg-gray-50">
-										{isEditMode && <TableHead className="w-12" />}
-										<TableHead className="text-center font-semibold min-w-[120px]">과목</TableHead>
-										<TableHead className="text-center font-semibold min-w-[100px]">점수</TableHead>
-										<TableHead className="text-center font-semibold min-w-[100px]">등급</TableHead>
-										<TableHead className="text-center font-semibold min-w-[150px]">비고</TableHead>
-										{isEditMode && (
-											<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
-										)}
-									</TableRow>
-								</TableHeader>
-								<TableBody>
-									<SortableContext
-										items={otherSubjectsHandler.data.map(subject => subject.id)}
-										strategy={verticalListSortingStrategy}
-									>
-										{otherSubjectsHandler.data.map((subject) => (
-											<DraggableOtherSubjectRow
-												key={subject.id}
-												subject={subject}
-												isEditMode={isEditMode}
-												currentGradeOptions={currentGradeOptions}
-												onUpdate={otherSubjectsHandler.updateItem}
-												onDelete={otherSubjectsHandler.deleteItem}
-											/>
-										))}
-									</SortableContext>
-								</TableBody>
-							</Table>
-						</DndContext>
+						<Table>
+							<TableHeader>
+								<TableRow className="bg-gray-50">
+									<TableHead className="text-center font-semibold min-w-[120px]">과목</TableHead>
+									<TableHead className="text-center font-semibold min-w-[100px]">점수</TableHead>
+									<TableHead className="text-center font-semibold min-w-[100px]">등급</TableHead>
+									<TableHead className="text-center font-semibold min-w-[150px]">비고</TableHead>
+									{isEditMode && (
+										<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
+									)}
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{otherSubjectsHandler.data.map((subject) => (
+									<OtherSubjectRow
+										key={subject.id}
+										subject={subject}
+										isEditMode={isEditMode}
+										currentGradeOptions={currentGradeOptions}
+										onUpdate={otherSubjectsHandler.updateItem}
+										onDelete={otherSubjectsHandler.deleteItem}
+									/>
+								))}
+							</TableBody>
+						</Table>
 					</div>
 
 					{/* 모바일 카드 뷰 */}
@@ -1524,7 +1419,7 @@ export default function EmbeddedStrategicSubjectSelection({
 											value={subject.subjectName}
 											onChange={(e) => otherSubjectsHandler.updateItem(subject.id, { subjectName: e.target.value })}
 											placeholder="과목"
-											className="h-8 w-14"
+											className="w-full max-w-[80px] text-sm text-center h-8"
 										/>
 									) : (
 										<div className="text-sm font-medium">{subject.subjectName || '-'}</div>
@@ -1542,7 +1437,8 @@ export default function EmbeddedStrategicSubjectSelection({
 												score: e.target.value ? parseInt(e.target.value) : null
 											})}
 											placeholder="점수"
-											className="h-8"
+											className="w-full max-w-[80px] text-sm text-center h-8"
+											maxLength={3}
 										/>
 									) : (
 										<div className="text-sm">{subject.score ?? '-'}</div>
@@ -1553,21 +1449,23 @@ export default function EmbeddedStrategicSubjectSelection({
 								<div>
 									<div className="text-xs text-gray-500 mb-1">등급</div>
 									{isEditMode ? (
-										<div className="flex flex-wrap gap-1">
-											{currentGradeOptions.map((grade) => (
-												<Button
-													key={grade}
-													onClick={() => otherSubjectsHandler.updateItem(subject.id, { gradeLevel: grade })}
-													variant={subject.gradeLevel === grade ? "default" : "outline"}
-													size="sm"
-													className="w-8 h-8 p-0 text-xs"
-												>
-													{grade}
-												</Button>
-											))}
-										</div>
+										<Select
+											value={subject.gradeLevel || undefined}
+											onValueChange={(value) => otherSubjectsHandler.updateItem(subject.id, { gradeLevel: value })}
+										>
+											<SelectTrigger className="h-8 w-[100px]">
+												<SelectValue placeholder="선택" />
+											</SelectTrigger>
+											<SelectContent>
+												{currentGradeOptions.map((grade) => (
+													<SelectItem key={grade} value={grade}>
+														{grade}등급
+													</SelectItem>
+												))}
+											</SelectContent>
+										</Select>
 									) : (
-										<div className="text-sm font-medium">{subject.gradeLevel || '-'}</div>
+										<div className="text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
 									)}
 								</div>
 
@@ -1640,42 +1538,30 @@ export default function EmbeddedStrategicSubjectSelection({
 				<CardContent>
 					{/* 데스크톱 테이블 뷰 */}
 					<div className="hidden md:block overflow-x-auto rounded-md border">
-						<DndContext
-							sensors={sensors}
-							collisionDetection={closestCenter}
-							onDragEnd={handleExamScopesDragEnd}
-						>
-							<Table>
-								<TableHeader>
-									<TableRow className="bg-gray-50">
-										{isEditMode && <TableHead className="w-12" />}
-										<TableHead className="text-center font-semibold min-w-[120px]">과목</TableHead>
-										<TableHead className="text-center font-semibold min-w-[200px]">예상 범위</TableHead>
-										<TableHead className="text-center font-semibold min-w-[100px]">개수(쪽)</TableHead>
-										<TableHead className="text-center font-semibold min-w-[150px]">활용자료</TableHead>
-										{isEditMode && (
-											<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
-										)}
-									</TableRow>
-								</TableHeader>
-								<TableBody>
-									<SortableContext
-										items={examScopesHandler.data.map(scope => scope.id)}
-										strategy={verticalListSortingStrategy}
-									>
-										{examScopesHandler.data.map((scope) => (
-											<DraggableExamScopeRow
-												key={scope.id}
-												scope={scope}
-												isEditMode={isEditMode}
-												onUpdate={examScopesHandler.updateItem}
-												onDelete={examScopesHandler.deleteItem}
-											/>
-										))}
-									</SortableContext>
-								</TableBody>
-							</Table>
-						</DndContext>
+						<Table>
+							<TableHeader>
+								<TableRow className="bg-gray-50">
+									<TableHead className="text-center font-semibold min-w-[120px]">과목</TableHead>
+									<TableHead className="text-center font-semibold min-w-[200px]">예상 범위</TableHead>
+									<TableHead className="text-center font-semibold min-w-[100px]">개수(쪽)</TableHead>
+									<TableHead className="text-center font-semibold min-w-[150px]">활용자료</TableHead>
+									{isEditMode && (
+										<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
+									)}
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{examScopesHandler.data.map((scope) => (
+									<ExamScopeRow
+										key={scope.id}
+										scope={scope}
+										isEditMode={isEditMode}
+										onUpdate={examScopesHandler.updateItem}
+										onDelete={examScopesHandler.deleteItem}
+									/>
+								))}
+							</TableBody>
+						</Table>
 					</div>
 
 					{/* 모바일 카드 뷰 */}

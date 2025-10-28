@@ -17,16 +17,17 @@ import {
 	validateSelfObservationRecords
 } from '@/lib/api/time-management/selfObservationRecords';
 import { timeSlotsApi } from '@/lib/api/time-management/timeSlots';
+import { fixedScheduleSettingsApi } from '@/lib/api/time-management/fixedScheduleSettings';
 import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
 import dayjs from '@/utils/dayjs';
 import { v4 as uuidv4 } from 'uuid';
 import {
 	BarChart3
 } from 'lucide-react';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { toast } from 'sonner';
-import { DEFAULT_CATEGORIES, ObservationRow } from '../../self-observation/SelfObservationManager';
-import SelfObservationTable from '../../self-observation/SelfObservationTable';
+import { DEFAULT_CATEGORIES } from '@/lib/constants/activity-categories';
+import SelfObservationTable, { ObservationRow } from '../../self-observation/SelfObservationTable';
 import type { SelfObservation, SelfObservationRecord } from '@/types/time-management';
 
 interface SelfObservationSectionProps {
@@ -75,6 +76,7 @@ export default function SelfObservationSection({
 			if (!currentSettings) {
 				return;
 			}
+
 			// Settings가 있으면 정상 저장
 			await selfObservationRecordsApi.saveAll(sessionId, data);
 		}
@@ -190,6 +192,74 @@ export default function SelfObservationSection({
 		}
 	}, [sessionId, convertTimeSlotsToRecords]);
 
+	// 자동 동기화가 이미 실행되었는지 추적
+	const hasAutoSyncedRef = useRef(false);
+
+	// 고정 시간표 기간을 자기 관찰 기간으로 자동 설정 (초기 마운트 시 한 번만)
+	useEffect(() => {
+		// 이미 동기화되었으면 건너뜀
+		if (hasAutoSyncedRef.current) {
+			return;
+		}
+
+		// 초기 로딩 중이면 건너뜀
+		if (settingsHandler.isLoading) {
+			return;
+		}
+
+		const syncDatesFromFixedSchedule = async () => {
+			try {
+				// 고정 시간표 설정 가져오기
+				const fixedScheduleSettings = await fixedScheduleSettingsApi.getAll(sessionId);
+				if (fixedScheduleSettings.length === 0 || !fixedScheduleSettings[0]) {
+					hasAutoSyncedRef.current = true;
+					return;
+				}
+
+				const fixed = fixedScheduleSettings[0];
+				if (!fixed.startDate || !fixed.endDate) {
+					hasAutoSyncedRef.current = true;
+					return;
+				}
+
+				// 현재 설정 확인 (ref 사용)
+				const currentData = settingsHandlerRef.current.data[0];
+
+				// ⚠️ 중요: 날짜가 비어있을 때만 자동 채우기
+				// 이미 날짜가 설정되어 있으면 사용자가 수동으로 변경했을 수 있으므로 건드리지 않음
+				const needsSync = !currentData?.observationStartDate || !currentData?.observationEndDate;
+
+				if (!needsSync) {
+					hasAutoSyncedRef.current = true;
+					return;
+				}
+
+				// 자기 관찰 설정이 없으면 생성, 있으면 업데이트
+				if (!currentData) {
+					settingsHandlerRef.current.addItem({
+						sessionId,
+						observationDate: new Date(fixed.startDate),
+						observationStartDate: new Date(fixed.startDate),
+						observationEndDate: new Date(fixed.endDate)
+					});
+				} else {
+					settingsHandlerRef.current.updateItem(currentData.id, {
+						observationStartDate: new Date(fixed.startDate),
+						observationEndDate: new Date(fixed.endDate)
+					});
+				}
+
+				toast.success('고정 시간표 기간과 동기화되었습니다.');
+				hasAutoSyncedRef.current = true;
+			} catch (error) {
+				console.error('[SelfObservation] 고정 시간표 기간 동기화 실패:', error);
+				hasAutoSyncedRef.current = true;
+			}
+		};
+
+		syncDatesFromFixedSchedule();
+	}, [sessionId, settingsHandler.isLoading]); // settingsHandler 제거, isLoading만 dependency
+
 	// 날짜 범위 변경 시 TimeSlot 자동 로드
 	useEffect(() => {
 		if (currentSettings?.observationStartDate && currentSettings?.observationEndDate) {
@@ -197,13 +267,14 @@ export default function SelfObservationSection({
 			const endDate = new Date(currentSettings.observationEndDate);
 			loadTimeSlotsForDateRange(startDate, endDate);
 		}
-	}, [currentSettings?.observationStartDate, currentSettings?.observationEndDate]);
+	}, [currentSettings?.observationStartDate, currentSettings?.observationEndDate, loadTimeSlotsForDateRange]);
 
 	// TimeSlot 이벤트 리스너 (주간 시간표 → 자기 관찰)
 	useEffect(() => {
 		const unsubscribe = subscribeToTimeSlotEvents((event) => {
 			// 날짜 범위가 설정되지 않았으면 무시 (ref 사용)
 			const settings = settingsHandlerRef.current.data[0];
+
 			if (!settings?.observationStartDate || !settings?.observationEndDate) {
 				return;
 			}
@@ -221,6 +292,7 @@ export default function SelfObservationSection({
 					    (slotDateDay.isBefore(endDateDay) || slotDateDay.isSame(endDateDay))) {
 						// 중복 체크: 이미 동일한 sourceTimeSlotId가 있는지 확인
 						const exists = recordsHandlerRef.current.data.some(r => r.sourceTimeSlotId === timeSlot.id);
+
 						if (exists) {
 							return;
 						}
@@ -232,7 +304,7 @@ export default function SelfObservationSection({
 						const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
 						const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
 
-						recordsHandlerRef.current.addItem({
+						const newRecord = {
 							id: uuidv4(), // 클라이언트 UUID 생성
 							selfObservationId: settings.id,
 							activity: timeSlot.activity || '',
@@ -243,7 +315,9 @@ export default function SelfObservationSection({
 							conversionMethod: null,
 							isAutoLoaded: true,
 							sourceTimeSlotId: timeSlot.id
-						});
+						};
+
+						recordsHandlerRef.current.addItem(newRecord);
 
 						toast.success('주간 시간표에서 활동이 추가되었습니다.');
 					}
@@ -435,15 +509,16 @@ export default function SelfObservationSection({
 	const handleDateChange = (field: 'observationStartDate' | 'observationEndDate', date: string) => {
 		if (!currentSettings) {
 			// 설정이 없으면 새로 생성
+			const newDate = date ? new Date(date) : new Date();
 			settingsHandler.addItem({
-				observationDate: date ? new Date(date) : new Date(),
-				[field]: date ? new Date(date) : null
+				observationDate: newDate,
+				observationStartDate: field === 'observationStartDate' ? newDate : null,
+				observationEndDate: field === 'observationEndDate' ? newDate : null
 			});
 		} else {
-			// 기존 설정 업데이트
+			// 기존 설정 업데이트 - 변경된 필드만 업데이트
 			settingsHandler.updateItem(currentSettings.id, {
-				[field]: date ? new Date(date) : null,
-				observationDate: date ? new Date(date) : currentSettings.observationDate
+				[field]: date ? new Date(date) : null
 			});
 		}
 	};
@@ -541,10 +616,16 @@ export default function SelfObservationSection({
 
 					{/* 안내 메시지 */}
 					{isEditMode && currentSettings?.observationStartDate && currentSettings?.observationEndDate && (
-						<div className="bg-primary-50 border border-primary-200 rounded-lg p-3">
-							<p className="text-sm text-primary-700">
-								📅 선택한 날짜 범위의 고정시간표 데이터를 자동으로 불러옵니다.
-							</p>
+						<div className="bg-secondary-100 border-2 border-secondary-400 rounded-lg p-4 flex items-start gap-3">
+							<div className="text-2xl">📅</div>
+							<div className="flex-1">
+								<p className="text-base font-bold text-secondary-900">
+									고정시간표 자동 연동
+								</p>
+								<p className="text-sm font-medium text-secondary-800 mt-1">
+									선택한 날짜 범위 ({new Date(currentSettings.observationStartDate).toLocaleDateString('ko-KR')} ~ {new Date(currentSettings.observationEndDate).toLocaleDateString('ko-KR')})의 고정시간표 데이터를 자동으로 불러옵니다.
+								</p>
+							</div>
 						</div>
 					)}
 				</CardContent>
@@ -581,8 +662,6 @@ export default function SelfObservationSection({
 							onUpdate={handleUpdateRow}
 							onSimpleUpdate={handleSimpleUpdate}
 							onDelete={handleDeleteRow}
-						onAddTimeSlot={() => recordsHandler.addItem()}
-						onReorder={recordsHandler.reorderItems}
 						/>
 					)}
 				</CardContent>

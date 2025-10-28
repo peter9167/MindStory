@@ -16,8 +16,9 @@ export interface SubjectContent {
 	endTime?: number | null; // 끝시간 (분 단위)
 	sourceSubjectStudyId?: string; // 학습 로드맵의 DailySubjectStudy ID
 	sourceRoadmapOtherPlanId?: string; // 학습 로드맵의 RoadmapOtherPlan ID
-	plan?: string; // 그 밖에 공부 외의 계획 - 계획 내용
-	expectedTime?: string; // 예상 시기
+	planContent?: string; // 그 밖에 공부 외의 계획 - 계획 내용
+	expectedPeriodStartDate?: Date | null; // 예상 시작일
+	expectedPeriodEndDate?: Date | null; // 예상 종료일
 	focusItems?: string; // 중점 사항
 	achievementStrategy?: string; // 달성 전략
 	thingsToGiveUp?: string; // 버려야 할 것들

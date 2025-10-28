@@ -18,6 +18,7 @@ interface ActivityComboboxProps {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  disabled?: boolean;
 }
 
 // 활동명을 8글자로 자르고 ... 추가
@@ -31,10 +32,11 @@ export default function ActivityCombobox({
   value,
   onChange,
   placeholder = "활동 선택",
-  className
+  className,
+  disabled = false
 }: ActivityComboboxProps) {
   return (
-    <Select value={value} onValueChange={onChange}>
+    <Select value={value} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger className={className}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
