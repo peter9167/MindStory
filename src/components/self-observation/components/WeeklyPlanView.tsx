@@ -192,11 +192,12 @@ export default function WeeklyPlanView({
       );
 
       if (result.success) {
+        // 데이터 reload 먼저
+        await weeklyPlanHandler.reload();
+
+        // UI 업데이트 완료 후 모달 표시
         setCopiedCount(result.copied);
         setShowCopyModal(true);
-
-        // 데이터 reload
-        await weeklyPlanHandler.reload();
 
         toast.success(result.message || '월간 계획에서 데이터를 가져왔습니다.');
       }

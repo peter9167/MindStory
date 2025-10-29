@@ -119,11 +119,12 @@ export default function DailyPlanView({
       );
 
       if (result.success) {
+        // 데이터 reload 먼저
+        await dailyPlanHandler.reload();
+
+        // UI 업데이트 완료 후 모달 표시
         setCopiedCount(result.copied);
         setShowCopyModal(true);
-
-        // 데이터 reload
-        await dailyPlanHandler.reload();
 
         toast.success(result.message || '주간 계획에서 데이터를 가져왔습니다.');
       }
