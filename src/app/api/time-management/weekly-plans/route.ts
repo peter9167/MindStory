@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { parseDateString } from '@/utils/dayjs';
 
 /**
  * GET: 주간 계획 조회
@@ -85,6 +86,24 @@ export async function PUT(req: NextRequest) {
 
     const userId = authResult.user.id;
 
+    // date 필드 안전 처리 함수
+    const safeParseDateString = (dateValue: any, fallback: string): Date => {
+      try {
+        if (!dateValue || typeof dateValue !== 'string') {
+          return parseDateString(fallback);
+        }
+        // ISO string에서 날짜 부분만 추출 (YYYY-MM-DD)
+        const dateStr = dateValue.split('T')[0];
+        // YYYY-MM-DD 형식 검증
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          return parseDateString(fallback);
+        }
+        return parseDateString(dateStr);
+      } catch (error) {
+        return parseDateString(fallback);
+      }
+    };
+
     await prisma.$transaction(async (tx) => {
       if (data.length > 0) {
         // 1. 클라이언트에 없는 기존 데이터 삭제
@@ -105,7 +124,7 @@ export async function PUT(req: NextRequest) {
             tx.weeklyPlan.upsert({
               where: { id: item.id },
               update: {
-                date: item.date ? parseDateString(item.date) : parseDateString(weekStartDate),
+                date: safeParseDateString(item.date, weekStartDate),
                 subject: item.subject?.trim() || '',
                 textbook: item.textbook?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
@@ -118,7 +137,7 @@ export async function PUT(req: NextRequest) {
                 sessionId,
                 weekStartDate: parseDateString(weekStartDate),
                 weekEndDate: parseDateString(weekEndDate),
-                date: item.date ? parseDateString(item.date) : parseDateString(weekStartDate),
+                date: safeParseDateString(item.date, weekStartDate),
                 subject: item.subject?.trim() || '',
                 textbook: item.textbook?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
@@ -179,32 +198,30 @@ export async function POST(req: NextRequest) {
 
     const userId = authResult.user.id;
 
-    // 월간 SubjectContent 조회 (해당 주간 범위)
-    const subjectContents = await prisma.subjectContent.findMany({
+    // 월간 계획 조회 (해당 주간 범위)
+    const monthlyPlans = await prisma.monthlyPlan.findMany({
       where: {
-        monthlyPlan: {
-          userId,
-          sessionId,
-          date: {
-            gte: parseDateString(weekStartDate),
-            lte: parseDateString(weekEndDate)
-          }
+        userId,
+        sessionId,
+        date: {
+          gte: parseDateString(weekStartDate),
+          lte: parseDateString(weekEndDate)
         }
       },
       include: {
-        monthlyPlan: {
-          select: {
-            date: true
-          }
-        }
+        subjectContents: true
       }
     });
 
-    console.log('[POST /weekly-plans] 월간에서 조회된 SubjectContent:', subjectContents.map(item => ({
-      subject: item.subject,
-      allocatedDuration: item.allocatedDuration,
-      date: item.monthlyPlan.date
-    })));
+    // SubjectContent 평탄화 (MonthlyPlan의 date 포함)
+    const subjectContents = monthlyPlans.flatMap(plan =>
+      plan.subjectContents.map(content => ({
+        ...content,
+        monthlyPlan: {
+          date: plan.date
+        }
+      }))
+    );
 
     // 이미 복사된 항목 확인
     const existingWeeklyPlans = await prisma.weeklyPlan.findMany({

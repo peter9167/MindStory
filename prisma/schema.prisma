@@ -390,21 +390,21 @@ model StudyGoal {
 }
 
 model DailySubjectStudy {
-  id               String                @id @default(uuid()) @db.Uuid
-  sessionId        String                @map("session_id") @db.Uuid
-  userId           String                @map("user_id") @db.Uuid
-  subject          String                @db.VarChar(100)
-  isCustomSubject  Boolean               @default(false) @map("is_custom_subject")
-  textbook         String                @default("") @map("textbook")
-  learningContent  String                @default("") @map("learning_content")
-  studyAmount      String                @map("study_amount")
-  allocatedDuration Int?                 @map("allocated_duration")
-  dailyGoal        String                @map("daily_goal")
-  studyDate        String[]              @map("study_date")
-  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  session          TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                String                @id @default(uuid()) @db.Uuid
+  sessionId         String                @map("session_id") @db.Uuid
+  userId            String                @map("user_id") @db.Uuid
+  subject           String                @db.VarChar(100)
+  isCustomSubject   Boolean               @default(false) @map("is_custom_subject")
+  textbook          String                @default("") @map("textbook")
+  learningContent   String                @default("") @map("learning_content")
+  studyAmount       String                @map("study_amount")
+  allocatedDuration Int?                  @map("allocated_duration")
+  dailyGoal         String                @map("daily_goal")
+  studyDate         String[]              @map("study_date")
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  session           TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([sessionId])
@@ -435,18 +435,18 @@ model RoadmapOtherPlan {
 }
 
 model MonthlyPlan {
-  id           String                 @id @default(uuid()) @db.Uuid
-  userId       String                 @map("user_id") @db.Uuid
-  sessionId    String?                @map("session_id") @db.Uuid
-  date         DateTime               @db.Date
-  postureScore Int?                   @map("posture_score") @db.SmallInt
-  previewScore Int?                   @map("preview_score") @db.SmallInt
-  classScore   Int?                   @map("class_score") @db.SmallInt
-  reviewScore  Int?                   @map("review_score") @db.SmallInt
-  noteScore    Int?                   @map("note_score") @db.SmallInt
-  mediaScore   Int?                   @map("media_score") @db.SmallInt
-  createdAt    DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id              String                 @id @default(uuid()) @db.Uuid
+  userId          String                 @map("user_id") @db.Uuid
+  sessionId       String?                @map("session_id") @db.Uuid
+  date            DateTime               @db.Date
+  postureScore    Int?                   @map("posture_score") @db.SmallInt
+  previewScore    Int?                   @map("preview_score") @db.SmallInt
+  classScore      Int?                   @map("class_score") @db.SmallInt
+  reviewScore     Int?                   @map("review_score") @db.SmallInt
+  noteScore       Int?                   @map("note_score") @db.SmallInt
+  mediaScore      Int?                   @map("media_score") @db.SmallInt
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   subjectContents SubjectContent[]
   session         TimeManagementSession? @relation(fields: [sessionId], references: [id])
   user            User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -511,33 +511,33 @@ model WeeklyPlan {
 }
 
 model DailyPlan {
-  id                  String                 @id @default(uuid()) @db.Uuid
-  userId              String                 @map("user_id") @db.Uuid
-  sessionId           String?                @map("session_id") @db.Uuid
-  date                DateTime               @db.Date
-  weeklyPlanId        String?                @map("weekly_plan_id") @db.Uuid
-  subject             String                 @db.VarChar(100)
-  textbook            String?                @db.VarChar(200)
-  learningContent     String?                @map("learning_content")
-  allocatedDuration   Int?                   @map("allocated_duration")
-  executionOrder      Int?                   @map("execution_order") @db.SmallInt
-  progress            Int?                   @db.SmallInt
-  selfStudyStory      String?                @map("self_study_story")
-  coreTalk            String?                @map("core_talk")
-  meta                String?
-  reflection          String?
-  sourceWeeklyPlanId  String?                @map("source_weekly_plan_id") @db.Uuid
-  previewScore        Int?                   @map("preview_score") @db.SmallInt
-  noteScore           Int?                   @map("note_score") @db.SmallInt
-  reviewScore         Int?                   @map("review_score") @db.SmallInt
-  understandingScore  Int?                   @map("understanding_score") @db.SmallInt
-  memoryScore         Int?                   @map("memory_score") @db.SmallInt
-  mediaScore          Int?                   @map("media_score") @db.SmallInt
-  createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
-  user                User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  session             TimeManagementSession? @relation(fields: [sessionId], references: [id])
-  weeklyPlan          WeeklyPlan?            @relation(fields: [weeklyPlanId], references: [id])
+  id                 String                 @id @default(uuid()) @db.Uuid
+  userId             String                 @map("user_id") @db.Uuid
+  sessionId          String?                @map("session_id") @db.Uuid
+  date               DateTime               @db.Date
+  weeklyPlanId       String?                @map("weekly_plan_id") @db.Uuid
+  subject            String                 @db.VarChar(100)
+  textbook           String?                @db.VarChar(200)
+  learningContent    String?                @map("learning_content")
+  allocatedDuration  Int?                   @map("allocated_duration")
+  executionOrder     Int?                   @map("execution_order") @db.SmallInt
+  progress           Int?                   @db.SmallInt
+  selfStudyStory     String?                @map("self_study_story")
+  coreTalk           String?                @map("core_talk")
+  meta               String?
+  reflection         String?
+  sourceWeeklyPlanId String?                @map("source_weekly_plan_id") @db.Uuid
+  previewScore       Int?                   @map("preview_score") @db.SmallInt
+  noteScore          Int?                   @map("note_score") @db.SmallInt
+  reviewScore        Int?                   @map("review_score") @db.SmallInt
+  understandingScore Int?                   @map("understanding_score") @db.SmallInt
+  memoryScore        Int?                   @map("memory_score") @db.SmallInt
+  mediaScore         Int?                   @map("media_score") @db.SmallInt
+  createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session            TimeManagementSession? @relation(fields: [sessionId], references: [id])
+  weeklyPlan         WeeklyPlan?            @relation(fields: [weeklyPlanId], references: [id])
 
   @@index([userId])
   @@index([sessionId])

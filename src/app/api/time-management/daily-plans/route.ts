@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { parseDateString } from '@/utils/dayjs';
 
 /**
  * GET: 일일 계획 조회

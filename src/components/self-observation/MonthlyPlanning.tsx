@@ -548,22 +548,9 @@ export default function MonthlyPlanning({
 						<TabsContent value="weekly" className="space-y-4 mt-4">
 							{!isWeeklyViewOpen ? (
 								<>
-									<div className="flex items-center justify-between">
-										<p className="text-xs sm:text-sm text-gray-600">
-											주를 선택하여 주간 학습 계획을 작성하세요.
-										</p>
-										<Button
-											disabled={true}
-											variant="outline"
-											size="sm"
-											className="flex items-center gap-2 border-gray-400 text-gray-400"
-											title="준비 중입니다"
-										>
-											<Download className="h-4 w-4" />
-											<span className="hidden sm:inline">월간에서 가져오기 (준비 중)</span>
-											<span className="sm:hidden">가져오기</span>
-										</Button>
-									</div>
+									<p className="text-xs sm:text-sm text-gray-600 mb-4">
+										주를 선택하여 주간 학습 계획을 작성하세요.
+									</p>
 									<WeekSelector
 										plans={plansHandler.data}
 										onWeekSelect={handleWeekSelect}

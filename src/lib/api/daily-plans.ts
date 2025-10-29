@@ -62,6 +62,31 @@ export const dailyPlanApi = {
 
 		const result = await response.json();
 		return result.copied || 0;
+	},
+
+	/**
+	 * 주간 계획에서 일일 계획으로 수동 복사 (덮어쓰기)
+	 */
+	async copyFromWeeklyOverwrite(sessionId: string, date: string): Promise<{
+		success: boolean;
+		copied: number;
+		message: string;
+	}> {
+		const response = await fetch(`${DAILY_PLAN_BASE}/copy-from-weekly`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			credentials: 'include',
+			body: JSON.stringify({ sessionId, date }),
+		});
+
+		if (!response.ok) {
+			throw new Error('주간 계획 복사 실패');
+		}
+
+		const result = await response.json();
+		return result;
 	}
 };
 

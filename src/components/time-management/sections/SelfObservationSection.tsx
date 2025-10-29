@@ -642,12 +642,10 @@ export default function SelfObservationSection({
 			// 4. 서버에 저장
 			await selfObservationRecordsApi.saveAll(sessionId, mergedRecords);
 
-			toast.success(`고정시간표에서 ${timeSlots.length}개의 활동을 반영했습니다. 페이지를 새로고침합니다.`);
+			// 5. 클라이언트 상태 업데이트 (reload 없이 부드럽게)
+			await recordsHandler.reload();
 
-			// 5. 페이지 새로고침 (sessionStorage로 자동 동기화 방지)
-			setTimeout(() => {
-				window.location.reload();
-			}, 1000);
+			toast.success(`고정시간표에서 ${timeSlots.length}개의 활동을 반영했습니다.`);
 
 		} catch (error) {
 			console.error('[고정시간표 다시 불러오기] 오류:', error);

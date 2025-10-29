@@ -20,7 +20,7 @@ import {
 	TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { parseMinutesToDate } from '@/lib/time-utils';
+import { parseMinutesToDate, formatMinutesToDuration } from '@/lib/time-utils';
 import type { DailyPlan } from '@/types/monthly-plan';
 import { FileText, Plus, Trash2, GripVertical } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
@@ -125,57 +125,22 @@ function DraggableDailyPlanRow({
 				)}
 			</TableCell>
 
-			{/* 시작시간 */}
+			{/* 할당 시간 */}
 			<TableCell>
 				{isEditMode ? (
 					<div className="flex justify-center">
 						<HoursTimePicker
-							date={parseMinutesToDate(plan.startTime)}
+							date={parseMinutesToDate(plan.allocatedDuration)}
 							setDate={(newDate) => {
-								const minutes = newDate
-									? newDate.getHours() * 60 + newDate.getMinutes()
-									: null;
-								onUpdatePlan(plan.id, 'startTime', minutes);
+								const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+								onUpdatePlan(plan.id, 'allocatedDuration', minutes);
 							}}
 						/>
 					</div>
 				) : (
-					<span className="text-center">
-						{plan.startTime !== null
-							? `${Math.floor(plan.startTime / 60)
-								.toString()
-								.padStart(2, '0')}:${(plan.startTime % 60)
-									.toString()
-									.padStart(2, '0')}`
-							: '-'}
-					</span>
-				)}
-			</TableCell>
-
-			{/* 끝시간 */}
-			<TableCell>
-				{isEditMode ? (
-					<div className="flex justify-center">
-						<HoursTimePicker
-							date={parseMinutesToDate(plan.endTime)}
-							setDate={(newDate) => {
-								const minutes = newDate
-									? newDate.getHours() * 60 + newDate.getMinutes()
-									: null;
-								onUpdatePlan(plan.id, 'endTime', minutes);
-							}}
-						/>
+					<div className="text-center text-sm">
+						{plan.allocatedDuration !== null ? formatMinutesToDuration(plan.allocatedDuration) : '-'}
 					</div>
-				) : (
-					<span className="text-center">
-						{plan.endTime !== null
-							? `${Math.floor(plan.endTime / 60)
-								.toString()
-								.padStart(2, '0')}:${(plan.endTime % 60)
-									.toString()
-									.padStart(2, '0')}`
-							: '-'}
-					</span>
 				)}
 			</TableCell>
 
@@ -320,9 +285,7 @@ export default function DailyPlanCard({
 											<TableHead className="min-w-[100px]">과목</TableHead>
 											<TableHead className="min-w-[120px]">교재명(출판사)</TableHead>
 											<TableHead className="min-w-[150px]">학습내용</TableHead>
-											<TableHead className="min-w-[200px]" colSpan={2}>
-												시간
-											</TableHead>
+											<TableHead className="min-w-[180px]">할당 시간</TableHead>
 											<TableHead className="min-w-[80px]">진행도 (1-9)</TableHead>
 											<TableHead className="w-[70px]">상세</TableHead>
 											{isEditMode && <TableHead className="w-[50px]" />}
@@ -415,56 +378,22 @@ export default function DailyPlanCard({
 											)}
 										</div>
 
-										{/* 시간 */}
-										<div className="grid grid-cols-2 gap-2">
-											<div>
-												<label className="text-xs text-gray-600 block mb-1">시작시간</label>
-												{isEditMode ? (
-													<HoursTimePicker
-														date={parseMinutesToDate(plan.startTime)}
-														setDate={(newDate) => {
-															const minutes = newDate
-																? newDate.getHours() * 60 + newDate.getMinutes()
-																: null;
-															onUpdatePlan(plan.id, 'startTime', minutes);
-														}}
-													/>
-												) : (
-													<div className="text-sm">
-														{plan.startTime !== null
-															? `${Math.floor(plan.startTime / 60)
-																.toString()
-																.padStart(2, '0')}:${(plan.startTime % 60)
-																	.toString()
-																	.padStart(2, '0')}`
-															: '-'}
-													</div>
-												)}
-											</div>
-											<div>
-												<label className="text-xs text-gray-600 block mb-1">끝시간</label>
-												{isEditMode ? (
-													<HoursTimePicker
-														date={parseMinutesToDate(plan.endTime)}
-														setDate={(newDate) => {
-															const minutes = newDate
-																? newDate.getHours() * 60 + newDate.getMinutes()
-																: null;
-															onUpdatePlan(plan.id, 'endTime', minutes);
-														}}
-													/>
-												) : (
-													<div className="text-sm">
-														{plan.endTime !== null
-															? `${Math.floor(plan.endTime / 60)
-																.toString()
-																.padStart(2, '0')}:${(plan.endTime % 60)
-																	.toString()
-																	.padStart(2, '0')}`
-															: '-'}
-													</div>
-												)}
-											</div>
+										{/* 할당 시간 */}
+										<div>
+											<label className="text-xs text-gray-600 block mb-1">할당 시간</label>
+											{isEditMode ? (
+												<HoursTimePicker
+													date={parseMinutesToDate(plan.allocatedDuration)}
+													setDate={(newDate) => {
+														const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+														onUpdatePlan(plan.id, 'allocatedDuration', minutes);
+													}}
+												/>
+											) : (
+												<div className="text-sm">
+													{plan.allocatedDuration !== null ? formatMinutesToDuration(plan.allocatedDuration) : '-'}
+												</div>
+											)}
 										</div>
 
 										{/* 진행도 */}

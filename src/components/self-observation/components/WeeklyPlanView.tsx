@@ -1,17 +1,18 @@
 'use client';
 
-import React, { useMemo, useCallback, useState, useEffect } from 'react';
+import React, { useMemo, useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Loader2 } from 'lucide-react';
 import WeeklyPlanCard from './WeeklyPlanCard';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { useAutoSave } from '@/hooks/useAutoSave';
@@ -44,8 +45,9 @@ export default function WeeklyPlanView({
   onBackToSelector,
   isEditMode = true,
 }: WeeklyPlanViewProps) {
-  // 자동 복사 상태
-  const [isCopyingFromMonthly, setIsCopyingFromMonthly] = useState(false);
+  // 수동 복사 상태
+  const [showOverwriteConfirm, setShowOverwriteConfirm] = useState(false);
+  const [isManualCopying, setIsManualCopying] = useState(false);
   const [showCopyModal, setShowCopyModal] = useState(false);
   const [copiedCount, setCopiedCount] = useState(0);
 
@@ -118,52 +120,6 @@ export default function WeeklyPlanView({
     return dates;
   }, [weekStartDate, weekEndDate]);
 
-  // 월간에서 주간으로 자동 복사 (세션당 최초 1회)
-  useEffect(() => {
-    const copyFromMonthly = async () => {
-      if (!sessionId || weeklyPlanHandler.isLoading) {
-        return;
-      }
-
-      const storageKey = `weeklyCopied_${sessionId}_${weekStartDate}_${weekEndDate}`;
-
-      // 데이터가 0건인데 sessionStorage 플래그가 있으면 플래그 제거 (데이터가 삭제된 경우)
-      if (weeklyPlanHandler.data.length === 0 && sessionStorage.getItem(storageKey)) {
-        sessionStorage.removeItem(storageKey);
-      }
-
-      // 이미 복사했으면 스킵
-      if (sessionStorage.getItem(storageKey)) {
-        return;
-      }
-
-      setIsCopyingFromMonthly(true);
-
-      try {
-        const copied = await weeklyPlanApi.copyFromMonthly(sessionId, weekStartDate, weekEndDate);
-
-        if (copied > 0) {
-          // 복사 완료 모달 표시
-          setCopiedCount(copied);
-          setShowCopyModal(true);
-
-          // 데이터 reload
-          await weeklyPlanHandler.reload();
-        }
-
-        // 복사 완료 플래그 저장
-        sessionStorage.setItem(storageKey, 'true');
-      } catch (error) {
-        console.error('월간 계획 복사 실패:', error);
-        toast.error('월간 계획 복사에 실패했습니다.');
-      } finally {
-        setIsCopyingFromMonthly(false);
-      }
-    };
-
-    copyFromMonthly();
-  }, [sessionId, weekStartDate, weekEndDate, weeklyPlanHandler.isLoading, weeklyPlanHandler.data.length]);
-
   // 특정 날짜의 WeeklyPlan 목록 가져오기
   const getPlansForDate = useCallback(
     (date: string): WeeklyPlan[] => {
@@ -212,9 +168,74 @@ export default function WeeklyPlanView({
     [weeklyPlanHandler]
   );
 
+  // 월간에서 가져오기 버튼 클릭 핸들러
+  const handleCopyFromMonthlyClick = useCallback(() => {
+    // 기존 데이터가 있으면 확인 다이얼로그 표시
+    if (weeklyPlanHandler.data.length > 0) {
+      setShowOverwriteConfirm(true);
+    } else {
+      // 데이터가 없으면 바로 복사
+      handleCopyFromMonthlyConfirm();
+    }
+  }, [weeklyPlanHandler.data.length]);
+
+  // 월간에서 가져오기 확정 핸들러
+  const handleCopyFromMonthlyConfirm = useCallback(async () => {
+    setShowOverwriteConfirm(false);
+    setIsManualCopying(true);
+
+    try {
+      const result = await weeklyPlanApi.copyFromMonthlyOverwrite(
+        sessionId,
+        weekStartDate,
+        weekEndDate
+      );
+
+      if (result.success) {
+        setCopiedCount(result.copied);
+        setShowCopyModal(true);
+
+        // 데이터 reload
+        await weeklyPlanHandler.reload();
+
+        toast.success(result.message || '월간 계획에서 데이터를 가져왔습니다.');
+      }
+    } catch (error: any) {
+      console.error('월간 계획 복사 실패:', error);
+      toast.error(error.message || '월간 계획 복사에 실패했습니다.');
+    } finally {
+      setIsManualCopying(false);
+    }
+  }, [sessionId, weekStartDate, weekEndDate, weeklyPlanHandler]);
+
   return (
     <>
       <div className="space-y-4">
+        {/* 가져오기 버튼 */}
+        {isEditMode && (
+          <div className="flex items-center justify-end">
+            <Button
+              onClick={handleCopyFromMonthlyClick}
+              disabled={isManualCopying}
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              {isManualCopying ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span className="hidden sm:inline">가져오는 중...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="h-4 w-4" />
+                  <span className="hidden sm:inline">월간 계획에서 가져오기</span>
+                  <span className="sm:hidden">가져오기</span>
+                </>
+              )}
+            </Button>
+          </div>
+        )}
+
         {/* 헤더 */}
         <div className="flex items-center justify-between mb-4">
           <Button variant="outline" size="sm" onClick={onBackToSelector}>
@@ -253,16 +274,6 @@ export default function WeeklyPlanView({
         ))}
       </div>
 
-      {/* 월간 계획 복사 중 로딩 오버레이 */}
-      {isCopyingFromMonthly && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 flex flex-col items-center gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-primary-600" />
-            <p className="text-sm font-medium">월간 계획에서 데이터를 가져오는 중...</p>
-          </div>
-        </div>
-      )}
-
       {/* 복사 완료 모달 */}
       <AlertDialog open={showCopyModal} onOpenChange={setShowCopyModal}>
         <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
@@ -282,6 +293,34 @@ export default function WeeklyPlanView({
             <AlertDialogAction
               className="bg-secondary-600 hover:bg-secondary-700"
               onClick={() => setShowCopyModal(false)}
+            >
+              확인
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* 덮어쓰기 확인 다이얼로그 */}
+      <AlertDialog open={showOverwriteConfirm} onOpenChange={setShowOverwriteConfirm}>
+        <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-secondary-600">
+              기존 주간 계획을 덮어쓰시겠습니까?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              현재 주간 계획에 {weeklyPlanHandler.data.length}개의 과목이 있습니다.
+              <br />
+              월간 계획에서 가져오면 기존 데이터가 모두 삭제되고 새 데이터로 교체됩니다.
+              <br />
+              <br />
+              <strong className="text-secondary-600">이 작업은 되돌릴 수 없습니다.</strong>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>취소</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-secondary-600 hover:bg-secondary-700"
+              onClick={handleCopyFromMonthlyConfirm}
             >
               확인
             </AlertDialogAction>

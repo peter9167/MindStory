@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -18,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, Download } from 'lucide-react';
 import DailyPlanCard from './DailyPlanCard';
 import DailyPlanDetailModal from './DailyPlanDetailModal';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
@@ -44,8 +45,9 @@ export default function DailyPlanView({
   onDateChange,
   isEditMode = true,
 }: DailyPlanViewProps) {
-  // 자동 복사 상태
-  const [isCopyingFromWeekly, setIsCopyingFromWeekly] = useState(false);
+  // 수동 복사 상태
+  const [showOverwriteConfirm, setShowOverwriteConfirm] = useState(false);
+  const [isManualCopying, setIsManualCopying] = useState(false);
   const [showCopyModal, setShowCopyModal] = useState(false);
   const [copiedCount, setCopiedCount] = useState(0);
 
@@ -105,47 +107,44 @@ export default function DailyPlanView({
     onDateChange(d.toISOString().split('T')[0]);
   }, [selectedDate, onDateChange]);
 
-  // 주간 계획에서 일일 계획으로 자동 복사 (세션당 최초 1회)
-  useEffect(() => {
-    const copyFromWeekly = async () => {
-      if (!sessionId || dailyPlanHandler.isLoading) {
-        return;
+  // 주간에서 가져오기 확정 핸들러
+  const handleCopyFromWeeklyConfirm = useCallback(async () => {
+    setShowOverwriteConfirm(false);
+    setIsManualCopying(true);
+
+    try {
+      const result = await dailyPlanApi.copyFromWeeklyOverwrite(
+        sessionId,
+        selectedDate
+      );
+
+      if (result.success) {
+        setCopiedCount(result.copied);
+        setShowCopyModal(true);
+
+        // 데이터 reload
+        await dailyPlanHandler.reload();
+
+        toast.success(result.message || '주간 계획에서 데이터를 가져왔습니다.');
       }
+    } catch (error: any) {
+      console.error('주간 계획 복사 실패:', error);
+      toast.error(error.message || '주간 계획 복사에 실패했습니다.');
+    } finally {
+      setIsManualCopying(false);
+    }
+  }, [sessionId, selectedDate, dailyPlanHandler]);
 
-      const storageKey = `dailyCopied_${sessionId}_${selectedDate}`;
-
-      // 이미 복사 시도했으면 스킵
-      if (sessionStorage.getItem(storageKey)) {
-        return;
-      }
-
-      setIsCopyingFromWeekly(true);
-
-      try {
-        const copied = await dailyPlanApi.copyFromWeekly(sessionId, selectedDate);
-
-        // 복사 시도 완료 플래그 저장 (copied가 0이어도 저장하여 반복 방지)
-        sessionStorage.setItem(storageKey, 'true');
-
-        if (copied > 0) {
-          // 복사 완료 모달 표시
-          setCopiedCount(copied);
-          setShowCopyModal(true);
-
-          // 데이터 reload
-          await dailyPlanHandler.reload();
-        }
-      } catch (error) {
-        console.error('주간 계획 복사 실패:', error);
-        toast.error('주간 계획 복사에 실패했습니다.');
-      } finally {
-        setIsCopyingFromWeekly(false);
-      }
-    };
-
-    copyFromWeekly();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, selectedDate]);
+  // 주간에서 가져오기 버튼 클릭 핸들러
+  const handleCopyFromWeeklyClick = useCallback(() => {
+    // 기존 데이터가 있으면 확인 다이얼로그 표시
+    if (dailyPlanHandler.data.length > 0) {
+      setShowOverwriteConfirm(true);
+    } else {
+      // 데이터가 없으면 바로 복사
+      handleCopyFromWeeklyConfirm();
+    }
+  }, [dailyPlanHandler.data.length, handleCopyFromWeeklyConfirm]);
 
   // selectedDate 변경 시 데이터 reload
   useEffect(() => {
@@ -228,6 +227,31 @@ export default function DailyPlanView({
   return (
     <>
       <div className="space-y-4">
+        {/* 가져오기 버튼 */}
+        {isEditMode && (
+          <div className="flex items-center justify-end">
+            <Button
+              onClick={handleCopyFromWeeklyClick}
+              disabled={isManualCopying}
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              {isManualCopying ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span className="hidden sm:inline">가져오는 중...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="h-4 w-4" />
+                  <span className="hidden sm:inline">주간 계획에서 가져오기</span>
+                  <span className="sm:hidden">가져오기</span>
+                </>
+              )}
+            </Button>
+          </div>
+        )}
+
         {/* 헤더 */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -403,16 +427,6 @@ export default function DailyPlanView({
         />
       </div>
 
-      {/* 주간 계획 복사 중 로딩 오버레이 */}
-      {isCopyingFromWeekly && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 flex flex-col items-center gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-primary-600" />
-            <p className="text-sm font-medium">주간 계획에서 데이터를 가져오는 중...</p>
-          </div>
-        </div>
-      )}
-
       {/* 복사 완료 모달 */}
       <AlertDialog open={showCopyModal} onOpenChange={setShowCopyModal}>
         <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
@@ -432,6 +446,34 @@ export default function DailyPlanView({
             <AlertDialogAction
               className="bg-secondary-600 hover:bg-secondary-700"
               onClick={() => setShowCopyModal(false)}
+            >
+              확인
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* 덮어쓰기 확인 다이얼로그 */}
+      <AlertDialog open={showOverwriteConfirm} onOpenChange={setShowOverwriteConfirm}>
+        <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-secondary-600">
+              기존 일일 계획을 덮어쓰시겠습니까?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              현재 일일 계획에 {dailyPlanHandler.data.length}개의 과목이 있습니다.
+              <br />
+              주간 계획에서 가져오면 기존 데이터가 모두 삭제되고 새 데이터로 교체됩니다.
+              <br />
+              <br />
+              <strong className="text-secondary-600">이 작업은 되돌릴 수 없습니다.</strong>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>취소</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-secondary-600 hover:bg-secondary-700"
+              onClick={handleCopyFromWeeklyConfirm}
             >
               확인
             </AlertDialogAction>
