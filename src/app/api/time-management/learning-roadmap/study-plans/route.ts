@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { parseDateString } from '@/utils/dayjs';
 
 // GET: 세션의 모든 RoadmapOtherPlan 조회
 export async function GET(request: NextRequest) {
@@ -101,13 +102,26 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
 
         // 2. Upsert: 존재하면 UPDATE, 없으면 CREATE
         await Promise.all(
-          validatedData.map((item: any) =>
-            tx.roadmapOtherPlan.upsert({
+          validatedData.map((item: any) => {
+            // 날짜 안전 파싱 헬퍼
+            const safeParseDateOrNull = (dateStr: any): Date | null => {
+              if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
+                return null;
+              }
+              try {
+                const parsed = parseDateString(dateStr);
+                return isNaN(parsed.getTime()) ? null : parsed;
+              } catch {
+                return null;
+              }
+            };
+
+            return tx.roadmapOtherPlan.upsert({
               where: { id: item.id },
               update: {
                 planContent: item.planContent?.trim() || '',
-                expectedPeriodStartDate: item.expectedPeriodStartDate ? new Date(item.expectedPeriodStartDate) : null,
-                expectedPeriodEndDate: item.expectedPeriodEndDate ? new Date(item.expectedPeriodEndDate) : null,
+                expectedPeriodStartDate: safeParseDateOrNull(item.expectedPeriodStartDate),
+                expectedPeriodEndDate: safeParseDateOrNull(item.expectedPeriodEndDate),
                 focusItems: item.focusItems?.trim() || '',
                 achievementStrategy: item.achievementStrategy?.trim() || '',
                 thingsToGiveUp: item.thingsToGiveUp?.trim() || '',
@@ -118,15 +132,15 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 userId: authResult.user!.id,
                 sessionId,
                 planContent: item.planContent?.trim() || '',
-                expectedPeriodStartDate: item.expectedPeriodStartDate ? new Date(item.expectedPeriodStartDate) : null,
-                expectedPeriodEndDate: item.expectedPeriodEndDate ? new Date(item.expectedPeriodEndDate) : null,
+                expectedPeriodStartDate: safeParseDateOrNull(item.expectedPeriodStartDate),
+                expectedPeriodEndDate: safeParseDateOrNull(item.expectedPeriodEndDate),
                 focusItems: item.focusItems?.trim() || '',
                 achievementStrategy: item.achievementStrategy?.trim() || '',
                 thingsToGiveUp: item.thingsToGiveUp?.trim() || '',
                 studyDate: Array.isArray(item.studyDate) ? item.studyDate : []
               }
-            })
-          )
+            });
+          })
         );
       }
       // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)

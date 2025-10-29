@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyTokenFromRequest } from '@/lib/auth';
+import { parseDateString } from '@/utils/dayjs';
 
 // 자기관찰 기본 설정과 관찰 기록을 분리된 데이터로 반환하는 GET API
 export async function GET(request: NextRequest) {
@@ -132,9 +133,9 @@ export async function POST(request: NextRequest) {
                 data: {
                   userId,
                   sessionId,
-                  observationDate: new Date(createData.observationDate),
-                  observationStartDate: createData.observationStartDate ? new Date(createData.observationStartDate) : null,
-                  observationEndDate: createData.observationEndDate ? new Date(createData.observationEndDate) : null
+                  observationDate: parseDateString(createData.observationDate),
+                  observationStartDate: createData.observationStartDate ? parseDateString(createData.observationStartDate) : null,
+                  observationEndDate: createData.observationEndDate ? parseDateString(createData.observationEndDate) : null
                 }
               });
               batchResults.settings = created;
@@ -157,9 +158,9 @@ export async function POST(request: NextRequest) {
               const updated = await tx.selfObservation.update({
                 where: { id: existingSettings.id },
                 data: {
-                  observationDate: new Date(updateData.data.observationDate),
-                  observationStartDate: updateData.data.observationStartDate ? new Date(updateData.data.observationStartDate) : undefined,
-                  observationEndDate: updateData.data.observationEndDate ? new Date(updateData.data.observationEndDate) : undefined
+                  observationDate: parseDateString(updateData.data.observationDate),
+                  observationStartDate: updateData.data.observationStartDate ? parseDateString(updateData.data.observationStartDate) : undefined,
+                  observationEndDate: updateData.data.observationEndDate ? parseDateString(updateData.data.observationEndDate) : undefined
                 }
               });
               batchResults.settings = updated;
@@ -373,10 +374,35 @@ export async function PUT(request: NextRequest) {
     if (data.length > 0) {
       const item = data[0]; // sessionId당 1개만 처리
 
+      // 날짜 안전 파싱 헬퍼
+      const safeParseDateOrNull = (dateStr: any): Date | null => {
+        if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
+          return null;
+        }
+        try {
+          const parsed = parseDateString(dateStr);
+          return isNaN(parsed.getTime()) ? null : parsed;
+        } catch {
+          return null;
+        }
+      };
+
+      const safeParseDateOrToday = (dateStr: any): Date => {
+        if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
+          return parseDateString(new Date().toISOString().split('T')[0]);
+        }
+        try {
+          const parsed = parseDateString(dateStr);
+          return isNaN(parsed.getTime()) ? parseDateString(new Date().toISOString().split('T')[0]) : parsed;
+        } catch {
+          return parseDateString(new Date().toISOString().split('T')[0]);
+        }
+      };
+
       // 날짜 필드 처리
-      const observationDate = item.observationDate ? new Date(item.observationDate) : new Date();
-      const observationStartDate = item.observationStartDate ? new Date(item.observationStartDate) : null;
-      const observationEndDate = item.observationEndDate ? new Date(item.observationEndDate) : null;
+      const observationDate = safeParseDateOrToday(item.observationDate);
+      const observationStartDate = safeParseDateOrNull(item.observationStartDate);
+      const observationEndDate = safeParseDateOrNull(item.observationEndDate);
 
       if (existing) {
         // 기존 데이터 업데이트

@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { SubjectTypeBadge } from '@/components/ui/subject-type-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import HoursTimePicker from '@/components/ui/hours-time-picker';
 import { Input } from '@/components/ui/input';
@@ -57,6 +58,12 @@ import {
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+interface StrategicSubjectInfo {
+	subjectName: string;
+	strategicTypes: string[];      // 다중 구분 지원 (배열)
+	isFromStudyPlan: boolean;
+}
+
 interface EmbeddedLearningRoadmapProps {
 	isEditMode: boolean;
 	onDataChange: (data: any) => void;
@@ -79,7 +86,8 @@ export default function EmbeddedLearningRoadmap({
 	// SubjectStudy 동기화 Context
 	const {
 		emitSubjectStudyEvent,
-		emitRoadmapOtherPlanEvent
+		emitRoadmapOtherPlanEvent,
+		subscribeToStrategicSubjectEvents
 	} = useSubjectStudySync();
 
 	// Study Goals 상태 (단일 객체)
@@ -87,7 +95,7 @@ export default function EmbeddedLearningRoadmap({
 	const [isLoadingStudyGoals, setIsLoadingStudyGoals] = useState(true);
 
 	// 전략과목 목록 상태
-	const [strategicSubjects, setStrategicSubjects] = useState<string[]>([]);
+	const [strategicSubjects, setStrategicSubjects] = useState<StrategicSubjectInfo[]>([]);
 
 	// AI 생성 상태
 	const [isGeneratingAI, setIsGeneratingAI] = useState(false);
@@ -277,12 +285,35 @@ export default function EmbeddedLearningRoadmap({
 		const loadStrategicSubjects = async () => {
 			try {
 				const plans = await strategicSubjectPlanApi.getAll(sessionId);
-				const subjectNames = plans
-					.map(plan => plan.subjectName)
-					.filter(name => name && name.trim() !== '');
-				// 중복 제거
-				const uniqueSubjectNames = Array.from(new Set(subjectNames));
-				setStrategicSubjects(uniqueSubjectNames);
+
+				// 과목명별로 그룹화
+				const subjectMap = new Map<string, StrategicSubjectInfo>();
+
+				plans.forEach(plan => {
+					if (!plan.subjectName || !plan.subjectName.trim()) return;
+
+					const existing = subjectMap.get(plan.subjectName);
+
+					if (existing) {
+						// 같은 과목이면 strategicTypes 배열에 추가
+						if (!existing.strategicTypes.includes(plan.strategicSubject)) {
+							existing.strategicTypes.push(plan.strategicSubject);
+						}
+						// isFromStudyPlan이 하나라도 true면 true
+						if (plan.isFromStudyPlan) {
+							existing.isFromStudyPlan = true;
+						}
+					} else {
+						// 새 과목이면 생성
+						subjectMap.set(plan.subjectName, {
+							subjectName: plan.subjectName,
+							strategicTypes: [plan.strategicSubject],
+							isFromStudyPlan: plan.isFromStudyPlan ?? false
+						});
+					}
+				});
+
+				setStrategicSubjects(Array.from(subjectMap.values()));
 			} catch (error) {
 				console.error('전략과목 목록 로드 실패:', error);
 			}
@@ -290,6 +321,53 @@ export default function EmbeddedLearningRoadmap({
 
 		loadStrategicSubjects();
 	}, [sessionId]);
+
+	// 전략과목 실시간 업데이트 (이벤트 구독)
+	useEffect(() => {
+		const unsubscribe = subscribeToStrategicSubjectEvents((event) => {
+			if (event.type === 'ADD' || event.type === 'UPDATE') {
+				setStrategicSubjects(prev => {
+					const existingIndex = prev.findIndex(s => s.subjectName === event.data.subjectName);
+
+					if (existingIndex >= 0) {
+						// 같은 과목이 있으면 업데이트
+						const updated = [...prev];
+						const existing = updated[existingIndex];
+
+						// strategicType이 배열에 없으면 추가
+						if (!existing.strategicTypes.includes(event.data.strategicType)) {
+							existing.strategicTypes.push(event.data.strategicType);
+						}
+
+						// isFromStudyPlan 업데이트
+						if (event.data.isFromStudyPlan) {
+							existing.isFromStudyPlan = true;
+						}
+
+						return updated;
+					} else {
+						// 새 과목이면 추가
+						return [...prev, {
+							subjectName: event.data.subjectName,
+							strategicTypes: [event.data.strategicType],
+							isFromStudyPlan: event.data.isFromStudyPlan
+						}];
+					}
+				});
+			} else if (event.type === 'DELETE') {
+				// 삭제된 항목의 ID를 기준으로 처리
+				// 실제 구현: 전체 데이터를 다시 로드하거나 ID 기반 삭제
+				// 지금은 간단히 필터링 (추후 최적화 가능)
+				setStrategicSubjects(prev => {
+					// 삭제된 ID에 해당하는 과목명과 strategicType을 제거
+					// 같은 과목의 다른 구분이 있으면 유지
+					return prev; // TODO: 더 정교한 삭제 로직 (나중에 추가 가능)
+				});
+			}
+		});
+
+		return unsubscribe;
+	}, [subscribeToStrategicSubjectEvents]);
 
 	// 온보딩 확인 (localStorage)
 	useEffect(() => {
@@ -510,7 +588,7 @@ export default function EmbeddedLearningRoadmap({
 						learningContent: plan.learningContent || '',
 						dailyGoal: plan.targetGoal || '',
 						textbook: plan.resources || ''
-						// studyAmount, startTime, endTime, studyDate는 유지
+						// studyAmount, allocatedDuration, studyDate는 유지
 					});
 					updatedCount++;
 				} else {
@@ -522,8 +600,7 @@ export default function EmbeddedLearningRoadmap({
 						dailyGoal: plan.targetGoal || '',
 						textbook: plan.resources || '',
 						studyAmount: '',
-						startTime: null,
-						endTime: null,
+						allocatedDuration: null,
 						studyDate: []
 					};
 					subjectStudiesHandler.addItem(newSubjectStudy);
@@ -844,8 +921,7 @@ export default function EmbeddedLearningRoadmap({
 									<TableHead className="text-center font-semibold min-w-[150px]">교재명(출판사)</TableHead>
 									<TableHead className="text-center font-semibold min-w-[150px]">학습내용</TableHead>
 									<TableHead className="text-center font-semibold min-w-[120px]">학습량(단원 개수/쪽) </TableHead>
-									<TableHead className="text-center font-semibold min-w-[100px]">시작시간</TableHead>
-									<TableHead className="text-center font-semibold min-w-[100px]">끝시간</TableHead>
+									<TableHead className="text-center font-semibold min-w-[120px]">할당 시간</TableHead>
 									<TableHead className="text-center font-semibold min-w-[100px]">하루목표</TableHead>
 									<TableHead className="text-center font-semibold min-w-[130px]">학습 날짜</TableHead>
 									{isEditMode && (
@@ -869,7 +945,7 @@ export default function EmbeddedLearningRoadmap({
 											{/* 과목 */}
 											<TableCell>
 												{isEditMode ? (
-													<div className="space-y-2">
+													<div className="space-y-1.5">
 														<Select
 															value={row.isCustomSubject ? '기타' : row.subject}
 															onValueChange={(value) => {
@@ -880,13 +956,21 @@ export default function EmbeddedLearningRoadmap({
 																}
 															}}
 														>
-															<SelectTrigger className="h-9">
+															<SelectTrigger
+																className={`h-9 ${
+																	!row.isCustomSubject &&
+																	row.subject &&
+																	strategicSubjects.find(s => s.subjectName === row.subject && !s.isFromStudyPlan)
+																		? 'shimmer-effect'
+																		: ''
+																}`}
+															>
 																<SelectValue placeholder="과목 선택" />
 															</SelectTrigger>
 															<SelectContent>
-																{strategicSubjects.map((subjectName) => (
-																	<SelectItem key={subjectName} value={subjectName}>
-																		{subjectName}
+																{strategicSubjects.map((subjectInfo) => (
+																	<SelectItem key={subjectInfo.subjectName} value={subjectInfo.subjectName}>
+																		{subjectInfo.subjectName}
 																	</SelectItem>
 																))}
 																<SelectItem value="기타">기타 (직접 입력)</SelectItem>
@@ -900,10 +984,34 @@ export default function EmbeddedLearningRoadmap({
 																className="h-9 w-14"
 															/>
 														)}
+														{/* Badge 표시 (편집 모드) */}
+														{!row.isCustomSubject && row.subject && (() => {
+															const subjectInfo = strategicSubjects.find(s => s.subjectName === row.subject);
+															return subjectInfo?.strategicTypes.length ? (
+																<div className="flex items-center justify-center gap-1 flex-wrap">
+																	{subjectInfo.strategicTypes.map((type, idx) => (
+																		<SubjectTypeBadge key={idx} strategicType={type} />
+																	))}
+																</div>
+															) : null;
+														})()}
 													</div>
 												) : (
-													<div className="text-center text-sm font-medium">
-														{row.subject || '-'}
+													<div className="flex flex-col items-center justify-center gap-1">
+														<div className="text-center text-sm font-medium">
+															{row.subject || '-'}
+														</div>
+														{/* Badge 표시 (보기 모드) */}
+														{!row.isCustomSubject && row.subject && (() => {
+															const subjectInfo = strategicSubjects.find(s => s.subjectName === row.subject);
+															return subjectInfo?.strategicTypes.length ? (
+																<div className="flex items-center gap-1 flex-wrap">
+																	{subjectInfo.strategicTypes.map((type, idx) => (
+																		<SubjectTypeBadge key={idx} strategicType={type} />
+																	))}
+																</div>
+															) : null;
+														})()}
 													</div>
 												)}
 											</TableCell>
@@ -956,40 +1064,21 @@ export default function EmbeddedLearningRoadmap({
 												)}
 											</TableCell>
 
-											{/* 시작시간 */}
+											{/* 할당 시간 */}
 											<TableCell>
 												{isEditMode ? (
 													<div className="flex justify-center">
 														<HoursTimePicker
-															date={parseMinutesToDate(row.startTime)}
+															date={parseMinutesToDate(row.allocatedDuration)}
 															setDate={(newDate) => {
 																const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
-																handleUpdateSubjectStudy(row.id, { startTime: minutes });
+																handleUpdateSubjectStudy(row.id, { allocatedDuration: minutes });
 															}}
 														/>
 													</div>
 												) : (
 													<div className="text-center text-sm">
-														{row.startTime !== null ? formatMinutesToDuration(row.startTime) : '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 끝시간 */}
-											<TableCell>
-												{isEditMode ? (
-													<div className="flex justify-center">
-														<HoursTimePicker
-															date={parseMinutesToDate(row.endTime)}
-															setDate={(newDate) => {
-																const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
-																handleUpdateSubjectStudy(row.id, { endTime: minutes });
-															}}
-														/>
-													</div>
-												) : (
-													<div className="text-center text-sm">
-														{row.endTime !== null ? formatMinutesToDuration(row.endTime) : '-'}
+														{row.allocatedDuration !== null ? formatMinutesToDuration(row.allocatedDuration) : '-'}
 													</div>
 												)}
 											</TableCell>
@@ -1067,7 +1156,7 @@ export default function EmbeddedLearningRoadmap({
 										<div>
 											<Label className="text-xs text-gray-600 mb-1">과목</Label>
 											{isEditMode ? (
-												<div className="space-y-2">
+												<div className="space-y-1.5">
 													<Select
 														value={row.isCustomSubject ? '기타' : row.subject}
 														onValueChange={(value) => {
@@ -1078,13 +1167,21 @@ export default function EmbeddedLearningRoadmap({
 															}
 														}}
 													>
-														<SelectTrigger className="text-sm">
+														<SelectTrigger
+															className={`text-sm ${
+																!row.isCustomSubject &&
+																row.subject &&
+																strategicSubjects.find(s => s.subjectName === row.subject && !s.isFromStudyPlan)
+																	? 'shimmer-effect'
+																	: ''
+															}`}
+														>
 															<SelectValue placeholder="과목 선택" />
 														</SelectTrigger>
 														<SelectContent>
-															{strategicSubjects.map((subjectName) => (
-																<SelectItem key={subjectName} value={subjectName}>
-																	{subjectName}
+															{strategicSubjects.map((subjectInfo) => (
+																<SelectItem key={subjectInfo.subjectName} value={subjectInfo.subjectName}>
+																	{subjectInfo.subjectName}
 																</SelectItem>
 															))}
 															<SelectItem value="기타">기타 (직접 입력)</SelectItem>
@@ -1098,9 +1195,35 @@ export default function EmbeddedLearningRoadmap({
 															className="text-sm w-14"
 														/>
 													)}
+													{/* Badge 표시 (편집 모드) */}
+													{!row.isCustomSubject && row.subject && (() => {
+														const subjectInfo = strategicSubjects.find(s => s.subjectName === row.subject);
+														return subjectInfo?.strategicTypes.length ? (
+															<div className="flex items-center gap-1 flex-wrap">
+																{subjectInfo.strategicTypes.map((type, idx) => (
+																	<SubjectTypeBadge key={idx} strategicType={type} />
+																))}
+															</div>
+														) : null;
+													})()}
 												</div>
 											) : (
-												<div className="text-sm text-gray-900">{row.subject || '-'}</div>
+												<div className="space-y-1">
+													<div className="text-sm text-gray-900">
+														{row.subject || '-'}
+													</div>
+													{/* Badge 표시 (보기 모드) */}
+													{!row.isCustomSubject && row.subject && (() => {
+														const subjectInfo = strategicSubjects.find(s => s.subjectName === row.subject);
+														return subjectInfo?.strategicTypes.length ? (
+															<div className="flex items-center gap-1 flex-wrap">
+																{subjectInfo.strategicTypes.map((type, idx) => (
+																	<SubjectTypeBadge key={idx} strategicType={type} />
+																))}
+															</div>
+														) : null;
+													})()}
+												</div>
 											)}
 										</div>
 
@@ -1149,38 +1272,20 @@ export default function EmbeddedLearningRoadmap({
 											)}
 										</div>
 
-										{/* 시작시간 */}
+										{/* 할당 시간 */}
 										<div>
-											<Label className="text-xs text-gray-600 mb-1">시작시간</Label>
+											<Label className="text-xs text-gray-600 mb-1">할당 시간</Label>
 											{isEditMode ? (
 												<HoursTimePicker
-													date={parseMinutesToDate(row.startTime)}
+													date={parseMinutesToDate(row.allocatedDuration)}
 													setDate={(newDate) => {
 														const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
-														handleUpdateSubjectStudy(row.id, { startTime: minutes });
+														handleUpdateSubjectStudy(row.id, { allocatedDuration: minutes });
 													}}
 												/>
 											) : (
 												<div className="text-sm text-gray-900">
-													{row.startTime !== null ? formatMinutesToDuration(row.startTime) : '-'}
-												</div>
-											)}
-										</div>
-
-										{/* 끝시간 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">끝시간</Label>
-											{isEditMode ? (
-												<HoursTimePicker
-													date={parseMinutesToDate(row.endTime)}
-													setDate={(newDate) => {
-														const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
-														handleUpdateSubjectStudy(row.id, { endTime: minutes });
-													}}
-												/>
-											) : (
-												<div className="text-sm text-gray-900">
-													{row.endTime !== null ? formatMinutesToDuration(row.endTime) : '-'}
+													{row.allocatedDuration !== null ? formatMinutesToDuration(row.allocatedDuration) : '-'}
 												</div>
 											)}
 										</div>

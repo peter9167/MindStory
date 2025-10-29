@@ -44,16 +44,18 @@ export const monthlyPlansApi = {
   },
 
   /**
-   * 학습 로드맵에서 월간 계획으로 자동 복사 (세션당 최초 1회)
+   * 학습 로드맵에서 월간 계획으로 복사 (수동 트리거, 현재 월 기준)
+   * @param sessionId 세션 ID
+   * @param month 현재 월 (예: "2025-11") - 선택사항, 없으면 모든 날짜
    */
-  async copyFromRoadmap(sessionId: string): Promise<number> {
+  async copyFromRoadmap(sessionId: string, month?: string): Promise<{ copied: number; message: string }> {
     const response = await fetch(`${MONTHLY_PLANS_BASE}/copy-from-roadmap`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ sessionId }),
+      body: JSON.stringify({ sessionId, month }),
     });
 
     if (!response.ok) {
@@ -61,7 +63,10 @@ export const monthlyPlansApi = {
     }
 
     const result = await response.json();
-    return result.copied || 0;
+    return {
+      copied: result.copied || 0,
+      message: result.message || ''
+    };
   }
 };
 
@@ -140,8 +145,7 @@ export const createDefaultSubjectContent = (monthlyPlanId: string): SubjectConte
   subject: '',
   textbook: '',
   learningContent: '',
-  startTime: null,
-  endTime: null,
+  allocatedDuration: null,
   sourceSubjectStudyId: undefined,
   sourceRoadmapOtherPlanId: undefined,
   planContent: '',

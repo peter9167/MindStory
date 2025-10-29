@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
       where: {
         userId: authResult.user.id,
         sessionId,
-        date: new Date(date)
+        date: parseDateString(date)
       },
       orderBy: {
         executionOrder: 'asc'
@@ -84,7 +84,7 @@ export async function PUT(req: NextRequest) {
           where: {
             userId,
             sessionId,
-            date: new Date(date),
+            date: parseDateString(date),
             id: { notIn: clientIds }
           }
         });
@@ -98,8 +98,7 @@ export async function PUT(req: NextRequest) {
                 subject: item.subject?.trim() || '',
                 textbook: item.textbook?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
-                startTime: item.startTime,
-                endTime: item.endTime,
+                allocatedDuration: item.allocatedDuration,
                 executionOrder: item.executionOrder,
                 progress: item.progress,
                 selfStudyStory: item.selfStudyStory?.trim() || null,
@@ -117,13 +116,12 @@ export async function PUT(req: NextRequest) {
                 id: item.id,
                 userId,
                 sessionId,
-                date: new Date(date),
+                date: parseDateString(date),
                 weeklyPlanId: item.weeklyPlanId || null,
                 subject: item.subject?.trim() || '',
                 textbook: item.textbook?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
-                startTime: item.startTime,
-                endTime: item.endTime,
+                allocatedDuration: item.allocatedDuration,
                 executionOrder: item.executionOrder,
                 progress: item.progress,
                 selfStudyStory: item.selfStudyStory?.trim() || null,
@@ -147,7 +145,7 @@ export async function PUT(req: NextRequest) {
           where: {
             userId,
             sessionId,
-            date: new Date(date)
+            date: parseDateString(date)
           }
         });
       }
@@ -189,7 +187,7 @@ export async function POST(req: NextRequest) {
     }
 
     const userId = authResult.user.id;
-    const targetDate = new Date(date);
+    const targetDate = parseDateString(date);
 
     // 주간 계획 조회 (해당 날짜의 계획만)
     const weeklyPlans = await prisma.weeklyPlan.findMany({
@@ -238,8 +236,7 @@ export async function POST(req: NextRequest) {
           subject: item.subject,
           textbook: item.textbook,
           learningContent: item.learningContent,
-          startTime: item.startTime,
-          endTime: item.endTime,
+          allocatedDuration: item.allocatedDuration,
           executionOrder: null,
           progress: null,
           selfStudyStory: null,

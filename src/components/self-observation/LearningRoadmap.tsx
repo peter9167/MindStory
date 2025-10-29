@@ -36,7 +36,7 @@ import {
 	type DailySubjectStudy,
 	type RoadmapOtherPlan
 } from '@/lib/api/learning-roadmap';
-import SimpleTimeSelector from '@/components/ui/simple-time-selector';
+import { DurationInput } from '@/components/ui/duration-input';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { useSubjectStudySync } from '@/contexts/SubjectStudySyncContext';
 import { MultiDateSelector } from '@/components/ui/multi-date-selector';
@@ -204,7 +204,7 @@ export default function LearningRoadmap({ sessionId }: LearningRoadmapProps) {
 										<TableHead className="text-center font-semibold min-w-[150px]">교재명(출판사)</TableHead>
 										<TableHead className="text-center font-semibold min-w-[150px]">학습 내용</TableHead>
 										<TableHead className="text-center font-semibold min-w-[100px]">학습량</TableHead>
-										<TableHead className="text-center font-semibold min-w-[200px]">시간</TableHead>
+										<TableHead className="text-center font-semibold min-w-[200px]">할당 시간</TableHead>
 										<TableHead className="text-center font-semibold min-w-[100px]">하루 목표</TableHead>
 										<TableHead className="text-center font-semibold min-w-[250px]">학습 날짜</TableHead>
 										<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
@@ -254,16 +254,12 @@ export default function LearningRoadmap({ sessionId }: LearningRoadmapProps) {
 													className="text-center"
 												/>
 											</TableCell>
-											{/* 시간 */}
+											{/* 할당 시간 */}
 											<TableCell>
-												<SimpleTimeSelector
-													startTime={subject.startTime}
-													endTime={subject.endTime}
-													onStartTimeChange={(time) =>
-														handleUpdateSubject(subject.id, 'startTime', time)
-													}
-													onEndTimeChange={(time) =>
-														handleUpdateSubject(subject.id, 'endTime', time)
+												<DurationInput
+													value={subject.allocatedDuration}
+													onChange={(minutes) =>
+														handleUpdateSubject(subject.id, 'allocatedDuration', minutes)
 													}
 													className="justify-center"
 												/>

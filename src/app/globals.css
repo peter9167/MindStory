@@ -685,3 +685,38 @@ input[type="number"] {
 		padding: 0.5rem;
 	}
 }
+
+/* Shimmer animation for custom subject highlighting */
+@keyframes shimmer {
+	0%,
+	100% {
+		box-shadow: 0 0 8px rgba(250, 204, 21, 0.6), 0 0 15px rgba(250, 204, 21, 0.3);
+		opacity: 1;
+	}
+	50% {
+		box-shadow: 0 0 15px rgba(250, 204, 21, 0.9), 0 0 25px rgba(250, 204, 21, 0.5);
+		opacity: 0.9;
+	}
+}
+
+.shimmer-effect {
+	animation: shimmer 2s ease-in-out infinite;
+	border: 2px solid rgba(250, 204, 21, 0.5);
+	background: linear-gradient(
+		90deg,
+		rgba(254, 252, 232, 0.1) 0%,
+		rgba(250, 204, 21, 0.15) 50%,
+		rgba(254, 252, 232, 0.1) 100%
+	);
+	background-size: 200% 100%;
+	animation: shimmer 2s ease-in-out infinite, shimmer-bg 3s linear infinite;
+}
+
+@keyframes shimmer-bg {
+	0% {
+		background-position: 200% 0;
+	}
+	100% {
+		background-position: -200% 0;
+	}
+}

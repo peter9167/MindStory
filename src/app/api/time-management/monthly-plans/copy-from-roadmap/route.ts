@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyTokenFromRequest } from '@/lib/auth';
+import { parseDateString } from '@/utils/dayjs';
 
 /**
  * POST /api/time-management/monthly-plans/copy-from-roadmap
- * 학습 로드맵에서 월간 계획으로 자동 복사 (세션당 최초 1회)
+ * 학습 로드맵에서 월간 계획으로 복사 (수동 트리거, 현재 월 기준)
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const body = await request.json();
-    const { sessionId } = body;
+    const { sessionId, month } = body;
 
     if (!sessionId) {
       return NextResponse.json(
@@ -34,9 +35,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       where: {
         userId,
         sessionId
-      },
-      orderBy: {
-        studyDate: 'asc'
       }
     });
 
@@ -48,53 +46,46 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       });
     }
 
-    // 2. 이미 복사된 항목 확인 (sourceSubjectStudyId가 있는 SubjectContent)
-    const existingSubjectContents = await prisma.subjectContent.findMany({
-      where: {
-        sourceSubjectStudyId: {
-          in: dailySubjectStudies.map(d => d.id)
-        }
-      },
-      select: {
-        sourceSubjectStudyId: true
+    // 2. studyDate 배열을 flatten하여 날짜별로 그룹화 (현재 월 필터링 적용)
+    const studiesByDate = dailySubjectStudies.reduce((acc, study) => {
+      // studyDate는 string[] 형식
+      if (!study.studyDate || !Array.isArray(study.studyDate)) {
+        return acc;
       }
-    });
 
-    const copiedStudyIds = new Set(
-      existingSubjectContents
-        .map(s => s.sourceSubjectStudyId)
-        .filter(id => id !== null) as string[]
-    );
+      study.studyDate.forEach((dateStr: string) => {
+        // month 필터링: 예) month="2025-11"이면 "2025-11-XX" 날짜만 필터링
+        if (month && !dateStr.startsWith(month)) {
+          return;
+        }
 
-    // 3. 아직 복사 안 된 항목만 필터링
-    const newStudies = dailySubjectStudies.filter(
-      study => !copiedStudyIds.has(study.id)
-    );
+        if (!acc[dateStr]) {
+          acc[dateStr] = [];
+        }
+        acc[dateStr].push(study);
+      });
 
-    if (newStudies.length === 0) {
+      return acc;
+    }, {} as Record<string, typeof dailySubjectStudies>);
+
+    if (Object.keys(studiesByDate).length === 0) {
       return NextResponse.json({
         success: true,
         copied: 0,
-        message: '모든 과목이 이미 복사되었습니다.'
+        message: month
+          ? `${month}월에 해당하는 학습 계획이 없습니다.`
+          : '학습 로드맵에 날짜가 설정된 과목이 없습니다.'
       });
     }
 
-    // 4. studyDate별로 그룹화
-    const studiesByDate = newStudies.reduce((acc, study) => {
-      if (!acc[study.studyDate]) {
-        acc[study.studyDate] = [];
-      }
-      acc[study.studyDate].push(study);
-      return acc;
-    }, {} as Record<string, typeof newStudies>);
-
     let copiedCount = 0;
+    let updatedCount = 0;
 
-    // 5. 트랜잭션으로 월간 계획 생성
+    // 3. 트랜잭션으로 월간 계획 생성/업데이트
     await prisma.$transaction(async (tx) => {
       for (const [dateStr, studies] of Object.entries(studiesByDate)) {
-        // 날짜 파싱 (YYYY-MM-DD 형식)
-        const date = new Date(dateStr);
+        // 날짜 파싱 (YYYY-MM-DD 형식) - dayjs 사용 (현재 locale)
+        const date = parseDateString(dateStr);
 
         // 해당 날짜의 MonthlyPlan 찾기 또는 생성
         let monthlyPlan = await tx.monthlyPlan.findFirst({
@@ -115,27 +106,57 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           });
         }
 
-        // SubjectContent 생성
-        await tx.subjectContent.createMany({
-          data: studies.map(study => ({
-            monthlyPlanId: monthlyPlan!.id,
-            subject: study.subject,
-            textbook: study.textbook || null,
-            learningContent: study.learningContent || null,
-            startTime: study.startTime,
-            endTime: study.endTime,
-            sourceSubjectStudyId: study.id  // 참조 저장
-          }))
-        });
+        // SubjectContent 생성 또는 업데이트 (중복 시 업데이트)
+        for (const study of studies) {
+          // 기존 SubjectContent 찾기
+          const existingContent = await tx.subjectContent.findFirst({
+            where: {
+              monthlyPlanId: monthlyPlan.id,
+              sourceSubjectStudyId: study.id
+            }
+          });
 
-        copiedCount += studies.length;
+          if (existingContent) {
+            // 업데이트
+            await tx.subjectContent.update({
+              where: { id: existingContent.id },
+              data: {
+                subject: study.subject,
+                textbook: study.textbook || null,
+                learningContent: study.learningContent || null,
+                allocatedDuration: study.allocatedDuration
+              }
+            });
+            updatedCount++;
+          } else {
+            // 생성
+            await tx.subjectContent.create({
+              data: {
+                monthlyPlanId: monthlyPlan.id,
+                subject: study.subject,
+                textbook: study.textbook || null,
+                learningContent: study.learningContent || null,
+                allocatedDuration: study.allocatedDuration,
+                sourceSubjectStudyId: study.id
+              }
+            });
+            copiedCount++;
+          }
+        }
       }
     });
 
+    const totalCount = copiedCount + updatedCount;
+    const message = [];
+    if (copiedCount > 0) message.push(`${copiedCount}개 과목을 새로 추가`);
+    if (updatedCount > 0) message.push(`${updatedCount}개 과목을 업데이트`);
+
+    const resultMessage = message.length > 0 ? message.join(', ') + '했습니다.' : '변경 사항이 없습니다.';
+
     return NextResponse.json({
       success: true,
-      copied: copiedCount,
-      message: `${copiedCount}개 과목을 월간 계획으로 복사했습니다.`
+      copied: totalCount,
+      message: resultMessage
     });
 
   } catch (error) {

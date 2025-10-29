@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import type { MonthlyPlanListResponse } from '@/types/monthly-plan';
+import { parseDateString } from '@/utils/dayjs';
+import dayjs from 'dayjs';
 
 // GET /api/time-management/monthly-plans - 월간 계획 목록 조회
 export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPlanListResponse>> {
@@ -45,8 +47,8 @@ export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPla
     } else if (dateFrom || dateTo) {
       // 날짜 범위로 조회
       whereClause.date = {};
-      if (dateFrom) whereClause.date.gte = new Date(dateFrom);
-      if (dateTo) whereClause.date.lte = new Date(dateTo);
+      if (dateFrom) whereClause.date.gte = parseDateString(dateFrom);
+      if (dateTo) whereClause.date.lte = parseDateString(dateTo);
     }
 
     const monthlyPlans = await prisma.monthlyPlan.findMany({
@@ -63,9 +65,24 @@ export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPla
       },
     });
 
+    // Date 객체를 YYYY-MM-DD 문자열로 변환하여 반환
+    const plansWithFormattedDates = monthlyPlans.map(plan => ({
+      ...plan,
+      date: dayjs(plan.date).format('YYYY-MM-DD'),
+      subjectContents: plan.subjectContents.map(content => ({
+        ...content,
+        expectedPeriodStartDate: content.expectedPeriodStartDate
+          ? dayjs(content.expectedPeriodStartDate).format('YYYY-MM-DD')
+          : null,
+        expectedPeriodEndDate: content.expectedPeriodEndDate
+          ? dayjs(content.expectedPeriodEndDate).format('YYYY-MM-DD')
+          : null,
+      }))
+    }));
+
     return NextResponse.json({
       success: true,
-      data: monthlyPlans,
+      data: plansWithFormattedDates,
     });
 
   } catch (error) {
@@ -111,7 +128,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 날짜 검증
-    const planDate = new Date(date);
+    const planDate = parseDateString(date);
     if (isNaN(planDate.getTime())) {
       return NextResponse.json(
         { success: false, message: '올바른 날짜 형식을 입력해주세요.' },
@@ -138,19 +155,31 @@ export async function POST(request: NextRequest) {
 
       // 과목별 학습 내용 생성
       if (subjectContents && subjectContents.length > 0) {
+        // 날짜 안전 파싱 헬퍼
+        const safeParseDateOrNull = (dateStr: any): Date | null => {
+          if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
+            return null;
+          }
+          try {
+            const parsed = parseDateString(dateStr);
+            return isNaN(parsed.getTime()) ? null : parsed;
+          } catch {
+            return null;
+          }
+        };
+
         await prisma.subjectContent.createMany({
           data: subjectContents.map((content: any) => ({
             monthlyPlanId: plan.id,
             subject: content.subject.trim(),
             textbook: content.textbook?.trim() || null,
             learningContent: content.learningContent?.trim() || null,
-            startTime: content.startTime,
-            endTime: content.endTime,
+            allocatedDuration: content.allocatedDuration,
             sourceSubjectStudyId: content.sourceSubjectStudyId || null,
             sourceRoadmapOtherPlanId: content.sourceRoadmapOtherPlanId || null,
             planContent: content.planContent?.trim() || null,
-            expectedPeriodStartDate: content.expectedPeriodStartDate ? new Date(content.expectedPeriodStartDate) : null,
-            expectedPeriodEndDate: content.expectedPeriodEndDate ? new Date(content.expectedPeriodEndDate) : null,
+            expectedPeriodStartDate: safeParseDateOrNull(content.expectedPeriodStartDate),
+            expectedPeriodEndDate: safeParseDateOrNull(content.expectedPeriodEndDate),
             focusItems: content.focusItems?.trim() || null,
             achievementStrategy: content.achievementStrategy?.trim() || null,
             thingsToGiveUp: content.thingsToGiveUp?.trim() || null,
@@ -204,6 +233,21 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
     const body = await request.json();
     const { sessionId, data } = body;
 
+    // 디버깅: 요청 데이터 로그
+    console.log('[Monthly Plans PUT] Request received:', {
+      sessionId,
+      dataCount: Array.isArray(data) ? data.length : 0,
+    });
+    if (Array.isArray(data)) {
+      data.forEach((item: any, index: number) => {
+        console.log(`[Monthly Plans PUT] Item ${index} (${item.id}):`, {
+          date: item.date,
+          dateType: typeof item.date,
+          hasSubjectContents: item.subjectContents?.length || 0,
+        });
+      });
+    }
+
     if (!sessionId) {
       return NextResponse.json(
         { success: false, message: 'sessionId가 필요합니다.' },
@@ -247,10 +291,51 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
             continue;
           }
 
+          // 날짜 검증 및 안전한 파싱
+          let parsedDate: Date | null = null;
+          let shouldSkip = false;
+
+          try {
+            if (item.date && typeof item.date === 'string' && item.date.trim()) {
+              parsedDate = parseDateString(item.date);
+              // Invalid Date 체크
+              if (isNaN(parsedDate.getTime())) {
+                console.warn(`[Monthly Plans] Invalid date for item ${item.id}: ${item.date}`);
+                parsedDate = null;
+              }
+            } else {
+              console.log(`[Monthly Plans] Missing date for item ${item.id}, will use existing DB value or skip`);
+            }
+          } catch (error) {
+            console.error(`[Monthly Plans] Date parsing error for item ${item.id}:`, error);
+            parsedDate = null;
+          }
+
+          // date가 없으면 기존 DB 값 조회
+          if (!parsedDate) {
+            const existing = await tx.monthlyPlan.findUnique({
+              where: { id: item.id },
+              select: { date: true }
+            });
+
+            if (existing && existing.date) {
+              parsedDate = existing.date;
+              console.log(`[Monthly Plans] Using existing date for item ${item.id}:`, dayjs(parsedDate).format('YYYY-MM-DD'));
+            } else {
+              // 신규 생성인데 date가 없으면 skip
+              console.warn(`[Monthly Plans] Skipping item ${item.id}: no date provided and not found in DB`);
+              shouldSkip = true;
+            }
+          }
+
+          if (shouldSkip) {
+            continue;
+          }
+
           await tx.monthlyPlan.upsert({
             where: { id: item.id },
             update: {
-              date: item.date ? new Date(item.date) : new Date(),
+              date: parsedDate!, // shouldSkip으로 검증되어 null이 아님
               postureScore: item.postureScore ?? null,
               previewScore: item.previewScore ?? null,
               classScore: item.classScore ?? null,
@@ -262,7 +347,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
               id: item.id,  // 클라이언트 UUID 사용
               userId: authResult.user!.id,
               sessionId,
-              date: item.date ? new Date(item.date) : new Date(),
+              date: parsedDate!, // shouldSkip으로 검증되어 null이 아님
               postureScore: item.postureScore ?? null,
               previewScore: item.previewScore ?? null,
               classScore: item.classScore ?? null,
@@ -279,6 +364,19 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
               where: { monthlyPlanId: item.id }
             });
 
+            // 날짜 안전 파싱 헬퍼
+            const safeParseDateOrNull = (dateStr: any): Date | null => {
+              if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
+                return null;
+              }
+              try {
+                const parsed = parseDateString(dateStr);
+                return isNaN(parsed.getTime()) ? null : parsed;
+              } catch {
+                return null;
+              }
+            };
+
             // 새로운 subjectContents 생성 (Upsert 대신 delete+create)
             if (item.subjectContents.length > 0) {
               await tx.subjectContent.createMany({
@@ -288,13 +386,12 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                   subject: content.subject?.trim() || '',
                   textbook: content.textbook?.trim() || null,
                   learningContent: content.learningContent?.trim() || null,
-                  startTime: content.startTime ?? null,
-                  endTime: content.endTime ?? null,
+                  allocatedDuration: content.allocatedDuration ?? null,
                   sourceSubjectStudyId: content.sourceSubjectStudyId ?? null,
                   sourceRoadmapOtherPlanId: content.sourceRoadmapOtherPlanId ?? null,
                   planContent: content.planContent?.trim() || null,
-                  expectedPeriodStartDate: content.expectedPeriodStartDate ? new Date(content.expectedPeriodStartDate) : null,
-                  expectedPeriodEndDate: content.expectedPeriodEndDate ? new Date(content.expectedPeriodEndDate) : null,
+                  expectedPeriodStartDate: safeParseDateOrNull(content.expectedPeriodStartDate),
+                  expectedPeriodEndDate: safeParseDateOrNull(content.expectedPeriodEndDate),
                   focusItems: content.focusItems?.trim() || null,
                   achievementStrategy: content.achievementStrategy?.trim() || null,
                   thingsToGiveUp: content.thingsToGiveUp?.trim() || null,

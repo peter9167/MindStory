@@ -2,9 +2,19 @@
 
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { Button } from '@/components/ui/button';
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SubjectCombobox } from '@/components/ui/subject-combobox';
 import {
 	Table,
 	TableBody,
@@ -42,8 +52,11 @@ import {
 	validateStrategicSubjects,
 	type StrategicSubject
 } from '@/lib/api/strategic-subjects';
+import { studyPlansApi, type StudyPlan } from '@/lib/api/project-planning';
+import { useSubjectStudySync } from '@/contexts/SubjectStudySyncContext';
 import {
 	BookOpen,
+	Link2,
 	Plus,
 	Target,
 	Trash2
@@ -79,8 +92,8 @@ const SUBJECT_TYPE_OPTIONS = [
 	{ value: '전략과목2', label: '전략과목 2', color: 'bg-primary-100 text-primary-700' },
 	{ value: '취약과목1', label: '취약과목 1', color: 'bg-red-100 text-red-700' },
 	{ value: '취약과목2', label: '취약과목 2', color: 'bg-red-100 text-red-700' },
-	{ value: '주요과목1', label: '주요과목 1', color: 'bg-green-100 text-green-700' },
-	{ value: '주요과목2', label: '주요과목 2', color: 'bg-green-100 text-green-700' }
+	{ value: '주요과목1', label: '주요과목 1', color: 'bg-yellow-100 text-yellow-700' },
+	{ value: '주요과목2', label: '주요과목 2', color: 'bg-yellow-100 text-yellow-700' }
 ] as const;
 
 // 현재 내신 성적 행 컴포넌트
@@ -403,40 +416,21 @@ function StrategicRow({
 	isEditMode,
 	currentGradeOptions,
 	onUpdate,
-	onDelete
+	onDelete,
+	studyPlanSubjects,
+	onSelectFromStudyPlan
 }: {
 	plan: StrategicSubjectPlan;
 	isEditMode: boolean;
 	currentGradeOptions: string[];
 	onUpdate: (id: string, updates: Partial<StrategicSubjectPlan>) => void;
 	onDelete: (id: string) => void;
+	studyPlanSubjects: string[];
+	onSelectFromStudyPlan: (planId: string, subject: string) => void;
 }) {
 	return (
 		<tr className="hover:bg-gray-50">
-			{/* 순위 */}
-			<TableCell className="text-center">
-				{isEditMode ? (
-					<Select
-						value={plan.rankOrder.toString()}
-						onValueChange={(value) => onUpdate(plan.id, { rankOrder: parseInt(value) })}
-					>
-						<SelectTrigger className="h-9">
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							{RANK_OPTIONS.map((rank) => (
-								<SelectItem key={rank.value} value={rank.value.toString()}>
-									{rank.label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				) : (
-					<div className="text-sm font-medium">{plan.rankOrder}순위</div>
-				)}
-			</TableCell>
-
-			{/* 전략 과목 */}
+			{/* 구분 (전략 과목) */}
 			<TableCell className="text-center">
 				{isEditMode ? (
 					<Select
@@ -470,17 +464,52 @@ function StrategicRow({
 				)}
 			</TableCell>
 
+			{/* 순위 */}
+			<TableCell className="text-center">
+				{isEditMode ? (
+					<Select
+						value={plan.rankOrder.toString()}
+						onValueChange={(value) => onUpdate(plan.id, { rankOrder: parseInt(value) })}
+					>
+						<SelectTrigger className="h-9">
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							{RANK_OPTIONS.map((rank) => (
+								<SelectItem key={rank.value} value={rank.value.toString()}>
+									{rank.label}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				) : (
+					<div className="text-sm font-medium">{plan.rankOrder}순위</div>
+				)}
+			</TableCell>
+
 			{/* 과목 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
-					<Input
-						value={plan.subjectName}
-						onChange={(e) => onUpdate(plan.id, { subjectName: e.target.value })}
-						placeholder="과목"
-						className="w-full max-w-[80px] text-sm text-center h-9 mx-auto"
-					/>
+					<div className="flex items-center justify-center gap-1">
+						<SubjectCombobox
+							value={plan.subjectName}
+							onChange={(value) => onUpdate(plan.id, { subjectName: value, isFromStudyPlan: false })}
+							onSelectFromStudyPlan={(subject) => onSelectFromStudyPlan(plan.id, subject)}
+							studyPlanSubjects={studyPlanSubjects}
+							placeholder="과목"
+							className="w-full max-w-[120px]"
+						/>
+						{plan.isFromStudyPlan && (
+							<Link2 className="h-3.5 w-3.5 text-primary-600 flex-shrink-0" title="학습계획에서 가져온 과목" />
+						)}
+					</div>
 				) : (
-					<div className="text-sm">{plan.subjectName || '-'}</div>
+					<div className="flex items-center justify-center gap-1">
+						<span className="text-sm">{plan.subjectName || '-'}</span>
+						{plan.isFromStudyPlan && (
+							<Link2 className="h-3.5 w-3.5 text-primary-600 flex-shrink-0" title="학습계획에서 가져온 과목" />
+						)}
+					</div>
 				)}
 			</TableCell>
 
@@ -593,6 +622,9 @@ export default function EmbeddedStrategicSubjectSelection({
 	onHandlerReady
 }: EmbeddedStrategicSubjectSelectionProps) {
 
+	// Context
+	const { emitStrategicSubjectEvent } = useSubjectStudySync();
+
 	// 기본 정보 상태
 	const [basicInfo, setBasicInfo] = useState<StrategicSubjectSelection | null>(null);
 	const [educationLevel, setEducationLevel] = useState<EducationLevel>('elementary');
@@ -602,6 +634,14 @@ export default function EmbeddedStrategicSubjectSelection({
 	// Auto-save를 위한 ref (초기 로드 시에는 저장 안 함)
 	const isInitialBasicInfoLoadRef = useRef(true);
 	const basicInfoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+	// 학습계획 데이터 상태 (과목명 → 활용자원 매핑)
+	const [studyPlansMap, setStudyPlansMap] = useState<Map<string, string>>(new Map());
+	const [pendingMaterialsUpdate, setPendingMaterialsUpdate] = useState<{
+		planId: string;
+		subject: string;
+		materials: string;
+	} | null>(null);
 
 	// 현재 교육 단계에 해당하는 등급 옵션 (안전하게 가져오기)
 	const currentGradeOptions = useMemo(() => {
@@ -624,6 +664,53 @@ export default function EmbeddedStrategicSubjectSelection({
 		loadData: strategicSubjectPlanApi.getAll,
 		saveData: strategicSubjectPlanApi.saveAll
 	});
+
+	// 전략과목 이벤트 발행 wrapper 함수들
+	const handleStrategicPlanUpdate = useCallback((id: string, updates: Partial<StrategicSubjectPlan>) => {
+		strategicPlansHandler.updateItem(id, updates);
+
+		// 과목명 또는 구분이 변경되면 이벤트 발행
+		if (updates.subjectName !== undefined || updates.strategicSubject !== undefined || updates.isFromStudyPlan !== undefined) {
+			const updatedPlan = strategicPlansHandler.data.find(p => p.id === id);
+			if (updatedPlan) {
+				const finalPlan = { ...updatedPlan, ...updates };
+				emitStrategicSubjectEvent({
+					type: 'UPDATE',
+					data: {
+						id: finalPlan.id,
+						subjectName: finalPlan.subjectName,
+						strategicType: finalPlan.strategicSubject,
+						isFromStudyPlan: finalPlan.isFromStudyPlan ?? false
+					}
+				});
+			}
+		}
+	}, [strategicPlansHandler, emitStrategicSubjectEvent]);
+
+	const handleStrategicPlanAdd = useCallback(() => {
+		const newItem = strategicPlansHandler.addItem();
+
+		// ADD 이벤트 발행
+		emitStrategicSubjectEvent({
+			type: 'ADD',
+			data: {
+				id: newItem.id,
+				subjectName: newItem.subjectName,
+				strategicType: newItem.strategicSubject,
+				isFromStudyPlan: newItem.isFromStudyPlan ?? false
+			}
+		});
+	}, [strategicPlansHandler, emitStrategicSubjectEvent]);
+
+	const handleStrategicPlanDelete = useCallback((id: string) => {
+		strategicPlansHandler.deleteItem(id);
+
+		// DELETE 이벤트 발행
+		emitStrategicSubjectEvent({
+			type: 'DELETE',
+			data: { id }
+		});
+	}, [strategicPlansHandler, emitStrategicSubjectEvent]);
 
 	const otherSubjectsHandler = useAutoSave<OtherSubject>({
 		sessionId,
@@ -668,6 +755,60 @@ export default function EmbeddedStrategicSubjectSelection({
 
 		loadBasicInfo();
 	}, [sessionId]);
+
+	// 학습계획 데이터 로드 (과목명 → 활용자원 매핑)
+	useEffect(() => {
+		const loadStudyPlans = async () => {
+			try {
+				const plans = await studyPlansApi.getAll(sessionId);
+				const map = new Map<string, string>();
+
+				plans.forEach(plan => {
+					if (plan.subject && plan.resources) {
+						map.set(plan.subject, plan.resources);
+					}
+				});
+
+				setStudyPlansMap(map);
+			} catch (error) {
+				console.error('학습계획 로드 실패:', error);
+			}
+		};
+
+		loadStudyPlans();
+	}, [sessionId]);
+
+	// 학습계획 과목 목록 추출
+	const studyPlanSubjects = useMemo(() => {
+		return Array.from(studyPlansMap.keys());
+	}, [studyPlansMap]);
+
+	// 학습계획 과목 선택 시 활용자료 자동채우기 핸들러
+	const handleSelectFromStudyPlan = useCallback((planId: string, subject: string) => {
+		const materials = studyPlansMap.get(subject);
+		
+		if (materials) {
+			// 확인 다이얼로그 표시
+			setPendingMaterialsUpdate({ planId, subject, materials });
+		}
+		// materials가 없으면 아무 것도 하지 않음 (과목명은 이미 onChange에서 업데이트됨)
+	}, [studyPlansMap]);
+
+	const handleConfirmMaterials = useCallback(() => {
+		if (!pendingMaterialsUpdate) return;
+
+		strategicPlansHandler.updateItem(pendingMaterialsUpdate.planId, {
+			studyMaterials: pendingMaterialsUpdate.materials,
+			isFromStudyPlan: true
+		});
+
+		setPendingMaterialsUpdate(null);
+		toast.success('활용자료를 가져왔습니다!');
+	}, [pendingMaterialsUpdate, strategicPlansHandler]);
+
+	const handleCancelMaterials = useCallback(() => {
+		setPendingMaterialsUpdate(null);
+	}, []);
 
 	// 기본 정보 저장
 	const saveBasicInfo = useCallback(async () => {
@@ -841,15 +982,19 @@ export default function EmbeddedStrategicSubjectSelection({
 				</CardHeader>
 				<CardContent>
 					{/* 학년/학기/교육단계 */}
-					{isEditMode && (
-						<div className="mb-6 p-4 bg-gray-50 rounded-lg border">
-							<div className="flex items-center justify-between mb-3">
-								<h4 className="text-sm font-medium text-gray-700">기본 정보</h4>
-								<AutoSaveIndicator isSaving={isBasicInfoSaving} />
-							</div>
-							<div className="flex flex-col space-y-3 sm:space-y-0 sm:flex-row sm:flex-wrap sm:gap-3">
-								<div className="flex flex-col space-y-1">
-									<label className="text-xs font-medium text-gray-700">학년</label>
+					<div className="mb-6 p-4 bg-gray-50 rounded-lg border">
+						<div className="flex items-center justify-center mb-3 relative">
+							<h4 className="text-sm font-medium text-gray-700">기본 정보</h4>
+							{isEditMode && (
+								<div className="absolute right-0">
+									<AutoSaveIndicator isSaving={isBasicInfoSaving} />
+								</div>
+							)}
+						</div>
+						<div className="flex flex-col space-y-3 sm:space-y-0 sm:flex-row sm:justify-center sm:gap-3">
+							<div className="flex flex-col space-y-1 items-center">
+								<label className="text-xs font-medium text-gray-700">학년</label>
+								{isEditMode ? (
 									<Select
 										value={basicInfo?.gradeLevel?.toString() || '1'}
 										onValueChange={(value) => {
@@ -877,12 +1022,6 @@ export default function EmbeddedStrategicSubjectSelection({
 											<SelectItem value="1">1학년</SelectItem>
 											<SelectItem value="2">2학년</SelectItem>
 											<SelectItem value="3">3학년</SelectItem>
-											{(educationLevel === 'middle' || educationLevel === 'high') && (
-												<SelectItem value="4">4학년</SelectItem>
-											)}
-											{(educationLevel === 'middle' || educationLevel === 'high') && (
-												<SelectItem value="5">5학년</SelectItem>
-											)}
 											{educationLevel === 'elementary' && (
 												<>
 													<SelectItem value="4">4학년</SelectItem>
@@ -892,10 +1031,14 @@ export default function EmbeddedStrategicSubjectSelection({
 											)}
 										</SelectContent>
 									</Select>
-								</div>
+								) : (
+									<div className="text-sm font-medium">{basicInfo?.gradeLevel || 1}학년</div>
+								)}
+							</div>
 
-								<div className="flex flex-col space-y-1">
-									<label className="text-xs font-medium text-gray-700">학기</label>
+							<div className="flex flex-col space-y-1 items-center">
+								<label className="text-xs font-medium text-gray-700">학기</label>
+								{isEditMode ? (
 									<Select
 										value={basicInfo?.semester?.toString() || '1'}
 										onValueChange={(value) => {
@@ -924,10 +1067,14 @@ export default function EmbeddedStrategicSubjectSelection({
 											<SelectItem value="2">2학기</SelectItem>
 										</SelectContent>
 									</Select>
-								</div>
+								) : (
+									<div className="text-sm font-medium">{basicInfo?.semester || 1}학기</div>
+								)}
+							</div>
 
-								<div className="flex flex-col space-y-1">
-									<label className="text-xs font-medium text-gray-700">교육단계</label>
+							<div className="flex flex-col space-y-1 items-center">
+								<label className="text-xs font-medium text-gray-700">교육단계</label>
+								{isEditMode ? (
 									<Select
 										value={educationLevel}
 										onValueChange={(value: EducationLevel) => handleEducationLevelChange(value)}
@@ -943,22 +1090,11 @@ export default function EmbeddedStrategicSubjectSelection({
 											))}
 										</SelectContent>
 									</Select>
-								</div>
-							</div>
-						</div>
-					)}
-
-					<div className="mb-4 p-3 bg-primary-50 rounded-lg border border-primary-200">
-						<div className="text-sm text-primary-800">
-							<strong>등급 체계: 5등급제</strong>
-							<div className="mt-1 flex flex-wrap gap-1">
-								{currentGradeOptions.map((grade, index) => (
-									<span key={grade} className="px-2 py-1 bg-primary-100 text-primary-700 rounded text-xs font-medium">
-										{grade}등급
-										{index === 0 && ' (최상위)'}
-										{index === currentGradeOptions.length - 1 && ' (최하위)'}
-									</span>
-								))}
+								) : (
+									<div className="text-sm font-medium">
+										{EDUCATION_LEVELS.find(l => l.value === educationLevel)?.label || '초등학생'}
+									</div>
+								)}
 							</div>
 						</div>
 					</div>
@@ -1140,7 +1276,7 @@ export default function EmbeddedStrategicSubjectSelection({
 						<div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
 							{isEditMode && (
 								<Button
-									onClick={() => strategicPlansHandler.addItem()}
+									onClick={handleStrategicPlanAdd}
 									variant="outline"
 									size="sm"
 									className="flex items-center space-x-2"
@@ -1158,8 +1294,8 @@ export default function EmbeddedStrategicSubjectSelection({
 						<Table>
 							<TableHeader>
 								<TableRow className="bg-gray-50">
+									<TableHead className="text-center font-semibold min-w-[130px]">구분</TableHead>
 									<TableHead className="text-center font-semibold min-w-[100px]">순위</TableHead>
-									<TableHead className="text-center font-semibold min-w-[130px]">전략 과목</TableHead>
 									<TableHead className="text-center font-semibold min-w-[120px]">과목</TableHead>
 									<TableHead className="text-center font-semibold min-w-[100px]">목표점수</TableHead>
 									<TableHead className="text-center font-semibold min-w-[120px]">등급 목표</TableHead>
@@ -1177,8 +1313,10 @@ export default function EmbeddedStrategicSubjectSelection({
 										plan={plan}
 										isEditMode={isEditMode}
 										currentGradeOptions={currentGradeOptions}
-										onUpdate={strategicPlansHandler.updateItem}
-										onDelete={strategicPlansHandler.deleteItem}
+										onUpdate={handleStrategicPlanUpdate}
+							onDelete={handleStrategicPlanDelete}
+							studyPlanSubjects={studyPlanSubjects}
+							onSelectFromStudyPlan={handleSelectFromStudyPlan}
 									/>
 								))}
 							</TableBody>
@@ -1189,33 +1327,9 @@ export default function EmbeddedStrategicSubjectSelection({
 					<div className="block md:hidden space-y-3">
 						{strategicPlansHandler.data.map((plan) => (
 							<div key={plan.id} className="border border-border rounded-lg p-4 bg-white space-y-3">
-								{/* 순위 */}
+								{/* 구분 (전략 과목) */}
 								<div>
-									<div className="text-xs text-gray-500 mb-1">순위</div>
-									{isEditMode ? (
-										<Select
-											value={plan.rankOrder.toString()}
-											onValueChange={(value) => strategicPlansHandler.updateItem(plan.id, { rankOrder: parseInt(value) })}
-										>
-											<SelectTrigger>
-												<SelectValue />
-											</SelectTrigger>
-											<SelectContent>
-												{RANK_OPTIONS.map((rank) => (
-													<SelectItem key={rank.value} value={rank.value.toString()}>
-														{rank.label}
-													</SelectItem>
-												))}
-											</SelectContent>
-										</Select>
-									) : (
-										<div className="text-sm font-medium">{plan.rankOrder}순위</div>
-									)}
-								</div>
-
-								{/* 전략 과목 */}
-								<div>
-									<div className="text-xs text-gray-500 mb-1">전략 과목</div>
+									<div className="text-xs text-gray-500 mb-1">구분</div>
 									{isEditMode ? (
 										<Select
 											value={plan.strategicSubject}
@@ -1245,6 +1359,30 @@ export default function EmbeddedStrategicSubjectSelection({
 												);
 											})()}
 										</div>
+									)}
+								</div>
+
+								{/* 순위 */}
+								<div>
+									<div className="text-xs text-gray-500 mb-1">순위</div>
+									{isEditMode ? (
+										<Select
+											value={plan.rankOrder.toString()}
+											onValueChange={(value) => strategicPlansHandler.updateItem(plan.id, { rankOrder: parseInt(value) })}
+										>
+											<SelectTrigger>
+												<SelectValue />
+											</SelectTrigger>
+											<SelectContent>
+												{RANK_OPTIONS.map((rank) => (
+													<SelectItem key={rank.value} value={rank.value.toString()}>
+														{rank.label}
+													</SelectItem>
+												))}
+											</SelectContent>
+										</Select>
+									) : (
+										<div className="text-sm font-medium">{plan.rankOrder}순위</div>
 									)}
 								</div>
 
@@ -1651,6 +1789,35 @@ export default function EmbeddedStrategicSubjectSelection({
 					</div>
 				</CardContent>
 			</Card>
+			{/* 활용자료 확인 다이얼로그 */}
+			<AlertDialog open={!!pendingMaterialsUpdate} onOpenChange={(open) => !open && handleCancelMaterials()}>
+				<AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
+					<AlertDialogTitle className="text-secondary-600">
+						활용자료 가져오기
+					</AlertDialogTitle>
+					<AlertDialogDescription>
+						학습계획의 활용자원을 이 전략과목의 활용자료로 가져오시겠습니까?
+					</AlertDialogDescription>
+					{pendingMaterialsUpdate && (
+						<div className="mt-3 p-3 bg-white rounded border border-primary-200">
+							<div className="text-sm font-medium text-gray-700 mb-1">과목: {pendingMaterialsUpdate.subject}</div>
+							<div className="text-sm text-gray-600">{pendingMaterialsUpdate.materials}</div>
+						</div>
+					)}
+					<AlertDialogFooter>
+						<AlertDialogCancel onClick={handleCancelMaterials}>
+							취소
+						</AlertDialogCancel>
+						<AlertDialogAction 
+							className="bg-secondary-600 hover:bg-secondary-700"
+							onClick={handleConfirmMaterials}
+						>
+							가져오기
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+
 		</div>
 	);
 }

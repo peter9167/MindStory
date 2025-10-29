@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import type { FixedScheduleSettings } from '@/types/time-management';
+import { parseDateString } from '@/utils/dayjs';
 
 /**
  * GET /api/time-management/fixed-schedule-settings
@@ -107,24 +108,37 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
 
         // 2. Upsert: 존재하면 UPDATE, 없으면 CREATE
         await Promise.all(
-          validatedData.map((item: any) =>
-            tx.fixedScheduleSettings.upsert({
+          validatedData.map((item: any) => {
+            // 날짜 안전 파싱 헬퍼
+            const safeParseDateOrToday = (dateStr: any): Date => {
+              if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
+                return parseDateString(new Date().toISOString().split('T')[0]);
+              }
+              try {
+                const parsed = parseDateString(dateStr);
+                return isNaN(parsed.getTime()) ? parseDateString(new Date().toISOString().split('T')[0]) : parsed;
+              } catch {
+                return parseDateString(new Date().toISOString().split('T')[0]);
+              }
+            };
+
+            return tx.fixedScheduleSettings.upsert({
               where: { id: item.id },
               update: {
                 name: item.name?.trim() || '',
-                startDate: item.startDate ? new Date(item.startDate) : new Date(),
-                endDate: item.endDate ? new Date(item.endDate) : new Date()
+                startDate: safeParseDateOrToday(item.startDate),
+                endDate: safeParseDateOrToday(item.endDate)
               },
               create: {
                 id: item.id,  // 클라이언트 UUID 사용
                 userId: authResult.user!.id,
                 sessionId,
                 name: item.name?.trim() || '',
-                startDate: item.startDate ? new Date(item.startDate) : new Date(),
-                endDate: item.endDate ? new Date(item.endDate) : new Date()
+                startDate: safeParseDateOrToday(item.startDate),
+                endDate: safeParseDateOrToday(item.endDate)
               }
-            })
-          )
+            });
+          })
         );
       }
       // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)

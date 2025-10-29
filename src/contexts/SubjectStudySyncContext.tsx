@@ -31,11 +31,21 @@ export type StudyPlanEvent =
 	| { type: 'DELETE'; id: string };
 
 /**
+ * StrategicSubject 이벤트 타입 정의
+ * 전략과목 선정 → 학습 로드맵 실시간 연동 (순방향)
+ */
+export type StrategicSubjectEvent =
+	| { type: 'ADD'; data: { id: string; subjectName: string; strategicType: string; isFromStudyPlan: boolean } }
+	| { type: 'UPDATE'; data: { id: string; subjectName: string; strategicType: string; isFromStudyPlan: boolean } }
+	| { type: 'DELETE'; data: { id: string } };
+
+/**
  * 이벤트 리스너 타입
  */
 type SubjectStudyEventListener = (event: SubjectStudyEvent) => void;
 type RoadmapOtherPlanEventListener = (event: RoadmapOtherPlanEvent) => void;
 type StudyPlanEventListener = (event: StudyPlanEvent) => void;
+type StrategicSubjectEventListener = (event: StrategicSubjectEvent) => void;
 
 interface SubjectStudySyncContextType {
 	// 학습 로드맵 → 월간 계획 수립 (순방향만 지원)
@@ -47,6 +57,10 @@ interface SubjectStudySyncContextType {
 	// 학습 계획 ↔ 학습 로드맵 (최초 생성 시에만 연동)
 	emitStudyPlanEvent: (event: StudyPlanEvent) => void;
 	subscribeToStudyPlanEvents: (listener: StudyPlanEventListener) => () => void;
+
+	// 전략과목 선정 → 학습 로드맵 (순방향만 지원)
+	emitStrategicSubjectEvent: (event: StrategicSubjectEvent) => void;
+	subscribeToStrategicSubjectEvents: (listener: StrategicSubjectEventListener) => () => void;
 }
 
 const SubjectStudySyncContext = createContext<SubjectStudySyncContextType | undefined>(undefined);
@@ -59,6 +73,7 @@ export function SubjectStudySyncProvider({ children }: { children: React.ReactNo
 	const subjectStudyListeners = useRef<Set<SubjectStudyEventListener>>(new Set());
 	const roadmapOtherPlanListeners = useRef<Set<RoadmapOtherPlanEventListener>>(new Set());
 	const studyPlanListeners = useRef<Set<StudyPlanEventListener>>(new Set());
+	const strategicSubjectListeners = useRef<Set<StrategicSubjectEventListener>>(new Set());
 
 	// ========== 학습 로드맵 → 월간 계획 (순방향) ==========
 
@@ -136,6 +151,32 @@ export function SubjectStudySyncProvider({ children }: { children: React.ReactNo
 		};
 	}, []);
 
+	// ========== 전략과목 선정 → 학습 로드맵 (순방향) ==========
+
+	/**
+	 * StrategicSubject 이벤트 발행
+	 */
+	const emitStrategicSubjectEvent = useCallback((event: StrategicSubjectEvent) => {
+		strategicSubjectListeners.current.forEach(listener => {
+			try {
+				listener(event);
+			} catch (error) {
+				console.error('StrategicSubject event listener error:', error);
+			}
+		});
+	}, []);
+
+	/**
+	 * StrategicSubject 이벤트 구독
+	 */
+	const subscribeToStrategicSubjectEvents = useCallback((listener: StrategicSubjectEventListener) => {
+		strategicSubjectListeners.current.add(listener);
+
+		return () => {
+			strategicSubjectListeners.current.delete(listener);
+		};
+	}, []);
+
 	const value: SubjectStudySyncContextType = {
 		emitSubjectStudyEvent,
 		emitRoadmapOtherPlanEvent,
@@ -143,6 +184,8 @@ export function SubjectStudySyncProvider({ children }: { children: React.ReactNo
 		subscribeToRoadmapOtherPlanEvents,
 		emitStudyPlanEvent,
 		subscribeToStudyPlanEvents,
+		emitStrategicSubjectEvent,
+		subscribeToStrategicSubjectEvents,
 	};
 
 	return (

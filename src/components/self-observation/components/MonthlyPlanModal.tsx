@@ -14,11 +14,13 @@ import { Label } from '@/components/ui/label';
 import { Plus, Trash2 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import type { MonthlyPlan } from '@/types/monthly-plan';
+import { toast } from 'sonner';
 
 interface MonthlyPlanModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (data: Partial<MonthlyPlan>) => void;
+  onDelete?: (id: string) => void;
   selectedDate: string; // YYYY-MM-DD
   existingPlan?: MonthlyPlan;
   availableSubjects?: string[]; // 학습 로드맵에서 가져온 과목 목록
@@ -38,6 +40,7 @@ export default function MonthlyPlanModal({
   isOpen,
   onClose,
   onSave,
+  onDelete,
   selectedDate,
   existingPlan,
   availableSubjects = [],
@@ -78,10 +81,15 @@ export default function MonthlyPlanModal({
 
   // 과목 삭제
   const handleRemoveSubject = (id: string) => {
-    if (subjects.length <= 1) {
-      return; // 최소 1개는 유지
+    // 제한 제거 - 모든 과목을 삭제할 수 있음
+    const newSubjects = subjects.filter((s) => s.id !== id);
+
+    // 마지막 과목 삭제 시 안내 메시지
+    if (subjects.length === 1) {
+      toast.info('모든 과목이 삭제되어 계획이 제거됩니다.');
     }
-    setSubjects(subjects.filter((s) => s.id !== id));
+
+    setSubjects(newSubjects);
   };
 
   // 과목 수정 (다른 필드는 유지하고 subject만 변경)
@@ -95,8 +103,13 @@ export default function MonthlyPlanModal({
   const handleSave = () => {
     const filteredSubjects = subjects.filter((s) => s.subject.trim() !== '');
 
+    // 과목이 0개면 계획 전체 삭제
     if (filteredSubjects.length === 0) {
-      alert('최소 1개의 과목을 입력해주세요.');
+      if (existingPlan && onDelete) {
+        toast.success('모든 과목이 삭제되어 계획이 제거되었습니다.');
+        onDelete(existingPlan.id);
+      }
+      onClose();
       return;
     }
 
@@ -158,7 +171,6 @@ export default function MonthlyPlanModal({
                     variant="outline"
                     size="sm"
                     className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                    disabled={subjects.length <= 1}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

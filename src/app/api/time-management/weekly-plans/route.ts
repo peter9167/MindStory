@@ -33,8 +33,8 @@ export async function GET(req: NextRequest) {
       where: {
         userId: authResult.user.id,
         sessionId,
-        weekStartDate: new Date(weekStartDate),
-        weekEndDate: new Date(weekEndDate)
+        weekStartDate: parseDateString(weekStartDate),
+        weekEndDate: parseDateString(weekEndDate)
       },
       orderBy: {
         createdAt: 'asc'
@@ -44,8 +44,7 @@ export async function GET(req: NextRequest) {
     console.log('[GET /weekly-plans] 조회 결과:', weeklyPlans.length, '건');
     console.log('[GET /weekly-plans] 데이터:', weeklyPlans.map(w => ({
       subject: w.subject,
-      startTime: w.startTime,
-      endTime: w.endTime,
+      allocatedDuration: w.allocatedDuration,
       date: w.date
     })));
 
@@ -94,8 +93,8 @@ export async function PUT(req: NextRequest) {
           where: {
             userId,
             sessionId,
-            weekStartDate: new Date(weekStartDate),
-            weekEndDate: new Date(weekEndDate),
+            weekStartDate: parseDateString(weekStartDate),
+            weekEndDate: parseDateString(weekEndDate),
             id: { notIn: clientIds }
           }
         });
@@ -106,26 +105,24 @@ export async function PUT(req: NextRequest) {
             tx.weeklyPlan.upsert({
               where: { id: item.id },
               update: {
-                date: item.date ? new Date(item.date) : new Date(weekStartDate),
+                date: item.date ? parseDateString(item.date) : parseDateString(weekStartDate),
                 subject: item.subject?.trim() || '',
                 textbook: item.textbook?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
-                startTime: item.startTime,
-                endTime: item.endTime,
+                allocatedDuration: item.allocatedDuration,
                 satisfaction: item.satisfaction
               },
               create: {
                 id: item.id,
                 userId,
                 sessionId,
-                weekStartDate: new Date(weekStartDate),
-                weekEndDate: new Date(weekEndDate),
-                date: item.date ? new Date(item.date) : new Date(weekStartDate),
+                weekStartDate: parseDateString(weekStartDate),
+                weekEndDate: parseDateString(weekEndDate),
+                date: item.date ? parseDateString(item.date) : parseDateString(weekStartDate),
                 subject: item.subject?.trim() || '',
                 textbook: item.textbook?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
-                startTime: item.startTime,
-                endTime: item.endTime,
+                allocatedDuration: item.allocatedDuration,
                 satisfaction: item.satisfaction,
                 sourceSubjectContentId: item.sourceSubjectContentId || null
               }
@@ -138,8 +135,8 @@ export async function PUT(req: NextRequest) {
           where: {
             userId,
             sessionId,
-            weekStartDate: new Date(weekStartDate),
-            weekEndDate: new Date(weekEndDate)
+            weekStartDate: parseDateString(weekStartDate),
+            weekEndDate: parseDateString(weekEndDate)
           }
         });
       }
@@ -189,8 +186,8 @@ export async function POST(req: NextRequest) {
           userId,
           sessionId,
           date: {
-            gte: new Date(weekStartDate),
-            lte: new Date(weekEndDate)
+            gte: parseDateString(weekStartDate),
+            lte: parseDateString(weekEndDate)
           }
         }
       },
@@ -205,8 +202,7 @@ export async function POST(req: NextRequest) {
 
     console.log('[POST /weekly-plans] 월간에서 조회된 SubjectContent:', subjectContents.map(item => ({
       subject: item.subject,
-      startTime: item.startTime,
-      endTime: item.endTime,
+      allocatedDuration: item.allocatedDuration,
       date: item.monthlyPlan.date
     })));
 
@@ -215,8 +211,8 @@ export async function POST(req: NextRequest) {
       where: {
         userId,
         sessionId,
-        weekStartDate: new Date(weekStartDate),
-        weekEndDate: new Date(weekEndDate)
+        weekStartDate: parseDateString(weekStartDate),
+        weekEndDate: parseDateString(weekEndDate)
       }
     });
 
@@ -231,8 +227,7 @@ export async function POST(req: NextRequest) {
 
     console.log('[POST /weekly-plans] 복사할 새 항목:', newItems.map(item => ({
       subject: item.subject,
-      startTime: item.startTime,
-      endTime: item.endTime
+      allocatedDuration: item.allocatedDuration
     })));
 
     // 새 항목 복사 (date 포함)
@@ -240,22 +235,20 @@ export async function POST(req: NextRequest) {
       const dataToCreate = newItems.map(item => ({
         userId,
         sessionId,
-        weekStartDate: new Date(weekStartDate),
-        weekEndDate: new Date(weekEndDate),
+        weekStartDate: parseDateString(weekStartDate),
+        weekEndDate: parseDateString(weekEndDate),
         date: item.monthlyPlan.date, // MonthlyPlan의 date를 WeeklyPlan의 date로 복사
         subject: item.subject,
         textbook: item.textbook,
         learningContent: item.learningContent,
-        startTime: item.startTime,
-        endTime: item.endTime,
+        allocatedDuration: item.allocatedDuration,
         satisfaction: null,
         sourceSubjectContentId: item.id
       }));
 
       console.log('[POST /weekly-plans] WeeklyPlan에 저장할 데이터:', dataToCreate.map(d => ({
         subject: d.subject,
-        startTime: d.startTime,
-        endTime: d.endTime,
+        allocatedDuration: d.allocatedDuration,
         date: d.date
       })));
 

@@ -10,9 +10,9 @@ import {
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useSubjectStudySync } from '@/contexts/SubjectStudySyncContext';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import type { SubjectStudy } from '@/lib/api/learning-roadmap';
 import {
@@ -22,10 +22,11 @@ import {
 	validateMonthlyPlans
 } from '@/lib/api/monthly-plans';
 import type { MonthlyPlan, MonthlyPlanCalendarEvent, PlanType } from '@/types/monthly-plan';
-import { Calendar, Loader2 } from 'lucide-react';
+import { Calendar, Download, Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { v4 as uuidv4 } from 'uuid';
+import dayjs, { formatDateString, formatDateFromLocal } from '@/utils/dayjs';
 import DailyPlanView from './components/DailyPlanView';
 import DailyStudyDetailModal from './components/DailyStudyDetailModal';
 import MonthlyCalendar from './components/MonthlyCalendar';
@@ -54,11 +55,6 @@ export default function MonthlyPlanning({
 }: MonthlyPlanningProps = {}) {
 	const isEditMode = true;
 
-	// SubjectStudy 동기화 Context
-	const {
-		subscribeToSubjectStudyEvents,
-	} = useSubjectStudySync();
-
 	// useAutoSave 훅 사용
 	const plansHandler = useAutoSave<MonthlyPlan>({
 		sessionId: sessionId || '',
@@ -68,11 +64,7 @@ export default function MonthlyPlanning({
 		saveData: monthlyPlansApi.saveAll
 	});
 
-	// SubjectStudy 데이터 (학습 로드맵의 과목별 학습)
-	const [subjectStudies, setSubjectStudies] = useState<SubjectStudy[]>([]);
-
-	// 이미 처리한 subjectStudy ID 추적 (무한 루프 방지)
-	const processedSubjectStudyIdsRef = useRef<Set<string>>(new Set());
+	// SubjectStudy 데이터 제거 - 가져오기 버튼으로만 동작
 
 	// 탭 상태
 	const [selectedTab, setSelectedTab] = useState<'monthly' | 'weekly' | 'daily'>('monthly');
@@ -90,7 +82,7 @@ export default function MonthlyPlanning({
 
 	// 일일 뷰 상태 (초기값: 오늘 날짜)
 	const [selectedDailyDate, setSelectedDailyDate] = useState(
-		new Date().toISOString().split('T')[0]
+		dayjs().format('YYYY-MM-DD')
 	);
 
 	// 학습 로드맵 복사 상태
@@ -98,10 +90,10 @@ export default function MonthlyPlanning({
 	const [showCopyModal, setShowCopyModal] = useState(false);
 	const [copiedCount, setCopiedCount] = useState(0);
 
-	// SubjectStudy 데이터 로드
-	useEffect(() => {
-		loadSubjectStudies();
-	}, [sessionId]);
+	// 현재 보고 있는 월 (YYYY-MM 형식) - 초기값: 오늘 날짜의 월
+	const [currentMonth, setCurrentMonth] = useState<string>(() => {
+		return dayjs().format('YYYY-MM');
+	});
 
 	// 데이터 변경 시 부모에게 알림
 	useEffect(() => {
@@ -114,185 +106,81 @@ export default function MonthlyPlanning({
 		}
 	}, [plansHandler.data, onDataChange, plansHandler.isLoading]);
 
-	// 학습 로드맵에서 월간 계획으로 자동 복사 (세션당 최초 1회)
-	useEffect(() => {
-		const copyFromRoadmap = async () => {
-			if (!sessionId || plansHandler.isLoading) return;
+	// 자동 가져오기 제거 - 수동 버튼 클릭 방식으로 변경
+	// useEffect(() => {
+	// 	const copyFromRoadmap = async () => {
+	// 		if (!sessionId || plansHandler.isLoading) return;
 
-			const storageKey = `roadmapCopied_${sessionId}`;
+	// 		const storageKey = `roadmapCopied_${sessionId}`;
 
-			// 이미 복사했으면 스킵
-			if (sessionStorage.getItem(storageKey)) {
-				return;
-			}
+	// 		// 이미 복사했으면 스킵
+	// 		if (sessionStorage.getItem(storageKey)) {
+	// 			return;
+	// 		}
 
-			setIsCopyingFromRoadmap(true);
+	// 		setIsCopyingFromRoadmap(true);
 
-			try {
-				const copied = await monthlyPlansApi.copyFromRoadmap(sessionId);
+	// 		try {
+	// 			const copied = await monthlyPlansApi.copyFromRoadmap(sessionId);
 
-				if (copied > 0) {
-					// 복사 완료 모달 표시
-					setCopiedCount(copied);
-					setShowCopyModal(true);
+	// 			if (copied > 0) {
+	// 				// 복사 완료 모달 표시
+	// 				setCopiedCount(copied);
+	// 				setShowCopyModal(true);
 
-					// 데이터 reload
-					await plansHandler.reload();
-				}
+	// 				// 데이터 reload
+	// 				await plansHandler.reload();
+	// 			}
 
-				// 복사 완료 플래그 저장
-				sessionStorage.setItem(storageKey, 'true');
-			} catch (error) {
-				console.error('학습 로드맵 복사 실패:', error);
-				toast.error('학습 로드맵 복사에 실패했습니다.');
-			} finally {
-				setIsCopyingFromRoadmap(false);
-			}
-		};
+	// 			// 복사 완료 플래그 저장
+	// 			sessionStorage.setItem(storageKey, 'true');
+	// 		} catch (error) {
+	// 			console.error('학습 로드맵 복사 실패:', error);
+	// 			toast.error('학습 로드맵 복사에 실패했습니다.');
+	// 		} finally {
+	// 			setIsCopyingFromRoadmap(false);
+	// 		}
+	// 	};
 
-		copyFromRoadmap();
-	}, [sessionId, plansHandler.isLoading]);
-
-	// 학습 로드맵의 과목 중 월간 계획에 없는 것 자동 추가
-	useEffect(() => {
-		if (plansHandler.isLoading || subjectStudies.length === 0) return;
-
-		let hasChanges = false;
-
-		// 학습 로드맵의 각 과목을 확인
-		subjectStudies.forEach((subjectStudy) => {
-			// studyDate 배열이 없거나 비어있으면 스킵
-			if (!subjectStudy.studyDate || subjectStudy.studyDate.length === 0) return;
-
-			// 이미 처리한 과목이면 스킵 (무한 루프 방지)
-			if (processedSubjectStudyIdsRef.current.has(subjectStudy.id)) return;
-
-			// 모든 날짜에 대해 처리
-			subjectStudy.studyDate.forEach((dateStr) => {
-				// 해당 날짜에 이미 월간 계획에 추가되어 있는지 확인
-				const alreadyAddedInDate = plansHandler.data.some((plan) => {
-					const planDate = typeof plan.date === 'string' ? plan.date.split('T')[0] : plan.date;
-					return planDate === dateStr &&
-						plan.subjectContents?.some(sc => sc.sourceSubjectStudyId === subjectStudy.id);
-				});
-
-				if (alreadyAddedInDate) return; // 이미 있으면 스킵
-
-				// 해당 날짜의 계획 찾기
-				const existingPlan = plansHandler.data.find((p) => {
-					const planDate = typeof p.date === 'string' ? p.date.split('T')[0] : p.date;
-					return planDate === dateStr;
-				});
-
-				if (existingPlan) {
-					// 기존 계획이 있으면 SubjectContent 추가
-					const newSubjectContent = createDefaultSubjectContent(existingPlan.id);
-					const updatedContents = [
-						...(existingPlan.subjectContents || []),
-						{
-							...newSubjectContent,
-							subject: subjectStudy.subject,
-							textbook: subjectStudy.textbook || '',
-							learningContent: subjectStudy.learningContent || '',
-							startTime: subjectStudy.startTime || null,
-							endTime: subjectStudy.endTime || null,
-							sourceSubjectStudyId: subjectStudy.id,
-						}
-					];
-
-					console.log('[MonthlyPlanning] 누락된 과목 자동 추가 (기존 계획):', {
-						date: dateStr,
-						subject: subjectStudy.subject
-					});
-
-					plansHandler.updateItem(existingPlan.id, {
-						subjectContents: updatedContents
-					});
-
-					hasChanges = true;
-				} else {
-					// 새 계획 생성
-					const newPlan = createDefaultMonthlyPlan(dateStr);
-					const planId = newPlan.id || uuidv4();
-					newPlan.id = planId;
-
-					const newSubjectContent = createDefaultSubjectContent(planId);
-					newPlan.subjectContents = [{
-						...newSubjectContent,
-						subject: subjectStudy.subject,
-						textbook: subjectStudy.textbook || '',
-						learningContent: subjectStudy.learningContent || '',
-						startTime: subjectStudy.startTime || null,
-						endTime: subjectStudy.endTime || null,
-						sourceSubjectStudyId: subjectStudy.id,
-					}];
-
-					console.log('[MonthlyPlanning] 누락된 과목 자동 추가 (새 계획):', {
-						date: dateStr,
-						subject: subjectStudy.subject
-					});
-
-					plansHandler.addItem(newPlan as MonthlyPlan);
-
-					hasChanges = true;
-				}
-			});
-
-			// 처리 완료로 표시
-			processedSubjectStudyIdsRef.current.add(subjectStudy.id);
-		});
-
-		if (hasChanges) {
-			console.log('[MonthlyPlanning] 학습 로드맵에서 누락된 과목 자동 추가 완료');
-		}
-	}, [plansHandler.isLoading, subjectStudies]);
+	// 	copyFromRoadmap();
+	// }, [sessionId, plansHandler.isLoading]);
 
 	/**
-	 * SubjectStudy 목록 로드 (학습 로드맵의 과목별 학습)
+	 * 달력 뷰 변경 시 현재 월 추적
 	 */
-	const loadSubjectStudies = async () => {
+	const handleViewChange = useCallback((start: Date) => {
+		setCurrentMonth(dayjs(start).format('YYYY-MM'));
+	}, []);
+
+	/**
+	 * 학습 로드맵에서 가져오기 버튼 핸들러 (수동 트리거)
+	 */
+	const handleCopyFromRoadmap = useCallback(async () => {
+		if (!sessionId || !currentMonth) {
+			toast.error('현재 월 정보를 확인할 수 없습니다.');
+			return;
+		}
+
+		setIsCopyingFromRoadmap(true);
+
 		try {
-			if (!sessionId) {
-				setSubjectStudies([]);
-				return;
-			}
+			const result = await monthlyPlansApi.copyFromRoadmap(sessionId, currentMonth);
 
-			const response = await fetch(
-				`/api/time-management/learning-roadmap/daily-subject-studies?sessionId=${sessionId}`,
-				{
-					method: 'GET',
-					headers: {
-						'Content-Type': 'application/json',
-					},
-					credentials: 'include',
-				}
-			);
-
-			if (!response.ok) {
-				throw new Error('과목별 학습 로드 실패');
-			}
-
-			const data = await response.json();
-			if (data.success && data.data) {
-				setSubjectStudies(data.data);
+			if (result.copied > 0) {
+				setCopiedCount(result.copied);
+				setShowCopyModal(true);
+				await plansHandler.reload();
+				toast.success(result.message);
 			} else {
-				setSubjectStudies([]);
+				toast.info(result.message || '가져올 새로운 과목이 없습니다.');
 			}
 		} catch (error) {
-			setSubjectStudies([]);
+			console.error('학습 로드맵 복사 실패:', error);
+			toast.error('학습 로드맵 복사에 실패했습니다.');
+		} finally {
+			setIsCopyingFromRoadmap(false);
 		}
-	};
-
-	// 특정 날짜의 과목 목록 추출 (학습 로드맵의 studyDate 기준)
-	const getAvailableSubjectsForDate = useCallback((dateStr: string) => {
-		const uniqueSubjects = Array.from(new Set(
-			subjectStudies
-				.filter(study => study.studyDate === dateStr)
-				.map(study => study.subject)
-				.filter(subject => subject.trim() !== '')
-		));
-		return uniqueSubjects;
-	}, [subjectStudies]);
+	}, [sessionId, currentMonth, plansHandler]);
 
 	// 통합 handler를 상위 컴포넌트에 전달
 	useEffect(() => {
@@ -300,190 +188,6 @@ export default function MonthlyPlanning({
 			onHandlerReady(plansHandler);
 		}
 	}, [onHandlerReady, plansHandler]);
-
-	// SubjectStudy 이벤트 리스너 (학습 로드맵 → 월간 계획 수립 실시간 연동)
-	useEffect(() => {
-		const unsubscribe = subscribeToSubjectStudyEvents((event) => {
-			switch (event.type) {
-				case 'ADD': {
-					const subjectStudy = event.subjectStudy;
-
-					console.log('[MonthlyPlanning] SubjectStudy ADD 이벤트:', {
-						subject: subjectStudy.subject,
-						studyDate: subjectStudy.studyDate
-					});
-
-					// studyDate 배열이 비어있으면 스킵
-					if (!subjectStudy.studyDate || subjectStudy.studyDate.length === 0) {
-						return;
-					}
-
-					// 모든 날짜에 대해 처리
-					subjectStudy.studyDate.forEach((dateStr) => {
-						// 해당 날짜에 이미 계획이 있는지 확인
-						const existingPlan = plansHandler.data.find((p) => {
-							const planDate = typeof p.date === 'string' ? p.date.split('T')[0] : p.date;
-							return planDate === dateStr;
-						});
-
-						if (existingPlan) {
-							// 기존 계획이 있으면 SubjectContent 추가
-							const newSubjectContent = createDefaultSubjectContent(existingPlan.id);
-							const updatedContents = [
-								...(existingPlan.subjectContents || []),
-								{
-									...newSubjectContent,
-									subject: subjectStudy.subject,
-									textbook: subjectStudy.textbook || '',
-									learningContent: subjectStudy.learningContent || '',
-									startTime: subjectStudy.startTime || null,
-									endTime: subjectStudy.endTime || null,
-									sourceSubjectStudyId: subjectStudy.id,
-								}
-							];
-
-							plansHandler.updateItem(existingPlan.id, {
-								subjectContents: updatedContents
-							});
-						} else {
-							// 새 계획 생성 (클라이언트 UUID)
-							const newPlan = createDefaultMonthlyPlan(dateStr);
-							const planId = newPlan.id || uuidv4();
-							newPlan.id = planId;
-
-							const newSubjectContent = createDefaultSubjectContent(planId);
-							newPlan.subjectContents = [{
-								...newSubjectContent,
-								subject: subjectStudy.subject,
-								textbook: subjectStudy.textbook || '',
-								learningContent: subjectStudy.learningContent || '',
-								startTime: subjectStudy.startTime || null,
-								endTime: subjectStudy.endTime || null,
-								sourceSubjectStudyId: subjectStudy.id,
-							}];
-
-							plansHandler.addItem(newPlan as MonthlyPlan);
-						}
-					});
-
-					toast.success(`${subjectStudy.studyDate.length}일에 ${subjectStudy.subject} 과목이 추가되었습니다.`);
-					break;
-				}
-
-				case 'UPDATE': {
-					const { id, subjectStudy } = event;
-
-					console.log('[MonthlyPlanning] SubjectStudy UPDATE 이벤트:', {
-						id,
-						updates: subjectStudy,
-						startTime: subjectStudy.startTime,
-						endTime: subjectStudy.endTime
-					});
-
-					// sourceSubjectStudyId가 일치하는 SubjectContent 찾아서 업데이트
-					plansHandler.data.forEach((plan) => {
-						const subjectContentIndex = plan.subjectContents?.findIndex(
-							sc => sc.sourceSubjectStudyId === id
-						);
-
-						if (subjectContentIndex !== undefined && subjectContentIndex >= 0 && plan.subjectContents) {
-							const updatedContents = [...plan.subjectContents];
-							const currentContent = updatedContents[subjectContentIndex];
-
-							// 업데이트된 필드만 병합
-							updatedContents[subjectContentIndex] = {
-								...currentContent,
-								...(subjectStudy.subject !== undefined && { subject: subjectStudy.subject }),
-								...(subjectStudy.textbook !== undefined && { textbook: subjectStudy.textbook }),
-								...(subjectStudy.learningContent !== undefined && { learningContent: subjectStudy.learningContent }),
-								...(subjectStudy.startTime !== undefined && { startTime: subjectStudy.startTime }),
-								...(subjectStudy.endTime !== undefined && { endTime: subjectStudy.endTime }),
-							};
-
-							console.log('[MonthlyPlanning] SubjectContent 업데이트:', {
-								planId: plan.id,
-								index: subjectContentIndex,
-								updated: updatedContents[subjectContentIndex]
-							});
-
-							plansHandler.updateItem(plan.id, {
-								subjectContents: updatedContents
-							});
-						}
-					});
-
-					// studyDate가 새로 추가된 경우 처리 (날짜 선택 시 월간 추가)
-					if (subjectStudy.studyDate) {
-						// 이미 월간 계획에 추가되어 있는지 확인
-						const alreadyAdded = plansHandler.data.some((plan) =>
-							plan.subjectContents?.some(sc => sc.sourceSubjectStudyId === id)
-						);
-
-						// 아직 추가되지 않았으면 ADD처럼 처리 (날짜를 나중에 선택한 경우)
-						if (!alreadyAdded) {
-							const dateStr = subjectStudy.studyDate;
-
-							const existingPlan = plansHandler.data.find((p) => {
-								const planDate = typeof p.date === 'string' ? p.date.split('T')[0] : p.date;
-								return planDate === dateStr;
-							});
-
-							if (existingPlan) {
-								const newSubjectContent = createDefaultSubjectContent(existingPlan.id);
-								const updatedContents = [
-									...(existingPlan.subjectContents || []),
-									{
-										...newSubjectContent,
-										subject: subjectStudy.subject || '',
-										textbook: subjectStudy.textbook || '',
-										learningContent: subjectStudy.learningContent || '',
-										startTime: subjectStudy.startTime || null,
-										endTime: subjectStudy.endTime || null,
-										sourceSubjectStudyId: id,
-									}
-								];
-
-								console.log('[MonthlyPlanning] UPDATE로 SubjectContent 추가:', updatedContents[updatedContents.length - 1]);
-
-								plansHandler.updateItem(existingPlan.id, {
-									subjectContents: updatedContents
-								});
-
-								toast.success(`월간 계획에 ${subjectStudy.subject || '과목'} 과목이 추가되었습니다.`);
-							} else {
-								const newPlan = createDefaultMonthlyPlan(dateStr);
-								const planId = newPlan.id || uuidv4();
-								newPlan.id = planId;
-
-								const newSubjectContent = createDefaultSubjectContent(planId);
-								newPlan.subjectContents = [{
-									...newSubjectContent,
-									subject: subjectStudy.subject || '',
-									textbook: subjectStudy.textbook || '',
-									learningContent: subjectStudy.learningContent || '',
-									startTime: subjectStudy.startTime || null,
-									endTime: subjectStudy.endTime || null,
-									sourceSubjectStudyId: id,
-								}];
-
-								console.log('[MonthlyPlanning] UPDATE로 새 계획 생성:', newPlan.subjectContents[0]);
-
-								plansHandler.addItem(newPlan as MonthlyPlan);
-								toast.success(`${dateStr} 월간 계획이 생성되었습니다.`);
-							}
-						}
-					}
-					break;
-				}
-
-				case 'DELETE':
-					// 월간 계획은 학습 로드맵과 독립적으로 동작
-					break;
-			}
-		});
-
-		return () => unsubscribe();
-	}, [subscribeToSubjectStudyEvents, plansHandler]);
 
 
 
@@ -518,14 +222,14 @@ export default function MonthlyPlanning({
 						: `${subjectNames[0]} 외 ${subjectNames.length - 1}개`)
 					: '학습 계획';
 
-				// date를 string으로 확실히 변환
+				// date를 string으로 확실히 변환 (dayjs 사용)
 				let dateStr: string;
 				if (typeof plan.date === 'string') {
 					dateStr = plan.date.split('T')[0] || plan.date;
-				} else if (plan.date && typeof plan.date === 'object' && 'toISOString' in plan.date) {
-					dateStr = (plan.date as Date).toISOString().split('T')[0] || '';
+				} else if (plan.date) {
+					dateStr = dayjs(plan.date).format('YYYY-MM-DD');
 				} else {
-					dateStr = new Date().toISOString().split('T')[0] || '';
+					dateStr = dayjs().format('YYYY-MM-DD');
 				}
 
 				return {
@@ -551,8 +255,9 @@ export default function MonthlyPlanning({
 	const handleWeekSelect = (weekInfo: any) => {
 		if (!isEditMode) return;
 
-		const weekStartDate = weekInfo.startDate.toISOString().split('T')[0];
-		const weekEndDate = weekInfo.endDate.toISOString().split('T')[0];
+		// WeekSelector는 로컬 timezone Date를 전달하므로 formatDateFromLocal 사용
+		const weekStartDate = formatDateFromLocal(weekInfo.startDate);
+		const weekEndDate = formatDateFromLocal(weekInfo.endDate);
 
 		setSelectedWeekStart(weekStartDate);
 		setSelectedWeekEnd(weekEndDate);
@@ -563,56 +268,50 @@ export default function MonthlyPlanning({
 	 * 이전 주로 이동
 	 */
 	const handlePrevWeek = () => {
-		const start = new Date(selectedWeekStart);
-		const end = new Date(selectedWeekEnd);
+		const start = dayjs(selectedWeekStart);
 
 		// 이전 주의 마지막 날 (토요일)
-		const prevWeekEnd = new Date(start);
-		prevWeekEnd.setDate(prevWeekEnd.getDate() - 1);
+		const prevWeekEnd = start.subtract(1, 'day');
 
 		// 이전 주의 첫 날 계산
-		let prevWeekStart: Date;
-		const month = prevWeekEnd.getMonth() + 1;
-		const firstDay = new Date(prevWeekEnd.getFullYear(), prevWeekEnd.getMonth(), 1);
-		const firstDayOfWeek = firstDay.getDay();
+		let prevWeekStart: dayjs.Dayjs;
+		const firstDay = prevWeekEnd.startOf('month');
+		const firstDayOfWeek = firstDay.day();
 		const daysUntilSaturday = firstDayOfWeek === 0 ? 6 : 6 - firstDayOfWeek;
 		const firstWeekEnd = 1 + daysUntilSaturday;
 
-		if (prevWeekEnd.getDate() <= firstWeekEnd) {
+		if (prevWeekEnd.date() <= firstWeekEnd) {
 			// 첫 주
-			prevWeekStart = new Date(firstDay);
+			prevWeekStart = firstDay;
 		} else {
 			// 일요일부터 시작
-			prevWeekStart = new Date(prevWeekEnd);
-			prevWeekStart.setDate(prevWeekStart.getDate() - 6);
+			prevWeekStart = prevWeekEnd.subtract(6, 'day');
 		}
 
-		setSelectedWeekStart(prevWeekStart.toISOString().split('T')[0]);
-		setSelectedWeekEnd(prevWeekEnd.toISOString().split('T')[0]);
+		setSelectedWeekStart(prevWeekStart.format('YYYY-MM-DD'));
+		setSelectedWeekEnd(prevWeekEnd.format('YYYY-MM-DD'));
 	};
 
 	/**
 	 * 다음 주로 이동
 	 */
 	const handleNextWeek = () => {
-		const end = new Date(selectedWeekEnd);
+		const end = dayjs(selectedWeekEnd);
 
 		// 다음 주의 첫 날 (일요일)
-		const nextWeekStart = new Date(end);
-		nextWeekStart.setDate(nextWeekStart.getDate() + 1);
+		const nextWeekStart = end.add(1, 'day');
 
 		// 다음 주의 마지막 날 (토요일)
-		const nextWeekEnd = new Date(nextWeekStart);
-		nextWeekEnd.setDate(nextWeekEnd.getDate() + 6);
+		let nextWeekEnd = nextWeekStart.add(6, 'day');
 
 		// 월 범위 체크
-		const lastDayOfMonth = new Date(nextWeekStart.getFullYear(), nextWeekStart.getMonth() + 1, 0);
-		if (nextWeekEnd > lastDayOfMonth) {
-			nextWeekEnd.setTime(lastDayOfMonth.getTime());
+		const lastDayOfMonth = nextWeekStart.endOf('month');
+		if (nextWeekEnd.isAfter(lastDayOfMonth)) {
+			nextWeekEnd = lastDayOfMonth;
 		}
 
-		setSelectedWeekStart(nextWeekStart.toISOString().split('T')[0]);
-		setSelectedWeekEnd(nextWeekEnd.toISOString().split('T')[0]);
+		setSelectedWeekStart(nextWeekStart.format('YYYY-MM-DD'));
+		setSelectedWeekEnd(nextWeekEnd.format('YYYY-MM-DD'));
 	};
 
 	/**
@@ -757,8 +456,7 @@ export default function MonthlyPlanning({
 						subject: sc.subject,
 						textbook: sc.textbook,
 						learningContent: sc.learningContent,
-						startTime: sc.startTime,
-						endTime: sc.endTime,
+						allocatedDuration: sc.allocatedDuration,
 						// 복사 시에는 sourceSubjectStudyId를 undefined로 설정 (독립적인 복사본)
 						sourceSubjectStudyId: undefined,
 					};
@@ -821,14 +519,28 @@ export default function MonthlyPlanning({
 						</TabsList>
 
 						<TabsContent value="monthly" className="space-y-4 mt-4">
-							<p className="text-xs sm:text-sm text-gray-600">
-								달력에서 날짜를 클릭하여 월간 과목 계획을 작성하세요.
-							</p>
+							<div className="flex items-center justify-between">
+								<p className="text-xs sm:text-sm text-gray-600">
+									달력에서 날짜를 클릭하여 월간 과목 계획을 작성하세요.
+								</p>
+								<Button
+									onClick={handleCopyFromRoadmap}
+									disabled={isCopyingFromRoadmap || !currentMonth}
+									variant="outline"
+									size="sm"
+									className="flex items-center gap-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+								>
+									<Download className="h-4 w-4" />
+									<span className="hidden sm:inline">학습 로드맵에서 가져오기</span>
+									<span className="sm:hidden">가져오기</span>
+								</Button>
+							</div>
 							<MonthlyCalendar
 								events={convertToCalendarEvents(getFilteredData())}
 								onDateClick={handleDateClick}
 								onEventClick={handleEventClick}
 								onCopyEvent={handleCopyEvent}
+								onViewChange={handleViewChange}
 								isEditMode={isEditMode}
 							/>
 						</TabsContent>
@@ -836,9 +548,22 @@ export default function MonthlyPlanning({
 						<TabsContent value="weekly" className="space-y-4 mt-4">
 							{!isWeeklyViewOpen ? (
 								<>
-									<p className="text-xs sm:text-sm text-gray-600">
-										주를 선택하여 주간 학습 계획을 작성하세요.
-									</p>
+									<div className="flex items-center justify-between">
+										<p className="text-xs sm:text-sm text-gray-600">
+											주를 선택하여 주간 학습 계획을 작성하세요.
+										</p>
+										<Button
+											disabled={true}
+											variant="outline"
+											size="sm"
+											className="flex items-center gap-2 border-gray-400 text-gray-400"
+											title="준비 중입니다"
+										>
+											<Download className="h-4 w-4" />
+											<span className="hidden sm:inline">월간에서 가져오기 (준비 중)</span>
+											<span className="sm:hidden">가져오기</span>
+										</Button>
+									</div>
 									<WeekSelector
 										plans={plansHandler.data}
 										onWeekSelect={handleWeekSelect}
@@ -860,6 +585,19 @@ export default function MonthlyPlanning({
 						</TabsContent>
 
 						<TabsContent value="daily" className="space-y-4 mt-4">
+							<div className="flex items-center justify-end mb-4">
+								<Button
+									disabled={true}
+									variant="outline"
+									size="sm"
+									className="flex items-center gap-2 border-gray-400 text-gray-400"
+									title="준비 중입니다"
+								>
+									<Download className="h-4 w-4" />
+									<span className="hidden sm:inline">주간에서 가져오기 (준비 중)</span>
+									<span className="sm:hidden">가져오기</span>
+								</Button>
+							</div>
 							<DailyPlanView
 								selectedDate={selectedDailyDate}
 								sessionId={sessionId || ''}
@@ -876,9 +614,10 @@ export default function MonthlyPlanning({
 				isOpen={isMonthlyModalOpen}
 				onClose={() => setIsMonthlyModalOpen(false)}
 				onSave={handleSave}
+				onDelete={deleteMonthlyPlan}
 				selectedDate={selectedDate}
 				existingPlan={selectedPlan}
-				availableSubjects={getAvailableSubjectsForDate(selectedDate)}
+				availableSubjects={[]}
 			/>
 
 			{/* 일일 학습 상세 모달 */}
@@ -889,7 +628,7 @@ export default function MonthlyPlanning({
 				onDelete={selectedPlan ? handleDelete : undefined}
 				selectedDate={selectedDate}
 				existingPlan={selectedPlan}
-				subjectStudies={subjectStudies}
+				subjectStudies={[]}
 			/>
 
 			{/* 학습 로드맵 복사 중 로딩 오버레이 */}

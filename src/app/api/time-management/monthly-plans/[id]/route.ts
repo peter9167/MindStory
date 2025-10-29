@@ -77,8 +77,7 @@ export async function PUT(
               subject: content.subject.trim(),
               studyAmount: content.studyAmount?.trim() || null,
               executionOrder: content.executionOrder ?? index + 1,
-              startTime: content.startTime,
-              endTime: content.endTime,
+              allocatedDuration: content.allocatedDuration,
             })),
           });
         }

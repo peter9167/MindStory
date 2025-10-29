@@ -328,6 +328,7 @@ model StrategicSubjectPlan {
   gradeTarget          String                    @map("grade_target") @db.VarChar(10)
   studyMaterials       String?                   @map("study_materials")
   supportResources     String?                   @map("support_resources")
+  isFromStudyPlan      Boolean                   @default(false) @map("is_from_study_plan")
   createdAt            DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
   strategicSelection   StrategicSubjectSelection @relation(fields: [strategicSelectionId], references: [id], onDelete: Cascade)
@@ -386,22 +387,21 @@ model StudyGoal {
 }
 
 model DailySubjectStudy {
-  id              String                @id @default(uuid()) @db.Uuid
-  sessionId       String                @map("session_id") @db.Uuid
-  userId          String                @map("user_id") @db.Uuid
-  subject         String                @db.VarChar(100)
-  isCustomSubject Boolean               @default(false) @map("is_custom_subject")
-  textbook        String                @default("") @map("textbook")
-  learningContent String                @default("") @map("learning_content")
-  studyAmount     String                @map("study_amount")
-  startTime       Int?                  @map("start_time")
-  endTime         Int?                  @map("end_time")
-  dailyGoal       String                @map("daily_goal")
-  studyDate       String[]              @map("study_date")
-  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  session         TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String                @id @default(uuid()) @db.Uuid
+  sessionId        String                @map("session_id") @db.Uuid
+  userId           String                @map("user_id") @db.Uuid
+  subject          String                @db.VarChar(100)
+  isCustomSubject  Boolean               @default(false) @map("is_custom_subject")
+  textbook         String                @default("") @map("textbook")
+  learningContent  String                @default("") @map("learning_content")
+  studyAmount      String                @map("study_amount")
+  allocatedDuration Int?                 @map("allocated_duration")
+  dailyGoal        String                @map("daily_goal")
+  studyDate        String[]              @map("study_date")
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  session          TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([sessionId])
@@ -461,8 +461,7 @@ model SubjectContent {
   subject                  String      @db.VarChar(100)
   textbook                 String?     @db.VarChar(200)
   learningContent          String?     @map("learning_content")
-  startTime                Int?        @map("start_time")
-  endTime                  Int?        @map("end_time")
+  allocatedDuration        Int?        @map("allocated_duration")
   sourceSubjectStudyId     String?     @map("source_subject_study_id") @db.Uuid
   sourceRoadmapOtherPlanId String?     @map("source_roadmap_other_plan_id") @db.Uuid
   planContent              String?     @map("plan_content")
@@ -491,8 +490,7 @@ model WeeklyPlan {
   subject                String                 @db.VarChar(100)
   textbook               String?                @db.VarChar(200)
   learningContent        String?                @map("learning_content")
-  startTime              Int?                   @map("start_time")
-  endTime                Int?                   @map("end_time")
+  allocatedDuration      Int?                   @map("allocated_duration")
   satisfaction           Int?                   @db.SmallInt
   sourceSubjectContentId String?                @map("source_subject_content_id") @db.Uuid
   createdAt              DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -518,8 +516,7 @@ model DailyPlan {
   subject             String                 @db.VarChar(100)
   textbook            String?                @db.VarChar(200)
   learningContent     String?                @map("learning_content")
-  startTime           Int?                   @map("start_time")
-  endTime             Int?                   @map("end_time")
+  allocatedDuration   Int?                   @map("allocated_duration")
   executionOrder      Int?                   @map("execution_order") @db.SmallInt
   progress            Int?                   @db.SmallInt
   selfStudyStory      String?                @map("self_study_story")

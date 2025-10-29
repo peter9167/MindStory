@@ -4,12 +4,14 @@ import type { DateClickArg } from '@fullcalendar/interaction';
 import interactionPlugin from '@fullcalendar/interaction';
 import listPlugin from '@fullcalendar/list';
 import FullCalendar from '@fullcalendar/react';
+import dayjs, { parseDateString, formatDateString } from '@/utils/dayjs';
 
 interface MonthlyCalendarProps {
 	events: MonthlyPlanCalendarEvent[];
 	onDateClick: (date: string) => void;
 	onEventClick: (monthlyPlanId: string, date: string) => void;
 	onCopyEvent?: (monthlyPlanId: string, targetDates: string[]) => void;
+	onViewChange?: (start: Date, end: Date) => void;
 	isEditMode: boolean;
 }
 
@@ -18,6 +20,7 @@ export default function MonthlyCalendar({
 	onDateClick,
 	onEventClick,
 	onCopyEvent,
+	onViewChange,
 	isEditMode,
 }: MonthlyCalendarProps) {
 
@@ -49,14 +52,7 @@ export default function MonthlyCalendar({
 		const event = resizeInfo.event;
 		const monthlyPlanId = event.extendedProps?.monthlyPlanId;
 
-		console.log('=== Event Resize Debug ===');
-		console.log('1. 원본 이벤트 정보:');
-		console.log('   - event.startStr:', event.startStr);
-		console.log('   - event.endStr:', event.endStr);
-		console.log('   - monthlyPlanId:', monthlyPlanId);
-
 		if (!monthlyPlanId || !event.startStr || !event.endStr) {
-			console.log('   → 필수 값 누락으로 revert');
 			resizeInfo.revert();
 			return;
 		}
@@ -65,48 +61,20 @@ export default function MonthlyCalendar({
 		const startDateStr = event.startStr; // YYYY-MM-DD
 		const endDateStr = event.endStr;     // YYYY-MM-DD
 
-		console.log('2. 날짜 문자열 (시간대 문제 없음):');
-		console.log('   - startDateStr:', startDateStr);
-		console.log('   - endDateStr:', endDateStr);
-
-		// 복사할 날짜들 생성 (시작일 다음 날부터 종료일 전까지)
+		// 복사할 날짜들 생성 (시작일 다음 날부터 종료일 전까지) - dayjs 사용
 		const targetDates: string[] = [];
-		const currentDate = new Date(`${startDateStr}T00:00:00`); // 로컬 시간대로 생성
-		currentDate.setDate(currentDate.getDate() + 1); // 다음 날부터 시작
+		let currentDate = dayjs(startDateStr).add(1, 'day'); // 다음 날부터 시작
+		const endDate = dayjs(endDateStr);
 
-		const endDate = new Date(`${endDateStr}T00:00:00`); // 로컬 시간대로 생성
-
-		console.log('3. while 루프 시작 전:');
-		console.log('   - currentDate:', currentDate.toLocaleDateString('ko-KR'));
-		console.log('   - endDate:', endDate.toLocaleDateString('ko-KR'));
-		console.log('   - currentDate < endDate:', currentDate < endDate);
-
-		let iteration = 0;
-		while (currentDate < endDate) {
-			iteration++;
-			const year = currentDate.getFullYear();
-			const month = String(currentDate.getMonth() + 1).padStart(2, '0');
-			const day = String(currentDate.getDate()).padStart(2, '0');
-			const dateStr = `${year}-${month}-${day}`;
-			console.log(`4. while 루프 [${iteration}]:`, dateStr);
-			targetDates.push(dateStr);
-			currentDate.setDate(currentDate.getDate() + 1);
+		while (currentDate.isBefore(endDate)) {
+			targetDates.push(currentDate.format('YYYY-MM-DD'));
+			currentDate = currentDate.add(1, 'day');
 		}
-
-		console.log('5. 최종 결과:');
-		console.log('   - targetDates:', targetDates);
-		console.log('   - targetDates.length:', targetDates.length);
 
 		// 복사 실행
 		if (targetDates.length > 0) {
-			console.log('   → onCopyEvent 호출');
 			onCopyEvent(monthlyPlanId, targetDates);
-		} else {
-			console.log('   → targetDates가 비어있어서 복사 안함');
 		}
-
-		console.log('   → revert 호출 (원본 유지)');
-		console.log('=========================');
 
 		// 항상 원래대로 되돌려서 원본 이벤트는 1일만 유지
 		resizeInfo.revert();
@@ -125,6 +93,14 @@ export default function MonthlyCalendar({
 				eventDurationEditable={isEditMode}
 				eventResizableFromStart={isEditMode}
 				eventResize={handleEventResize}
+				datesSet={(dateInfo) => {
+					if (onViewChange) {
+						// view.currentStart를 사용하여 실제 월의 시작일 전달
+						// dateInfo.start는 캘린더 뷰의 첫 날(이전 달 포함)이므로 부정확
+						const currentMonthStart = dateInfo.view.currentStart;
+						onViewChange(currentMonthStart, dateInfo.end);
+					}
+				}}
 				height="auto"
 				contentHeight="auto"
 				headerToolbar={{
@@ -155,7 +131,7 @@ export default function MonthlyCalendar({
 
 					// listWeek 뷰에서는 상세 정보 표시
 					if (view.type === 'listWeek') {
-						const dayOfMonth = event.start ? new Date(event.start).getDate() : '';
+						const dayOfMonth = event.start ? dayjs(event.start).date() : '';
 
 						return (
 							<div className="px-2 py-1">

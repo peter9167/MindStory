@@ -12,8 +12,7 @@ export interface SubjectContent {
 	subject: string; // 과목
 	textbook?: string; // 교재명(출판사)
 	learningContent?: string; // 학습 내용
-	startTime?: number | null; // 시작시간 (분 단위)
-	endTime?: number | null; // 끝시간 (분 단위)
+	allocatedDuration?: number | null; // 할당 시간 (분 단위)
 	sourceSubjectStudyId?: string; // 학습 로드맵의 DailySubjectStudy ID
 	sourceRoadmapOtherPlanId?: string; // 학습 로드맵의 RoadmapOtherPlan ID
 	planContent?: string; // 그 밖에 공부 외의 계획 - 계획 내용
@@ -69,8 +68,7 @@ export interface WeeklyPlan {
 	subject: string;
 	textbook?: string | null;
 	learningContent?: string | null;
-	startTime?: number | null;
-	endTime?: number | null;
+	allocatedDuration?: number | null; // 할당 시간 (분 단위)
 	satisfaction?: number | null; // 1-5점
 	sourceSubjectContentId?: string | null;
 	createdAt?: string;
@@ -87,8 +85,7 @@ export interface DailyPlan {
 	subject: string;
 	textbook?: string | null;
 	learningContent?: string | null;
-	startTime?: number | null;
-	endTime?: number | null;
+	allocatedDuration?: number | null; // 할당 시간 (분 단위)
 	executionOrder?: number | null;
 	progress?: number | null; // 1-9
 	selfStudyStory?: string | null;

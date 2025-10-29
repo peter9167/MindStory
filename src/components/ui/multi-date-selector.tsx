@@ -9,8 +9,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
-import { ko } from 'date-fns/locale';
+import dayjs, { formatDateFromLocal, parseDateStringsLocal } from '@/utils/dayjs';
 import { Calendar as CalendarIcon, X } from 'lucide-react';
 import { useState } from 'react';
 
@@ -33,7 +32,8 @@ export function MultiDateSelector({
   const handleDateSelect = (date: Date | undefined) => {
     if (!date) return;
 
-    const dateStr = format(date, 'yyyy-MM-dd');
+    // Calendar는 로컬 timezone Date를 전달하므로 formatDateFromLocal 사용
+    const dateStr = formatDateFromLocal(date);
 
     if (selectedDates.includes(dateStr)) {
       // 이미 선택된 날짜면 제거
@@ -50,8 +50,8 @@ export function MultiDateSelector({
     onDatesChange(selectedDates.filter(d => d !== dateStr));
   };
 
-  // 선택된 날짜들을 Date 객체 배열로 변환
-  const selectedDateObjects = selectedDates.map(d => new Date(d + 'T00:00:00'));
+  // 선택된 날짜들을 Date 객체 배열로 변환 (Calendar는 로컬 timezone 사용)
+  const selectedDateObjects = parseDateStringsLocal(selectedDates);
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
@@ -76,7 +76,6 @@ export function MultiDateSelector({
             mode="single"
             selected={selectedDateObjects[0]}
             onSelect={handleDateSelect}
-            locale={ko}
             modifiers={{
               selected: selectedDateObjects
             }}
@@ -105,7 +104,7 @@ export function MultiDateSelector({
               className="gap-1 bg-primary-50 border-primary-600 text-primary-700"
             >
               <span className="text-xs">
-                {format(new Date(dateStr + 'T00:00:00'), 'M/d(EEE)', { locale: ko })}
+                {dayjs(dateStr).format('M/D(ddd)')}
               </span>
               <button
                 type="button"

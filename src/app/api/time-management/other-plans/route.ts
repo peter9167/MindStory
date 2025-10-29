@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyTokenFromRequest } from '@/lib/auth';
+import { parseDateString } from '@/utils/dayjs';
 
 // GET /api/time-management/other-plans - 기타 계획 조회
 export async function GET(request: NextRequest) {
@@ -120,25 +121,38 @@ export async function PUT(request: NextRequest) {
 
         // 2-2. Upsert: 존재하면 업데이트, 없으면 생성
         await Promise.all(
-          validatedData.map((item: any) =>
-            tx.otherPlan.upsert({
+          validatedData.map((item: any) => {
+            // 날짜 안전 파싱 헬퍼
+            const safeParseDateOrNull = (dateStr: any): Date | null => {
+              if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
+                return null;
+              }
+              try {
+                const parsed = parseDateString(dateStr);
+                return isNaN(parsed.getTime()) ? null : parsed;
+              } catch {
+                return null;
+              }
+            };
+
+            return tx.otherPlan.upsert({
               where: { id: item.id },
               update: {
                 planContent: item.planContent?.trim() || '',
-                expectedPeriodStartDate: item.expectedPeriodStartDate ? new Date(item.expectedPeriodStartDate) : null,
-                expectedPeriodEndDate: item.expectedPeriodEndDate ? new Date(item.expectedPeriodEndDate) : null,
+                expectedPeriodStartDate: safeParseDateOrNull(item.expectedPeriodStartDate),
+                expectedPeriodEndDate: safeParseDateOrNull(item.expectedPeriodEndDate),
                 confirmed: item.confirmed || false
               },
               create: {
                 id: item.id,  // 클라이언트 UUID 명시적 지정
                 projectPlanId: projectPlan!.id,
                 planContent: item.planContent?.trim() || '',
-                expectedPeriodStartDate: item.expectedPeriodStartDate ? new Date(item.expectedPeriodStartDate) : null,
-                expectedPeriodEndDate: item.expectedPeriodEndDate ? new Date(item.expectedPeriodEndDate) : null,
+                expectedPeriodStartDate: safeParseDateOrNull(item.expectedPeriodStartDate),
+                expectedPeriodEndDate: safeParseDateOrNull(item.expectedPeriodEndDate),
                 confirmed: item.confirmed || false
               }
-            })
-          )
+            });
+          })
         );
       }
       // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
