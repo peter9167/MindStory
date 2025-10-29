@@ -22,7 +22,8 @@ import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
 import dayjs from '@/utils/dayjs';
 import { v4 as uuidv4 } from 'uuid';
 import {
-	BarChart3
+	BarChart3,
+	RefreshCw
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { toast } from 'sonner';
@@ -104,7 +105,7 @@ export default function SelfObservationSection({
 
 	// ObservationRecord를 ObservationRow로 변환
 	const convertToObservationRows = (records: SelfObservationRecord[]): ObservationRow[] => {
-		return records.map(record => {
+		return records.map((record) => {
 			// 만족도 숫자를 문자열로 변환 (0은 미선택 상태 = 빈 문자열)
 			const satisfactionMap: Record<number, string> = {
 				5: 'very-satisfied',
@@ -122,7 +123,10 @@ export default function SelfObservationSection({
 				interruption: record.satisfactionLevel > 0 ? (satisfactionMap[record.satisfactionLevel] || '') : '',
 				content: record.activity,
 				method: record.conversionMethod || '',
-				isAutoLoaded: record.isAutoLoaded
+				isAutoLoaded: record.isAutoLoaded,
+				isFixed: record.isFixed,
+				isNetStudy: record.isNetStudy,
+				activityDate: record.activityDate
 			};
 		});
 	};
@@ -132,13 +136,16 @@ export default function SelfObservationSection({
 		const selfObservation = settingsHandlerRef.current.data[0];
 		if (!selfObservation) return [];
 
-		return timeSlots.map(slot => {
+		return timeSlots.map((slot) => {
 			// startDateTime, endDateTime을 분 단위로 변환
 			const startDateTime = dayjs(slot.startDateTime);
 			const endDateTime = dayjs(slot.endDateTime);
 
 			const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
 			const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
+
+			// 날짜 추출 (시간 제외)
+			const activityDate = startDateTime.startOf('day').toDate();
 
 			return {
 				id: uuidv4(), // 클라이언트 UUID 생성 (isAutoLoaded로 자동 로드 구분)
@@ -151,6 +158,9 @@ export default function SelfObservationSection({
 				conversionMethod: null,
 				isAutoLoaded: true,
 				sourceTimeSlotId: slot.id,
+				isFixed: slot.isFixed || false,       // TimeSlot의 isFixed 복사
+				isNetStudy: slot.isNetStudy || false, // TimeSlot의 isNetStudy 복사
+				activityDate,                          // 활동 날짜 저장
 				createdAt: new Date(),
 				updatedAt: new Date()
 			};
@@ -192,13 +202,18 @@ export default function SelfObservationSection({
 		}
 	}, [sessionId, convertTimeSlotsToRecords]);
 
-	// 자동 동기화가 이미 실행되었는지 추적
+	// 자동 동기화가 이미 실행되었는지 추적 (sessionStorage 사용)
+	const AUTO_SYNC_KEY = `selfObservation_autoSynced_${sessionId}`;
 	const hasAutoSyncedRef = useRef(false);
 
 	// 고정 시간표 기간을 자기 관찰 기간으로 자동 설정 (초기 마운트 시 한 번만)
 	useEffect(() => {
+		// sessionStorage에서 자동 동기화 상태 확인
+		const alreadySynced = sessionStorage.getItem(AUTO_SYNC_KEY) === 'true';
+
 		// 이미 동기화되었으면 건너뜀
-		if (hasAutoSyncedRef.current) {
+		if (hasAutoSyncedRef.current || alreadySynced) {
+			hasAutoSyncedRef.current = true;
 			return;
 		}
 
@@ -213,12 +228,14 @@ export default function SelfObservationSection({
 				const fixedScheduleSettings = await fixedScheduleSettingsApi.getAll(sessionId);
 				if (fixedScheduleSettings.length === 0 || !fixedScheduleSettings[0]) {
 					hasAutoSyncedRef.current = true;
+					sessionStorage.setItem(AUTO_SYNC_KEY, 'true');
 					return;
 				}
 
 				const fixed = fixedScheduleSettings[0];
 				if (!fixed.startDate || !fixed.endDate) {
 					hasAutoSyncedRef.current = true;
+					sessionStorage.setItem(AUTO_SYNC_KEY, 'true');
 					return;
 				}
 
@@ -231,6 +248,7 @@ export default function SelfObservationSection({
 
 				if (!needsSync) {
 					hasAutoSyncedRef.current = true;
+					sessionStorage.setItem(AUTO_SYNC_KEY, 'true');
 					return;
 				}
 
@@ -251,14 +269,16 @@ export default function SelfObservationSection({
 
 				toast.success('고정 시간표 기간과 동기화되었습니다.');
 				hasAutoSyncedRef.current = true;
+				sessionStorage.setItem(AUTO_SYNC_KEY, 'true');
 			} catch (error) {
 				console.error('[SelfObservation] 고정 시간표 기간 동기화 실패:', error);
 				hasAutoSyncedRef.current = true;
+				sessionStorage.setItem(AUTO_SYNC_KEY, 'true');
 			}
 		};
 
 		syncDatesFromFixedSchedule();
-	}, [sessionId, settingsHandler.isLoading]); // settingsHandler 제거, isLoading만 dependency
+	}, [sessionId, settingsHandler.isLoading]); // AUTO_SYNC_KEY 제거 (상수이므로 불필요)
 
 	// 날짜 범위 변경 시 TimeSlot 자동 로드
 	useEffect(() => {
@@ -304,6 +324,9 @@ export default function SelfObservationSection({
 						const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
 						const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
 
+						// 날짜 추출 (시간 제외)
+						const activityDate = startDateTime.startOf('day').toDate();
+
 						const newRecord = {
 							id: uuidv4(), // 클라이언트 UUID 생성
 							selfObservationId: settings.id,
@@ -314,7 +337,10 @@ export default function SelfObservationSection({
 							obstacleFactors: null,
 							conversionMethod: null,
 							isAutoLoaded: true,
-							sourceTimeSlotId: timeSlot.id
+							sourceTimeSlotId: timeSlot.id,
+							isFixed: timeSlot.isFixed || false,       // TimeSlot의 isFixed 복사
+							isNetStudy: timeSlot.isNetStudy || false, // TimeSlot의 isNetStudy 복사
+							activityDate                               // 활동 날짜 저장
 						};
 
 						recordsHandlerRef.current.addItem(newRecord);
@@ -509,17 +535,123 @@ export default function SelfObservationSection({
 	const handleDateChange = (field: 'observationStartDate' | 'observationEndDate', date: string) => {
 		if (!currentSettings) {
 			// 설정이 없으면 새로 생성
-			const newDate = date ? new Date(date) : new Date();
 			settingsHandler.addItem({
-				observationDate: newDate,
-				observationStartDate: field === 'observationStartDate' ? newDate : null,
-				observationEndDate: field === 'observationEndDate' ? newDate : null
+				sessionId,
+				observationDate: date ? date : new Date().toISOString().split('T')[0],
+				observationStartDate: field === 'observationStartDate' ? date : null,
+				observationEndDate: field === 'observationEndDate' ? date : null
 			});
 		} else {
-			// 기존 설정 업데이트 - 변경된 필드만 업데이트
+			// 기존 설정 업데이트 - observationDate도 함께 업데이트
 			settingsHandler.updateItem(currentSettings.id, {
-				[field]: date ? new Date(date) : null
+				observationDate: currentSettings.observationDate || new Date().toISOString().split('T')[0],
+				[field]: date || null
 			});
+		}
+	};
+
+	// 고정시간표에서 다시 불러오기 (활동/시간만 덮어쓰기, 만족도/요인/개선방법 유지)
+	const handleReloadFromFixedSchedule = async () => {
+		if (!currentSettings?.observationStartDate || !currentSettings?.observationEndDate) {
+			toast.error('먼저 관찰 날짜 범위를 설정해주세요.');
+			return;
+		}
+
+		// 확인 다이얼로그 (경고 메시지 수정)
+		if (!window.confirm('고정시간표에서 활동명과 시간을 다시 불러오시겠습니까?\n\n✅ 만족도, 저해 요인, 개선 방법은 그대로 유지됩니다.')) {
+			return;
+		}
+
+		try {
+			// 1. 기존 레코드 가져오기
+			const existingRecords = recordsHandlerRef.current.data;
+
+			// 2. 고정시간표에서 TimeSlots 가져오기
+			const startDate = new Date(currentSettings.observationStartDate);
+			const endDate = new Date(currentSettings.observationEndDate);
+
+			const timeSlots = await timeSlotsApi.getByDateRange(sessionId, startDate, endDate);
+
+			if (!timeSlots || timeSlots.length === 0) {
+				toast.info('선택한 날짜 범위에 고정시간표 데이터가 없습니다.');
+				return;
+			}
+
+			// 3. TimeSlots와 기존 레코드 매칭 (sourceTimeSlotId 기준)
+			const timeSlotIdMap = new Map(timeSlots.map(slot => [slot.id, slot]));
+			const mergedRecords: SelfObservationRecord[] = [];
+			const processedTimeSlotIds = new Set<string>();
+
+			// 3-1. 기존 레코드 중 매칭되는 것은 활동/시간만 업데이트
+			existingRecords.forEach(record => {
+				if (record.sourceTimeSlotId && timeSlotIdMap.has(record.sourceTimeSlotId)) {
+					const slot = timeSlotIdMap.get(record.sourceTimeSlotId)!;
+					processedTimeSlotIds.add(slot.id);
+
+					// 시간 변환
+					const startDateTime = dayjs(slot.startDateTime);
+					const endDateTime = dayjs(slot.endDateTime);
+					const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
+					const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
+					const activityDate = startDateTime.startOf('day').toDate();
+
+					// 활동/시간/시간유형만 업데이트, 나머지는 유지
+					mergedRecords.push({
+						...record,
+						activity: slot.activity || record.activity,
+						startTime: startTimeMinutes,
+						endTime: endTimeMinutes,
+						activityDate,
+						isFixed: slot.isFixed || false,
+						isNetStudy: slot.isNetStudy || false
+						// satisfactionLevel, obstacleFactors, conversionMethod는 그대로 유지
+					});
+				}
+				// sourceTimeSlotId가 없거나 매칭 안 되는 레코드는 삭제 (push하지 않음)
+			});
+
+			// 3-2. 새로운 TimeSlot (기존 레코드에 없는 것)은 새 레코드 생성
+			timeSlots.forEach(slot => {
+				if (!processedTimeSlotIds.has(slot.id)) {
+					const startDateTime = dayjs(slot.startDateTime);
+					const endDateTime = dayjs(slot.endDateTime);
+					const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
+					const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
+					const activityDate = startDateTime.startOf('day').toDate();
+
+					mergedRecords.push({
+						id: uuidv4(),
+						selfObservationId: currentSettings.id,
+						activity: slot.activity || '',
+						startTime: startTimeMinutes,
+						endTime: endTimeMinutes,
+						satisfactionLevel: 0, // 새 레코드는 기본값
+						obstacleFactors: null,
+						conversionMethod: null,
+						isAutoLoaded: true,
+						sourceTimeSlotId: slot.id,
+						isFixed: slot.isFixed || false,
+						isNetStudy: slot.isNetStudy || false,
+						activityDate,
+						createdAt: new Date(),
+						updatedAt: new Date()
+					});
+				}
+			});
+
+			// 4. 서버에 저장
+			await selfObservationRecordsApi.saveAll(sessionId, mergedRecords);
+
+			toast.success(`고정시간표에서 ${timeSlots.length}개의 활동을 반영했습니다. 페이지를 새로고침합니다.`);
+
+			// 5. 페이지 새로고침 (sessionStorage로 자동 동기화 방지)
+			setTimeout(() => {
+				window.location.reload();
+			}, 1000);
+
+		} catch (error) {
+			console.error('[고정시간표 다시 불러오기] 오류:', error);
+			toast.error('데이터를 불러오는데 실패했습니다.');
 		}
 	};
 
@@ -642,10 +774,26 @@ export default function SelfObservationSection({
 							</CardTitle>
 						</div>
 
-						{/* Auto-save 상태 표시 */}
-						{isEditMode && (
-							<AutoSaveIndicator isSaving={recordsHandler.isSaving} />
-						)}
+						<div className="flex items-center gap-3">
+							{/* 고정시간표에서 다시 불러오기 버튼 */}
+							{isEditMode && currentSettings?.observationStartDate && currentSettings?.observationEndDate && (
+								<Button
+									onClick={handleReloadFromFixedSchedule}
+									disabled={recordsHandler.isSaving}
+									variant="outline"
+									size="sm"
+									className="gap-2"
+								>
+									<RefreshCw className="h-4 w-4" />
+									<span>고정시간표에서 다시 불러오기</span>
+								</Button>
+							)}
+
+							{/* Auto-save 상태 표시 */}
+							{isEditMode && (
+								<AutoSaveIndicator isSaving={recordsHandler.isSaving} />
+							)}
+						</div>
 					</div>
 				</CardHeader>
 				<CardContent>

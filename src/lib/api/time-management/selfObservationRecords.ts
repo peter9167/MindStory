@@ -15,6 +15,9 @@ export const createDefaultSelfObservationRecord = (selfObservationId: string): S
 	conversionMethod: null,
 	isAutoLoaded: false,
 	sourceTimeSlotId: null,
+	isFixed: false,      // 기본값: 고정 시간 아님
+	isNetStudy: false,   // 기본값: 순공시간 아님
+	activityDate: null,  // 기본값: 날짜 없음
 	createdAt: new Date(),
 	updatedAt: new Date()
 });

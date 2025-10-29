@@ -207,10 +207,53 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 		return activities;
 	}, [customActivities]);
 
-	// 활동 중복 체크 함수
+	// 활동 중복 체크 함수 (활동명 자체의 중복)
 	const isDuplicateActivity = useCallback((activity: string): boolean => {
 		return allActivities.has(activity.trim());
 	}, [allActivities]);
+
+	// 시간 유형별 활동 중복 체크 함수 (같은 과목은 하나의 시간 유형만 허용)
+	const validateUniqueActivityPerTimeType = useCallback((
+		activity: string,
+		isFixed: boolean,
+		isNetStudy: boolean,
+		excludeId?: string
+	): { isValid: boolean; message?: string } => {
+		const trimmedActivity = activity.trim();
+		if (!trimmedActivity) {
+			return { isValid: true }; // 빈 활동은 체크 안 함
+		}
+
+		// 새로 추가/수정하려는 시간 유형
+		const newTimeType = isNetStudy ? 'net' : isFixed ? 'fixed' : 'available';
+		const timeTypeNames = { fixed: '고정시간', available: '가용시간', net: '순공시간' };
+
+		// 같은 활동명을 가진 다른 시간 유형이 있는지 확인
+		const conflicts = timeSlots.filter(slot => {
+			// 자기 자신 제외 (수정 시)
+			if (excludeId && slot.id === excludeId) return false;
+
+			// 활동명이 다르면 패스
+			if (slot.activity.trim() !== trimmedActivity) return false;
+
+			// 같은 시간 유형이면 패스 (중복 가능)
+			const existingTimeType = slot.isNetStudy ? 'net' : slot.isFixed ? 'fixed' : 'available';
+			if (existingTimeType === newTimeType) return false;
+
+			// 다른 시간 유형이면 충돌
+			return true;
+		});
+
+		if (conflicts.length > 0) {
+			const existingTimeType = conflicts[0].isNetStudy ? 'net' : conflicts[0].isFixed ? 'fixed' : 'available';
+			return {
+				isValid: false,
+				message: `"${trimmedActivity}"는 이미 ${timeTypeNames[existingTimeType]}으로 등록되어 있습니다.\n같은 과목은 하나의 시간 유형(고정/가용/순공)만 사용할 수 있습니다.`
+			};
+		}
+
+		return { isValid: true };
+	}, [timeSlots]);
 
 	// 모바일 감지
 	useEffect(() => {
@@ -293,6 +336,15 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 		// 단, 선택한 사용자 정의 활동을 그대로 사용하는 경우는 제외
 		if (isCustomInput && finalActivity !== selectedCustomActivity && isDuplicateActivity(finalActivity)) {
 			toast.error('이미 존재하는 활동입니다.');
+			return;
+		}
+
+		// 시간 유형별 중복 체크 (같은 과목은 하나의 시간 유형만)
+		const isFixed = timeType === 'fixed';
+		const isNetStudy = timeType === 'net';
+		const validation = validateUniqueActivityPerTimeType(finalActivity, isFixed, isNetStudy);
+		if (!validation.isValid) {
+			toast.error(validation.message || '중복된 활동입니다.');
 			return;
 		}
 
@@ -390,6 +442,15 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 		    finalActivity !== editSelectedCustomActivity &&
 		    isDuplicateActivity(finalActivity)) {
 			toast.error('이미 존재하는 활동입니다.');
+			return;
+		}
+
+		// 시간 유형별 중복 체크 (같은 과목은 하나의 시간 유형만)
+		const isFixed = timeType === 'fixed';
+		const isNetStudy = timeType === 'net';
+		const validation = validateUniqueActivityPerTimeType(finalActivity, isFixed, isNetStudy, editingTimeSlot.id);
+		if (!validation.isValid) {
+			toast.error(validation.message || '중복된 활동입니다.');
 			return;
 		}
 
@@ -608,6 +669,13 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 								newIsFixed = false;
 								newIsNetStudy = true;
 								typeName = '순공시간';
+							}
+
+							// 시간 유형별 중복 체크 (같은 과목은 하나의 시간 유형만)
+							const validation = validateUniqueActivityPerTimeType(activity, newIsFixed, newIsNetStudy, timeSlotId);
+							if (!validation.isValid) {
+								toast.error(validation.message || '중복된 활동입니다.');
+								return;
 							}
 
 							onUpdateTimeSlot(timeSlotId, { isFixed: newIsFixed, isNetStudy: newIsNetStudy });

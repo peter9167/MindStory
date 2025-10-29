@@ -374,29 +374,35 @@ export async function PUT(request: NextRequest) {
     if (data.length > 0) {
       const item = data[0]; // sessionId당 1개만 처리
 
-      // 날짜 안전 파싱 헬퍼
+      // 날짜 안전 파싱 헬퍼 (ISO 문자열 또는 YYYY-MM-DD 형식 모두 처리)
       const safeParseDateOrNull = (dateStr: any): Date | null => {
-        if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
-          return null;
-        }
+        if (!dateStr) return null;
+
         try {
-          const parsed = parseDateString(dateStr);
-          return isNaN(parsed.getTime()) ? null : parsed;
+          // Date 객체면 그대로 반환
+          if (dateStr instanceof Date) {
+            return isNaN(dateStr.getTime()) ? null : dateStr;
+          }
+
+          // 문자열 처리
+          if (typeof dateStr === 'string') {
+            // ISO 문자열이면 앞부분만 추출 (YYYY-MM-DD)
+            const cleanDateStr = dateStr.trim().split('T')[0];
+            if (!cleanDateStr) return null;
+
+            const parsed = parseDateString(cleanDateStr);
+            return isNaN(parsed.getTime()) ? null : parsed;
+          }
+
+          return null;
         } catch {
           return null;
         }
       };
 
       const safeParseDateOrToday = (dateStr: any): Date => {
-        if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
-          return parseDateString(new Date().toISOString().split('T')[0]);
-        }
-        try {
-          const parsed = parseDateString(dateStr);
-          return isNaN(parsed.getTime()) ? parseDateString(new Date().toISOString().split('T')[0]) : parsed;
-        } catch {
-          return parseDateString(new Date().toISOString().split('T')[0]);
-        }
+        const parsed = safeParseDateOrNull(dateStr);
+        return parsed || parseDateString(new Date().toISOString().split('T')[0]);
       };
 
       // 날짜 필드 처리

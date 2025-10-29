@@ -267,6 +267,9 @@ model SelfObservationRecord {
   conversionMethod  String?         @map("conversion_method")
   isAutoLoaded      Boolean         @default(false) @map("is_auto_loaded")
   sourceTimeSlotId  String?         @map("source_time_slot_id") @db.Uuid
+  isFixed           Boolean         @default(false) @map("is_fixed")
+  isNetStudy        Boolean         @default(false) @map("is_net_study")
+  activityDate      DateTime?       @map("activity_date") @db.Date
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
   selfObservation   SelfObservation @relation(fields: [selfObservationId], references: [id], onDelete: Cascade)

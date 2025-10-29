@@ -52,6 +52,14 @@ export async function GET(request: NextRequest) {
       }
     });
 
+    console.log('📤 [GET self-observation-records] DB에서 가져온 데이터:', records.map(r => ({
+      id: r.id,
+      activity: r.activity,
+      isFixed: r.isFixed,
+      isNetStudy: r.isNetStudy,
+      activityDate: r.activityDate
+    })));
+
     return NextResponse.json({
       success: true,
       data: records
@@ -120,6 +128,14 @@ export async function PUT(request: NextRequest) {
     // Upsert 패턴: 동시성 안전 + 클라이언트 UUID 사용
     const validatedData = Array.isArray(data) ? data : [];
 
+    console.log('📥 [PUT self-observation-records] 클라이언트에서 받은 데이터:', validatedData.map((item: any) => ({
+      id: item.id,
+      activity: item.activity,
+      isFixed: item.isFixed,
+      isNetStudy: item.isNetStudy,
+      activityDate: item.activityDate
+    })));
+
     // UUID 검증 함수
     const isValidUUID = (id: string): boolean => {
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -178,7 +194,10 @@ export async function PUT(request: NextRequest) {
                   obstacleFactors: item.obstacleFactors?.trim() || null,
                   conversionMethod: item.conversionMethod?.trim() || null,
                   isAutoLoaded: item.isAutoLoaded ?? false,
-                  sourceTimeSlotId: item.sourceTimeSlotId || null
+                  sourceTimeSlotId: item.sourceTimeSlotId || null,
+                  isFixed: item.isFixed ?? false,
+                  isNetStudy: item.isNetStudy ?? false,
+                  activityDate: item.activityDate ? new Date(item.activityDate) : null
                 },
                 create: {
                   id: item.id,  // 클라이언트 UUID 사용
@@ -190,15 +209,23 @@ export async function PUT(request: NextRequest) {
                   obstacleFactors: item.obstacleFactors?.trim() || null,
                   conversionMethod: item.conversionMethod?.trim() || null,
                   isAutoLoaded: item.isAutoLoaded ?? false,
-                  sourceTimeSlotId: item.sourceTimeSlotId || null
+                  sourceTimeSlotId: item.sourceTimeSlotId || null,
+                  isFixed: item.isFixed ?? false,
+                  isNetStudy: item.isNetStudy ?? false,
+                  activityDate: item.activityDate ? new Date(item.activityDate) : null
                 }
               })
             )
         );
+      } else {
+        // 빈 배열일 때는 모든 데이터 삭제 (다시 불러오기 기능용)
+        await tx.selfObservationRecord.deleteMany({
+          where: { selfObservationId: selfObservation.id }
+        });
       }
-      // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
-      // 명시적인 삭제는 사용자가 DELETE 버튼을 클릭했을 때만 실행됨
     });
+
+    console.log('✅ [PUT self-observation-records] 저장 완료, 개수:', validatedData.length);
 
     return NextResponse.json({
       success: true,

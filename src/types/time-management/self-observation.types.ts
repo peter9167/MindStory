@@ -29,6 +29,9 @@ export interface SelfObservationRecord {
   conversionMethod: string | null;
   isAutoLoaded: boolean;
   sourceTimeSlotId: string | null;
+  isFixed: boolean;        // 고정 시간 여부
+  isNetStudy: boolean;     // 순공시간 여부
+  activityDate: Date | null; // 활동 날짜
   createdAt: Date;
   updatedAt: Date;
 }

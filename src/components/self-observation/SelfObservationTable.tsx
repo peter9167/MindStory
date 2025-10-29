@@ -30,6 +30,9 @@ export interface ObservationRow {
 	content: string;
 	method: string;
 	isAutoLoaded?: boolean; // 고정시간표에서 자동 로드된 행인지
+	isFixed?: boolean;      // 고정 시간 여부
+	isNetStudy?: boolean;   // 순공시간 여부
+	activityDate?: Date | null; // 활동 날짜
 }
 
 // 시간 슬롯 정보
@@ -37,6 +40,7 @@ interface TimeSlotInfo {
 	id: string;                // 시간 슬롯 ID
 	startTime: number | null;  // 시작 시간 (분)
 	endTime: number | null;    // 종료 시간 (분)
+	activityDate?: Date | null; // 활동 날짜
 }
 
 // 활동별 그룹 인터페이스
@@ -49,6 +53,8 @@ interface ActivityGroup {
 	obstacleFactors: string;       // 요인 분석 (그룹당 1개)
 	method: string;                // 개선 방법 (그룹당 1개)
 	backgroundColor: string;       // 그룹 배경색
+	isFixed?: boolean;             // 고정 시간 여부
+	isNetStudy?: boolean;          // 순공시간 여부
 }
 
 // 만족도에 따른 저해 요인 제안
@@ -155,12 +161,43 @@ export default function SelfObservationTable({
 	}, [data]);
 
 	/**
+	 * 시간 유형 레이블 가져오기
+	 */
+	const getTimeTypeLabel = useCallback((isFixed?: boolean, isNetStudy?: boolean): string => {
+		if (isFixed) return '고정';
+		if (isNetStudy) return '순공';
+		return '가용';
+	}, []);
+
+	/**
+	 * 날짜와 시간을 함께 포맷 (MM/DD(HH:mm~HH:mm))
+	 */
+	const formatDateTimeSlot = useCallback((activityDate: Date | null | undefined, startTime: number | null, endTime: number | null): string => {
+		if (startTime === null || endTime === null) return '-';
+
+		// 날짜 포맷 (MM/DD)
+		let datePrefix = '';
+		if (activityDate) {
+			const date = new Date(activityDate);
+			const month = String(date.getMonth() + 1).padStart(2, '0');
+			const day = String(date.getDate()).padStart(2, '0');
+			datePrefix = `${month}/${day}`;
+		}
+
+		// 시간 포맷 (HH:mm~HH:mm)
+		const timeRange = `${formatMinutesToTimeString(Number(startTime))} ~ ${formatMinutesToTimeString(Number(endTime))}`;
+
+		// 날짜가 있으면 "MM/DD(HH:mm~HH:mm)", 없으면 "HH:mm~HH:mm"만
+		return datePrefix ? `${datePrefix}(${timeRange})` : timeRange;
+	}, []);
+
+	/**
 	 * 활동별로 그룹화된 데이터 (시간 슬롯별로 분리)
 	 */
 	const groupedData = useMemo(() => {
 		const groups = new Map<string, ActivityGroup>();
 
-		sortedData.forEach(record => {
+		sortedData.forEach((record) => {
 			const activity = record.content || '미분류';
 
 			if (!groups.has(activity)) {
@@ -173,7 +210,9 @@ export default function SelfObservationTable({
 					interruption: record.interruption || '',
 					obstacleFactors: record.obstacleFactors || '',
 					method: record.method || '',
-					backgroundColor: '' // 배경색 제거
+					backgroundColor: '', // 배경색 제거
+					isFixed: record.isFixed,
+					isNetStudy: record.isNetStudy
 				});
 			}
 
@@ -195,7 +234,8 @@ export default function SelfObservationTable({
 			group.timeSlots.push({
 				id: record.id,
 				startTime: record.startTime,
-				endTime: record.endTime
+				endTime: record.endTime,
+				activityDate: record.activityDate
 			});
 
 			// 시간 계산
@@ -396,19 +436,24 @@ export default function SelfObservationTable({
 									>
 										{/* 활동 컬럼 */}
 										<TableCell className="text-center align-middle font-medium">
-											{group.activity}
+											<div className="flex flex-col items-center gap-1">
+												<span>{group.activity}</span>
+												<span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+													{getTimeTypeLabel(group.isFixed, group.isNetStudy)}
+												</span>
+											</div>
 										</TableCell>
 
 										{/* 시간 컬럼 - 아코디언 방식 */}
 										<TableCell className="align-middle text-center">
 											{group.timeSlots.length > 1 ? (
 												<div>
-													{/* 총합시간 헤더 (클릭 가능) */}
+													{/* 종합시간 헤더 (클릭 가능) */}
 													<button
 														onClick={() => toggleGroup(group.activity)}
 														className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-md py-2 px-4 transition-colors"
 													>
-														<span>총합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
+														<span>종합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
 														{expandedGroups.has(group.activity) ? (
 															<ChevronUp className="h-4 w-4" />
 														) : (
@@ -421,9 +466,7 @@ export default function SelfObservationTable({
 														<div className="mt-2 flex flex-wrap gap-2 justify-center">
 															{group.timeSlots.map((slot) => (
 																<div key={slot.id} className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
-																	{slot.startTime !== null && slot.endTime !== null
-																		? `${formatMinutesToTimeString(Number(slot.startTime))} ~ ${formatMinutesToTimeString(Number(slot.endTime))}`
-																		: '-'}
+																	{formatDateTimeSlot(slot.activityDate, slot.startTime, slot.endTime)}
 																</div>
 															))}
 														</div>
@@ -434,9 +477,7 @@ export default function SelfObservationTable({
 												<div className="flex justify-center">
 													{group.timeSlots[0] && (
 														<div className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
-															{group.timeSlots[0].startTime !== null && group.timeSlots[0].endTime !== null
-																? `${formatMinutesToTimeString(Number(group.timeSlots[0].startTime))} ~ ${formatMinutesToTimeString(Number(group.timeSlots[0].endTime))}`
-																: '-'}
+															{formatDateTimeSlot(group.timeSlots[0].activityDate, group.timeSlots[0].startTime, group.timeSlots[0].endTime)}
 														</div>
 													)}
 												</div>
@@ -491,18 +532,23 @@ export default function SelfObservationTable({
 								<div className="p-4 space-y-3">
 									<div>
 										<div className="text-xs text-gray-500 mb-1">활동</div>
-										<div className="text-sm font-medium text-gray-900">{group.activity}</div>
+										<div className="flex items-center gap-2">
+											<div className="text-sm font-medium text-gray-900">{group.activity}</div>
+											<span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+												{getTimeTypeLabel(group.isFixed, group.isNetStudy)}
+											</span>
+										</div>
 									</div>
 									<div>
 										<div className="text-xs text-gray-500 mb-2">시간</div>
 										{group.timeSlots.length > 1 ? (
 											<div>
-												{/* 총합시간 헤더 (클릭 가능) */}
+												{/* 종합시간 헤더 (클릭 가능) */}
 												<button
 													onClick={() => toggleGroup(group.activity)}
 													className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-md py-2 px-4 transition-colors"
 												>
-													<span>총합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
+													<span>종합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
 													{expandedGroups.has(group.activity) ? (
 														<ChevronUp className="h-4 w-4" />
 													) : (
@@ -515,9 +561,7 @@ export default function SelfObservationTable({
 													<div className="mt-2 flex flex-wrap gap-2 justify-center">
 														{group.timeSlots.map((slot) => (
 															<div key={slot.id} className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
-																{slot.startTime !== null && slot.endTime !== null
-																	? `${formatMinutesToTimeString(Number(slot.startTime))} ~ ${formatMinutesToTimeString(Number(slot.endTime))}`
-																	: '-'}
+																{formatDateTimeSlot(slot.activityDate, slot.startTime, slot.endTime)}
 															</div>
 														))}
 													</div>
@@ -528,9 +572,7 @@ export default function SelfObservationTable({
 											<div className="flex flex-wrap gap-2 justify-center">
 												{group.timeSlots[0] && (
 													<div className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
-														{group.timeSlots[0].startTime !== null && group.timeSlots[0].endTime !== null
-															? `${formatMinutesToTimeString(Number(group.timeSlots[0].startTime))} ~ ${formatMinutesToTimeString(Number(group.timeSlots[0].endTime))}`
-															: '-'}
+														{formatDateTimeSlot(group.timeSlots[0].activityDate, group.timeSlots[0].startTime, group.timeSlots[0].endTime)}
 													</div>
 												)}
 											</div>
@@ -591,8 +633,13 @@ export default function SelfObservationTable({
 								<TableRow key={group.id} className="hover:bg-gray-50">
 									{/* 활동 내용 - 보기 모드처럼 텍스트로 표시 */}
 									<TableCell className="align-middle text-center">
-										<div className="text-base font-medium">
-											{group.activity}
+										<div className="flex flex-col items-center gap-1">
+											<div className="text-base font-medium">
+												{group.activity}
+											</div>
+											<span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+												{getTimeTypeLabel(group.isFixed, group.isNetStudy)}
+											</span>
 										</div>
 									</TableCell>
 
@@ -600,12 +647,12 @@ export default function SelfObservationTable({
 									<TableCell className="align-middle text-center">
 										{group.timeSlots.length > 1 ? (
 											<div>
-												{/* 총합시간 헤더 (클릭 가능) */}
+												{/* 종합시간 헤더 (클릭 가능) */}
 												<button
 													onClick={() => toggleGroup(group.activity)}
 													className="w-full flex items-center justify-center gap-2 text-base font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-md py-3 px-4 transition-colors"
 												>
-													<span>총합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
+													<span>종합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
 													{expandedGroups.has(group.activity) ? (
 														<ChevronUp className="h-5 w-5" />
 													) : (
@@ -618,9 +665,7 @@ export default function SelfObservationTable({
 													<div className="mt-2 flex flex-wrap gap-2 justify-center">
 														{group.timeSlots.map((slot) => (
 															<div key={slot.id} className="inline-flex items-center px-4 py-2 bg-white rounded-md border border-gray-200 text-base whitespace-nowrap">
-																{slot.startTime !== null && slot.endTime !== null
-																	? `${formatMinutesToTimeString(Number(slot.startTime))} ~ ${formatMinutesToTimeString(Number(slot.endTime))}`
-																	: '-'}
+																{formatDateTimeSlot(slot.activityDate, slot.startTime, slot.endTime)}
 															</div>
 														))}
 													</div>
@@ -631,9 +676,7 @@ export default function SelfObservationTable({
 											<div className="flex justify-center">
 												{group.timeSlots[0] && (
 													<div className="inline-flex items-center px-4 py-2 bg-white rounded-md border border-gray-200 text-base whitespace-nowrap">
-														{group.timeSlots[0].startTime !== null && group.timeSlots[0].endTime !== null
-															? `${formatMinutesToTimeString(Number(group.timeSlots[0].startTime))} ~ ${formatMinutesToTimeString(Number(group.timeSlots[0].endTime))}`
-															: '-'}
+														{formatDateTimeSlot(group.timeSlots[0].activityDate, group.timeSlots[0].startTime, group.timeSlots[0].endTime)}
 													</div>
 												)}
 											</div>
@@ -730,7 +773,12 @@ export default function SelfObservationTable({
 								{/* 활동 - 텍스트로 표시 */}
 								<div>
 									<Label className="text-xs text-gray-600 mb-1">활동</Label>
-									<div className="text-base font-medium">{group.activity}</div>
+									<div className="flex items-center gap-2">
+										<div className="text-base font-medium">{group.activity}</div>
+										<span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+											{getTimeTypeLabel(group.isFixed, group.isNetStudy)}
+										</span>
+									</div>
 								</div>
 
 								{/* 시간 슬롯 목록 - 아코디언 방식 */}
@@ -738,12 +786,12 @@ export default function SelfObservationTable({
 									<Label className="text-xs text-gray-600 mb-2">시간</Label>
 									{group.timeSlots.length > 1 ? (
 										<div>
-											{/* 총합시간 헤더 (클릭 가능) */}
+											{/* 종합시간 헤더 (클릭 가능) */}
 											<button
 												onClick={() => toggleGroup(group.activity)}
 												className="w-full flex items-center justify-center gap-2 text-base font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-md py-2 px-4 transition-colors"
 											>
-												<span>총합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
+												<span>종합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
 												{expandedGroups.has(group.activity) ? (
 													<ChevronUp className="h-4 w-4" />
 												) : (
@@ -756,9 +804,7 @@ export default function SelfObservationTable({
 												<div className="mt-2 flex flex-wrap gap-2 justify-center">
 													{group.timeSlots.map((slot) => (
 														<div key={slot.id} className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
-															{slot.startTime !== null && slot.endTime !== null
-																? `${formatMinutesToTimeString(Number(slot.startTime))} ~ ${formatMinutesToTimeString(Number(slot.endTime))}`
-																: '-'}
+															{formatDateTimeSlot(slot.activityDate, slot.startTime, slot.endTime)}
 														</div>
 													))}
 												</div>
@@ -769,9 +815,7 @@ export default function SelfObservationTable({
 										<div className="flex flex-wrap gap-2 justify-center">
 											{group.timeSlots[0] && (
 												<div className="inline-flex items-center px-3 py-1.5 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
-													{group.timeSlots[0].startTime !== null && group.timeSlots[0].endTime !== null
-														? `${formatMinutesToTimeString(Number(group.timeSlots[0].startTime))} ~ ${formatMinutesToTimeString(Number(group.timeSlots[0].endTime))}`
-														: '-'}
+													{formatDateTimeSlot(group.timeSlots[0].activityDate, group.timeSlots[0].startTime, group.timeSlots[0].endTime)}
 												</div>
 											)}
 										</div>
