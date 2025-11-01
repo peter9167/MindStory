@@ -19,7 +19,7 @@ import {
 import { timeSlotsApi } from '@/lib/api/time-management/timeSlots';
 import { fixedScheduleSettingsApi } from '@/lib/api/time-management/fixedScheduleSettings';
 import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
-import dayjs from '@/utils/dayjs';
+import dayjs, { parseDateString } from '@/utils/dayjs';
 import { v4 as uuidv4 } from 'uuid';
 import {
 	BarChart3,
@@ -136,6 +136,15 @@ export default function SelfObservationSection({
 		const selfObservation = settingsHandlerRef.current.data[0];
 		if (!selfObservation) return [];
 
+		console.log('🔄 [convertTimeSlotsToRecords] TimeSlot 변환 시작, 개수:', timeSlots.length);
+		if (timeSlots.length > 0) {
+			console.log('🔄 [convertTimeSlotsToRecords] 첫 번째 TimeSlot:', {
+				id: timeSlots[0].id,
+				activity: timeSlots[0].activity,
+				startDateTime: timeSlots[0].startDateTime
+			});
+		}
+
 		return timeSlots.map((slot) => {
 			// startDateTime, endDateTime을 분 단위로 변환
 			const startDateTime = dayjs(slot.startDateTime);
@@ -144,8 +153,16 @@ export default function SelfObservationSection({
 			const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
 			const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
 
-			// 날짜 추출 (시간 제외)
-			const activityDate = startDateTime.startOf('day').toDate();
+			// 날짜 추출 (timezone-safe: UTC 정오 기준)
+			const dateStr = dayjs(slot.startDateTime).format('YYYY-MM-DD');
+			const activityDate = parseDateString(dateStr);
+
+			console.log('🔄 [convertTimeSlotsToRecords] 날짜 변환:', {
+				slotId: slot.id,
+				startDateTime: slot.startDateTime,
+				dateStr,
+				activityDate: activityDate.toISOString()
+			});
 
 			return {
 				id: uuidv4(), // 클라이언트 UUID 생성 (isAutoLoaded로 자동 로드 구분)
@@ -324,8 +341,9 @@ export default function SelfObservationSection({
 						const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
 						const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
 
-						// 날짜 추출 (시간 제외)
-						const activityDate = startDateTime.startOf('day').toDate();
+						// 날짜 추출 (timezone-safe: UTC 정오 기준)
+						const dateStr = dayjs(timeSlot.startDateTime).format('YYYY-MM-DD');
+						const activityDate = parseDateString(dateStr);
 
 						const newRecord = {
 							id: uuidv4(), // 클라이언트 UUID 생성
@@ -593,7 +611,9 @@ export default function SelfObservationSection({
 					const endDateTime = dayjs(slot.endDateTime);
 					const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
 					const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
-					const activityDate = startDateTime.startOf('day').toDate();
+					// 날짜 추출 (timezone-safe: UTC 정오 기준)
+					const dateStr = dayjs(slot.startDateTime).format('YYYY-MM-DD');
+					const activityDate = parseDateString(dateStr);
 
 					// 활동/시간/시간유형만 업데이트, 나머지는 유지
 					mergedRecords.push({
@@ -617,7 +637,9 @@ export default function SelfObservationSection({
 					const endDateTime = dayjs(slot.endDateTime);
 					const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
 					const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
-					const activityDate = startDateTime.startOf('day').toDate();
+					// 날짜 추출 (timezone-safe: UTC 정오 기준)
+					const dateStr = dayjs(slot.startDateTime).format('YYYY-MM-DD');
+					const activityDate = parseDateString(dateStr);
 
 					mergedRecords.push({
 						id: uuidv4(),
@@ -750,10 +772,10 @@ export default function SelfObservationSection({
 							<div className="text-2xl">📅</div>
 							<div className="flex-1">
 								<p className="text-base font-bold text-secondary-900">
-									고정시간표 자동 연동
+									고정시간표 연동
 								</p>
 								<p className="text-sm font-medium text-secondary-800 mt-1">
-									선택한 날짜 범위 ({new Date(currentSettings.observationStartDate).toLocaleDateString('ko-KR')} ~ {new Date(currentSettings.observationEndDate).toLocaleDateString('ko-KR')})의 고정시간표 데이터를 자동으로 불러옵니다.
+									선택한 날짜 범위 ({new Date(currentSettings.observationStartDate).toLocaleDateString('ko-KR')} ~ {new Date(currentSettings.observationEndDate).toLocaleDateString('ko-KR')})의 고정시간표 데이터를 불러옵니다.
 								</p>
 							</div>
 						</div>

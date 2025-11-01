@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
+import { formatDateString } from '@/utils/dayjs';
 import type {
 	TimeSlot,
 	WeeklyTimeTableBatchOperationResponse,
@@ -114,8 +115,17 @@ export const timeSlotsApi = {
 	 * 날짜 범위별 시간슬롯 조회 (자기관찰용)
 	 */
 	async getByDateRange(sessionId: string, startDate: Date, endDate: Date): Promise<TimeSlot[]> {
-		const startDateStr = startDate.toISOString().split('T')[0]; // YYYY-MM-DD
-		const endDateStr = endDate.toISOString().split('T')[0];
+		// timezone-safe 날짜 변환 (UTC 기준)
+		const startDateStr = formatDateString(startDate); // YYYY-MM-DD
+		const endDateStr = formatDateString(endDate);
+
+		console.log('📡 [timeSlotsApi.getByDateRange] 요청:', {
+			sessionId,
+			startDate: startDate.toISOString(),
+			endDate: endDate.toISOString(),
+			startDateStr,
+			endDateStr
+		});
 
 		const response = await fetch(
 			`/api/time-management/time-slots?sessionId=${sessionId}&startDate=${startDateStr}&endDate=${endDateStr}`,
@@ -132,6 +142,14 @@ export const timeSlotsApi = {
 		}
 
 		const data = await response.json();
+		console.log('📡 [timeSlotsApi.getByDateRange] 응답:', {
+			count: data.data?.length || 0,
+			first: data.data?.[0] ? {
+				id: data.data[0].id,
+				activity: data.data[0].activity,
+				startDateTime: data.data[0].startDateTime
+			} : null
+		});
 		return data.data || [];
 	},
 

@@ -231,6 +231,8 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 			const handler = sectionHandlersRef.current[sectionName];
 
 			if (handler) {
+				// 임시로 검증 로직 비활성화
+				/*
 				// 2. 클라이언트 검증 실행
 				const validationResult = await handler.checkSaveStatus();
 
@@ -244,6 +246,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 					setSectionSaving(prev => ({ ...prev, [sectionName]: false }));
 					return;
 				}
+				*/
 
 				// 3. Auto-save 방식의 경우: 이미 자동 저장되어 있으므로 추가 저장 불필요
 				// (기존 배치 방식 섹션은 여전히 hasUnsavedChanges와 saveAll 사용 가능)

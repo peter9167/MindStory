@@ -99,10 +99,6 @@ export default function EmbeddedLearningRoadmap({
 	// AI 생성 상태
 	const [isGeneratingAI, setIsGeneratingAI] = useState(false);
 
-	// 온보딩 상태
-	const [showOnboarding, setShowOnboarding] = useState(false);
-	const [showOnboardingModal, setShowOnboardingModal] = useState(false);
-
 	// 3개의 Auto-save 핸들러
 	const studyGoalsHandler = useAutoSave<StudyGoal>({
 		sessionId,
@@ -344,26 +340,6 @@ export default function EmbeddedLearningRoadmap({
 
 		return unsubscribe;
 	}, [subscribeToStrategicSubjectEvents]);
-
-	// 온보딩 확인 (localStorage)
-	useEffect(() => {
-		const hasSeenOnboarding = localStorage.getItem('learningRoadmapOnboardingShown');
-		if (!hasSeenOnboarding) {
-			setShowOnboarding(true);
-		}
-	}, []);
-
-	// 온보딩 시작 핸들러
-	const handleStartOnboarding = useCallback(() => {
-		setShowOnboardingModal(true);
-	}, []);
-
-	// 온보딩 확인 핸들러
-	const handleOnboardingConfirm = useCallback(() => {
-		setShowOnboardingModal(false);
-		setShowOnboarding(false);
-		localStorage.setItem('learningRoadmapOnboardingShown', 'true');
-	}, []);
 
 	// Study Goals 업데이트
 	const handleStudyGoalsUpdate = useCallback((field: keyof StudyGoal, value: string) => {
@@ -719,25 +695,6 @@ export default function EmbeddedLearningRoadmap({
 					</div>
 				</CardHeader>
 				<CardContent className="relative">
-					{/* 온보딩 오버레이 */}
-					{showOnboarding && isEditMode && (
-						<div className="absolute inset-0 bg-gray-900/50 backdrop-blur-sm z-10 rounded-lg flex items-center justify-center">
-							<div className="text-center space-y-4 max-w-sm px-6">
-								<div className="bg-white rounded-full w-16 h-16 flex items-center justify-center mx-auto shadow-lg">
-									<BookOpen className="h-8 w-8 text-primary-600" />
-								</div>
-								<Button
-									size="lg"
-									onClick={handleStartOnboarding}
-									className="bg-primary-600 hover:bg-primary-700 text-white px-8 py-6 text-lg font-semibold shadow-xl"
-								>
-									학습 로드맵 시작하기
-								</Button>
-								<p className="text-white text-sm font-medium">클릭해서 사용법을 확인하세요</p>
-							</div>
-						</div>
-					)}
-
 					{/* 모바일 전용 버튼 */}
 					{isEditMode && (
 						<div className="flex md:hidden flex-col gap-2 mb-4">
@@ -1546,59 +1503,6 @@ export default function EmbeddedLearningRoadmap({
 					</div>
 				</CardContent>
 			</Card>
-
-			{/* 온보딩 가이드 모달 */}
-			<AlertDialog open={showOnboardingModal} onOpenChange={setShowOnboardingModal}>
-				<AlertDialogContent className="max-w-md bg-[#f0fdf7] border-[#dcfce9]">
-					<AlertDialogTitle className="text-xl flex items-center gap-2">
-						<BookOpen className="h-6 w-6 text-primary-600" />
-						학습 로드맵 사용 가이드
-					</AlertDialogTitle>
-					<AlertDialogDescription>
-						학습 날짜를 선택하면 월간 계획에 자동으로 추가됩니다.
-					</AlertDialogDescription>
-					<div className="space-y-4">
-						<div className="bg-white border border-primary-200 rounded-lg p-4">
-							<div className="text-sm text-gray-900 font-medium mb-2">
-								⚡ 자동 연동 기능
-							</div>
-							<div className="text-sm text-gray-700">
-								<strong>학습 날짜</strong>를 선택하면 <strong className="text-primary-700">월간 계획에 자동으로 추가</strong>됩니다!
-							</div>
-						</div>
-
-						<div className="space-y-2">
-							<div className="text-sm text-gray-700 flex items-center gap-2">
-								<Badge className="bg-primary-600 hover:bg-primary-600 text-white">STEP 1</Badge>
-								과목별 학습 정보 입력
-							</div>
-							<div className="text-sm text-gray-700 flex items-center gap-2">
-								<Badge className="bg-primary-600 hover:bg-primary-600 text-white">STEP 2</Badge>
-								학습 날짜 선택
-							</div>
-							<div className="text-sm text-gray-700 flex items-center gap-2">
-								<Badge className="bg-primary-600 hover:bg-primary-600 text-white">STEP 3</Badge>
-								자동으로 월간 계획 생성!
-							</div>
-						</div>
-
-						<div className="bg-white border border-primary-200 rounded-lg p-3">
-							<div className="text-xs text-gray-700 flex items-center gap-1">
-								<Info className="h-3 w-3 text-primary-600" />
-								<span>한 번에 학습 로드맵과 월간 계획을 모두 관리하세요!</span>
-							</div>
-						</div>
-					</div>
-					<AlertDialogFooter>
-						<AlertDialogAction
-							onClick={handleOnboardingConfirm}
-							className="bg-secondary-600 hover:bg-secondary-700"
-						>
-							시작하기
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
 		</div>
 	);
 }
