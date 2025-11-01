@@ -129,16 +129,14 @@ export async function PUT(request: NextRequest) {
               update: {
                 subjectName: item.subjectName?.trim() || '',
                 score: item.score || null,
-                gradeLevel: item.gradeLevel?.trim() || '',
-                notes: item.notes?.trim() || null
+                gradeLevel: item.gradeLevel?.trim() || ''
               },
               create: {
                 id: item.id,
                 strategicSelectionId: strategicSelection!.id,
                 subjectName: item.subjectName?.trim() || '',
                 score: item.score || null,
-                gradeLevel: item.gradeLevel?.trim() || '',
-                notes: item.notes?.trim() || null
+                gradeLevel: item.gradeLevel?.trim() || ''
               }
             })
           )

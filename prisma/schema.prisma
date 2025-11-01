@@ -346,7 +346,6 @@ model OtherSubject {
   subjectName          String                    @map("subject_name") @db.VarChar(100)
   score                Int?
   gradeLevel           String                    @map("grade_level") @db.VarChar(10)
-  notes                String?
   createdAt            DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
   strategicSelection   StrategicSubjectSelection @relation(fields: [strategicSelectionId], references: [id], onDelete: Cascade)
@@ -461,6 +460,7 @@ model MonthlyPlan {
 model SubjectContent {
   id                       String      @id @default(uuid()) @db.Uuid
   monthlyPlanId            String      @map("monthly_plan_id") @db.Uuid
+  date                     DateTime?   @db.Date
   subject                  String      @db.VarChar(100)
   textbook                 String?     @db.VarChar(200)
   learningContent          String?     @map("learning_content")
@@ -481,6 +481,7 @@ model SubjectContent {
   @@index([monthlyPlanId])
   @@index([sourceSubjectStudyId])
   @@index([sourceRoadmapOtherPlanId])
+  @@index([date])
   @@map("subject_contents")
 }
 

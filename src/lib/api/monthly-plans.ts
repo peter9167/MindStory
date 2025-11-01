@@ -165,9 +165,10 @@ export const createDefaultMonthlyPlan = (date?: string): Partial<MonthlyPlan> =>
 /**
  * 기본 SubjectContent 생성 함수
  */
-export const createDefaultSubjectContent = (monthlyPlanId: string): SubjectContent => ({
+export const createDefaultSubjectContent = (monthlyPlanId: string, date?: string): SubjectContent => ({
   id: uuidv4(),
   monthlyPlanId,
+  date: date || null,
   subject: '',
   textbook: '',
   learningContent: '',

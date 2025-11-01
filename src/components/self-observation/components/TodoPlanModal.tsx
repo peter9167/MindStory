@@ -11,7 +11,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Plus, Trash2 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import type { MonthlyPlan } from '@/types/monthly-plan';
@@ -140,6 +139,7 @@ export default function TodoPlanModal({
         ...filteredTodos.map((t) => ({
           id: t.id,
           monthlyPlanId: planId,
+          date: selectedDate,
           subject: '', // 할일은 subject를 빈 문자열로 저장
           planContent: t.planContent,
           expectedPeriodStartDate: t.expectedPeriodStartDate,
@@ -182,19 +182,18 @@ export default function TodoPlanModal({
             </Label>
             <div className="space-y-2 max-h-60 overflow-y-auto border rounded-md p-3">
               {todos.map((item, index) => (
-                <div key={item.id} className="flex items-start gap-2">
-                  <Textarea
+                <div key={item.id} className="flex items-center gap-2">
+                  <Input
                     value={item.planContent}
                     onChange={(e) => handleUpdateTodo(item.id, e.target.value)}
-                    placeholder="일정하고 공부외의 프로젝트를 기록하시오."
-                    className="flex-1 min-h-[80px] resize-none"
-                    rows={3}
+                    placeholder={`할일 ${index + 1}`}
+                    className="flex-1"
                   />
                   <Button
                     onClick={() => handleRemoveTodo(item.id)}
                     variant="outline"
                     size="sm"
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50 mt-1"
+                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

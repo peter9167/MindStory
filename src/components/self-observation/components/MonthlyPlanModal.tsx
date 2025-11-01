@@ -84,7 +84,7 @@ export default function MonthlyPlanModal({
 
   // 과목 추가
   const handleAddSubject = () => {
-    setSubjects([...subjects, { id: uuidv4(), subject: '' }]);
+    setSubjects([...subjects, { id: uuidv4(), subject: '', date: selectedDate }]);
   };
 
   // 과목 삭제
@@ -135,6 +135,7 @@ export default function MonthlyPlanModal({
         ...filteredSubjects.map((s) => ({
           id: s.id,
           monthlyPlanId: planId,
+          date: selectedDate,
           subject: s.subject,
           textbook: s.textbook || null,
           learningContent: s.learningContent || null,

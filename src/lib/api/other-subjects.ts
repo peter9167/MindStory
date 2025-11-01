@@ -6,7 +6,6 @@ export interface OtherSubject {
 	subjectName: string;
 	score: number | null;
 	gradeLevel: string;
-	notes: string | null;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -15,7 +14,6 @@ export interface CreateOtherSubjectData {
 	subjectName: string;
 	score?: number | null;
 	gradeLevel?: string;
-	notes?: string | null;
 }
 
 const BASE_URL = '/api/time-management/other-subjects';
@@ -142,7 +140,6 @@ export function createDefaultOtherSubject(): OtherSubject {
 		subjectName: '',
 		score: null,
 		gradeLevel: '',
-		notes: null,
 		createdAt: new Date(),
 		updatedAt: new Date()
 	};

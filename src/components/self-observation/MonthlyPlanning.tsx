@@ -230,17 +230,15 @@ export default function MonthlyPlanning({
 		(plans: MonthlyPlan[]): MonthlyPlanCalendarEvent[] => {
 			const events: MonthlyPlanCalendarEvent[] = [];
 
-			plans.forEach((plan) => {
-				// date를 string으로 확실히 변환 (dayjs 사용)
-				let dateStr: string;
-				if (typeof plan.date === 'string') {
-					dateStr = plan.date.split('T')[0] || plan.date;
-				} else if (plan.date) {
-					dateStr = dayjs(plan.date).format('YYYY-MM-DD');
-				} else {
-					dateStr = dayjs().format('YYYY-MM-DD');
-				}
+			// SubjectContent를 날짜별로 그룹화
+			const contentsByDate = new Map<string, {
+				subjects: SubjectContent[];
+				todos: SubjectContent[];
+				monthlyPlanId: string;
+				averageScore?: number;
+			}>();
 
+			plans.forEach((plan) => {
 				// 학습태도 평균 점수 계산
 				const scores = [
 					plan.postureScore,
@@ -256,69 +254,86 @@ export default function MonthlyPlanning({
 						? scores.reduce((sum, score) => sum + score, 0) / scores.length
 						: undefined;
 
-				// 과목들 (할일이 아닌 항목 = displayColor가 'orange'가 아닌 항목)
-				const subjects = plan.subjectContents
-					?.filter(sc =>
-						sc.displayColor !== 'orange' &&
-						sc.subject &&
-						sc.subject.trim() !== ''
-					) || [];
+				plan.subjectContents?.forEach((sc) => {
+					// sc.date를 우선 사용, 없으면 plan.date 폴백
+					const scDate = sc.date || plan.date;
+					const dateStr = typeof scDate === 'string'
+						? scDate.split('T')[0]
+						: dayjs(scDate).format('YYYY-MM-DD');
 
-				// 할일들 (displayColor가 'orange'이거나, subject가 비어있고 planContent가 있는 항목)
-				const todos = plan.subjectContents
-					?.filter(sc =>
-						sc.displayColor === 'orange' ||
-						((!sc.subject || sc.subject.trim() === '') && sc.planContent && sc.planContent.trim() !== '')
-					) || [];
+					if (!contentsByDate.has(dateStr)) {
+						contentsByDate.set(dateStr, {
+							subjects: [],
+							todos: [],
+							monthlyPlanId: plan.id,
+							averageScore
+						});
+					}
 
-				// 1. 과목 그룹 이벤트 생성 (과목이 1개 이상일 때)
-				if (subjects.length > 0) {
-					const subjectNames = subjects.map(sc => sc.subject);
+					const group = contentsByDate.get(dateStr)!;
+
+					// 과목 vs 할일 구분
+					const isSubject = sc.displayColor !== 'orange' && sc.subject?.trim();
+					const isTodo = sc.displayColor === 'orange' ||
+						((!sc.subject || sc.subject.trim() === '') && sc.planContent?.trim());
+
+					if (isSubject) {
+						group.subjects.push(sc);
+					} else if (isTodo) {
+						group.todos.push(sc);
+					}
+				});
+			});
+
+			// 날짜별로 이벤트 생성
+			contentsByDate.forEach((group, dateStr) => {
+				// 1. 과목 그룹 이벤트 생성
+				if (group.subjects.length > 0) {
+					const subjectNames = group.subjects.map(sc => sc.subject);
 					const subjectTitle = subjectNames.length <= 2
 						? subjectNames.join(', ')
 						: `${subjectNames[0]} 외 ${subjectNames.length - 1}개`;
 
 					events.push({
-						id: `${plan.id}-subjects`,
+						id: `${group.monthlyPlanId}-subjects-${dateStr}`,
 						title: subjectTitle,
 						date: dateStr,
 						backgroundColor: 'var(--color-primary-500)',
 						borderColor: 'var(--color-primary-600)',
 						extendedProps: {
-							monthlyPlanId: plan.id,
-							subjectCount: subjects.length,
-							averageAttitudeScore: averageScore,
-							eventType: 'subjects'
+							monthlyPlanId: group.monthlyPlanId,
+							subjectCount: group.subjects.length,
+							averageAttitudeScore: group.averageScore,
+							eventType: 'subjects',
+							targetDate: dateStr
 						},
 					});
 				}
 
-				// 2. 할일 그룹 이벤트 생성 (할일이 1개 이상일 때)
-				if (todos.length > 0) {
-					const todoContents = todos.map(t => t.planContent || '할일');
+				// 2. 할일 그룹 이벤트 생성
+				if (group.todos.length > 0) {
+					const todoContents = group.todos.map(t => t.planContent || '할일');
 
 					let todoTitle: string;
 					if (todoContents.length === 1) {
-						// 할일이 1개: 전체 내용 표시
 						todoTitle = todoContents[0];
 					} else if (todoContents.length === 2) {
-						// 할일이 2개: "할일1, 할일2" 형식
 						todoTitle = todoContents.join(', ');
 					} else {
-						// 할일이 3개 이상: "할일1 외 2개" 형식
 						todoTitle = `${todoContents[0]} 외 ${todoContents.length - 1}개`;
 					}
 
 					events.push({
-						id: `${plan.id}-todos`,
+						id: `${group.monthlyPlanId}-todos-${dateStr}`,
 						title: todoTitle,
 						date: dateStr,
 						backgroundColor: '#FF9800',
 						borderColor: '#F57C00',
 						extendedProps: {
-							monthlyPlanId: plan.id,
-							todoCount: todos.length,
-							eventType: 'todo'
+							monthlyPlanId: group.monthlyPlanId,
+							todoCount: group.todos.length,
+							eventType: 'todo',
+							targetDate: dateStr
 						},
 					});
 				}
@@ -563,6 +578,55 @@ export default function MonthlyPlanning({
 		}
 	};
 
+	/**
+	 * 이벤트 이동 핸들러 - 드래그로 날짜 변경 (개별 이동)
+	 */
+	const handleMoveEvent = async (
+		monthlyPlanId: string,
+		newDate: string,
+		eventType?: 'subjects' | 'todo',
+		currentDate?: string
+	) => {
+		try {
+			const plan = plansHandler.data.find((p) => p.id === monthlyPlanId);
+			if (!plan) {
+				toast.error('계획을 찾을 수 없습니다.');
+				return;
+			}
+
+			// 해당 날짜의 해당 타입 SubjectContent들만 이동
+			const updatedSubjectContents = plan.subjectContents?.map((sc) => {
+				const scDate = sc.date || plan.date;
+				const scDateStr = typeof scDate === 'string'
+					? scDate.split('T')[0]
+					: dayjs(scDate).format('YYYY-MM-DD');
+
+				// 현재 날짜의 이벤트만 이동
+				if (currentDate && scDateStr !== currentDate) {
+					return sc; // 다른 날짜는 그대로 유지
+				}
+
+				const isSubject = sc.displayColor !== 'orange' && sc.subject?.trim();
+				const isTodo = sc.displayColor === 'orange' ||
+					((!sc.subject || sc.subject.trim() === '') && sc.planContent?.trim());
+
+				// 해당 타입이면 날짜 변경
+				if ((eventType === 'subjects' && isSubject) || (eventType === 'todo' && isTodo)) {
+					return { ...sc, date: newDate };
+				}
+				return sc;
+			});
+
+			plansHandler.updateItem(monthlyPlanId, {
+				subjectContents: updatedSubjectContents
+			});
+
+			toast.success('날짜가 변경되었습니다.');
+		} catch (error) {
+			toast.error('날짜 변경에 실패했습니다.');
+		}
+	};
+
 	if (plansHandler.isLoading) {
 		return (
 			<Card>
@@ -642,6 +706,7 @@ export default function MonthlyPlanning({
 								onDateClick={handleDateClick}
 								onEventClick={handleEventClick}
 								onCopyEvent={handleCopyEvent}
+								onMoveEvent={handleMoveEvent}
 								onViewChange={handleViewChange}
 								isEditMode={isEditMode}
 							/>

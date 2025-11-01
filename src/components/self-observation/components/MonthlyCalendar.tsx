@@ -11,6 +11,7 @@ interface MonthlyCalendarProps {
 	onDateClick: (date: string) => void;
 	onEventClick: (monthlyPlanId: string, date: string, eventType?: 'subjects' | 'todo') => void;
 	onCopyEvent?: (monthlyPlanId: string, targetDates: string[]) => void;
+	onMoveEvent?: (monthlyPlanId: string, newDate: string, eventType?: 'subjects' | 'todo', currentDate?: string) => void;
 	onViewChange?: (start: Date, end: Date) => void;
 	isEditMode: boolean;
 }
@@ -20,6 +21,7 @@ export default function MonthlyCalendar({
 	onDateClick,
 	onEventClick,
 	onCopyEvent,
+	onMoveEvent,
 	onViewChange,
 	isEditMode,
 }: MonthlyCalendarProps) {
@@ -81,6 +83,26 @@ export default function MonthlyCalendar({
 		resizeInfo.revert();
 	};
 
+	// 이벤트 drop 핸들러 - 드래그로 다른 날로 이동
+	const handleEventDrop = (dropInfo: any) => {
+		if (!isEditMode || !onMoveEvent) {
+			dropInfo.revert();
+			return;
+		}
+
+		const event = dropInfo.event;
+		const monthlyPlanId = event.extendedProps?.monthlyPlanId;
+		const eventType = event.extendedProps?.eventType; // 'subjects' 또는 'todo'
+		const currentDate = event.extendedProps?.targetDate; // 현재 날짜
+		const newDateStr = event.startStr; // YYYY-MM-DD
+
+		if (monthlyPlanId && newDateStr) {
+			onMoveEvent(monthlyPlanId, newDateStr, eventType, currentDate);
+		} else {
+			dropInfo.revert();
+		}
+	};
+
 	return (
 		<div className="fullcalendar-container">
 			<FullCalendar
@@ -94,6 +116,7 @@ export default function MonthlyCalendar({
 				eventDurationEditable={isEditMode}
 				eventResizableFromStart={isEditMode}
 				eventResize={handleEventResize}
+				eventDrop={handleEventDrop}
 				datesSet={(dateInfo) => {
 					if (onViewChange) {
 						// view.currentStart를 사용하여 실제 월의 시작일 전달

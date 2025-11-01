@@ -223,10 +223,10 @@ function OtherSubjectRow({
 						value={subject.subjectName}
 						onChange={(e) => onUpdate(subject.id, { subjectName: e.target.value })}
 						placeholder="과목"
-						className="w-full max-w-[80px] text-sm text-center h-9 mx-auto"
+						className="w-full max-w-[190px] text-sm text-center h-8 mx-auto"
 					/>
 				) : (
-					<div className="text-sm font-medium">{subject.subjectName || '-'}</div>
+					<div className="text-sm">{subject.subjectName || '-'}</div>
 				)}
 			</TableCell>
 
@@ -240,7 +240,7 @@ function OtherSubjectRow({
 							score: e.target.value ? parseInt(e.target.value) : null
 						})}
 						placeholder="점수"
-						className="w-full max-w-[80px] text-sm text-center h-9 mx-auto"
+						className="w-full max-w-[80px] text-sm text-center h-8 mx-auto"
 						maxLength={3}
 					/>
 				) : (
@@ -253,23 +253,10 @@ function OtherSubjectRow({
 				{isEditMode ? (
 					<div className="flex justify-center">
 						<Select
-							value={(() => {
-								const val = subject.gradeLevel || undefined;
-								console.log('기타 과목 - 등급 값:', {
-									subjectId: subject.id,
-									subjectName: subject.subjectName,
-									gradeLevel: subject.gradeLevel,
-									computedValue: val,
-									type: typeof val
-								});
-								return val;
-							})()}
-							onValueChange={(value) => {
-								console.log('기타 과목 - 등급 선택됨:', value);
-								onUpdate(subject.id, { gradeLevel: value });
-							}}
+							value={subject.gradeLevel || undefined}
+							onValueChange={(value) => onUpdate(subject.id, { gradeLevel: value })}
 						>
-							<SelectTrigger className="h-9 w-[100px]">
+							<SelectTrigger className="h-8 w-[100px]">
 								<SelectValue placeholder="선택" />
 							</SelectTrigger>
 							<SelectContent>
@@ -283,20 +270,6 @@ function OtherSubjectRow({
 					</div>
 				) : (
 					<div className="text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
-				)}
-			</TableCell>
-
-			{/* 비고 */}
-			<TableCell className="text-center">
-				{isEditMode ? (
-					<Input
-						value={subject.notes ?? ''}
-						onChange={(e) => onUpdate(subject.id, { notes: e.target.value })}
-						placeholder="비고"
-						className="h-9 text-center"
-					/>
-				) : (
-					<div className="text-sm">{subject.notes || '-'}</div>
 				)}
 			</TableCell>
 
@@ -1516,33 +1489,67 @@ export default function EmbeddedStrategicSubjectSelection({
 					</div>
 				</CardHeader>
 				<CardContent>
-					{/* 데스크톱 테이블 뷰 */}
-					<div className="hidden md:block overflow-x-auto rounded-md border">
-						<Table>
-							<TableHeader>
-								<TableRow className="bg-gray-50">
-									<TableHead className="text-center font-semibold min-w-[120px]">과목</TableHead>
-									<TableHead className="text-center font-semibold min-w-[100px]">점수</TableHead>
-									<TableHead className="text-center font-semibold min-w-[100px]">등급</TableHead>
-									<TableHead className="text-center font-semibold min-w-[150px]">비고</TableHead>
-									{isEditMode && (
-										<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
-									)}
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{otherSubjectsHandler.data.map((subject) => (
-									<OtherSubjectRow
-										key={subject.id}
-										subject={subject}
-										isEditMode={isEditMode}
-										currentGradeOptions={currentGradeOptions}
-										onUpdate={otherSubjectsHandler.updateItem}
-										onDelete={otherSubjectsHandler.deleteItem}
-									/>
-								))}
-							</TableBody>
-						</Table>
+					{/* 데스크톱 테이블 뷰 - 2열 레이아웃 */}
+					<div className="hidden md:grid md:grid-cols-2 gap-4">
+						{/* 왼쪽 테이블 */}
+						<div className="overflow-x-auto border rounded-md">
+							<Table>
+								<TableHeader>
+									<TableRow className="bg-white">
+										<TableHead className="text-center font-semibold">과목</TableHead>
+										<TableHead className="text-center font-semibold">점수</TableHead>
+										<TableHead className="text-center font-semibold">등급</TableHead>
+										{isEditMode && (
+											<TableHead className="text-center font-semibold">작업</TableHead>
+										)}
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{otherSubjectsHandler.data
+										.filter((_, index) => index % 2 === 0)
+										.map((subject) => (
+											<OtherSubjectRow
+												key={subject.id}
+												subject={subject}
+												isEditMode={isEditMode}
+												currentGradeOptions={currentGradeOptions}
+												onUpdate={otherSubjectsHandler.updateItem}
+												onDelete={otherSubjectsHandler.deleteItem}
+											/>
+										))}
+								</TableBody>
+							</Table>
+						</div>
+
+						{/* 오른쪽 테이블 */}
+						<div className="overflow-x-auto border rounded-md">
+							<Table>
+								<TableHeader>
+									<TableRow className="bg-white">
+										<TableHead className="text-center font-semibold">과목</TableHead>
+										<TableHead className="text-center font-semibold">점수</TableHead>
+										<TableHead className="text-center font-semibold">등급</TableHead>
+										{isEditMode && (
+											<TableHead className="text-center font-semibold">작업</TableHead>
+										)}
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{otherSubjectsHandler.data
+										.filter((_, index) => index % 2 === 1)
+										.map((subject) => (
+											<OtherSubjectRow
+												key={subject.id}
+												subject={subject}
+												isEditMode={isEditMode}
+												currentGradeOptions={currentGradeOptions}
+												onUpdate={otherSubjectsHandler.updateItem}
+												onDelete={otherSubjectsHandler.deleteItem}
+											/>
+										))}
+								</TableBody>
+							</Table>
+						</div>
 					</div>
 
 					{/* 모바일 카드 뷰 */}
@@ -1604,21 +1611,6 @@ export default function EmbeddedStrategicSubjectSelection({
 										</Select>
 									) : (
 										<div className="text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
-									)}
-								</div>
-
-								{/* 비고 */}
-								<div>
-									<div className="text-xs text-gray-500 mb-1">비고</div>
-									{isEditMode ? (
-										<Input
-											value={subject.notes ?? ''}
-											onChange={(e) => otherSubjectsHandler.updateItem(subject.id, { notes: e.target.value })}
-											placeholder="비고"
-											className="h-8"
-										/>
-									) : (
-										<div className="text-sm">{subject.notes || '-'}</div>
 									)}
 								</div>
 

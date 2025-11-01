@@ -9,6 +9,7 @@ export type PlanType = 'monthly' | 'weekly' | 'daily';
 export interface SubjectContent {
 	id: string;
 	monthlyPlanId: string;
+	date?: string | Date | null; // 개별 날짜 (과목/할일 개별 이동용)
 	subject: string; // 과목
 	textbook?: string; // 교재명(출판사)
 	learningContent?: string; // 학습 내용
@@ -149,6 +150,7 @@ export interface MonthlyPlanCalendarEvent {
 		todoCount?: number; // 할일 개수
 		averageAttitudeScore?: number; // 학습태도 평균 점수
 		eventType?: 'subjects' | 'todo'; // 이벤트 타입 (과목 그룹 또는 할일)
+		targetDate?: string; // 이벤트의 실제 날짜 (드래그 이동 시 사용)
 		todoId?: string; // 할일 ID (eventType이 'todo'일 때) - 개별 할일용 (deprecated)
 	};
 }

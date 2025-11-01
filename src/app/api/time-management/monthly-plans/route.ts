@@ -393,6 +393,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                   tx.subjectContent.upsert({
                     where: { id: content.id },
                     update: {
+                      date: safeParseDateOrNull(content.date),
                       subject: content.subject?.trim() || '',
                       textbook: content.textbook?.trim() || null,
                       learningContent: content.learningContent?.trim() || null,
@@ -410,6 +411,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                     create: {
                       id: content.id,  // 클라이언트 UUID
                       monthlyPlanId: item.id,
+                      date: safeParseDateOrNull(content.date),
                       subject: content.subject?.trim() || '',
                       textbook: content.textbook?.trim() || null,
                       learningContent: content.learningContent?.trim() || null,
