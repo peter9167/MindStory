@@ -67,6 +67,32 @@ export const monthlyPlansApi = {
       copied: result.copied || 0,
       message: result.message || ''
     };
+  },
+
+  /**
+   * 학습 로드맵의 할일(공부 외 계획)을 월간 계획으로 복사
+   * @param sessionId 세션 ID
+   * @param month 현재 월 (예: "2025-11")
+   */
+  async copyTodosFromRoadmap(sessionId: string, month?: string): Promise<{ copied: number; message: string }> {
+    const response = await fetch(`${MONTHLY_PLANS_BASE}/copy-other-plans-from-roadmap`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ sessionId, month }),
+    });
+
+    if (!response.ok) {
+      throw new Error('할일 복사 실패');
+    }
+
+    const result = await response.json();
+    return {
+      copied: result.copied || 0,
+      message: result.message || ''
+    };
   }
 };
 

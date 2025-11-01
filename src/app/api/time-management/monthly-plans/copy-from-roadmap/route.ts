@@ -124,7 +124,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
                 subject: study.subject,
                 textbook: study.textbook || null,
                 learningContent: study.learningContent || null,
-                allocatedDuration: study.allocatedDuration
+                allocatedDuration: study.allocatedDuration,
+                displayColor: 'primary'
               }
             });
             updatedCount++;
@@ -137,7 +138,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
                 textbook: study.textbook || null,
                 learningContent: study.learningContent || null,
                 allocatedDuration: study.allocatedDuration,
-                sourceSubjectStudyId: study.id
+                sourceSubjectStudyId: study.id,
+                displayColor: 'primary'
               }
             });
             copiedCount++;

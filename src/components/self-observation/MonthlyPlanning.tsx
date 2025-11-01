@@ -31,6 +31,7 @@ import DailyPlanView from './components/DailyPlanView';
 import DailyStudyDetailModal from './components/DailyStudyDetailModal';
 import MonthlyCalendar from './components/MonthlyCalendar';
 import MonthlyPlanModal from './components/MonthlyPlanModal';
+import TodoPlanModal from './components/TodoPlanModal';
 import WeekSelector from './components/WeekSelector';
 import WeeklyPlanView from './components/WeeklyPlanView';
 
@@ -71,7 +72,9 @@ export default function MonthlyPlanning({
 
 	// 모달 상태
 	const [isMonthlyModalOpen, setIsMonthlyModalOpen] = useState(false);
+	const [isTodoModalOpen, setIsTodoModalOpen] = useState(false);
 	const [isDailyModalOpen, setIsDailyModalOpen] = useState(false);
+	const [isSelectModalTypeOpen, setIsSelectModalTypeOpen] = useState(false);
 	const [selectedDate, setSelectedDate] = useState('');
 	const [selectedPlan, setSelectedPlan] = useState<MonthlyPlan | undefined>(undefined);
 
@@ -182,6 +185,34 @@ export default function MonthlyPlanning({
 		}
 	}, [sessionId, currentMonth, plansHandler]);
 
+	/**
+	 * 할일 가져오기 핸들러 (그 밖의 공부 외의 계획)
+	 */
+	const handleCopyTodos = useCallback(async () => {
+		if (!sessionId || !currentMonth) {
+			toast.error('현재 월 정보를 확인할 수 없습니다.');
+			return;
+		}
+
+		setIsCopyingFromRoadmap(true);
+
+		try {
+			const result = await monthlyPlansApi.copyTodosFromRoadmap(sessionId, currentMonth);
+
+			if (result.copied > 0) {
+				await plansHandler.reload();
+				toast.success(result.message);
+			} else {
+				toast.info(result.message || '가져올 새로운 할일이 없습니다.');
+			}
+		} catch (error) {
+			console.error('할일 복사 실패:', error);
+			toast.error('할일 복사에 실패했습니다.');
+		} finally {
+			setIsCopyingFromRoadmap(false);
+		}
+	}, [sessionId, currentMonth, plansHandler]);
+
 	// 통합 handler를 상위 컴포넌트에 전달
 	useEffect(() => {
 		if (onHandlerReady) {
@@ -193,11 +224,22 @@ export default function MonthlyPlanning({
 
 	/**
 	 * MonthlyPlan 배열을 FullCalendar 이벤트로 변환
+	 * 과목과 할일을 별도의 바로 표시
 	 */
 	const convertToCalendarEvents = useCallback(
 		(plans: MonthlyPlan[]): MonthlyPlanCalendarEvent[] => {
-			return plans.map((plan) => {
-				const subjectCount = plan.subjectContents?.length || 0;
+			const events: MonthlyPlanCalendarEvent[] = [];
+
+			plans.forEach((plan) => {
+				// date를 string으로 확실히 변환 (dayjs 사용)
+				let dateStr: string;
+				if (typeof plan.date === 'string') {
+					dateStr = plan.date.split('T')[0] || plan.date;
+				} else if (plan.date) {
+					dateStr = dayjs(plan.date).format('YYYY-MM-DD');
+				} else {
+					dateStr = dayjs().format('YYYY-MM-DD');
+				}
 
 				// 학습태도 평균 점수 계산
 				const scores = [
@@ -214,37 +256,65 @@ export default function MonthlyPlanning({
 						? scores.reduce((sum, score) => sum + score, 0) / scores.length
 						: undefined;
 
-				// 과목 요약 생성
-				const subjectNames = plan.subjectContents?.map(sc => sc.subject) || [];
-				const title = subjectNames.length > 0
-					? (subjectNames.length <= 2
-						? subjectNames.join(', ')
-						: `${subjectNames[0]} 외 ${subjectNames.length - 1}개`)
-					: '학습 계획';
+				// 과목들 (할일이 아닌 항목 = displayColor가 'orange'가 아닌 항목)
+				const subjects = plan.subjectContents
+					?.filter(sc =>
+						sc.displayColor !== 'orange' &&
+						sc.subject &&
+						sc.subject.trim() !== ''
+					) || [];
 
-				// date를 string으로 확실히 변환 (dayjs 사용)
-				let dateStr: string;
-				if (typeof plan.date === 'string') {
-					dateStr = plan.date.split('T')[0] || plan.date;
-				} else if (plan.date) {
-					dateStr = dayjs(plan.date).format('YYYY-MM-DD');
-				} else {
-					dateStr = dayjs().format('YYYY-MM-DD');
+				// 할일들 (displayColor가 'orange'이거나, subject가 비어있고 planContent가 있는 항목)
+				const todos = plan.subjectContents
+					?.filter(sc =>
+						sc.displayColor === 'orange' ||
+						((!sc.subject || sc.subject.trim() === '') && sc.planContent && sc.planContent.trim() !== '')
+					) || [];
+
+				// 1. 과목 그룹 이벤트 생성 (과목이 1개 이상일 때)
+				if (subjects.length > 0) {
+					const subjectNames = subjects.map(sc => sc.subject);
+					const subjectTitle = subjectNames.length <= 2
+						? subjectNames.join(', ')
+						: `${subjectNames[0]} 외 ${subjectNames.length - 1}개`;
+
+					events.push({
+						id: `${plan.id}-subjects`,
+						title: subjectTitle,
+						date: dateStr,
+						backgroundColor: 'var(--color-primary-500)',
+						borderColor: 'var(--color-primary-600)',
+						extendedProps: {
+							monthlyPlanId: plan.id,
+							subjectCount: subjects.length,
+							averageAttitudeScore: averageScore,
+							eventType: 'subjects'
+						},
+					});
 				}
 
-				return {
-					id: plan.id,
-					title,
-					date: dateStr,
-					backgroundColor: 'var(--color-primary-500)',
-					borderColor: 'var(--color-primary-600)',
-					extendedProps: {
-						monthlyPlanId: plan.id,
-						subjectCount,
-						averageAttitudeScore: averageScore,
-					},
-				};
+				// 2. 할일 개별 이벤트 생성 (각 할일마다 1개씩)
+				todos.forEach((todo) => {
+					const todoTitle = todo.planContent && todo.planContent.length > 20
+						? todo.planContent.substring(0, 20) + '...'
+						: todo.planContent || '할일';
+
+					events.push({
+						id: `${plan.id}-todo-${todo.id}`,
+						title: todoTitle,
+						date: dateStr,
+						backgroundColor: '#FF9800',
+						borderColor: '#F57C00',
+						extendedProps: {
+							monthlyPlanId: plan.id,
+							todoId: todo.id,
+							eventType: 'todo'
+						},
+					});
+				});
 			});
+
+			return events;
 		},
 		[]
 	);
@@ -339,7 +409,8 @@ export default function MonthlyPlanning({
 
 		// 탭에 따라 다른 모달 열기
 		if (selectedTab === 'monthly') {
-			setIsMonthlyModalOpen(true);
+			// 월간 탭에서는 모달 선택 다이얼로그 열기
+			setIsSelectModalTypeOpen(true);
 		} else if (selectedTab === 'daily') {
 			setIsDailyModalOpen(true);
 		}
@@ -348,7 +419,7 @@ export default function MonthlyPlanning({
 	/**
 	 * 이벤트 클릭 핸들러 - 기존 계획 수정
 	 */
-	const handleEventClick = (monthlyPlanId: string, date: string) => {
+	const handleEventClick = (monthlyPlanId: string, date: string, eventType?: 'subjects' | 'todo') => {
 		const plan = plansHandler.data.find((p) => p.id === monthlyPlanId);
 
 		setSelectedDate(date);
@@ -356,7 +427,15 @@ export default function MonthlyPlanning({
 
 		// 현재 선택된 탭에 따라 모달 열기
 		if (selectedTab === 'monthly') {
-			setIsMonthlyModalOpen(true);
+			// eventType에 따라 다른 모달 열기
+			if (eventType === 'todo') {
+				setIsTodoModalOpen(true);
+			} else if (eventType === 'subjects') {
+				setIsMonthlyModalOpen(true);
+			} else {
+				// eventType이 없으면 선택 다이얼로그 열기 (하위 호환성)
+				setIsSelectModalTypeOpen(true);
+			}
 		} else if (selectedTab === 'daily') {
 			setIsDailyModalOpen(true);
 		}
@@ -519,21 +598,34 @@ export default function MonthlyPlanning({
 						</TabsList>
 
 						<TabsContent value="monthly" className="space-y-4 mt-4">
-							<div className="flex items-center justify-between">
+							<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 								<p className="text-xs sm:text-sm text-gray-600">
 									달력에서 날짜를 클릭하여 월간 과목 계획을 작성하세요.
 								</p>
-								<Button
-									onClick={handleCopyFromRoadmap}
-									disabled={isCopyingFromRoadmap || !currentMonth}
-									variant="outline"
-									size="sm"
-									className="flex items-center gap-2 border-primary-600 text-primary-600 hover:bg-primary-50"
-								>
-									<Download className="h-4 w-4" />
-									<span className="hidden sm:inline">학습 로드맵에서 가져오기</span>
-									<span className="sm:hidden">가져오기</span>
-								</Button>
+								<div className="flex flex-wrap gap-2">
+									<Button
+										onClick={handleCopyFromRoadmap}
+										disabled={isCopyingFromRoadmap || !currentMonth}
+										variant="outline"
+										size="sm"
+										className="flex items-center gap-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+									>
+										<Download className="h-4 w-4" />
+										<span className="hidden sm:inline">과목별 학습</span>
+										<span className="sm:hidden">과목</span>
+									</Button>
+									<Button
+										onClick={handleCopyTodos}
+										disabled={isCopyingFromRoadmap || !currentMonth}
+										variant="outline"
+										size="sm"
+										className="flex items-center gap-2 border-orange-600 text-orange-600 hover:bg-orange-50"
+									>
+										<Download className="h-4 w-4" />
+										<span className="hidden sm:inline">할일</span>
+										<span className="sm:hidden">할일</span>
+									</Button>
+								</div>
 							</div>
 							<MonthlyCalendar
 								events={convertToCalendarEvents(getFilteredData())}
@@ -572,19 +664,6 @@ export default function MonthlyPlanning({
 						</TabsContent>
 
 						<TabsContent value="daily" className="space-y-4 mt-4">
-							<div className="flex items-center justify-end mb-4">
-								<Button
-									disabled={true}
-									variant="outline"
-									size="sm"
-									className="flex items-center gap-2 border-gray-400 text-gray-400"
-									title="준비 중입니다"
-								>
-									<Download className="h-4 w-4" />
-									<span className="hidden sm:inline">주간에서 가져오기 (준비 중)</span>
-									<span className="sm:hidden">가져오기</span>
-								</Button>
-							</div>
 							<DailyPlanView
 								selectedDate={selectedDailyDate}
 								sessionId={sessionId || ''}
@@ -607,6 +686,16 @@ export default function MonthlyPlanning({
 				availableSubjects={[]}
 			/>
 
+			{/* 할일 추가 모달 */}
+			<TodoPlanModal
+				isOpen={isTodoModalOpen}
+				onClose={() => setIsTodoModalOpen(false)}
+				onSave={handleSave}
+				onDelete={deleteMonthlyPlan}
+				selectedDate={selectedDate}
+				existingPlan={selectedPlan}
+			/>
+
 			{/* 일일 학습 상세 모달 */}
 			<DailyStudyDetailModal
 				isOpen={isDailyModalOpen}
@@ -617,6 +706,48 @@ export default function MonthlyPlanning({
 				existingPlan={selectedPlan}
 				subjectStudies={[]}
 			/>
+
+			{/* 모달 선택 다이얼로그 */}
+			<AlertDialog open={isSelectModalTypeOpen} onOpenChange={setIsSelectModalTypeOpen}>
+				<AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
+					<AlertDialogHeader>
+						<AlertDialogTitle className="text-secondary-600">
+							추가할 항목을 선택하세요
+						</AlertDialogTitle>
+						<AlertDialogDescription>
+							과목별 학습 계획 또는 할일 중 선택하여 추가할 수 있습니다.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<div className="flex flex-col gap-2 py-4">
+						<Button
+							onClick={() => {
+								setIsSelectModalTypeOpen(false);
+								setIsMonthlyModalOpen(true);
+							}}
+							className="w-full"
+						>
+							📚 과목별 학습 추가
+						</Button>
+						<Button
+							onClick={() => {
+								setIsSelectModalTypeOpen(false);
+								setIsTodoModalOpen(true);
+							}}
+							className="w-full bg-orange-600 hover:bg-orange-700"
+						>
+							📋 할일 추가
+						</Button>
+					</div>
+					<AlertDialogFooter>
+						<Button
+							variant="outline"
+							onClick={() => setIsSelectModalTypeOpen(false)}
+						>
+							취소
+						</Button>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 
 			{/* 학습 로드맵 복사 중 로딩 오버레이 */}
 			{isCopyingFromRoadmap && (

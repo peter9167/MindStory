@@ -14,7 +14,8 @@ export interface SubjectContent {
 	learningContent?: string; // 학습 내용
 	allocatedDuration?: number | null; // 할당 시간 (분 단위)
 	sourceSubjectStudyId?: string; // 학습 로드맵의 DailySubjectStudy ID
-	sourceRoadmapOtherPlanId?: string; // 학습 로드맵의 RoadmapOtherPlan ID
+	sourceRoadmapOtherPlanId?: string; // 학습 로드맵의 RoadmapOtherPlan ID (할일)
+	displayColor?: 'primary' | 'orange' | 'yellow'; // 달력 표시 색상
 	planContent?: string; // 그 밖에 공부 외의 계획 - 계획 내용
 	expectedPeriodStartDate?: Date | null; // 예상 시작일
 	expectedPeriodEndDate?: Date | null; // 예상 종료일
@@ -85,8 +86,10 @@ export interface DailyPlan {
 	subject: string;
 	textbook?: string | null;
 	learningContent?: string | null;
-	allocatedDuration?: number | null; // 할당 시간 (분 단위)
+	startTime?: number | null; // 시작 시간 (자정부터 경과 분)
+	endTime?: number | null; // 종료 시간 (자정부터 경과 분)
 	executionOrder?: number | null;
+	numberScore?: number | null; // 숫자 (1-9)
 	progress?: number | null; // 1-9
 	selfStudyStory?: string | null;
 	coreTalk?: string | null;
@@ -142,7 +145,9 @@ export interface MonthlyPlanCalendarEvent {
 	borderColor?: string;
 	extendedProps?: {
 		monthlyPlanId: string;
-		subjectCount: number;
+		subjectCount?: number;
 		averageAttitudeScore?: number; // 학습태도 평균 점수
+		eventType?: 'subjects' | 'todo'; // 이벤트 타입 (과목 그룹 또는 할일)
+		todoId?: string; // 할일 ID (eventType이 'todo'일 때)
 	};
 }

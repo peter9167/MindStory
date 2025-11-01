@@ -395,6 +395,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                   focusItems: content.focusItems?.trim() || null,
                   achievementStrategy: content.achievementStrategy?.trim() || null,
                   thingsToGiveUp: content.thingsToGiveUp?.trim() || null,
+                  displayColor: content.displayColor || null,
                 }))
               });
             }

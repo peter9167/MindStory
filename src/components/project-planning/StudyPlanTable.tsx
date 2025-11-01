@@ -69,23 +69,21 @@ function DraggablePlanRow({
 	return (
 		<tr ref={setNodeRef} style={style} className={`hover ${isDragging ? 'z-50' : ''}`}>
 			{isEditMode && (
-				<td className="border-r border-border px-2 py-3 cursor-grab active:cursor-grabbing">
+				<td className="px-2 py-3 cursor-grab active:cursor-grabbing">
 					<div {...attributes} {...listeners}>
 						<GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
 					</div>
 				</td>
 			)}
 			{/* 과목 */}
-			<td className="border-r border-border px-2 py-3 first:border-l-0 rounded-bl-lg text-center">
+			<td className="px-2 py-3 text-center w-[100px]">
 				{isEditMode ? (
-					<div className="flex h-full">
-						<Input
-							value={plan.subject || ''}
-							onChange={(e) => onUpdate(plan.id, { subject: e.target.value })}
-							className="w-full flex-1 border-gray-300 rounded-md text-center"
-							placeholder="과목"
-						/>
-					</div>
+					<Input
+						value={plan.subject || ''}
+						onChange={(e) => onUpdate(plan.id, { subject: e.target.value })}
+						className="w-full text-center"
+						placeholder="과목"
+					/>
 				) : (
 					<span className="text-sm text-gray-900 font-medium">
 						{plan.subject}
@@ -94,12 +92,12 @@ function DraggablePlanRow({
 			</td>
 
 			{/* 학습 내용 */}
-			<td className="border-r border-border px-4 py-3 text-center">
+			<td className="px-4 py-3 text-center">
 				{isEditMode ? (
 					<Textarea
 						value={plan.learningContent || ''}
 						onChange={(e) => onUpdate(plan.id, { learningContent: e.target.value })}
-						className="w-full min-h-[80px] resize-none border-gray-300 rounded-md text-center"
+						className="w-full min-h-[80px] resize-none text-center"
 						placeholder="구체적인 학습 내용"
 					/>
 				) : (
@@ -110,12 +108,12 @@ function DraggablePlanRow({
 			</td>
 
 			{/* 도달 목표 */}
-			<td className="border-r border-border px-4 py-3 text-center">
+			<td className="px-4 py-3 text-center">
 				{isEditMode ? (
 					<Textarea
 						value={plan.targetGoal || ''}
 						onChange={(e) => onUpdate(plan.id, { targetGoal: e.target.value })}
-						className="w-full min-h-[80px] resize-none border-gray-300 rounded-md text-center"
+						className="w-full min-h-[80px] resize-none text-center"
 						placeholder="달성하고자 하는 목표"
 					/>
 				) : (
@@ -126,12 +124,12 @@ function DraggablePlanRow({
 			</td>
 
 			{/* 활용 자원 */}
-			<td className="border-r border-border px-4 py-3 text-center">
+			<td className="px-4 py-3 text-center">
 				{isEditMode ? (
 					<Textarea
 						value={plan.resources || ''}
 						onChange={(e) => onUpdate(plan.id, { resources: e.target.value })}
-						className="w-full min-h-[80px] resize-none border-gray-300 rounded-md text-center"
+						className="w-full min-h-[80px] resize-none text-center"
 						placeholder="교재, 도구 등"
 					/>
 				) : (
@@ -141,10 +139,10 @@ function DraggablePlanRow({
 				)}
 			</td>
 
-{/* 예상시간 */}
-			<td className="border-r border-border px-4 py-3 text-center">
+			{/* 예상시간 */}
+			<td className="px-4 py-3 text-center">
 				{isEditMode ? (
-					<div className="rounded-md flex justify-center">
+					<div className="flex justify-center">
 						<HoursTimePicker
 							date={parseMinutesToDate(plan.expectedHours)}
 							setDate={(newDate) => onUpdate(plan.id, { expectedHours: newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null })}
@@ -163,7 +161,7 @@ function DraggablePlanRow({
 			</td>
 
 			{/* 확인 */}
-			<td className={`px-4 py-3 text-center ${isEditMode ? 'border-r border-border' : ''}`}>
+			<td className="px-4 py-3 text-center w-[80px]">
 				{isEditMode ? (
 					<div className="flex items-center justify-center">
 						<Checkbox
@@ -185,16 +183,14 @@ function DraggablePlanRow({
 
 			{/* 액션 버튼 */}
 			{isEditMode && (
-				<td className="px-2 py-3 text-center">
-					<div className="flex justify-center">
-						<Button
-							onClick={() => onDelete(plan.id)}
-							size="sm"
-							className="bg-secondary-600 hover:bg-secondary-700"
-						>
-							<Trash2 className="h-3 w-3" />
-						</Button>
-					</div>
+				<td className="px-4 py-3 text-center w-[80px]">
+					<Button
+						onClick={() => onDelete(plan.id)}
+						size="sm"
+						className="bg-secondary-600 hover:bg-secondary-700"
+					>
+						<Trash2 className="h-4 w-4" />
+					</Button>
 				</td>
 			)}
 		</tr>
@@ -251,37 +247,37 @@ export default function StudyPlanTable({
 						<col className="w-[4%]" />
 						{isEditMode && <col className="w-[4%]" />}
 					</colgroup>
-					<thead>
-						<tr className="bg-gray-50">
+					<thead className="bg-gray-50 border-b">
+						<tr>
 							{isEditMode && (
 								<th className="w-[50px]"></th>
 							)}
-							<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900 rounded-l-lg">
+							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
 								과목 <span className="text-red-500">*</span>
 							</th>
-							<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
+							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
 								학습 내용 <span className="text-red-500">*</span>
 							</th>
-							<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
+							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
 								도달 목표 <span className="text-red-500">*</span>
 							</th>
-							<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
+							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
 								활용 자원 <span className="text-red-500">*</span>
 							</th>
-							<th className="border-r border-border px-4 py-3 text-center text-sm font-semibold text-gray-900">
+							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
 								예상시간 <span className="text-red-500">*</span>
 							</th>
-							<th className={`px-4 py-3 text-center text-sm font-semibold text-gray-900 ${isEditMode ? 'border-r border-border' : 'rounded-tr-lg'}`}>
+							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
 								확인
 							</th>
 							{isEditMode && (
-								<th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 rounded-lg">
-									액션
+								<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+									작업
 								</th>
 							)}
 						</tr>
 					</thead>
-					<tbody>
+					<tbody className="bg-white divide-y divide-gray-200">
 						{items.length === 0 ? (
 							<tr>
 								<td colSpan={isEditMode ? 9 : 7} className="px-4 py-8 text-center text-gray-500">

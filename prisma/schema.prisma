@@ -467,6 +467,7 @@ model SubjectContent {
   allocatedDuration        Int?        @map("allocated_duration")
   sourceSubjectStudyId     String?     @map("source_subject_study_id") @db.Uuid
   sourceRoadmapOtherPlanId String?     @map("source_roadmap_other_plan_id") @db.Uuid
+  displayColor             String?     @map("display_color") @db.VarChar(20)
   planContent              String?     @map("plan_content")
   expectedPeriodStartDate  DateTime?   @map("expected_period_start_date") @db.Date
   expectedPeriodEndDate    DateTime?   @map("expected_period_end_date") @db.Date
@@ -519,8 +520,10 @@ model DailyPlan {
   subject            String                 @db.VarChar(100)
   textbook           String?                @db.VarChar(200)
   learningContent    String?                @map("learning_content")
-  allocatedDuration  Int?                   @map("allocated_duration")
+  startTime          Int?                   @map("start_time")
+  endTime            Int?                   @map("end_time")
   executionOrder     Int?                   @map("execution_order") @db.SmallInt
+  numberScore        Int?                   @map("number_score") @db.SmallInt
   progress           Int?                   @db.SmallInt
   selfStudyStory     String?                @map("self_study_story")
   coreTalk           String?                @map("core_talk")

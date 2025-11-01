@@ -9,7 +9,6 @@ import { CheckCircle, Plus, Trash2 } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useDraggableTable } from '@/hooks/useDraggableTable';
-import { useEffect } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
@@ -27,7 +26,7 @@ interface ProjectGoalTableProps {
 	onUpdate: (id: string, updates: Partial<ProjectGoal>) => void;
 	onDelete: (id: string) => void;
 	onAdd: () => void;
-	onReorder?: (items: ProjectGoal[]) => void;
+	onReorder?: (data: ProjectGoal[]) => void;
 }
 
 // 드래그 가능한 테이블 행 컴포넌트
@@ -100,7 +99,7 @@ function DraggableGoalRow({
 
 			<td className="px-4 py-3 text-center w-[80px]">
 				{isEditMode ? (
-					<div className="flex items-center justify-center">
+					<div className="flex data-center justify-center">
 						<Checkbox
 							checked={goal.confirmed}
 							onCheckedChange={(checked) => onUpdate(goal.id, { confirmed: !!checked })}
@@ -108,7 +107,7 @@ function DraggableGoalRow({
 						/>
 					</div>
 				) : (
-					<div className="flex items-center justify-center">
+					<div className="flex data-center justify-center">
 						{goal.confirmed ? (
 							<CheckCircle className="w-5 h-5 text-green-500" />
 						) : (
@@ -141,7 +140,7 @@ export default function ProjectGoalTable({
 	onAdd,
 	onReorder
 }: ProjectGoalTableProps) {
-	const { items, handleDragEnd, updateItems } = useDraggableTable(data, onReorder);
+	const { handleDragEnd } = useDraggableTable(data, onReorder);
 
 	const sensors = useSensors(
 		useSensor(PointerSensor),
@@ -150,20 +149,15 @@ export default function ProjectGoalTable({
 		})
 	);
 
-	// data가 변경되면 items 업데이트
-	useEffect(() => {
-		updateItems(data);
-	}, [data, updateItems]);
-
 	return (
 		<div className="space-y-3 sm:space-y-4">
-			<div className="flex items-center justify-between">
+			<div className="flex data-center justify-between">
 				<h4 className="text-sm sm:text-base font-medium text-gray-800">프로젝트 목표</h4>
 				{isEditMode && (
 					<Button
 						onClick={onAdd}
 						size="sm"
-						className="flex items-center space-x-1"
+						className="flex data-center space-x-1"
 					>
 						<Plus className="h-3 w-3" />
 						<span>목표 추가</span>
@@ -202,7 +196,7 @@ export default function ProjectGoalTable({
 						</thead>
 
 						<tbody className="bg-white divide-y divide-gray-200">
-							{items.length === 0 ? (
+							{data.length === 0 ? (
 								<tr>
 									{isEditMode && <td className="px-2 py-8"></td>}
 									<td className="px-4 py-8 text-center"></td>
@@ -214,10 +208,10 @@ export default function ProjectGoalTable({
 								</tr>
 							) : (
 								<SortableContext
-									items={items.map(item => item.id)}
+									items={data.map(item => item.id)}
 									strategy={verticalListSortingStrategy}
 								>
-									{items.map((goal) => (
+									{data.map((goal) => (
 										<DraggableGoalRow
 											key={goal.id}
 											goal={goal}
@@ -235,12 +229,12 @@ export default function ProjectGoalTable({
 
 			{/* 모바일 카드 뷰 */}
 			<div className="block lg:hidden space-y-3 sm:space-y-4">
-				{items.length === 0 ? (
+				{data.length === 0 ? (
 					<div className="text-center py-8 text-gray-500">
 						{isEditMode ? '목표 추가 버튼을 클릭하여 프로젝트 목표를 추가하세요.' : '등록된 목표가 없습니다.'}
 					</div>
 				) : (
-					items.map((goal) => (
+					data.map((goal) => (
 						<div key={goal.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
 							{/* 카테고리 */}
 							<div>
@@ -283,7 +277,7 @@ export default function ProjectGoalTable({
 							</div>
 
 							{/* 확인 */}
-							<div className="flex items-center justify-between p-2 sm:p-3 bg-gray-50 rounded-md">
+							<div className="flex data-center justify-between p-2 sm:p-3 bg-gray-50 rounded-md">
 								<Label className="text-xs sm:text-sm font-medium text-gray-700">확인</Label>
 								{isEditMode ? (
 									<Checkbox
@@ -318,9 +312,9 @@ export default function ProjectGoalTable({
 				)}
 			</div>
 
-			{items.length > 0 && (
+			{data.length > 0 && (
 				<div className="text-sm text-gray-500 text-right">
-					총 {items.length}개의 목표
+					총 {data.length}개의 목표
 				</div>
 			)}
 		</div>

@@ -293,6 +293,7 @@ export function validateRoadmapOtherPlans(items: RoadmapOtherPlan[]): {
 	};
 }
 
+
 // ==================== 기존 호환성 유지 ====================
 
 export interface LearningRoadmapData {

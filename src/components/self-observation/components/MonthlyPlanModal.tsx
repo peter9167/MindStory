@@ -50,17 +50,25 @@ export default function MonthlyPlanModal({
   // 기존 계획 또는 학습 로드맵 과목 로드
   useEffect(() => {
     if (existingPlan && existingPlan.subjectContents) {
-      // 기존 계획이 있으면 모든 필드를 유지하면서 로드
-      const loadedSubjects = existingPlan.subjectContents.map((sc) => ({
-        id: sc.id,
-        subject: sc.subject,
-        textbook: sc.textbook,
-        learningContent: sc.learningContent,
-        startTime: sc.startTime,
-        endTime: sc.endTime,
-        sourceSubjectStudyId: sc.sourceSubjectStudyId,
-      }));
-      setSubjects(loadedSubjects);
+      // 기존 계획이 있으면 과목만 로드 (할일 제외: displayColor가 'orange'가 아닌 항목만)
+      const loadedSubjects = existingPlan.subjectContents
+        .filter((sc) => sc.displayColor !== 'orange' && sc.subject && sc.subject.trim() !== '')
+        .map((sc) => ({
+          id: sc.id,
+          subject: sc.subject,
+          textbook: sc.textbook,
+          learningContent: sc.learningContent,
+          startTime: sc.startTime,
+          endTime: sc.endTime,
+          sourceSubjectStudyId: sc.sourceSubjectStudyId,
+        }));
+
+      // 과목이 없으면 빈 과목 1개로 시작
+      if (loadedSubjects.length === 0) {
+        setSubjects([{ id: uuidv4(), subject: '' }]);
+      } else {
+        setSubjects(loadedSubjects);
+      }
     } else if (availableSubjects.length > 0) {
       // 새 계획이면 학습 로드맵의 과목들을 자동 로드
       const autoLoadedSubjects = availableSubjects.map((subject) => ({
@@ -103,31 +111,40 @@ export default function MonthlyPlanModal({
   const handleSave = () => {
     const filteredSubjects = subjects.filter((s) => s.subject.trim() !== '');
 
-    // 과목이 0개면 계획 전체 삭제
-    if (filteredSubjects.length === 0) {
+    const planId = existingPlan?.id || uuidv4();
+
+    // 기존 할일 항목 유지 (displayColor가 'orange'인 항목)
+    const existingTodos = existingPlan?.subjectContents?.filter(
+      (sc) => sc.displayColor === 'orange'
+    ) || [];
+
+    // 과목이 0개이고 할일도 0개면 계획 전체 삭제
+    if (filteredSubjects.length === 0 && existingTodos.length === 0) {
       if (existingPlan && onDelete) {
-        toast.success('모든 과목이 삭제되어 계획이 제거되었습니다.');
+        toast.success('모든 항목이 삭제되어 계획이 제거되었습니다.');
         onDelete(existingPlan.id);
       }
       onClose();
       return;
     }
 
-    const planId = existingPlan?.id || uuidv4();
-
     onSave({
       id: planId,
       date: selectedDate,
-      subjectContents: filteredSubjects.map((s) => ({
-        id: s.id,
-        monthlyPlanId: planId,
-        subject: s.subject,
-        textbook: s.textbook || null,
-        learningContent: s.learningContent || null,
-        startTime: s.startTime ?? null,
-        endTime: s.endTime ?? null,
-        sourceSubjectStudyId: s.sourceSubjectStudyId || null,
-      })),
+      subjectContents: [
+        ...filteredSubjects.map((s) => ({
+          id: s.id,
+          monthlyPlanId: planId,
+          subject: s.subject,
+          textbook: s.textbook || null,
+          learningContent: s.learningContent || null,
+          startTime: s.startTime ?? null,
+          endTime: s.endTime ?? null,
+          sourceSubjectStudyId: s.sourceSubjectStudyId || null,
+          displayColor: 'primary' as const,
+        })),
+        ...existingTodos, // 기존 할일 유지
+      ],
     });
 
     onClose();

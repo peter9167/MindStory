@@ -9,7 +9,7 @@ import dayjs, { parseDateString, formatDateString } from '@/utils/dayjs';
 interface MonthlyCalendarProps {
 	events: MonthlyPlanCalendarEvent[];
 	onDateClick: (date: string) => void;
-	onEventClick: (monthlyPlanId: string, date: string) => void;
+	onEventClick: (monthlyPlanId: string, date: string, eventType?: 'subjects' | 'todo') => void;
 	onCopyEvent?: (monthlyPlanId: string, targetDates: string[]) => void;
 	onViewChange?: (start: Date, end: Date) => void;
 	isEditMode: boolean;
@@ -35,10 +35,11 @@ export default function MonthlyCalendar({
 	const handleEventClick = (clickInfo: any) => {
 		const event = clickInfo.event;
 		const monthlyPlanId = event.extendedProps?.monthlyPlanId;
+		const eventType = event.extendedProps?.eventType;
 		const date = event.startStr; // YYYY-MM-DD
 
 		if (monthlyPlanId) {
-			onEventClick(monthlyPlanId, date);
+			onEventClick(monthlyPlanId, date, eventType);
 		}
 	};
 

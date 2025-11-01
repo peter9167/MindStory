@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import HoursTimePicker from '@/components/ui/hours-time-picker';
+import SimpleTimeSelector from '@/components/ui/simple-time-selector';
 import { Input } from '@/components/ui/input';
 import {
 	Select,
@@ -20,7 +20,7 @@ import {
 	TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { parseMinutesToDate, formatMinutesToDuration } from '@/lib/time-utils';
+import { formatMinutesToTimeString } from '@/lib/time-utils';
 import type { DailyPlan } from '@/types/monthly-plan';
 import { FileText, Plus, Trash2, GripVertical } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
@@ -88,7 +88,7 @@ function DraggableDailyPlanRow({
 						value={plan.subject}
 						onChange={(e) => onUpdatePlan(plan.id, 'subject', e.target.value)}
 						placeholder="과목"
-						className="w-14"
+						className="min-w-[80px]"
 					/>
 				) : (
 					<span>{plan.subject}</span>
@@ -125,47 +125,50 @@ function DraggableDailyPlanRow({
 				)}
 			</TableCell>
 
-			{/* 할당 시간 */}
+			{/* 학습 시간 */}
 			<TableCell>
 				{isEditMode ? (
 					<div className="flex justify-center">
-						<HoursTimePicker
-							date={parseMinutesToDate(plan.allocatedDuration)}
-							setDate={(newDate) => {
-								const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
-								onUpdatePlan(plan.id, 'allocatedDuration', minutes);
-							}}
+						<SimpleTimeSelector
+							startTime={plan.startTime ?? null}
+							endTime={plan.endTime ?? null}
+							onStartTimeChange={(time) => onUpdatePlan(plan.id, 'startTime', time)}
+							onEndTimeChange={(time) => onUpdatePlan(plan.id, 'endTime', time)}
 						/>
 					</div>
 				) : (
 					<div className="text-center text-sm">
-						{plan.allocatedDuration !== null ? formatMinutesToDuration(plan.allocatedDuration) : '-'}
+						{plan.startTime !== null && plan.endTime !== null
+							? `${formatMinutesToTimeString(plan.startTime)} ~ ${formatMinutesToTimeString(plan.endTime)}`
+							: '-'}
 					</div>
 				)}
 			</TableCell>
 
-			{/* 진행도 (1-9) */}
+			{/* 숫자 */}
 			<TableCell>
 				{isEditMode ? (
-					<Select
-						value={plan.progress?.toString() || ''}
-						onValueChange={(value) =>
-							onUpdatePlan(plan.id, 'progress', value ? parseInt(value) : null)
-						}
-					>
-						<SelectTrigger className="w-[70px]">
-							<SelectValue placeholder="-" />
-						</SelectTrigger>
-						<SelectContent>
-							{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((score) => (
-								<SelectItem key={score} value={score.toString()}>
-									{score}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+					<div className="flex justify-center">
+						<Select
+							value={plan.numberScore?.toString() || ''}
+							onValueChange={(value) => onUpdatePlan(plan.id, 'numberScore', value ? parseInt(value) : null)}
+						>
+							<SelectTrigger className="h-9 w-[65px]">
+								<SelectValue placeholder="-" />
+							</SelectTrigger>
+							<SelectContent>
+								{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((score) => (
+									<SelectItem key={score} value={score.toString()}>
+										{score}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</div>
 				) : (
-					<span>{plan.progress || '-'}</span>
+					<div className="text-center text-sm">
+						{plan.numberScore ?? '-'}
+					</div>
 				)}
 			</TableCell>
 
@@ -209,6 +212,16 @@ export default function DailyPlanCard({
 	onReorder,
 	isEditMode = true,
 }: DailyPlanCardProps) {
+	// 학습 태도 항목 정의
+	const learningAttitudes = [
+		{ key: 'previewScore', label: '예습' },
+		{ key: 'noteScore', label: '필기' },
+		{ key: 'reviewScore', label: '복습' },
+		{ key: 'understandingScore', label: '이해' },
+		{ key: 'memoryScore', label: '기억' },
+		{ key: 'mediaScore', label: '미디어' },
+	];
+
 	// 센서 설정
 	const sensors = useSensors(
 		useSensor(PointerSensor),
@@ -268,6 +281,50 @@ export default function DailyPlanCard({
 				</div>
 			</CardHeader>
 			<CardContent>
+				{/* 학습 태도 점수 입력 - 프로페셔널 대시보드 스타일 */}
+				{isEditMode && dailyPlans.length > 0 && (
+					<div className="mb-6 p-4 bg-white rounded-lg border border-gray-200 shadow-sm">
+						{/* 헤더 */}
+						<div className="flex items-center gap-2 mb-3">
+							<div className="flex items-center gap-2">
+								<div className="w-1 h-5 bg-primary-600 rounded-full" />
+								<h3 className="text-sm font-semibold text-gray-800">학습 태도</h3>
+							</div>
+							<span className="text-xs text-gray-500">(1-5점)</span>
+						</div>
+
+						{/* 점수 입력 */}
+						<div className="flex items-center justify-center flex-wrap gap-3">
+							{learningAttitudes.map((attitude) => (
+								<div key={attitude.key} className="flex items-center gap-2">
+									<label className="text-xs font-medium text-gray-700 px-2 py-0.5 bg-gray-100 rounded">
+										{attitude.label}
+									</label>
+									<Select
+										value={dailyPlans.length > 0 && dailyPlans[0] ? ((dailyPlans[0][attitude.key as keyof DailyPlan] as number)?.toString() || '') : ''}
+										onValueChange={(value) => {
+											dailyPlans.forEach(plan => {
+												onUpdatePlan(plan.id, attitude.key, value ? parseInt(value) : null);
+											});
+										}}
+									>
+										<SelectTrigger className="h-9 w-[65px] hover:border-primary-400 transition-colors">
+											<SelectValue placeholder="-" />
+										</SelectTrigger>
+										<SelectContent>
+											{[1, 2, 3, 4, 5].map((score) => (
+												<SelectItem key={score} value={score.toString()}>
+													{score}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+								</div>
+							))}
+						</div>
+					</div>
+				)}
+
 				{dailyPlans.length > 0 ? (
 					<>
 						{/* 데스크톱 테이블 뷰 */}
@@ -285,8 +342,8 @@ export default function DailyPlanCard({
 											<TableHead className="min-w-[100px]">과목</TableHead>
 											<TableHead className="min-w-[120px]">교재명(출판사)</TableHead>
 											<TableHead className="min-w-[150px]">학습내용</TableHead>
-											<TableHead className="min-w-[180px]">할당 시간</TableHead>
-											<TableHead className="min-w-[80px]">진행도 (1-9)</TableHead>
+											<TableHead className="min-w-[200px]">학습 시간</TableHead>
+											<TableHead className="w-[80px]">숫자</TableHead>
 											<TableHead className="w-[70px]">상세</TableHead>
 											{isEditMode && <TableHead className="w-[50px]" />}
 										</TableRow>
@@ -340,7 +397,6 @@ export default function DailyPlanCard({
 													value={plan.subject}
 													onChange={(e) => onUpdatePlan(plan.id, 'subject', e.target.value)}
 													placeholder="과목"
-													className="w-14"
 												/>
 											) : (
 												<div className="text-sm">{plan.subject}</div>
@@ -378,35 +434,34 @@ export default function DailyPlanCard({
 											)}
 										</div>
 
-										{/* 할당 시간 */}
+										{/* 학습 시간 */}
 										<div>
-											<label className="text-xs text-gray-600 block mb-1">할당 시간</label>
+											<label className="text-xs text-gray-600 block mb-1">학습 시간</label>
 											{isEditMode ? (
-												<HoursTimePicker
-													date={parseMinutesToDate(plan.allocatedDuration)}
-													setDate={(newDate) => {
-														const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
-														onUpdatePlan(plan.id, 'allocatedDuration', minutes);
-													}}
+												<SimpleTimeSelector
+													startTime={plan.startTime ?? null}
+													endTime={plan.endTime ?? null}
+													onStartTimeChange={(time) => onUpdatePlan(plan.id, 'startTime', time)}
+													onEndTimeChange={(time) => onUpdatePlan(plan.id, 'endTime', time)}
 												/>
 											) : (
 												<div className="text-sm">
-													{plan.allocatedDuration !== null ? formatMinutesToDuration(plan.allocatedDuration) : '-'}
+													{plan.startTime !== null && plan.endTime !== null
+														? `${formatMinutesToTimeString(plan.startTime)} ~ ${formatMinutesToTimeString(plan.endTime)}`
+														: '-'}
 												</div>
 											)}
 										</div>
 
-										{/* 진행도 */}
+										{/* 숫자 */}
 										<div>
-											<label className="text-xs text-gray-600 block mb-1">진행도 (1-9)</label>
+											<label className="text-xs text-gray-600 block mb-1">숫자</label>
 											{isEditMode ? (
 												<Select
-													value={plan.progress?.toString() || ''}
-													onValueChange={(value) =>
-														onUpdatePlan(plan.id, 'progress', value ? parseInt(value) : null)
-													}
+													value={plan.numberScore?.toString() || ''}
+													onValueChange={(value) => onUpdatePlan(plan.id, 'numberScore', value ? parseInt(value) : null)}
 												>
-													<SelectTrigger>
+													<SelectTrigger className="h-9 w-full">
 														<SelectValue placeholder="-" />
 													</SelectTrigger>
 													<SelectContent>
@@ -418,7 +473,7 @@ export default function DailyPlanCard({
 													</SelectContent>
 												</Select>
 											) : (
-												<div className="text-sm">{plan.progress || '-'}</div>
+												<div className="text-sm">{plan.numberScore ?? '-'}</div>
 											)}
 										</div>
 

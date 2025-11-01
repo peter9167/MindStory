@@ -38,13 +38,13 @@ export default function DailyPlanDetailModal({
 					{/* 마인드스토리 */}
 					<div className="space-y-2">
 						<Label htmlFor="selfStudyStory" className="text-sm font-medium">
-							마인드스토리
+							SSS
 						</Label>
 						<Textarea
 							id="selfStudyStory"
 							value={plan.selfStudyStory || ''}
 							onChange={(e) => onUpdate('selfStudyStory', e.target.value)}
-							placeholder="마인드스토리를 입력하세요..."
+							placeholder="공부 내용 요약하여 정리하기"
 							rows={4}
 							className="resize-none"
 						/>
@@ -59,7 +59,7 @@ export default function DailyPlanDetailModal({
 							id="coreTalk"
 							value={plan.coreTalk || ''}
 							onChange={(e) => onUpdate('coreTalk', e.target.value)}
-							placeholder="핵심 talk를 입력하세요..."
+							placeholder="핵심 talk 입력"
 							rows={8}
 							className="resize-none"
 						/>
@@ -68,13 +68,13 @@ export default function DailyPlanDetailModal({
 					{/* 메타인지 학습회고 */}
 					<div className="space-y-2">
 						<Label htmlFor="reflection" className="text-sm font-medium">
-							메타인지 학습회고
+							메타인지 성찰
 						</Label>
 						<Textarea
 							id="reflection"
 							value={plan.reflection || ''}
 							onChange={(e) => onUpdate('reflection', e.target.value)}
-							placeholder="메타인지 학습회고를 입력하세요..."
+							placeholder="공부하면서 느낌, 다짐, 각오 등을 입력하세요."
 							rows={4}
 							className="resize-none"
 						/>

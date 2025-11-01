@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+
+<head>
+	<meta charset="utf-8" />
+	<meta content="width=device-width, initial-scale=1.0" name="viewport" />
+	<title>Korean Language Learning Activity Plan</title>
+	<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+	<link href="https://fonts.googleapis.com" rel="preconnect" />
+	<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+	<link
+		href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;700&amp;display=swap"
+		rel="stylesheet" />
+	<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+	<script>
+		tailwind.config = {
+			darkMode: "class",
+			theme: {
+				extend: {
+					colors: {
+						"primary": "#137fec",
+						"background-light": "#f6f7f8",
+						"background-dark": "#101922",
+					},
+					fontFamily: {
+						"display": ["Lexend", "Noto Sans KR", "sans-serif"]
+					},
+					borderRadius: {
+						"DEFAULT": "0.25rem",
+						"lg": "0.5rem",
+						"xl": "0.75rem",
+						"full": "9999px"
+					},
+				},
+			},
+		}
+	</script>
+	<style>
+		body {
+			-webkit-font-smoothing: antialiased;
+			-moz-osx-font-smoothing: grayscale;
+		}
+
+		@media print {
+			@page {
+				margin: 0;
+				size: A4;
+			}
+
+			html, body {
+				margin: 0 !important;
+				padding: 0 !important;
+			}
+
+			.no-print {
+				display: none !important;
+			}
+
+			.flex.flex-1 {
+				padding: 0 !important;
+			}
+
+			.layout-content-container {
+				padding: 0 !important;
+			}
+
+			body,
+			.layout-container {
+				background-color: #ffffff !important;
+			}
+		}
+
+		.writing-vertical-rl {
+			writing-mode: vertical-rl;
+		}
+	</style>
+</head>
+
+<body class="font-display bg-background-light dark:bg-background-dark">
+	<div class="relative flex min-h-screen w-full flex-col group/design-root">
+		<div class="layout-container flex h-full grow flex-col">
+			<div class="flex flex-1 justify-center py-8 px-4 sm:px-6 lg:px-8">
+				<div class="layout-content-container flex w-full flex-col items-center">
+					<header class="w-full max-w-4xl no-print mb-6 px-4">
+						<div class="flex flex-wrap items-center justify-between gap-4">
+							<div class="flex flex-col">
+								<h1 class="text-2xl font-bold text-[#111418] dark:text-white">Korean Learning Checklist
+								</h1>
+								<p class="text-sm text-[#617589] dark:text-gray-400">A printable checklist to track your
+									Korean studies.</p>
+							</div>
+							<button
+								class="flex h-10 min-w-[84px] cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-lg bg-primary px-4 text-sm font-bold text-white"
+								onclick="window.print()">
+								<span class="material-symbols-outlined text-base">print</span>
+								<span class="truncate">Print</span>
+							</button>
+						</div>
+					</header>
+					<main class="printable-area w-full max-w-4xl bg-white shadow-lg p-2"
+						style="width: 210mm; min-height: 297mm;">
+						<!-- Form 1 -->
+						<div class="mb-0.5">
+							<div class="flex justify-end mb-0">
+								<div class="flex items-end gap-2">
+									<label class="flex flex-col">
+
+									</label>
+								</div>
+							</div>
+							<div class="w-full border-collapse border border-black text-xs">
+								<div class="grid grid-cols-7 text-left font-bold border-b border-black">
+									<div class="border-r border-black text-[8px] leading-none"><span
+											class="bg-yellow-200 inline-block pl-1 pr-1 py-0.5">날짜</span></div>
+									<div class="border-r border-black text-[8px] leading-none"><span
+											class="bg-yellow-200 inline-block pl-1 pr-1 py-0.5">예습</span></div>
+									<div class="border-r border-black text-[8px] leading-none"><span
+											class="bg-yellow-200 inline-block pl-1 pr-1 py-0.5">필기</span></div>
+									<div class="border-r border-black text-[8px] leading-none"><span
+											class="bg-yellow-200 inline-block pl-1 pr-1 py-0.5">복습</span></div>
+									<div class="border-r border-black text-[8px] leading-none"><span
+											class="bg-yellow-200 inline-block pl-1 pr-1 py-0.5">이해</span></div>
+									<div class="border-r border-black text-[8px] leading-none"><span
+											class="bg-yellow-200 inline-block pl-1 pr-1 py-0.5">기억</span></div>
+									<div class="border-black text-[8px] leading-none"><span
+											class="bg-yellow-200 inline-block pl-1 pr-1 py-0.5">미디어</span></div>
+								</div>
+								<div class="flex border-b border-black bg-gray-100 font-bold leading-none">
+									<div class="flex flex-1 border-r border-black">
+										<div class="w-1/6 border-r border-black p-0 text-[8px] flex items-center justify-center  pl-1 pr-1 py-0.5"
+											style="font-family: 'Noto Sans KR', sans-serif;">과목</div>
+										<div class="flex-1 p-0 text-[8px] flex items-center justify-center  pl-1 pr-1 py-0.5"
+											style="font-family: 'Noto Sans KR', sans-serif;">내용
+										</div>
+									</div>
+									<div
+										class="w-16 border-r border-black flex items-center justify-center p-0 text-[8px] font-black">
+										?</div>
+									<div class="w-12 flex items-center justify-center p-0 text-[8px] font-black">✓</div>
+								</div>
+								<div class="flex min-h-[14px] border-b border-black">
+									<div class="flex flex-1 border-r border-black">
+										<div class="relative w-1/6 border-r border-black p-0">
+											<input
+												class="form-input absolute h-3 w-3 rounded border border-gray-400 text-[10px] text-center p-0 focus:ring-primary/50 focus:border-primary"
+												type="text" maxlength="2" />
+										</div>
+										<div class="flex-1 p-0"></div>
+									</div>
+									<div class="w-16 border-black flex items-center justify-center p-0">
+										<div class="grid grid-cols-5 gap-0 border-r border-black text-[8px] w-full">
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												1</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												2</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												3</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												4</div>
+											<div class="border-b border-black h-2 flex items-center justify-center">
+												5</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												6</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												7</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												8</div>
+											<div class="h-2 flex items-center justify-center border-r border-black h-2">9</div>
+										</div>
+									</div>
+									<div class="w-12 flex flex-col">
+										<div class="h-1/2 w-full border-b border-black"></div>
+										<div class="h-1/2 w-full"></div>
+									</div>
+								</div>
+								<div class="flex min-h-[14px] border-b border-black">
+									<div class="flex flex-1 border-r border-black">
+										<div class="relative w-1/6 border-r border-black p-0">
+											<input
+												class="form-input absolute  h-3 w-3 rounded border border-gray-400 text-[10px] text-center p-0 focus:ring-primary/50 focus:border-primary"
+												type="text" maxlength="2" />
+										</div>
+										<div class="flex-1 p-0"></div>
+									</div>
+									<div class="w-16 border-black flex items-center justify-center p-0">
+										<div class="grid grid-cols-5 gap-0 border-r border-black text-[8px] w-full">
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												1</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												2</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												3</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												4</div>
+											<div class="border-b border-black h-2 flex items-center justify-center">
+												5</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												6</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												7</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												8</div>
+											<div class="h-2 flex items-center justify-center border-r border-black h-2">9</div>
+										</div>
+									</div>
+									<div class="w-12 flex flex-col">
+										<div class="h-1/2 w-full border-b border-black"></div>
+										<div class="h-1/2 w-full"></div>
+									</div>
+								</div>
+								<div class="flex min-h-[14px] border-b border-black">
+									<div class="flex flex-1 border-r border-black">
+										<div class="relative w-1/6 border-r border-black p-0">
+											<input
+												class="form-input absolute  h-3 w-3 rounded border border-gray-400 text-[10px] text-center p-0 focus:ring-primary/50 focus:border-primary"
+												type="text" maxlength="2" />
+										</div>
+										<div class="flex-1 p-0"></div>
+									</div>
+									<div class="w-16 border-black flex items-center justify-center p-0">
+										<div class="grid grid-cols-5 gap-0 border-r border-black text-[8px] w-full">
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												1</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												2</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												3</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												4</div>
+											<div class="border-b border-black h-2 flex items-center justify-center">
+												5</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												6</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												7</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												8</div>
+											<div class="h-2 flex items-center justify-center border-r border-black h-2">9</div>
+										</div>
+									</div>
+									<div class="w-12 flex flex-col">
+										<div class="h-1/2 w-full border-b border-black"></div>
+										<div class="h-1/2 w-full"></div>
+									</div>
+								</div>
+								<div class="flex min-h-[14px] border-b border-black">
+									<div class="flex flex-1 border-r border-black">
+										<div class="relative w-1/6 border-r border-black p-0">
+											<input
+												class="form-input absolute  h-3 w-3 rounded border border-gray-400 text-[10px] text-center p-0 focus:ring-primary/50 focus:border-primary"
+												type="text" maxlength="2" />
+										</div>
+										<div class="flex-1 p-0"></div>
+									</div>
+									<div class="w-16 border-black flex items-center justify-center p-0">
+										<div class="grid grid-cols-5 gap-0 border-r border-black text-[8px] w-full">
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												1</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												2</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												3</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												4</div>
+											<div class="border-b border-black h-2 flex items-center justify-center">
+												5</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												6</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												7</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												8</div>
+											<div class="h-2 flex items-center justify-center border-r border-black h-2">9</div>
+										</div>
+									</div>
+									<div class="w-12 flex flex-col">
+										<div class="h-1/2 w-full border-b border-black"></div>
+										<div class="h-1/2 w-full"></div>
+									</div>
+								</div>
+								<div class="flex min-h-[14px] border-b border-black">
+									<div class="flex flex-1 border-r border-black">
+										<div class="relative w-1/6 border-r border-black p-0">
+											<input
+												class="form-input absolute  h-3 w-3 rounded border border-gray-400 text-[10px] text-center p-0 focus:ring-primary/50 focus:border-primary"
+												type="text" maxlength="2" />
+										</div>
+										<div class="flex-1 p-0"></div>
+									</div>
+									<div class="w-16 border-black flex items-center justify-center p-0">
+										<div class="grid grid-cols-5 gap-0 border-r border-black text-[8px] w-full">
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												1</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												2</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												3</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												4</div>
+											<div class="border-b border-black h-2 flex items-center justify-center">
+												5</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												6</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												7</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												8</div>
+											<div class="h-2 flex items-center justify-center border-r border-black h-2">9</div>
+										</div>
+									</div>
+									<div class="w-12 flex flex-col">
+										<div class="h-1/2 w-full border-b border-black"></div>
+										<div class="h-1/2 w-full"></div>
+									</div>
+								</div>
+								<div class="flex min-h-[14px] border-b border-black">
+									<div class="flex flex-1 border-r border-black">
+										<div class="relative w-1/6 border-r border-black p-0">
+											<input
+												class="form-input absolute  h-3 w-3 rounded border border-gray-400 text-[10px] text-center p-0 focus:ring-primary/50 focus:border-primary"
+												type="text" maxlength="2" />
+										</div>
+										<div class="flex-1 p-0"></div>
+									</div>
+									<div class="w-16 border-black flex items-center justify-center p-0">
+										<div class="grid grid-cols-5 gap-0 border-r border-black text-[8px] w-full">
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												1</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												2</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												3</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												4</div>
+											<div class="border-b border-black h-2 flex items-center justify-center">
+												5</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												6</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												7</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												8</div>
+											<div class="h-2 flex items-center justify-center border-r border-black h-2">9</div>
+										</div>
+									</div>
+									<div class="w-12 flex flex-col">
+										<div class="h-1/2 w-full border-b border-black"></div>
+										<div class="h-1/2 w-full"></div>
+									</div>
+								</div>
+								<div class="flex min-h-[14px]">
+									<div class="flex flex-1 border-r border-black">
+										<div class="relative w-1/6 border-r border-black p-0">
+											<input
+												class="form-input absolute  h-3 w-3 rounded border border-gray-400 text-[10px] text-center p-0 focus:ring-primary/50 focus:border-primary"
+												type="text" maxlength="2" />
+										</div>
+										<div class="flex-1 p-0"></div>
+									</div>
+									<div class="w-16 border-black flex items-center justify-center p-0">
+										<div class="grid grid-cols-5 gap-0 border-r border-black text-[8px] w-full">
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												1</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												2</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												3</div>
+											<div
+												class="border-r border-b border-black h-2 flex items-center justify-center">
+												4</div>
+											<div class="border-b border-black h-2 flex items-center justify-center">
+												5</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												6</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												7</div>
+											<div class="border-r border-black h-2 flex items-center justify-center">
+												8</div>
+											<div class="h-2 flex items-center justify-center border-r border-black h-2">9</div>
+										</div>
+									</div>
+									<div class="w-12 flex flex-col">
+										<div class="h-1/2 w-full border-b border-black"></div>
+										<div class="h-1/2 w-full"></div>
+									</div>
+								</div>
+							</div>
+						</div>
+
+
+					</main>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+
+</html>
