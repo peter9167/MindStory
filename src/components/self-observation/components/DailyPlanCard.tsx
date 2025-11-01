@@ -22,7 +22,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { formatMinutesToTimeString } from '@/lib/time-utils';
 import type { DailyPlan } from '@/types/monthly-plan';
-import { FileText, Plus, Trash2, GripVertical } from 'lucide-react';
+import { FileText, Plus, Trash2, GripVertical, Download, Loader2 } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -36,6 +36,8 @@ interface DailyPlanCardProps {
 	onUpdatePlan: (planId: string, field: string, value: any) => void;
 	onOpenDetail: (plan: DailyPlan) => void;
 	onReorder?: (plans: DailyPlan[]) => void;
+	onCopyFromWeekly?: () => void;
+	isManualCopying?: boolean;
 	isEditMode?: boolean;
 }
 
@@ -82,35 +84,35 @@ function DraggableDailyPlanRow({
 			<TableCell className="text-center">{index + 1}</TableCell>
 
 			{/* 과목 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={plan.subject}
 						onChange={(e) => onUpdatePlan(plan.id, 'subject', e.target.value)}
 						placeholder="과목"
-						className="min-w-[80px]"
+						className="min-w-[100px] text-center"
 					/>
 				) : (
-					<span>{plan.subject}</span>
+					<span className="text-center">{plan.subject}</span>
 				)}
 			</TableCell>
 
 			{/* 교재명(출판사) */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={plan.textbook || ''}
 						onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
 						placeholder="교재명(출판사)"
-						className="min-w-[120px]"
+						className="min-w-[120px] text-center"
 					/>
 				) : (
-					<span>{plan.textbook || '-'}</span>
+					<span className="text-center">{plan.textbook || '-'}</span>
 				)}
 			</TableCell>
 
 			{/* 학습내용 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Textarea
 						value={plan.learningContent || ''}
@@ -118,15 +120,15 @@ function DraggableDailyPlanRow({
 							onUpdatePlan(plan.id, 'learningContent', e.target.value)
 						}
 						placeholder="학습내용"
-						className="min-w-[150px] min-h-[100px] resize-none"
+						className="min-w-[150px] min-h-[100px] resize-none text-center"
 					/>
 				) : (
-					<span className="whitespace-pre-wrap">{plan.learningContent || '-'}</span>
+					<span className="whitespace-pre-wrap text-center">{plan.learningContent || '-'}</span>
 				)}
 			</TableCell>
 
 			{/* 학습 시간 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<div className="flex justify-center">
 						<SimpleTimeSelector
@@ -146,7 +148,7 @@ function DraggableDailyPlanRow({
 			</TableCell>
 
 			{/* 숫자 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<div className="flex justify-center">
 						<Select
@@ -173,7 +175,7 @@ function DraggableDailyPlanRow({
 			</TableCell>
 
 			{/* 상세보기 버튼 */}
-			<TableCell className="text-right">
+			<TableCell className="text-center">
 				<Button
 					variant="ghost"
 					size="sm"
@@ -186,7 +188,7 @@ function DraggableDailyPlanRow({
 
 			{/* 삭제 버튼 */}
 			{isEditMode && (
-				<TableCell className="text-right">
+				<TableCell className="text-center">
 					<Button
 						variant="ghost"
 						size="sm"
@@ -210,6 +212,8 @@ export default function DailyPlanCard({
 	onUpdatePlan,
 	onOpenDetail,
 	onReorder,
+	onCopyFromWeekly,
+	isManualCopying = false,
 	isEditMode = true,
 }: DailyPlanCardProps) {
 	// 학습 태도 항목 정의
@@ -272,12 +276,36 @@ export default function DailyPlanCard({
 					<CardTitle className="text-base sm:text-lg">
 						📆 {formatDate(date)} ({dayOfWeek})
 					</CardTitle>
-					{isEditMode && (
-						<Button type="button" size="sm" onClick={onAddPlan}>
-							<Plus className="w-4 h-4 mr-1" />
-							과목 추가
-						</Button>
-					)}
+					<div className="flex items-center gap-2">
+						{isEditMode && onCopyFromWeekly && (
+							<Button
+								type="button"
+								size="sm"
+								onClick={onCopyFromWeekly}
+								disabled={isManualCopying}
+								className="flex items-center gap-2"
+							>
+								{isManualCopying ? (
+									<>
+										<Loader2 className="h-4 w-4 animate-spin" />
+										<span className="hidden sm:inline">가져오는 중...</span>
+									</>
+								) : (
+									<>
+										<Download className="h-4 w-4" />
+										<span className="hidden sm:inline">주간 계획에서 가져오기</span>
+										<span className="sm:hidden">가져오기</span>
+									</>
+								)}
+							</Button>
+						)}
+						{isEditMode && (
+							<Button type="button" size="sm" onClick={onAddPlan}>
+								<Plus className="w-4 h-4 mr-1" />
+								과목 추가
+							</Button>
+						)}
+					</div>
 				</div>
 			</CardHeader>
 			<CardContent>
@@ -338,14 +366,14 @@ export default function DailyPlanCard({
 									<TableHeader>
 										<TableRow>
 											{isEditMode && <TableHead className="w-12" />}
-											<TableHead className="w-[50px]">순서</TableHead>
-											<TableHead className="min-w-[100px]">과목</TableHead>
-											<TableHead className="min-w-[120px]">교재명(출판사)</TableHead>
-											<TableHead className="min-w-[150px]">학습내용</TableHead>
-											<TableHead className="min-w-[200px]">학습 시간</TableHead>
-											<TableHead className="w-[80px]">숫자</TableHead>
-											<TableHead className="w-[70px]">상세</TableHead>
-											{isEditMode && <TableHead className="w-[50px]" />}
+											<TableHead className="text-center w-[50px]">순서</TableHead>
+											<TableHead className="text-center min-w-[100px]">과목</TableHead>
+											<TableHead className="text-center min-w-[120px]">교재명(출판사)</TableHead>
+											<TableHead className="text-center min-w-[150px]">학습내용</TableHead>
+											<TableHead className="text-center min-w-[200px]">학습 시간</TableHead>
+											<TableHead className="text-center w-[80px]">숫자</TableHead>
+											<TableHead className="text-center w-[70px]">상세</TableHead>
+											{isEditMode && <TableHead className="text-center w-[50px]">작업</TableHead>}
 										</TableRow>
 									</TableHeader>
 									<TableBody>

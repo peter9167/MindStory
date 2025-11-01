@@ -12,7 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ChevronLeft, ChevronRight, Loader2, Download } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import DailyPlanCard from './DailyPlanCard';
 import DailyPlanDetailModal from './DailyPlanDetailModal';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
@@ -29,6 +29,7 @@ interface DailyPlanViewProps {
   selectedDate: string; // YYYY-MM-DD
   sessionId: string;
   onDateChange: (date: string) => void;
+  onNavigateToWeekly?: () => void;
   isEditMode?: boolean;
 }
 
@@ -36,6 +37,7 @@ export default function DailyPlanView({
   selectedDate,
   sessionId,
   onDateChange,
+  onNavigateToWeekly,
   isEditMode = true,
 }: DailyPlanViewProps) {
   // 수동 복사 상태
@@ -202,31 +204,6 @@ export default function DailyPlanView({
   return (
     <>
       <div className="space-y-4">
-        {/* 가져오기 버튼 */}
-        {isEditMode && (
-          <div className="flex items-center justify-end">
-            <Button
-              onClick={handleCopyFromWeeklyClick}
-              disabled={isManualCopying}
-              size="sm"
-              className="flex items-center gap-2"
-            >
-              {isManualCopying ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span className="hidden sm:inline">가져오는 중...</span>
-                </>
-              ) : (
-                <>
-                  <Download className="h-4 w-4" />
-                  <span className="hidden sm:inline">주간 계획에서 가져오기</span>
-                  <span className="sm:hidden">가져오기</span>
-                </>
-              )}
-            </Button>
-          </div>
-        )}
-
         {/* 헤더 */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -245,7 +222,14 @@ export default function DailyPlanView({
             <AutoSaveIndicator isSaving={dailyPlanHandler.isSaving} />
           </div>
 
-          <div className="w-[100px]">{/* 공간 균형을 위한 빈 div */}</div>
+          <div>
+            {onNavigateToWeekly && (
+              <Button variant="outline" size="sm" onClick={onNavigateToWeekly}>
+                <ChevronLeft className="h-4 w-4 mr-1" />
+                주간으로
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* 일일 계획 카드 */}
@@ -258,6 +242,8 @@ export default function DailyPlanView({
           onUpdatePlan={handleUpdatePlan}
           onOpenDetail={handleOpenDetail}
           onReorder={handleReorderPlans}
+          onCopyFromWeekly={isEditMode ? handleCopyFromWeeklyClick : undefined}
+          isManualCopying={isManualCopying}
           isEditMode={isEditMode}
         />
       </div>

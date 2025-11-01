@@ -417,6 +417,39 @@ export default function MonthlyPlanning({
 	};
 
 	/**
+	 * 주간 계획에서 특정 날짜의 일일 계획으로 이동
+	 */
+	const handleNavigateToDailyFromWeekly = (date: string) => {
+		setSelectedDailyDate(date);
+		setSelectedTab('daily');
+	};
+
+	/**
+	 * 일일 계획에서 해당 날짜가 속한 주간 계획으로 이동
+	 */
+	const handleNavigateToWeeklyFromDaily = () => {
+		const currentDate = dayjs(selectedDailyDate);
+
+		// 해당 날짜가 속한 주의 일요일을 찾기
+		const dayOfWeek = currentDate.day(); // 0(일요일) ~ 6(토요일)
+		const weekStart = currentDate.subtract(dayOfWeek, 'day');
+
+		// 주의 마지막 날 (토요일) 계산
+		let weekEnd = weekStart.add(6, 'day');
+
+		// 월 범위 체크
+		const lastDayOfMonth = currentDate.endOf('month');
+		if (weekEnd.isAfter(lastDayOfMonth)) {
+			weekEnd = lastDayOfMonth;
+		}
+
+		setSelectedWeekStart(weekStart.format('YYYY-MM-DD'));
+		setSelectedWeekEnd(weekEnd.format('YYYY-MM-DD'));
+		setIsWeeklyViewOpen(true);
+		setSelectedTab('weekly');
+	};
+
+	/**
 	 * 날짜 클릭 핸들러 - 탭에 따라 다른 모달 열기
 	 */
 	const handleDateClick = (date: string) => {
@@ -733,6 +766,7 @@ export default function MonthlyPlanning({
 									onPrevWeek={handlePrevWeek}
 									onNextWeek={handleNextWeek}
 									onBackToSelector={() => setIsWeeklyViewOpen(false)}
+									onNavigateToDaily={handleNavigateToDailyFromWeekly}
 									isEditMode={isEditMode}
 								/>
 							)}
@@ -743,6 +777,7 @@ export default function MonthlyPlanning({
 								selectedDate={selectedDailyDate}
 								sessionId={sessionId || ''}
 								onDateChange={handleDailyDateChange}
+								onNavigateToWeekly={handleNavigateToWeeklyFromDaily}
 								isEditMode={isEditMode}
 							/>
 						</TabsContent>

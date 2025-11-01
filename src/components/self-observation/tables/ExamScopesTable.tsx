@@ -60,7 +60,7 @@ function DraggableRow({
 	};
 
 	return (
-		<TableRow ref={setNodeRef} style={style} className="hover:bg-gray-50">
+		<TableRow ref={setNodeRef} style={style}>
 			{/* 드래그 핸들 */}
 			{isEditMode && (
 				<TableCell className="w-12 cursor-grab active:cursor-grabbing">

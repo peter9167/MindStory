@@ -20,6 +20,16 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@/components/ui/dialog';
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ActivityCombobox from '@/components/ui/activity-combobox';
@@ -113,6 +123,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 	const [isCustomInput, setIsCustomInput] = useState(false);
 	const [customInputValue, setCustomInputValue] = useState('');
 	const [selectedCustomActivity, setSelectedCustomActivity] = useState<string | null>(null);
+	const [showCustomActivityConfirm, setShowCustomActivityConfirm] = useState(false);
 
 	// 시간 슬롯 수정 다이얼로그 관련 state
 	const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -127,6 +138,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 	const [editIsCustomInput, setEditIsCustomInput] = useState(false);
 	const [editCustomInputValue, setEditCustomInputValue] = useState('');
 	const [editSelectedCustomActivity, setEditSelectedCustomActivity] = useState<string | null>(null);
+	const [showEditCustomActivityConfirm, setShowEditCustomActivityConfirm] = useState(false);
 
 	// 사용자 정의 활동 목록 (DB 기반)
 	const [customActivities, setCustomActivities] = useState<string[]>([]);
@@ -136,8 +148,9 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 		try {
 			const response = await fetch(`/api/time-management/custom-activities?sessionId=${sessionId}`);
 			if (response.ok) {
-				const activities = await response.json();
-				setCustomActivities(activities);
+				const activities: { name: string; usageCount: number }[] = await response.json();
+				// API 응답에서 활동 이름만 추출
+				setCustomActivities(activities.map(a => a.name));
 			}
 		} catch (error) {
 			console.error('Failed to load custom activities:', error);
@@ -332,11 +345,9 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 			return;
 		}
 
-		// 직접 입력 모드에서 중복 체크
-		// 단, 선택한 사용자 정의 활동을 그대로 사용하는 경우는 제외
+		// 직접 입력 모드에서 기존 활동과 이름이 같으면 안내 메시지 표시
 		if (isCustomInput && finalActivity !== selectedCustomActivity && isDuplicateActivity(finalActivity)) {
-			toast.error('이미 존재하는 활동입니다.');
-			return;
+			toast.info(`기존 활동 "${finalActivity}"을(를) 사용합니다.`);
 		}
 
 		// 시간 유형별 중복 체크 (같은 과목은 하나의 시간 유형만)
@@ -356,8 +367,8 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 				finalActivity
 			);
 
-			// Optimistic Update: 직접 입력한 활동이면 즉시 customActivities에 추가
-			if (isCustomInput) {
+			// Optimistic Update: 직접 입력한 활동이고 기존에 없으면 customActivities에 추가
+			if (isCustomInput && !isDuplicateActivity(finalActivity)) {
 				addCustomActivityOptimistic(finalActivity);
 			}
 
@@ -435,14 +446,12 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 			return;
 		}
 
-		// 직접 입력 모드에서 중복 체크
-		// 단, 기존 이름과 다르고, 선택한 사용자 정의 활동을 그대로 사용하는 경우가 아닐 때만
+		// 직접 입력 모드에서 기존 활동과 이름이 같으면 안내 메시지 표시
 		if (editIsCustomInput &&
 		    finalActivity !== editingTimeSlot.activity &&
 		    finalActivity !== editSelectedCustomActivity &&
 		    isDuplicateActivity(finalActivity)) {
-			toast.error('이미 존재하는 활동입니다.');
-			return;
+			toast.info(`기존 활동 "${finalActivity}"을(를) 사용합니다.`);
 		}
 
 		// 시간 유형별 중복 체크 (같은 과목은 하나의 시간 유형만)
@@ -461,8 +470,8 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 				isNetStudy: timeType === 'net'
 			});
 
-			// Optimistic Update: 직접 입력한 활동이면 즉시 customActivities에 추가
-			if (editIsCustomInput) {
+			// Optimistic Update: 직접 입력한 활동이고 기존에 없으면 customActivities에 추가
+			if (editIsCustomInput && !isDuplicateActivity(finalActivity)) {
 				addCustomActivityOptimistic(finalActivity);
 			}
 
@@ -747,11 +756,16 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 								value={isCustomInput ? 'custom' : activityInput}
 								onChange={(value) => {
 									if (value === 'custom') {
-										// "직접입력" 선택
-										setIsCustomInput(true);
-										setActivityInput('');
-										setCustomInputValue('');
-										setSelectedCustomActivity(null);
+										// "직접입력" 선택 시 기존 사용자 정의 활동이 있으면 확인 다이얼로그 표시
+										if (customActivities.length > 0) {
+											setShowCustomActivityConfirm(true);
+										} else {
+											// 기존 활동이 없으면 바로 직접입력 모드로 전환
+											setIsCustomInput(true);
+											setActivityInput('');
+											setCustomInputValue('');
+											setSelectedCustomActivity(null);
+										}
 									} else if (customActivities.includes(value)) {
 										// 사용자 정의 활동 선택 → 직접입력 모드로 전환 (수정 가능하도록)
 										setIsCustomInput(true);
@@ -840,11 +854,16 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 								value={editIsCustomInput ? 'custom' : editActivityInput}
 								onChange={(value) => {
 									if (value === 'custom') {
-										// "직접입력" 선택
-										setEditIsCustomInput(true);
-										setEditActivityInput('');
-										setEditCustomInputValue('');
-										setEditSelectedCustomActivity(null);
+										// "직접입력" 선택 시 기존 사용자 정의 활동이 있으면 확인 다이얼로그 표시
+										if (customActivities.length > 0) {
+											setShowEditCustomActivityConfirm(true);
+										} else {
+											// 기존 활동이 없으면 바로 직접입력 모드로 전환
+											setEditIsCustomInput(true);
+											setEditActivityInput('');
+											setEditCustomInputValue('');
+											setEditSelectedCustomActivity(null);
+										}
 									} else if (customActivities.includes(value)) {
 										// 사용자 정의 활동 선택 → 직접입력 모드로 전환 (수정 가능하도록)
 										setEditIsCustomInput(true);
@@ -915,6 +934,82 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
+
+			{/* "직접입력" 확인 다이얼로그 (시간 슬롯 추가) */}
+			<AlertDialog open={showCustomActivityConfirm} onOpenChange={setShowCustomActivityConfirm}>
+				<AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
+					<AlertDialogHeader>
+						<AlertDialogTitle className="text-secondary-600">
+							사용자 정의 활동 확인
+						</AlertDialogTitle>
+						<AlertDialogDescription className="space-y-3">
+							<p>이미 등록된 사용자 정의 활동이 있습니다. 기존 활동을 사용하시겠습니까?</p>
+
+							<div className="bg-white p-3 rounded-md border border-primary-200 max-h-40 overflow-y-auto">
+								<p className="text-sm font-medium text-gray-700 mb-2">등록된 활동 목록:</p>
+								<ul className="space-y-1">
+									{customActivities.map((activity, index) => (
+										<li key={index} className="text-sm text-gray-600">• {activity}</li>
+									))}
+								</ul>
+							</div>
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel>취소</AlertDialogCancel>
+						<AlertDialogAction
+							onClick={() => {
+								setIsCustomInput(true);
+								setActivityInput('');
+								setCustomInputValue('');
+								setSelectedCustomActivity(null);
+								setShowCustomActivityConfirm(false);
+							}}
+							className="bg-secondary-600 hover:bg-secondary-700"
+						>
+							새 활동 추가
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+
+			{/* "직접입력" 확인 다이얼로그 (시간 슬롯 수정) */}
+			<AlertDialog open={showEditCustomActivityConfirm} onOpenChange={setShowEditCustomActivityConfirm}>
+				<AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
+					<AlertDialogHeader>
+						<AlertDialogTitle className="text-secondary-600">
+							사용자 정의 활동 확인
+						</AlertDialogTitle>
+						<AlertDialogDescription className="space-y-3">
+							<p>이미 등록된 사용자 정의 활동이 있습니다. 기존 활동을 사용하시겠습니까?</p>
+
+							<div className="bg-white p-3 rounded-md border border-primary-200 max-h-40 overflow-y-auto">
+								<p className="text-sm font-medium text-gray-700 mb-2">등록된 활동 목록:</p>
+								<ul className="space-y-1">
+									{customActivities.map((activity, index) => (
+										<li key={index} className="text-sm text-gray-600">• {activity}</li>
+									))}
+								</ul>
+							</div>
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel>취소</AlertDialogCancel>
+						<AlertDialogAction
+							onClick={() => {
+								setEditIsCustomInput(true);
+								setEditActivityInput('');
+								setEditCustomInputValue('');
+								setEditSelectedCustomActivity(null);
+								setShowEditCustomActivityConfirm(false);
+							}}
+							className="bg-secondary-600 hover:bg-secondary-700"
+						>
+							새 활동 추가
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 		</div>
 	);
 });

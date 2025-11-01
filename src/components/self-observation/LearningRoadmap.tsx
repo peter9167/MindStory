@@ -212,39 +212,42 @@ export default function LearningRoadmap({ sessionId }: LearningRoadmapProps) {
 								</TableHeader>
 								<TableBody>
 									{subjectHandler.data.map((subject) => (
-										<TableRow key={subject.id} className="hover:bg-gray-50">
+										<TableRow key={subject.id}>
 											{/* 과목 */}
-											<TableCell>
+											<TableCell className="text-center">
 												<Input
 													value={subject.subject}
 													onChange={(e) =>
 														handleUpdateSubject(subject.id, 'subject', e.target.value)
 													}
 													placeholder="예: 수학"
+													className="text-center"
 												/>
 											</TableCell>
 											{/* 교재명(출판사) */}
-											<TableCell>
+											<TableCell className="text-center">
 												<Input
 													value={subject.textbook}
 													onChange={(e) =>
 														handleUpdateSubject(subject.id, 'textbook', e.target.value)
 													}
 													placeholder="예: 수학의 정석(천재교육)"
+													className="text-center"
 												/>
 											</TableCell>
 											{/* 학습 내용 */}
-											<TableCell>
+											<TableCell className="text-center">
 												<Input
 													value={subject.learningContent}
 													onChange={(e) =>
 														handleUpdateSubject(subject.id, 'learningContent', e.target.value)
 													}
 													placeholder="예: 1단원 미분"
+													className="text-center"
 												/>
 											</TableCell>
 											{/* 학습량 */}
-											<TableCell>
+											<TableCell className="text-center">
 												<Input
 													value={subject.studyAmount}
 													onChange={(e) =>
@@ -255,7 +258,7 @@ export default function LearningRoadmap({ sessionId }: LearningRoadmapProps) {
 												/>
 											</TableCell>
 											{/* 할당 시간 */}
-											<TableCell>
+											<TableCell className="text-center">
 												<DurationInput
 													value={subject.allocatedDuration}
 													onChange={(minutes) =>
@@ -265,7 +268,7 @@ export default function LearningRoadmap({ sessionId }: LearningRoadmapProps) {
 												/>
 											</TableCell>
 											{/* 하루 목표 */}
-											<TableCell>
+											<TableCell className="text-center">
 												<Input
 													value={subject.dailyGoal}
 													onChange={(e) =>
@@ -276,7 +279,7 @@ export default function LearningRoadmap({ sessionId }: LearningRoadmapProps) {
 												/>
 											</TableCell>
 											{/* 학습 날짜 */}
-											<TableCell>
+											<TableCell className="text-center">
 												<MultiDateSelector
 													selectedDates={subject.studyDate}
 													onDatesChange={(dates) =>
@@ -353,59 +356,64 @@ export default function LearningRoadmap({ sessionId }: LearningRoadmapProps) {
 								</TableHeader>
 								<TableBody>
 									{planHandler.data.map((plan) => (
-										<TableRow key={plan.id} className="hover:bg-gray-50">
+										<TableRow key={plan.id}>
 											{/* 계획 */}
-											<TableCell>
+											<TableCell className="text-center">
 												<Input
 													value={plan.plan}
 													onChange={(e) =>
 														handleUpdatePlan(plan.id, 'plan', e.target.value)
 													}
 													placeholder="계획 내용"
+													className="text-center"
 												/>
 											</TableCell>
 											{/* 예상 시기 */}
-											<TableCell>
+											<TableCell className="text-center">
 												<Input
 													value={plan.expectedTime}
 													onChange={(e) =>
 														handleUpdatePlan(plan.id, 'expectedTime', e.target.value)
 													}
 													placeholder="예상 시기"
+													className="text-center"
 												/>
 											</TableCell>
 											{/* 중점 사항 */}
-											<TableCell>
+											<TableCell className="text-center">
 												<Input
 													value={plan.focusItems}
 													onChange={(e) =>
 														handleUpdatePlan(plan.id, 'focusItems', e.target.value)
 													}
 													placeholder="중점 사항"
+													className="text-center"
 												/>
 											</TableCell>
 											{/* 달성 전략 */}
-											<TableCell>
+											<TableCell className="text-center">
 												<Input
 													value={plan.achievementStrategy}
 													onChange={(e) =>
 														handleUpdatePlan(plan.id, 'achievementStrategy', e.target.value)
 													}
 													placeholder="달성 전략"
+													className="text-center"
 												/>
 											</TableCell>
 											{/* 버려야 할 것들 */}
-											<TableCell>
+											<TableCell className="text-center">
 												<Input
 													value={plan.thingsToGiveUp}
 													onChange={(e) =>
 														handleUpdatePlan(plan.id, 'thingsToGiveUp', e.target.value)
 													}
 													placeholder="버려야 할 것들"
+													className="text-center"
 												/>
 											</TableCell>
 											{/* 학습 날짜 */}
-											<TableCell>
+											<TableCell className="text-center">
 												<MultiDateSelector
 													selectedDates={plan.studyDate}
 													onDatesChange={(dates) =>

@@ -86,7 +86,7 @@ export default function StudyStatusTable({
 
 			{/* 데스크톱 테이블 뷰 */}
 			<div className="hidden lg:block">
-				<div className="border rounded-md">
+				<div className="border rounded-md overflow-hidden">
 					<DndContext
 						sensors={sensors}
 						collisionDetection={closestCenter}
@@ -94,11 +94,11 @@ export default function StudyStatusTable({
 					>
 						<Table className="border-collapse">
 							<TableHeader>
-								<TableRow className="hover:bg-transparent">
+								<TableRow className="bg-gray-50">
 									{isEditMode && (
-										<TableHead className="w-[50px] px-2"></TableHead>
+										<TableHead className="w-[50px] px-2 rounded-tl-md"></TableHead>
 									)}
-									<TableHead className="text-center px-2">
+									<TableHead className={`text-center px-2 ${!isEditMode ? 'rounded-tl-md' : ''}`}>
 										과목 <span className="text-red-500">*</span>
 									</TableHead>
 									<TableHead className="text-center px-2">
@@ -116,11 +116,11 @@ export default function StudyStatusTable({
 									<TableHead className="text-center px-2">
 										역할 수행 <span className="text-red-500">*</span>
 									</TableHead>
-									<TableHead className="text-center px-2">
+									<TableHead className={`text-center px-2 ${!isEditMode ? 'rounded-tr-md' : ''}`}>
 										학습기간 <span className="text-red-500">*</span>
 									</TableHead>
 									{isEditMode && (
-										<TableHead className="text-center min-w-[80px] px-2">
+										<TableHead className="text-center min-w-[80px] px-2 rounded-tr-md">
 											액션
 										</TableHead>
 									)}
@@ -133,7 +133,7 @@ export default function StudyStatusTable({
 								>
 									{data.map((item) => {
 										return (
-											<DraggableTableRow key={item.id} id={item.id} isEditMode={isEditMode} className="hover:bg-transparent">
+											<DraggableTableRow key={item.id} id={item.id} isEditMode={isEditMode}>
 										{/* 과목 */}
 										<TableCell className="text-center px-2">
 											{isEditMode ? (
@@ -325,7 +325,7 @@ export default function StudyStatusTable({
 				) : (
 					data.map((item) => {
 						return (
-							<div key={item.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+							<div key={item.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm">
 								{/* 과목 */}
 								<div>
 									<Label className="text-xs text-gray-600 mb-1">

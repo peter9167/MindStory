@@ -47,8 +47,8 @@ import { FixedScheduleSettings } from '@/types/time-management';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import {
 	Calendar,
-	Edit2,
-	Loader2
+	Loader2,
+	Trash2
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -60,6 +60,16 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@/components/ui/dialog';
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface FixedScheduleSectionProps {
 	isEditMode: boolean;
@@ -108,13 +118,6 @@ export default function FixedScheduleSection({
 	// 순공시간 변경사항을 추적 (저장하지 않은 변경사항) - 날짜별로 관리
 	const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Record<string, Date | null>>({});
 
-	// 사용자 정의 활동 관리
-	const [customActivities, setCustomActivities] = useState<string[]>([]);
-	const [isLoadingCustomActivities, setIsLoadingCustomActivities] = useState(false);
-	const [isRenameDialogOpen, setIsRenameDialogOpen] = useState(false);
-	const [renamingActivity, setRenamingActivity] = useState<{ oldName: string; newName: string } | null>(null);
-	const [isRenaming, setIsRenaming] = useState(false);
-
 	// 캘린더 뷰 및 날짜 범위 추적
 	const [currentView, setCurrentView] = useState<'timeGridWeek' | 'dayGridMonth' | null>(null);
 	const [currentDateRange, setCurrentDateRange] = useState<{ start: Date; end: Date } | null>(null);
@@ -144,68 +147,6 @@ export default function FixedScheduleSection({
 			setIsLoadingNetStudyTimes(false);
 		}
 	}, []);
-
-	// 사용자 정의 활동 로드
-	const loadCustomActivities = useCallback(async () => {
-		try {
-			setIsLoadingCustomActivities(true);
-			const response = await fetch(`/api/time-management/custom-activities?sessionId=${sessionId}`);
-			if (response.ok) {
-				const activities = await response.json();
-				setCustomActivities(activities);
-			}
-		} catch (error) {
-			console.error('Failed to load custom activities:', error);
-		} finally {
-			setIsLoadingCustomActivities(false);
-		}
-	}, [sessionId]);
-
-	// 활동 이름 변경
-	const handleRenameActivity = async () => {
-		if (!renamingActivity || !renamingActivity.newName.trim()) {
-			toast.error('새 활동 이름을 입력해주세요.');
-			return;
-		}
-
-		try {
-			setIsRenaming(true);
-			const response = await fetch('/api/time-management/custom-activities/rename', {
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					oldName: renamingActivity.oldName,
-					newName: renamingActivity.newName.trim(),
-					sessionId
-				})
-			});
-
-			if (!response.ok) {
-				const data = await response.json();
-				throw new Error(data.error || '활동 이름 변경에 실패했습니다.');
-			}
-
-			// 성공 시 목록 갱신
-			await loadCustomActivities();
-
-			// TimeSlotCalendar의 목록도 갱신
-			if (timeSlotCalendarRef.current) {
-				await timeSlotCalendarRef.current.loadCustomActivities();
-			}
-
-			// TimeSlot 데이터 리로드 (activity 필드가 변경되었으므로)
-			// timeSlotsHandler는 자동으로 리로드되므로 별도 처리 불필요
-
-			toast.success('활동 이름이 변경되었습니다.');
-			setIsRenameDialogOpen(false);
-			setRenamingActivity(null);
-		} catch (error: any) {
-			console.error('Failed to rename activity:', error);
-			toast.error(error.message || '활동 이름 변경에 실패했습니다.');
-		} finally {
-			setIsRenaming(false);
-		}
-	};
 
 	// 통합 handler (checkSaveStatus만 - Auto-save 방식이므로 saveAll 불필요)
 	const unifiedHandler = useMemo(() => ({
@@ -293,11 +234,6 @@ export default function FixedScheduleSection({
 			loadNetStudyTimes();
 		}
 	}, [currentDateRange, loadNetStudyTimes]);
-
-	// customActivities 초기 로드
-	useEffect(() => {
-		loadCustomActivities();
-	}, [loadCustomActivities]);
 
 	// 통합 handler를 상위 컴포넌트에 전달
 	useEffect(() => {
@@ -729,79 +665,6 @@ export default function FixedScheduleSection({
 				</CardContent>
 			</Card>
 
-			{/* 사용자 정의 활동 관리 (편집 모드에서만 표시) */}
-			{isEditMode && customActivities.length > 0 && (
-				<Card>
-					<CardHeader>
-						<div className="flex items-center justify-between">
-							<CardTitle className="text-xl font-semibold text-gray-800">
-								사용자 정의 활동 관리
-							</CardTitle>
-							{isLoadingCustomActivities && (
-								<Loader2 className="h-4 w-4 animate-spin text-gray-500" />
-							)}
-						</div>
-					</CardHeader>
-					<CardContent>
-						<div className="text-sm text-gray-600 mb-4">
-							직접 입력으로 추가한 활동의 이름을 변경할 수 있습니다.
-						</div>
-
-						{/* 데스크톱: 테이블 형태 */}
-						<div className="hidden md:block border rounded-md">
-							<Table>
-								<TableHeader>
-									<TableRow className="hover:bg-transparent">
-										<TableHead>활동 이름</TableHead>
-										<TableHead className="text-right">작업</TableHead>
-									</TableRow>
-								</TableHeader>
-								<TableBody>
-									{customActivities.map((activity) => (
-										<TableRow key={activity} className="hover:bg-transparent">
-											<TableCell className="font-medium">{activity}</TableCell>
-											<TableCell className="text-right">
-												<Button
-													variant="ghost"
-													size="sm"
-													onClick={() => {
-														setRenamingActivity({ oldName: activity, newName: activity });
-														setIsRenameDialogOpen(true);
-													}}
-													className="h-8 w-8 p-0"
-												>
-													<Edit2 className="h-4 w-4" />
-												</Button>
-											</TableCell>
-										</TableRow>
-									))}
-								</TableBody>
-							</Table>
-						</div>
-
-						{/* 모바일: 카드 형태 */}
-						<div className="md:hidden space-y-2">
-							{customActivities.map((activity) => (
-								<div key={activity} className="border border-border rounded-lg p-3 bg-white flex items-center justify-between">
-									<span className="font-medium text-gray-900">{activity}</span>
-									<Button
-										variant="ghost"
-										size="sm"
-										onClick={() => {
-											setRenamingActivity({ oldName: activity, newName: activity });
-											setIsRenameDialogOpen(true);
-										}}
-										className="h-8 w-8 p-0"
-									>
-										<Edit2 className="h-4 w-4" />
-									</Button>
-								</div>
-							))}
-						</div>
-					</CardContent>
-				</Card>
-			)}
-
 			{/* 주간 시간표 */}
 			<Card>
 				<CardHeader>
@@ -857,10 +720,10 @@ export default function FixedScheduleSection({
 							<h3 className="text-lg font-semibold text-gray-800 mb-3">주간 시간 통계</h3>
 
 							{/* 데스크톱: 테이블 형태 */}
-							<div className="hidden md:block border rounded-md">
-								<Table>
+							<div className="hidden md:block">
+								<Table className="border rounded-md">
 									<TableHeader>
-										<TableRow className="hover:bg-transparent">
+										<TableRow>
 											<TableHead>날짜</TableHead>
 											<TableHead className="text-center">고정시간</TableHead>
 											<TableHead className="text-center">가용시간</TableHead>
@@ -873,7 +736,7 @@ export default function FixedScheduleSection({
 											const currentNetStudyDate = pendingNetTimeChanges[dateStr] ?? convertMinutesToDate(stat.netStudyMinutes);
 
 											return (
-												<TableRow key={idx} className="hover:bg-transparent">
+												<TableRow key={idx}>
 													<TableCell className="font-medium">
 														{stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
 													</TableCell>
@@ -896,7 +759,7 @@ export default function FixedScheduleSection({
 									const currentNetStudyDate = pendingNetTimeChanges[dateStr] ?? convertMinutesToDate(stat.netStudyMinutes);
 
 									return (
-										<div key={idx} className="border border-border rounded-lg p-4 bg-white">
+										<div key={idx} className="rounded-lg p-4 bg-white shadow-sm">
 											<div className="font-semibold text-gray-900 mb-3">
 												{stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
 											</div>
@@ -922,77 +785,6 @@ export default function FixedScheduleSection({
 					)}
 				</CardContent>
 			</Card>
-
-			{/* 활동 이름 변경 다이얼로그 */}
-			<Dialog open={isRenameDialogOpen} onOpenChange={setIsRenameDialogOpen}>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>활동 이름 변경</DialogTitle>
-					</DialogHeader>
-
-					<div className="space-y-4 py-4">
-						<div className="space-y-2">
-							<label className="text-sm font-medium text-gray-700">
-								기존 이름
-							</label>
-							<div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
-								{renamingActivity?.oldName}
-							</div>
-						</div>
-
-						<div className="space-y-2">
-							<label className="text-sm font-medium text-gray-700">
-								새 이름 <span className="text-red-500">*</span>
-							</label>
-							<Input
-								value={renamingActivity?.newName || ''}
-								onChange={(e) => {
-									if (renamingActivity) {
-										setRenamingActivity({
-											...renamingActivity,
-											newName: e.target.value
-										});
-									}
-								}}
-								placeholder="새 활동 이름 입력"
-								onKeyDown={(e) => {
-									if (e.key === 'Enter' && !isRenaming) {
-										handleRenameActivity();
-									}
-								}}
-								autoFocus
-							/>
-						</div>
-					</div>
-
-					<DialogFooter className="gap-2">
-						<Button
-							variant="outline"
-							onClick={() => {
-								setIsRenameDialogOpen(false);
-								setRenamingActivity(null);
-							}}
-							disabled={isRenaming}
-						>
-							취소
-						</Button>
-						<Button
-							onClick={handleRenameActivity}
-							disabled={isRenaming || !renamingActivity?.newName.trim()}
-							className="bg-secondary-600 hover:bg-secondary-700"
-						>
-							{isRenaming ? (
-								<>
-									<Loader2 className="h-4 w-4 mr-2 animate-spin" />
-									변경 중...
-								</>
-							) : (
-								'변경'
-							)}
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
 		</div>
 	);
 }

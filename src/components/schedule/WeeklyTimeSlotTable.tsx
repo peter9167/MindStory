@@ -63,7 +63,7 @@ function DraggableTimeSlotRow({
   };
 
   return (
-    <TableRow ref={setNodeRef} style={style} className={`hover:bg-gray-50/50 ${isDragging ? 'z-50' : ''}`}>
+    <TableRow ref={setNodeRef} style={style} className={`${isDragging ? 'z-50' : ''}`}>
       {isEditMode && (
         <TableCell className="px-2 py-4 cursor-grab active:cursor-grabbing w-[50px]">
           <div {...attributes} {...listeners}>

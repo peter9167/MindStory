@@ -32,6 +32,7 @@ interface WeeklyPlanViewProps {
   onPrevWeek: () => void;
   onNextWeek: () => void;
   onBackToSelector: () => void;
+  onNavigateToDaily?: (date: string) => void;
   isEditMode?: boolean;
 }
 
@@ -43,6 +44,7 @@ export default function WeeklyPlanView({
   onPrevWeek,
   onNextWeek,
   onBackToSelector,
+  onNavigateToDaily,
   isEditMode = true,
 }: WeeklyPlanViewProps) {
   // 수동 복사 상태
@@ -270,6 +272,7 @@ export default function WeeklyPlanView({
             onRemoveSubject={(planId) => handleRemoveSubject(date, planId)}
             onUpdatePlan={(planId, field, value) => handleUpdatePlan(date, planId, field, value)}
             onReorder={(plans) => handleReorderPlans(date, plans)}
+            onNavigateToDaily={onNavigateToDaily}
             isEditMode={isEditMode}
           />
         ))}

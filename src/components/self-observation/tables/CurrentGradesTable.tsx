@@ -174,7 +174,7 @@ function DraggableGradeRow({
 					</TableHeader>
 					<TableBody>
 						{row.subjectScores.map((subjectScore) => (
-							<TableRow key={subjectScore.id} className="hover:bg-gray-50">
+							<TableRow key={subjectScore.id}>
 								{/* 드래그 핸들 */}
 								{isEditMode && (
 									<TableCell className="w-12 cursor-grab active:cursor-grabbing">

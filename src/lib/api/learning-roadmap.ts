@@ -47,13 +47,13 @@ export interface RoadmapOtherPlan {
 	updatedAt: Date;
 }
 
-// ==================== Study Goal API (단일 객체) ====================
+// ==================== Study Goal API (Auto-save 지원) ====================
 
 const STUDY_GOAL_BASE = '/api/time-management/learning-roadmap/study-goals';
 
 export const studyGoalApi = {
 	/**
-	 * Study Goal 조회
+	 * Study Goal 조회 (단일 객체)
 	 */
 	async get(sessionId: string): Promise<StudyGoal | null> {
 		const response = await fetch(`${STUDY_GOAL_BASE}?sessionId=${sessionId}`, {
@@ -68,6 +68,25 @@ export const studyGoalApi = {
 
 		const result = await response.json();
 		return result.data;
+	},
+
+	/**
+	 * Study Goal 조회 (Auto-save용 배열 반환)
+	 */
+	async getAll(sessionId: string): Promise<StudyGoal[]> {
+		const response = await fetch(`${STUDY_GOAL_BASE}?sessionId=${sessionId}`, {
+			method: 'GET',
+			credentials: 'include',
+		});
+
+		if (!response.ok) {
+			console.error('Study Goal 조회 실패:', response.status);
+			return [];
+		}
+
+		const result = await response.json();
+		const goal = result.data;
+		return goal ? [goal] : [];
 	},
 
 	/**
@@ -94,8 +113,81 @@ export const studyGoalApi = {
 
 		const result = await response.json();
 		return result.data;
+	},
+
+	/**
+	 * Study Goal 전체 저장 (Auto-save용)
+	 */
+	async saveAll(sessionId: string, data: StudyGoal[]): Promise<void> {
+		if (data.length === 0) {
+			// 데이터가 없으면 아무것도 하지 않음 (삭제 안 함)
+			return;
+		}
+
+		const goal = data[0]; // 배열의 첫 항목만 사용
+		const response = await fetch(STUDY_GOAL_BASE, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			credentials: 'include',
+			body: JSON.stringify({
+				sessionId,
+				targetRank: goal.targetRank || '',
+				totalSubjectScore: goal.totalSubjectScore || '',
+				strategicSubjectScore: goal.strategicSubjectScore || ''
+			}),
+		});
+
+		if (!response.ok) {
+			throw new Error('Study Goal 저장 실패');
+		}
 	}
 };
+
+/**
+ * 기본 StudyGoal 생성 함수
+ */
+export function createDefaultStudyGoal(): StudyGoal {
+	return {
+		id: uuidv4(),
+		sessionId: '',
+		userId: '',
+		targetRank: '',
+		totalSubjectScore: '',
+		strategicSubjectScore: '',
+		createdAt: new Date(),
+		updatedAt: new Date()
+	};
+}
+
+/**
+ * Study Goal 검증 함수
+ */
+export function validateStudyGoals(items: StudyGoal[]): {
+	hasData: boolean;
+	isValid: boolean;
+	missingItems: string[];
+} {
+	const hasData = items.length > 0 && items[0] !== null;
+	const missingItems: string[] = [];
+
+	// 학습 목표는 선택사항이므로 데이터가 없어도 valid
+	if (!hasData) {
+		return { hasData: false, isValid: true, missingItems: [] };
+	}
+
+	const goal = items[0];
+
+	// 필수 필드 검증 (모두 선택사항)
+	// 학습 목표는 사용자가 원하는 만큼만 입력하면 됨
+
+	return {
+		hasData,
+		isValid: true, // 학습 목표는 항상 유효
+		missingItems
+	};
+}
 
 // ==================== Daily Subject Study API (배열) ====================
 

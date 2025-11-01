@@ -416,7 +416,7 @@ export default function SelfObservationTable({
 		return (
 			<>
 				{/* 데스크톱 테이블 뷰 */}
-				<div className="hidden md:block overflow-x-auto border rounded-md">
+				<div className="hidden md:block overflow-hidden border rounded-lg">
 					<Table>
 						<TableHeader>
 							<TableRow className="bg-gray-50">
@@ -432,7 +432,6 @@ export default function SelfObservationTable({
 								return (
 									<TableRow
 										key={group.activity}
-										className="hover:bg-gray-50"
 									>
 										{/* 활동 컬럼 */}
 										<TableCell className="text-center align-middle font-medium">
@@ -527,7 +526,7 @@ export default function SelfObservationTable({
 				<div className="block md:hidden space-y-3">
 					{groupedData.map((group) => {
 						return (
-							<div key={group.activity} className="border border-border rounded-lg bg-white">
+							<div key={group.activity} className="rounded-lg bg-white shadow-sm">
 								{/* 활동별 단일 카드 (시간 목록 포함) */}
 								<div className="p-4 space-y-3">
 									<div>
@@ -613,7 +612,7 @@ export default function SelfObservationTable({
 	return (
 		<div className="space-y-4">
 			{/* 데스크톱 테이블 뷰 */}
-			<div className="hidden md:block overflow-x-auto border rounded-md">
+			<div className="hidden md:block overflow-hidden border rounded-lg">
 				<Table>
 					<TableHeader>
 						<TableRow className="bg-gray-50">
@@ -630,7 +629,7 @@ export default function SelfObservationTable({
 							const firstRecord = sortedData.find(r => r.id === group.timeSlots[0]?.id);
 
 							return (
-								<TableRow key={group.id} className="hover:bg-gray-50">
+								<TableRow key={group.id}>
 									{/* 활동 내용 - 보기 모드처럼 텍스트로 표시 */}
 									<TableCell className="align-middle text-center">
 										<div className="flex flex-col items-center gap-1">
@@ -757,7 +756,7 @@ export default function SelfObservationTable({
 					const firstRecord = sortedData.find(r => r.id === group.timeSlots[0]?.id);
 
 					return (
-						<div key={group.activity} className="border border-border rounded-lg bg-white">
+						<div key={group.activity} className="rounded-lg bg-white shadow-sm">
 							{/* 그룹 헤더 (총합시간 표시) */}
 							{group.timeSlots.length > 1 && (
 								<div className="p-3 border-b bg-white bg-opacity-50">

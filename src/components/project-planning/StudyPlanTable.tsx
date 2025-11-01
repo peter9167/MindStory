@@ -231,12 +231,13 @@ export default function StudyPlanTable({
 	return (
 		<div className="space-y-4 px-6 rounded-lg">
 			{/* 데스크톱 테이블 뷰 */}
-			<DndContext
-				sensors={sensors}
-				collisionDetection={closestCenter}
-				onDragEnd={handleDragEnd}
-			>
-				<table className="hidden lg:table w-full border-separate border border-border rounded-lg">
+			<div className="hidden lg:block overflow-hidden rounded-lg border border-border">
+				<DndContext
+					sensors={sensors}
+					collisionDetection={closestCenter}
+					onDragEnd={handleDragEnd}
+				>
+					<table className="w-full border-separate border-spacing-0">
 					<colgroup>
 						{isEditMode && <col className="w-[50px]" />}
 						<col className={isEditMode ? "w-[10%]" : "w-[12%]"} />
@@ -250,9 +251,9 @@ export default function StudyPlanTable({
 					<thead className="bg-gray-50 border-b">
 						<tr>
 							{isEditMode && (
-								<th className="w-[50px]"></th>
+								<th className="w-[50px] rounded-tl-md"></th>
 							)}
-							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<th className={`px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider ${!isEditMode ? 'rounded-tl-md' : ''}`}>
 								과목 <span className="text-red-500">*</span>
 							</th>
 							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -267,17 +268,17 @@ export default function StudyPlanTable({
 							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
 								예상시간 <span className="text-red-500">*</span>
 							</th>
-							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+							<th className={`px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider ${!isEditMode ? 'rounded-tr-md' : ''}`}>
 								확인
 							</th>
 							{isEditMode && (
-								<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+								<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tr-md">
 									작업
 								</th>
 							)}
 						</tr>
 					</thead>
-					<tbody className="bg-white divide-y divide-gray-200">
+					<tbody className="bg-white">
 						{items.length === 0 ? (
 							<tr>
 								<td colSpan={isEditMode ? 9 : 7} className="px-4 py-8 text-center text-gray-500">
@@ -302,8 +303,9 @@ export default function StudyPlanTable({
 							</SortableContext>
 						)}
 					</tbody>
-				</table>
-			</DndContext>
+					</table>
+				</DndContext>
+			</div>
 
 			{/* 모바일 카드 뷰 */}
 			<div className="block lg:hidden space-y-3 sm:space-y-4">

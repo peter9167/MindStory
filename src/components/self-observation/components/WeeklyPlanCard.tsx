@@ -22,7 +22,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { parseMinutesToDate, formatMinutesToDuration } from '@/lib/time-utils';
 import type { WeeklyPlan } from '@/types/monthly-plan';
-import { Plus, Trash2, GripVertical } from 'lucide-react';
+import { Plus, Trash2, GripVertical, ChevronRight } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -35,6 +35,7 @@ interface WeeklyPlanCardProps {
 	onRemoveSubject: (planId: string) => void;
 	onUpdatePlan: (planId: string, field: string, value: any) => void;
 	onReorder?: (plans: WeeklyPlan[]) => void;
+	onNavigateToDaily?: (date: string) => void;
 	isEditMode?: boolean;
 }
 
@@ -79,35 +80,35 @@ function DraggableSubjectRow({
 			<TableCell className="text-center">{index + 1}</TableCell>
 
 			{/* 과목 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={plan.subject}
 						onChange={(e) => onUpdatePlan(plan.id, 'subject', e.target.value)}
 						placeholder="과목"
-						className="w-14"
+						className="min-w-[100px] text-center"
 					/>
 				) : (
-					<span>{plan.subject}</span>
+					<span className="text-center">{plan.subject}</span>
 				)}
 			</TableCell>
 
 			{/* 교재명(출판사) */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={plan.textbook || ''}
 						onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
 						placeholder="교재명(출판사)"
-						className="min-w-[120px]"
+						className="min-w-[120px] text-center"
 					/>
 				) : (
-					<span>{plan.textbook || '-'}</span>
+					<span className="text-center">{plan.textbook || '-'}</span>
 				)}
 			</TableCell>
 
 			{/* 학습내용 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<Textarea
 						value={plan.learningContent || ''}
@@ -115,15 +116,15 @@ function DraggableSubjectRow({
 							onUpdatePlan(plan.id, 'learningContent', e.target.value)
 						}
 						placeholder="학습내용"
-						className="min-w-[150px] min-h-[100px] resize-none"
+						className="min-w-[150px] min-h-[100px] resize-none text-center"
 					/>
 				) : (
-					<span className="whitespace-pre-wrap">{plan.learningContent || '-'}</span>
+					<span className="whitespace-pre-wrap text-center">{plan.learningContent || '-'}</span>
 				)}
 			</TableCell>
 
 			{/* 할당 시간 */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
 					<div className="flex justify-center">
 						<HoursTimePicker
@@ -142,33 +143,35 @@ function DraggableSubjectRow({
 			</TableCell>
 
 			{/* 만족도 (1-5) */}
-			<TableCell>
+			<TableCell className="text-center">
 				{isEditMode ? (
-					<Select
-						value={plan.satisfaction?.toString() || ''}
-						onValueChange={(value) =>
-							onUpdatePlan(plan.id, 'satisfaction', value ? parseInt(value) : null)
-						}
-					>
-						<SelectTrigger className="w-[80px]">
-							<SelectValue placeholder="-" />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value="1">1</SelectItem>
-							<SelectItem value="2">2</SelectItem>
-							<SelectItem value="3">3</SelectItem>
-							<SelectItem value="4">4</SelectItem>
-							<SelectItem value="5">5</SelectItem>
-						</SelectContent>
-					</Select>
+					<div className="flex justify-center">
+						<Select
+							value={plan.satisfaction?.toString() || ''}
+							onValueChange={(value) =>
+								onUpdatePlan(plan.id, 'satisfaction', value ? parseInt(value) : null)
+							}
+						>
+							<SelectTrigger className="w-[100px]">
+								<SelectValue placeholder="-" />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="1">1</SelectItem>
+								<SelectItem value="2">2</SelectItem>
+								<SelectItem value="3">3</SelectItem>
+								<SelectItem value="4">4</SelectItem>
+								<SelectItem value="5">5</SelectItem>
+							</SelectContent>
+						</Select>
+					</div>
 				) : (
-					<span>{plan.satisfaction || '-'}</span>
+					<span className="text-center">{plan.satisfaction || '-'}</span>
 				)}
 			</TableCell>
 
 			{/* 삭제 버튼 */}
 			{isEditMode && (
-				<TableCell className="text-right">
+				<TableCell className="text-center">
 					<Button
 						variant="ghost"
 						size="sm"
@@ -191,6 +194,7 @@ export default function WeeklyPlanCard({
 	onRemoveSubject,
 	onUpdatePlan,
 	onReorder,
+	onNavigateToDaily,
 	isEditMode = true,
 }: WeeklyPlanCardProps) {
 	// 센서 설정
@@ -243,12 +247,25 @@ export default function WeeklyPlanCard({
 					<CardTitle className="text-base sm:text-lg">
 						📆 {formatDate(date)} ({dayOfWeek})
 					</CardTitle>
-					{isEditMode && (
-						<Button type="button" size="sm" onClick={onAddSubject}>
-							<Plus className="w-4 h-4 mr-1" />
-							과목 추가
-						</Button>
-					)}
+					<div className="flex items-center gap-2">
+						{onNavigateToDaily && (
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								onClick={() => onNavigateToDaily(date)}
+							>
+								일일 계획 보기
+								<ChevronRight className="w-4 h-4 ml-1" />
+							</Button>
+						)}
+						{isEditMode && (
+							<Button type="button" size="sm" onClick={onAddSubject}>
+								<Plus className="w-4 h-4 mr-1" />
+								과목 추가
+							</Button>
+						)}
+					</div>
 				</div>
 			</CardHeader>
 			<CardContent>
@@ -265,13 +282,13 @@ export default function WeeklyPlanCard({
 									<TableHeader>
 										<TableRow>
 											{isEditMode && <TableHead className="w-12" />}
-											<TableHead className="w-[50px]">순서</TableHead>
-											<TableHead className="min-w-[100px]">과목</TableHead>
-											<TableHead className="min-w-[120px]">교재명(출판사)</TableHead>
-											<TableHead className="min-w-[150px]">학습내용</TableHead>
-											<TableHead className="min-w-[180px]">할당 시간</TableHead>
-											<TableHead className="min-w-[100px]">만족도 (1-5)</TableHead>
-											{isEditMode && <TableHead className="w-[50px]" />}
+											<TableHead className="text-center w-[50px]">순서</TableHead>
+											<TableHead className="text-center min-w-[100px]">과목</TableHead>
+											<TableHead className="text-center min-w-[120px]">교재명(출판사)</TableHead>
+											<TableHead className="text-center min-w-[150px]">학습내용</TableHead>
+											<TableHead className="text-center min-w-[180px]">할당 시간</TableHead>
+											<TableHead className="text-center min-w-[100px]">만족도 (1-5)</TableHead>
+											{isEditMode && <TableHead className="text-center w-[50px]">작업</TableHead>}
 										</TableRow>
 									</TableHeader>
 									<TableBody>

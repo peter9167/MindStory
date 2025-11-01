@@ -64,14 +64,14 @@ function DraggableOtherPlanRow({
   return (
     <tr ref={setNodeRef} style={style} className={`hover ${isDragging ? 'z-50' : ''}`}>
       {isEditMode && (
-        <td className="border-r border-border px-2 py-3 cursor-grab active:cursor-grabbing">
+        <td className="px-2 py-3 cursor-grab active:cursor-grabbing">
           <div {...attributes} {...listeners}>
             <GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
           </div>
         </td>
       )}
       {/* 계획 내용 */}
-      <td className="border-r border-border px-2 py-3 rounded-bl-lg text-center">
+      <td className="px-2 py-3 text-center">
         {isEditMode ? (
           <Textarea
             value={plan.planContent || ''}
@@ -87,7 +87,7 @@ function DraggableOtherPlanRow({
       </td>
 
       {/* 예상 시기 */}
-      <td className="border-r border-border px-4 py-3 text-center">
+      <td className="px-4 py-3 text-center">
         {isEditMode ? (
           <DateRangePicker
             value={
@@ -118,7 +118,7 @@ function DraggableOtherPlanRow({
       </td>
 
       {/* 확인 */}
-      <td className={`px-4 py-3 text-center ${isEditMode ? 'border-r border-border' : ''}`}>
+      <td className="px-4 py-3 text-center">
         {isEditMode ? (
           <div className="flex items-center justify-center">
             <Checkbox
@@ -190,13 +190,13 @@ export default function OtherPlanTable({
   return (
     <div className="space-y-4 px-6">
       {/* 데스크톱 테이블 뷰 */}
-      <div className="hidden lg:block overflow-x-auto">
+      <div className="hidden lg:block overflow-hidden rounded-lg border border-border">
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragEnd={handleDragEnd}
         >
-          <table className="w-full border-separate border-spacing-0 border border-border rounded-lg">
+          <table className="w-full border-separate border-spacing-0">
             <colgroup>
               {isEditMode && <col className="w-[50px]" />}
               <col className={isEditMode ? "w-[65%]" : "w-[71%]"} />
@@ -207,19 +207,19 @@ export default function OtherPlanTable({
             <thead>
               <tr className="bg-gray-50">
                 {isEditMode && (
-                  <th className="w-[50px]"></th>
+                  <th className="w-[50px] rounded-tl-md"></th>
                 )}
-                <th className="border-r border-border px-4 py-3 text-left text-sm font-semibold text-gray-900 rounded-l-lg">
+                <th className={`px-4 py-3 text-center text-sm font-semibold text-gray-900 ${!isEditMode ? 'rounded-tl-md' : ''}`}>
                   계획 내용 <span className="text-red-500">*</span>
                 </th>
-                <th className="border-r border-border px-4 py-3 text-left text-sm font-semibold text-gray-900">
+                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900">
                   예상 시기 <span className="text-red-500">*</span>
                 </th>
-                <th className={`px-4 py-3 text-center text-sm font-semibold text-gray-900 ${isEditMode ? 'border-r border-border' : 'rounded-tr-lg'}`}>
+                <th className={`px-4 py-3 text-center text-sm font-semibold text-gray-900 ${!isEditMode ? 'rounded-tr-md' : ''}`}>
                   확인
                 </th>
                 {isEditMode && (
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 rounded-r-lg">
+                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900 rounded-tr-md">
                     액션
                   </th>
                 )}
@@ -265,7 +265,7 @@ export default function OtherPlanTable({
           </div>
         ) : (
           items.map((plan) => (
-            <div key={plan.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+            <div key={plan.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm">
               {/* 계획 내용 */}
               <div>
                 <Label className="text-xs text-gray-600 mb-1">
@@ -337,7 +337,7 @@ export default function OtherPlanTable({
 
               {/* 삭제 버튼 (편집 모드에서만 표시) */}
               {isEditMode && (
-                <div className="pt-1.5 sm:pt-2 border-t border-border">
+                <div className="pt-1.5 sm:pt-2">
                   <Button
                     onClick={() => handleDelete(plan.id)}
                     size="sm"

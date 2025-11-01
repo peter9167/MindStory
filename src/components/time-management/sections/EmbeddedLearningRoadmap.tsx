@@ -29,15 +29,18 @@ import { Textarea } from '@/components/ui/textarea';
 import DateRangePicker from '@/components/ui/date-range-picker';
 import { useSubjectStudySync } from '@/contexts/SubjectStudySyncContext';
 import { useAutoSave } from '@/hooks/useAutoSave';
+import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import {
 	createDefaultRoadmapOtherPlan,
 	createDefaultSubjectStudy,
+	createDefaultStudyGoal,
 	learningRoadmapApi,
 	roadmapOtherPlanApi,
 	studyGoalApi,
 	subjectStudyApi,
 	validateRoadmapOtherPlans,
 	validateSubjectStudies,
+	validateStudyGoals,
 	type RoadmapOtherPlan,
 	type StudyGoal,
 	type SubjectStudy
@@ -90,10 +93,6 @@ export default function EmbeddedLearningRoadmap({
 		subscribeToStrategicSubjectEvents
 	} = useSubjectStudySync();
 
-	// Study Goals 상태 (단일 객체)
-	const [studyGoals, setStudyGoals] = useState<StudyGoal | null>(null);
-	const [isLoadingStudyGoals, setIsLoadingStudyGoals] = useState(true);
-
 	// 전략과목 목록 상태
 	const [strategicSubjects, setStrategicSubjects] = useState<StrategicSubjectInfo[]>([]);
 
@@ -104,7 +103,15 @@ export default function EmbeddedLearningRoadmap({
 	const [showOnboarding, setShowOnboarding] = useState(false);
 	const [showOnboardingModal, setShowOnboardingModal] = useState(false);
 
-	// 2개의 Auto-save 핸들러
+	// 3개의 Auto-save 핸들러
+	const studyGoalsHandler = useAutoSave<StudyGoal>({
+		sessionId,
+		defaultItem: createDefaultStudyGoal,
+		validate: validateStudyGoals,
+		loadData: studyGoalApi.getAll,
+		saveData: studyGoalApi.saveAll
+	});
+
 	const subjectStudiesHandler = useAutoSave<SubjectStudy>({
 		sessionId,
 		defaultItem: createDefaultSubjectStudy,
@@ -195,9 +202,10 @@ export default function EmbeddedLearningRoadmap({
 		// 순방향 연동 제거: 삭제는 독립적으로 동작
 	}, [studyPlansHandler]);
 
-	// 통합 handler 생성 (2개의 sub-handler + studyGoals를 통합)
+	// 통합 handler 생성 (3개의 sub-handler 통합)
 	const unifiedHandler = useMemo(() => ({
 		checkSaveStatus: async () => {
+			const goalsValidation = await studyGoalsHandler.checkSaveStatus();
 			const subjectValidation = await subjectStudiesHandler.checkSaveStatus();
 			const plansValidation = await studyPlansHandler.checkSaveStatus();
 
@@ -205,13 +213,14 @@ export default function EmbeddedLearningRoadmap({
 
 			// 과목별 학습 내용은 필수
 			if (!subjectValidation.hasData) missingItems.push('과목별 학습 내용을 추가해주세요');
-			// 기타 학습 계획은 선택사항
+			// 학습 목표와 기타 학습 계획은 선택사항
 
+			missingItems.push(...goalsValidation.missingItems);
 			missingItems.push(...subjectValidation.missingItems);
 			missingItems.push(...plansValidation.missingItems);
 
-			const hasData = subjectValidation.hasData || plansValidation.hasData;
-			const isValid = subjectValidation.isValid && plansValidation.isValid;
+			const hasData = goalsValidation.hasData || subjectValidation.hasData || plansValidation.hasData;
+			const isValid = goalsValidation.isValid && subjectValidation.isValid && plansValidation.isValid;
 
 			return {
 				hasData,
@@ -220,30 +229,14 @@ export default function EmbeddedLearningRoadmap({
 			};
 		},
 		hasUnsavedChanges:
+			studyGoalsHandler.hasUnsavedChanges ||
 			subjectStudiesHandler.hasUnsavedChanges ||
 			studyPlansHandler.hasUnsavedChanges,
 		saveAll: async () => {
 			try {
-				// studyGoals는 saveStudyGoals 함수를 사용 (별도 선언되어 있음)
-				// 먼저 이 함수가 선언된 후에 사용되도록 saveAll은 나중에 정의
-
-				// 2개의 배치 저장 병렬 실행
-				const results = await Promise.all([
-					subjectStudiesHandler.saveAll(),
-					studyPlansHandler.saveAll()
-				]);
-
-				const serverErrors: string[] = [];
-				results.forEach((result) => {
-					if (!result.success && result.serverErrors) {
-						serverErrors.push(...result.serverErrors);
-					}
-				});
-
-				return {
-					success: results.every(r => r.success),
-					serverErrors: serverErrors.length > 0 ? serverErrors : undefined
-				};
+				// 3개의 자동 저장 핸들러가 이미 저장 중이므로 별도 저장 불필요
+				// 완료 버튼은 검증만 수행
+				return { success: true };
 			} catch (error) {
 				console.error('저장 실패:', error);
 				return {
@@ -252,7 +245,7 @@ export default function EmbeddedLearningRoadmap({
 				};
 			}
 		}
-	}), [subjectStudiesHandler, studyPlansHandler, studyGoals]);
+	}), [studyGoalsHandler, subjectStudiesHandler, studyPlansHandler]);
 
 	// 통합 handler를 상위 컴포넌트에 전달
 	useEffect(() => {
@@ -262,23 +255,6 @@ export default function EmbeddedLearningRoadmap({
 	}, [onHandlerReady, unifiedHandler]);
 
 	// 역방향 연동 제거: 월간 계획 수정이 학습 로드맵에 영향을 주지 않음
-
-	// Study Goals 로드
-	useEffect(() => {
-		const loadStudyGoals = async () => {
-			try {
-				setIsLoadingStudyGoals(true);
-				const goals = await studyGoalApi.get(sessionId);
-				setStudyGoals(goals);
-			} catch (error) {
-				console.error('Study Goals 로드 실패:', error);
-			} finally {
-				setIsLoadingStudyGoals(false);
-			}
-		};
-
-		loadStudyGoals();
-	}, [sessionId]);
 
 	// 전략과목 목록 로드
 	useEffect(() => {
@@ -391,88 +367,17 @@ export default function EmbeddedLearningRoadmap({
 
 	// Study Goals 업데이트
 	const handleStudyGoalsUpdate = useCallback((field: keyof StudyGoal, value: string) => {
-		setStudyGoals(prev => {
-			if (!prev) {
-				return {
-					id: '',
-					sessionId,
-					userId: '',
-					targetRank: field === 'targetRank' ? value : '',
-					totalSubjectScore: field === 'totalSubjectScore' ? value : '',
-					strategicSubjectScore: field === 'strategicSubjectScore' ? value : '',
-					createdAt: new Date(),
-					updatedAt: new Date()
-				};
-			}
-			return {
-				...prev,
-				[field]: value
-			};
-		});
-	}, [sessionId]);
-
-	// Study Goals 저장
-	const saveStudyGoals = useCallback(async () => {
-		try {
-			const data = {
-				sessionId,
-				targetRank: studyGoals?.targetRank || '',
-				totalSubjectScore: studyGoals?.totalSubjectScore || '',
-				strategicSubjectScore: studyGoals?.strategicSubjectScore || ''
-			};
-
-			const saved = await studyGoalApi.createOrUpdate(data);
-			setStudyGoals(saved);
-			toast.success('학습 목표가 저장되었습니다.');
-		} catch (error) {
-			console.error('학습 목표 저장 실패:', error);
-			toast.error('학습 목표 저장에 실패했습니다.');
+		// 기존 데이터가 없으면 새로 추가
+		if (studyGoalsHandler.data.length === 0) {
+			studyGoalsHandler.addItem();
 		}
-	}, [sessionId, studyGoals]);
 
-	// 모든 데이터 저장
-	const handleSaveAll = useCallback(async () => {
-		try {
-			// 학습 목표 먼저 저장
-			await saveStudyGoals();
-
-			// 2개의 배치 저장 병렬 실행
-			await Promise.all([
-				subjectStudiesHandler.saveAll(),
-				studyPlansHandler.saveAll()
-			]);
-
-			toast.success('모든 데이터가 저장되었습니다.');
-		} catch (error) {
-			console.error('저장 실패:', error);
-			toast.error('일부 데이터 저장에 실패했습니다.');
+		// 첫 번째 항목 업데이트 (단일 객체이므로)
+		const goalId = studyGoalsHandler.data[0]?.id;
+		if (goalId) {
+			studyGoalsHandler.updateItem(goalId, { [field]: value });
 		}
-	}, [saveStudyGoals, subjectStudiesHandler, studyPlansHandler]);
-
-	// 개별 섹션 저장 함수들
-	const handleSaveStudyGoals = useCallback(async () => {
-		await saveStudyGoals();
-	}, [saveStudyGoals]);
-
-	const handleSaveSubjectStudies = useCallback(async () => {
-		try {
-			await subjectStudiesHandler.saveAll();
-			toast.success('과목별 학습이 저장되었습니다.');
-		} catch (error) {
-			console.error('과목별 학습 저장 실패:', error);
-			toast.error('과목별 학습 저장에 실패했습니다.');
-		}
-	}, [subjectStudiesHandler]);
-
-	const handleSaveStudyPlans = useCallback(async () => {
-		try {
-			await studyPlansHandler.saveAll();
-			toast.success('그 밖의 공부 외의 계획과 메타인지가 저장되었습니다.');
-		} catch (error) {
-			console.error('그 밖의 공부 외의 계획과 메타인지 저장 실패:', error);
-			toast.error('그 밖의 공부 외의 계획과 메타인지 저장에 실패했습니다.');
-		}
-	}, [studyPlansHandler]);
+	}, [studyGoalsHandler]);
 
 	/**
 	 * 데이터 초기화
@@ -486,14 +391,11 @@ export default function EmbeddedLearningRoadmap({
 			// DB에서 삭제
 			await learningRoadmapApi.delete(sessionId);
 
-			// 로컬 상태 초기화
-			setStudyGoals(null);
-			// 배치 핸들러는 자동으로 reload됨
-
 			toast.success('학습 로드맵 데이터가 초기화되었습니다.');
 
 			// 데이터 다시 로드
 			await Promise.all([
+				studyGoalsHandler.reload(),
 				subjectStudiesHandler.reload(),
 				studyPlansHandler.reload()
 			]);
@@ -501,7 +403,7 @@ export default function EmbeddedLearningRoadmap({
 			console.error('데이터 초기화 실패:', error);
 			toast.error('초기화에 실패했습니다.');
 		}
-	}, [sessionId, subjectStudiesHandler, studyPlansHandler]);
+	}, [sessionId, studyGoalsHandler, subjectStudiesHandler, studyPlansHandler]);
 
 	/**
 	 * AI를 사용한 학습 로드맵 자동 생성
@@ -534,16 +436,17 @@ export default function EmbeddedLearningRoadmap({
 
 			// Study Goals 업데이트
 			if (aiData.studyGoals) {
-				setStudyGoals({
-					id: '',
-					sessionId,
-					userId: '',
-					targetRank: aiData.studyGoals.targetRank || '',
-					totalSubjectScore: aiData.studyGoals.totalSubjectScore || '',
-					strategicSubjectScore: aiData.studyGoals.strategicSubjectScore || '',
-					createdAt: new Date(),
-					updatedAt: new Date()
-				});
+				if (studyGoalsHandler.data.length === 0) {
+					studyGoalsHandler.addItem();
+				}
+				const goalId = studyGoalsHandler.data[0]?.id;
+				if (goalId) {
+					studyGoalsHandler.updateItem(goalId, {
+						targetRank: aiData.studyGoals.targetRank || '',
+						totalSubjectScore: aiData.studyGoals.totalSubjectScore || '',
+						strategicSubjectScore: aiData.studyGoals.strategicSubjectScore || ''
+					});
+				}
 			}
 
 			toast.success('AI가 학습 로드맵을 생성했습니다! 필요에 따라 수정해주세요.');
@@ -554,7 +457,7 @@ export default function EmbeddedLearningRoadmap({
 		} finally {
 			setIsGeneratingAI(false);
 		}
-	}, [isEditMode, sessionId]);
+	}, [isEditMode, sessionId, studyGoalsHandler]);
 
 	/**
 	 * 학습 계획에서 불러오기 (명시적 동기화)
@@ -691,9 +594,7 @@ export default function EmbeddedLearningRoadmap({
 		}
 	}, [isEditMode, sessionId, studyPlansHandler]);
 
-	const isSaving = subjectStudiesHandler.isSaving || studyPlansHandler.isSaving;
-
-	if (isLoadingStudyGoals || subjectStudiesHandler.isLoading || studyPlansHandler.isLoading) {
+	if (studyGoalsHandler.isLoading || subjectStudiesHandler.isLoading || studyPlansHandler.isLoading) {
 		return (
 			<div className="flex items-center justify-center p-8">
 				<div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
@@ -714,37 +615,13 @@ export default function EmbeddedLearningRoadmap({
 							</div>
 							<div>
 								<h3 className="text-base md:text-lg font-semibold">학습 목표</h3>
-								<p className="text-xs md:text-sm text-gray-500 font-normal">학습 목표를 설정해주세요</p>
+								<p className="text-xs md:text-sm text-gray-500 font-normal">학습 목표를 설정해주세요 (선택사항)</p>
 							</div>
 						</CardTitle>
-						{isEditMode && (
-							<Button
-								onClick={handleSaveStudyGoals}
-								variant="default"
-								size="sm"
-								className="hidden md:flex items-center space-x-2"
-							>
-								<Save className="h-4 w-4" />
-								<span>저장</span>
-							</Button>
-						)}
+						<AutoSaveIndicator isSaving={studyGoalsHandler.isSaving} />
 					</div>
 				</CardHeader>
 				<CardContent>
-					{/* 모바일 전용 버튼 */}
-					{isEditMode && (
-						<div className="flex md:hidden justify-start mb-4">
-							<Button
-								onClick={handleSaveStudyGoals}
-								variant="default"
-								size="sm"
-								className="flex items-center space-x-2"
-							>
-								<Save className="h-4 w-4" />
-								<span>저장</span>
-							</Button>
-						</div>
-					)}
 
 					<div className="space-y-4">
 						{/* 목표 등수 */}
@@ -752,14 +629,14 @@ export default function EmbeddedLearningRoadmap({
 							<label className="sm:w-40 text-sm font-medium text-gray-700">목표 등수</label>
 							{isEditMode ? (
 								<Input
-									value={studyGoals?.targetRank || ''}
+									value={studyGoalsHandler.data[0]?.targetRank || ''}
 									onChange={(e) => handleStudyGoalsUpdate('targetRank', e.target.value)}
 									placeholder="예: 10등"
 									className="flex-1"
 								/>
 							) : (
 								<div className="flex-1 text-sm text-gray-900">
-									{studyGoals?.targetRank || '-'}
+									{studyGoalsHandler.data[0]?.targetRank || '-'}
 								</div>
 							)}
 						</div>
@@ -769,14 +646,14 @@ export default function EmbeddedLearningRoadmap({
 							<label className="sm:w-40 text-sm font-medium text-gray-700">전체 과목 목표 점수</label>
 							{isEditMode ? (
 								<Input
-									value={studyGoals?.totalSubjectScore || ''}
+									value={studyGoalsHandler.data[0]?.totalSubjectScore || ''}
 									onChange={(e) => handleStudyGoalsUpdate('totalSubjectScore', e.target.value)}
 									placeholder="예: 450점"
 									className="flex-1"
 								/>
 							) : (
 								<div className="flex-1 text-sm text-gray-900">
-									{studyGoals?.totalSubjectScore || '-'}
+									{studyGoalsHandler.data[0]?.totalSubjectScore || '-'}
 								</div>
 							)}
 						</div>
@@ -786,14 +663,14 @@ export default function EmbeddedLearningRoadmap({
 							<label className="sm:w-40 text-sm font-medium text-gray-700">전략 과목 목표 점수</label>
 							{isEditMode ? (
 								<Input
-									value={studyGoals?.strategicSubjectScore || ''}
+									value={studyGoalsHandler.data[0]?.strategicSubjectScore || ''}
 									onChange={(e) => handleStudyGoalsUpdate('strategicSubjectScore', e.target.value)}
 									placeholder="예: 95점"
 									className="flex-1"
 								/>
 							) : (
 								<div className="flex-1 text-sm text-gray-900">
-									{studyGoals?.strategicSubjectScore || '-'}
+									{studyGoalsHandler.data[0]?.strategicSubjectScore || '-'}
 								</div>
 							)}
 						</div>
@@ -805,15 +682,18 @@ export default function EmbeddedLearningRoadmap({
 			<Card>
 				<CardHeader>
 					<div className="flex items-center justify-between">
-						<CardTitle className="flex items-center space-x-3">
-							<div className="p-1.5 md:p-2 rounded-lg bg-green-500 text-white">
-								<BookOpen className="h-4 w-4 md:h-5 md:w-5" />
-							</div>
-							<div>
-								<h3 className="text-base md:text-lg font-semibold">과목별 학습</h3>
-								<p className="text-xs md:text-sm text-gray-500 font-normal">과목별 학습 내용과 목표를 설정해주세요</p>
-							</div>
-						</CardTitle>
+						<div className="flex items-center space-x-3">
+							<CardTitle className="flex items-center space-x-3">
+								<div className="p-1.5 md:p-2 rounded-lg bg-green-500 text-white">
+									<BookOpen className="h-4 w-4 md:h-5 md:w-5" />
+								</div>
+								<div>
+									<h3 className="text-base md:text-lg font-semibold">과목별 학습</h3>
+									<p className="text-xs md:text-sm text-gray-500 font-normal">과목별 학습 내용과 목표를 설정해주세요</p>
+								</div>
+							</CardTitle>
+							<AutoSaveIndicator isSaving={subjectStudiesHandler.isSaving} />
+						</div>
 						{isEditMode && (
 							<div className="hidden md:flex items-center space-x-2">
 								<Button
@@ -833,20 +713,6 @@ export default function EmbeddedLearningRoadmap({
 								>
 									<Download className="h-4 w-4" />
 									<span>학습 계획에서 불러오기</span>
-								</Button>
-								<Button
-									onClick={handleSaveSubjectStudies}
-									disabled={subjectStudiesHandler.isSaving}
-									variant="default"
-									size="sm"
-									className="flex items-center space-x-2"
-								>
-									{subjectStudiesHandler.isSaving ? (
-										<div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
-									) : (
-										<Save className="h-4 w-4" />
-									)}
-									<span>{subjectStudiesHandler.isSaving ? '저장 중...' : '저장'}</span>
 								</Button>
 							</div>
 						)}
@@ -875,31 +741,15 @@ export default function EmbeddedLearningRoadmap({
 					{/* 모바일 전용 버튼 */}
 					{isEditMode && (
 						<div className="flex md:hidden flex-col gap-2 mb-4">
-							<div className="flex gap-2">
-								<Button
-									onClick={() => handleAddSubjectStudy()}
-									variant="outline"
-									size="sm"
-									className="flex items-center space-x-2"
-								>
-									<Plus className="h-4 w-4" />
-									<span>과목 추가</span>
-								</Button>
-								<Button
-									onClick={handleSaveSubjectStudies}
-									disabled={subjectStudiesHandler.isSaving}
-									variant="default"
-									size="sm"
-									className="flex items-center space-x-2"
-								>
-									{subjectStudiesHandler.isSaving ? (
-										<div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
-									) : (
-										<Save className="h-4 w-4" />
-									)}
-									<span>{subjectStudiesHandler.isSaving ? '저장 중...' : '저장'}</span>
-								</Button>
-							</div>
+							<Button
+								onClick={() => handleAddSubjectStudy()}
+								variant="outline"
+								size="sm"
+								className="flex items-center space-x-2"
+							>
+								<Plus className="h-4 w-4" />
+								<span>과목 추가</span>
+							</Button>
 							<Button
 								onClick={handleImportFromStudyPlans}
 								variant="outline"
@@ -941,11 +791,11 @@ export default function EmbeddedLearningRoadmap({
 										return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
 									})
 									.map((row) => (
-										<TableRow key={row.id} className="hover:bg-gray-50">
+										<TableRow key={row.id}>
 											{/* 과목 */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
-													<div className="space-y-1.5">
+													<div className="space-y-1.5 flex flex-col items-center">
 														<Select
 															value={row.isCustomSubject ? '기타' : row.subject}
 															onValueChange={(value) => {
@@ -957,7 +807,7 @@ export default function EmbeddedLearningRoadmap({
 															}}
 														>
 															<SelectTrigger
-																className={`h-9 ${
+																className={`h-9 min-w-[100px] ${
 																	!row.isCustomSubject &&
 																	row.subject &&
 																	strategicSubjects.find(s => s.subjectName === row.subject && !s.isFromStudyPlan)
@@ -981,7 +831,7 @@ export default function EmbeddedLearningRoadmap({
 																value={row.subject}
 																onChange={(e) => handleUpdateSubjectStudy(row.id, { subject: e.target.value })}
 																placeholder="과목"
-																className="h-9 w-14"
+																className="h-9 min-w-[100px] text-center"
 															/>
 														)}
 														{/* Badge 표시 (편집 모드) */}
@@ -1017,39 +867,39 @@ export default function EmbeddedLearningRoadmap({
 											</TableCell>
 
 											{/* 교재명(출판사) */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
 													<Input
 														value={row.textbook}
 														onChange={(e) => handleUpdateSubjectStudy(row.id, { textbook: e.target.value })}
 														placeholder="교재명(출판사)"
-														className="h-9"
+														className="h-9 text-center"
 													/>
 												) : (
-													<div className="text-sm">
+													<div className="text-sm text-center">
 														{row.textbook || '-'}
 													</div>
 												)}
 											</TableCell>
 
 											{/* 학습내용 */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
 													<Textarea
 														value={row.learningContent}
 														onChange={(e) => handleUpdateSubjectStudy(row.id, { learningContent: e.target.value })}
 														placeholder="학습내용"
-														className="min-h-[100px] resize-none"
+														className="min-h-[100px] resize-none text-center"
 													/>
 												) : (
-													<div className="text-sm whitespace-pre-wrap">
+													<div className="text-sm whitespace-pre-wrap text-center">
 														{row.learningContent || '-'}
 													</div>
 												)}
 											</TableCell>
 
 											{/* 학습량(단원 개수/쪽)  */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
 													<Input
 														value={row.studyAmount}
@@ -1065,7 +915,7 @@ export default function EmbeddedLearningRoadmap({
 											</TableCell>
 
 											{/* 할당 시간 */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
 													<div className="flex justify-center">
 														<HoursTimePicker
@@ -1084,7 +934,7 @@ export default function EmbeddedLearningRoadmap({
 											</TableCell>
 
 											{/* 하루목표 */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
 													<Input
 														value={row.dailyGoal}
@@ -1100,7 +950,7 @@ export default function EmbeddedLearningRoadmap({
 											</TableCell>
 
 											{/* 학습 날짜 */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
 													<MultiDateSelector
 														selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
@@ -1108,7 +958,7 @@ export default function EmbeddedLearningRoadmap({
 														placeholder="날짜 선택"
 													/>
 												) : (
-													<div className="text-sm">
+													<div className="text-sm text-center">
 														{Array.isArray(row.studyDate) && row.studyDate.length > 0
 															? row.studyDate.join(', ')
 															: '-'}
@@ -1118,7 +968,7 @@ export default function EmbeddedLearningRoadmap({
 
 											{/* 삭제 버튼 */}
 											{isEditMode && (
-												<TableCell className="text-right">
+												<TableCell className="text-center">
 													<Button
 														onClick={() => handleDeleteSubjectStudy(row.id)}
 														variant="outline"
@@ -1349,15 +1199,18 @@ export default function EmbeddedLearningRoadmap({
 			<Card>
 				<CardHeader>
 					<div className="flex items-center justify-between">
-						<CardTitle className="flex items-center space-x-3">
-							<div className="p-1.5 md:p-2 rounded-lg bg-orange-500 text-white">
-								<Calendar className="h-4 w-4 md:h-5 md:w-5" />
-							</div>
-							<div>
-								<h3 className="text-base md:text-lg font-semibold">그 밖의 공부 외의 계획과 메타인지</h3>
-								<p className="text-xs md:text-sm text-gray-500 font-normal">학습 외 계획과 메타인지 전략을 수립해주세요</p>
-							</div>
-						</CardTitle>
+						<div className="flex items-center space-x-3">
+							<CardTitle className="flex items-center space-x-3">
+								<div className="p-1.5 md:p-2 rounded-lg bg-orange-500 text-white">
+									<Calendar className="h-4 w-4 md:h-5 md:w-5" />
+								</div>
+								<div>
+									<h3 className="text-base md:text-lg font-semibold">그 밖의 공부 외의 계획과 메타인지</h3>
+									<p className="text-xs md:text-sm text-gray-500 font-normal">학습 외 계획과 메타인지 전략을 수립해주세요 (선택사항)</p>
+								</div>
+							</CardTitle>
+							<AutoSaveIndicator isSaving={studyPlansHandler.isSaving} />
+						</div>
 						{isEditMode && (
 							<div className="hidden md:flex items-center space-x-2">
 								<Button
@@ -1378,20 +1231,6 @@ export default function EmbeddedLearningRoadmap({
 									<Download className="h-4 w-4" />
 									<span>그 밖의 계획에서 불러오기</span>
 								</Button>
-								<Button
-									onClick={handleSaveStudyPlans}
-									disabled={studyPlansHandler.isSaving}
-									variant="default"
-									size="sm"
-									className="flex items-center space-x-2"
-								>
-									{studyPlansHandler.isSaving ? (
-										<div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
-									) : (
-										<Save className="h-4 w-4" />
-									)}
-									<span>{studyPlansHandler.isSaving ? '저장 중...' : '저장'}</span>
-								</Button>
 							</div>
 						)}
 					</div>
@@ -1400,31 +1239,15 @@ export default function EmbeddedLearningRoadmap({
 					{/* 모바일 전용 버튼 */}
 					{isEditMode && (
 						<div className="flex md:hidden flex-col gap-2 mb-4">
-							<div className="flex gap-2">
-								<Button
-									onClick={() => handleAddRoadmapOtherPlan()}
-									variant="outline"
-									size="sm"
-									className="flex items-center space-x-2"
-								>
-									<Plus className="h-4 w-4" />
-									<span>계획 추가</span>
-								</Button>
-								<Button
-									onClick={handleSaveStudyPlans}
-									disabled={studyPlansHandler.isSaving}
-									variant="default"
-									size="sm"
-									className="flex items-center space-x-2"
-								>
-									{studyPlansHandler.isSaving ? (
-										<div className="animate-spin rounded-full h-4 w-4 border border-white border-t-transparent" />
-									) : (
-										<Save className="h-4 w-4" />
-									)}
-									<span>{studyPlansHandler.isSaving ? '저장 중...' : '저장'}</span>
-								</Button>
-							</div>
+							<Button
+								onClick={() => handleAddRoadmapOtherPlan()}
+								variant="outline"
+								size="sm"
+								className="flex items-center space-x-2"
+							>
+								<Plus className="h-4 w-4" />
+								<span>계획 추가</span>
+							</Button>
 							<Button
 								onClick={handleImportFromOtherPlans}
 								variant="outline"
@@ -1465,25 +1288,25 @@ export default function EmbeddedLearningRoadmap({
 										return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
 									})
 									.map((row) => (
-										<TableRow key={row.id} className="hover:bg-gray-50">
+										<TableRow key={row.id}>
 											{/* 계획 */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
 													<Input
 														value={row.planContent}
 														onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { planContent: e.target.value })}
 														placeholder="계획"
-														className="h-9"
+														className="h-9 text-center"
 													/>
 												) : (
-													<div className="text-sm">
+													<div className="text-sm text-center">
 														{row.planContent || '-'}
 													</div>
 												)}
 											</TableCell>
 
 											{/* 예상시기 */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
 													<DateRangePicker
 														startDate={row.expectedPeriodStartDate}
@@ -1503,55 +1326,55 @@ export default function EmbeddedLearningRoadmap({
 											</TableCell>
 
 											{/* 중점 사항 */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
 													<Input
 														value={row.focusItems}
 														onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { focusItems: e.target.value })}
 														placeholder="중점 사항"
-														className="h-9"
+														className="h-9 text-center"
 													/>
 												) : (
-													<div className="text-sm">
+													<div className="text-sm text-center">
 														{row.focusItems || '-'}
 													</div>
 												)}
 											</TableCell>
 
 											{/* 달성 전략 */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
 													<Input
 														value={row.achievementStrategy}
 														onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { achievementStrategy: e.target.value })}
 														placeholder="달성 전략"
-														className="h-9"
+														className="h-9 text-center"
 													/>
 												) : (
-													<div className="text-sm">
+													<div className="text-sm text-center">
 														{row.achievementStrategy || '-'}
 													</div>
 												)}
 											</TableCell>
 
 											{/* 내가 버려야 할 것들 */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
 													<Input
 														value={row.thingsToGiveUp}
 														onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { thingsToGiveUp: e.target.value })}
 														placeholder="버려야 할 것들"
-														className="h-9"
+														className="h-9 text-center"
 													/>
 												) : (
-													<div className="text-sm">
+													<div className="text-sm text-center">
 														{row.thingsToGiveUp || '-'}
 													</div>
 												)}
 											</TableCell>
 
 											{/* 학습 날짜 */}
-											<TableCell>
+											<TableCell className="text-center">
 												{isEditMode ? (
 													<MultiDateSelector
 														selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
@@ -1559,7 +1382,7 @@ export default function EmbeddedLearningRoadmap({
 														placeholder="날짜 선택"
 													/>
 												) : (
-													<div className="text-sm">
+													<div className="text-sm text-center">
 														{Array.isArray(row.studyDate) && row.studyDate.length > 0
 															? row.studyDate.join(', ')
 															: '-'}
@@ -1569,7 +1392,7 @@ export default function EmbeddedLearningRoadmap({
 
 											{/* 삭제 버튼 */}
 											{isEditMode && (
-												<TableCell className="text-right">
+												<TableCell className="text-center">
 													<Button
 														onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
 														variant="outline"

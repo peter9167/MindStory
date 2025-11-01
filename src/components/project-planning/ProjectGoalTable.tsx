@@ -176,26 +176,26 @@ export default function ProjectGoalTable({
 						<thead className="bg-gray-50 border-b">
 							<tr>
 								{isEditMode && (
-									<th className="w-[50px]"></th>
+									<th className="w-[50px] rounded-tl-md"></th>
 								)}
-								<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+								<th className={`px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider ${!isEditMode ? 'rounded-tl-md' : ''}`}>
 									카테고리 <span className="text-red-500">*</span>
 								</th>
 								<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
 									목표 <span className="text-red-500">*</span>
 								</th>
-								<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+								<th className={`px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider ${!isEditMode ? 'rounded-tr-md' : ''}`}>
 									확인
 								</th>
 								{isEditMode && (
-									<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+									<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tr-md">
 										작업
 									</th>
 								)}
 							</tr>
 						</thead>
 
-						<tbody className="bg-white divide-y divide-gray-200">
+						<tbody className="bg-white">
 							{data.length === 0 ? (
 								<tr>
 									{isEditMode && <td className="px-2 py-8"></td>}
