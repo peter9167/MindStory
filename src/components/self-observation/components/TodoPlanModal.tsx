@@ -51,21 +51,29 @@ export default function TodoPlanModal({
   useEffect(() => {
     if (existingPlan && existingPlan.subjectContents) {
       // displayColor가 'orange'이거나, subject가 비어있고 planContent가 있는 항목만 할일로 로드
-      const loadedTodos = existingPlan.subjectContents
+      // Map을 사용하여 중복 ID 제거
+      const todoMap = new Map<string, TodoItem>();
+
+      existingPlan.subjectContents
         .filter((sc) =>
           sc.displayColor === 'orange' ||
           ((!sc.subject || sc.subject.trim() === '') && sc.planContent && sc.planContent.trim() !== '')
         )
-        .map((sc) => ({
-          id: sc.id,
-          planContent: sc.planContent || '',
-          expectedPeriodStartDate: sc.expectedPeriodStartDate,
-          expectedPeriodEndDate: sc.expectedPeriodEndDate,
-          focusItems: sc.focusItems,
-          achievementStrategy: sc.achievementStrategy,
-          thingsToGiveUp: sc.thingsToGiveUp,
-          sourceRoadmapOtherPlanId: sc.sourceRoadmapOtherPlanId,
-        }));
+        .forEach((sc) => {
+          // 같은 ID가 있으면 덮어씀 (중복 제거)
+          todoMap.set(sc.id, {
+            id: sc.id,
+            planContent: sc.planContent || '',
+            expectedPeriodStartDate: sc.expectedPeriodStartDate,
+            expectedPeriodEndDate: sc.expectedPeriodEndDate,
+            focusItems: sc.focusItems,
+            achievementStrategy: sc.achievementStrategy,
+            thingsToGiveUp: sc.thingsToGiveUp,
+            sourceRoadmapOtherPlanId: sc.sourceRoadmapOtherPlanId,
+          });
+        });
+
+      const loadedTodos = Array.from(todoMap.values());
 
       if (loadedTodos.length > 0) {
         setTodos(loadedTodos);

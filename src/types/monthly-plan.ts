@@ -146,8 +146,9 @@ export interface MonthlyPlanCalendarEvent {
 	extendedProps?: {
 		monthlyPlanId: string;
 		subjectCount?: number;
+		todoCount?: number; // 할일 개수
 		averageAttitudeScore?: number; // 학습태도 평균 점수
 		eventType?: 'subjects' | 'todo'; // 이벤트 타입 (과목 그룹 또는 할일)
-		todoId?: string; // 할일 ID (eventType이 'todo'일 때)
+		todoId?: string; // 할일 ID (eventType이 'todo'일 때) - 개별 할일용 (deprecated)
 	};
 }

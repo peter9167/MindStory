@@ -293,25 +293,35 @@ export default function MonthlyPlanning({
 					});
 				}
 
-				// 2. 할일 개별 이벤트 생성 (각 할일마다 1개씩)
-				todos.forEach((todo) => {
-					const todoTitle = todo.planContent && todo.planContent.length > 20
-						? todo.planContent.substring(0, 20) + '...'
-						: todo.planContent || '할일';
+				// 2. 할일 그룹 이벤트 생성 (할일이 1개 이상일 때)
+				if (todos.length > 0) {
+					const todoContents = todos.map(t => t.planContent || '할일');
+
+					let todoTitle: string;
+					if (todoContents.length === 1) {
+						// 할일이 1개: 전체 내용 표시
+						todoTitle = todoContents[0];
+					} else if (todoContents.length === 2) {
+						// 할일이 2개: "할일1, 할일2" 형식
+						todoTitle = todoContents.join(', ');
+					} else {
+						// 할일이 3개 이상: "할일1 외 2개" 형식
+						todoTitle = `${todoContents[0]} 외 ${todoContents.length - 1}개`;
+					}
 
 					events.push({
-						id: `${plan.id}-todo-${todo.id}`,
+						id: `${plan.id}-todos`,
 						title: todoTitle,
 						date: dateStr,
 						backgroundColor: '#FF9800',
 						borderColor: '#F57C00',
 						extendedProps: {
 							monthlyPlanId: plan.id,
-							todoId: todo.id,
+							todoCount: todos.length,
 							eventType: 'todo'
 						},
 					});
-				});
+				}
 			});
 
 			return events;

@@ -357,13 +357,8 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
             }
           });
 
-          // SubjectContent 처리 (relation)
+          // SubjectContent 처리 (relation) - Upsert 패턴
           if (item.subjectContents && Array.isArray(item.subjectContents)) {
-            // 기존 subjectContents 삭제
-            await tx.subjectContent.deleteMany({
-              where: { monthlyPlanId: item.id }
-            });
-
             // 날짜 안전 파싱 헬퍼
             const safeParseDateOrNull = (dateStr: any): Date | null => {
               if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
@@ -377,26 +372,65 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
               }
             };
 
-            // 새로운 subjectContents 생성 (Upsert 대신 delete+create)
             if (item.subjectContents.length > 0) {
-              await tx.subjectContent.createMany({
-                data: item.subjectContents.map((content: any) => ({
-                  id: content.id,  // 클라이언트 UUID
-                  monthlyPlanId: item.id,
-                  subject: content.subject?.trim() || '',
-                  textbook: content.textbook?.trim() || null,
-                  learningContent: content.learningContent?.trim() || null,
-                  allocatedDuration: content.allocatedDuration ?? null,
-                  sourceSubjectStudyId: content.sourceSubjectStudyId ?? null,
-                  sourceRoadmapOtherPlanId: content.sourceRoadmapOtherPlanId ?? null,
-                  planContent: content.planContent?.trim() || null,
-                  expectedPeriodStartDate: safeParseDateOrNull(content.expectedPeriodStartDate),
-                  expectedPeriodEndDate: safeParseDateOrNull(content.expectedPeriodEndDate),
-                  focusItems: content.focusItems?.trim() || null,
-                  achievementStrategy: content.achievementStrategy?.trim() || null,
-                  thingsToGiveUp: content.thingsToGiveUp?.trim() || null,
-                  displayColor: content.displayColor || null,
-                }))
+              // 1. 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)
+              const clientIds = item.subjectContents
+                .map((c: any) => c.id)
+                .filter((id: string) => id !== undefined && id !== null);
+
+              if (clientIds.length > 0) {
+                await tx.subjectContent.deleteMany({
+                  where: {
+                    monthlyPlanId: item.id,
+                    id: { notIn: clientIds }
+                  }
+                });
+              }
+
+              // 2. Upsert: 존재하면 UPDATE, 없으면 CREATE
+              await Promise.all(
+                item.subjectContents.map((content: any) =>
+                  tx.subjectContent.upsert({
+                    where: { id: content.id },
+                    update: {
+                      subject: content.subject?.trim() || '',
+                      textbook: content.textbook?.trim() || null,
+                      learningContent: content.learningContent?.trim() || null,
+                      allocatedDuration: content.allocatedDuration ?? null,
+                      sourceSubjectStudyId: content.sourceSubjectStudyId ?? null,
+                      sourceRoadmapOtherPlanId: content.sourceRoadmapOtherPlanId ?? null,
+                      planContent: content.planContent?.trim() || null,
+                      expectedPeriodStartDate: safeParseDateOrNull(content.expectedPeriodStartDate),
+                      expectedPeriodEndDate: safeParseDateOrNull(content.expectedPeriodEndDate),
+                      focusItems: content.focusItems?.trim() || null,
+                      achievementStrategy: content.achievementStrategy?.trim() || null,
+                      thingsToGiveUp: content.thingsToGiveUp?.trim() || null,
+                      displayColor: content.displayColor || null,
+                    },
+                    create: {
+                      id: content.id,  // 클라이언트 UUID
+                      monthlyPlanId: item.id,
+                      subject: content.subject?.trim() || '',
+                      textbook: content.textbook?.trim() || null,
+                      learningContent: content.learningContent?.trim() || null,
+                      allocatedDuration: content.allocatedDuration ?? null,
+                      sourceSubjectStudyId: content.sourceSubjectStudyId ?? null,
+                      sourceRoadmapOtherPlanId: content.sourceRoadmapOtherPlanId ?? null,
+                      planContent: content.planContent?.trim() || null,
+                      expectedPeriodStartDate: safeParseDateOrNull(content.expectedPeriodStartDate),
+                      expectedPeriodEndDate: safeParseDateOrNull(content.expectedPeriodEndDate),
+                      focusItems: content.focusItems?.trim() || null,
+                      achievementStrategy: content.achievementStrategy?.trim() || null,
+                      thingsToGiveUp: content.thingsToGiveUp?.trim() || null,
+                      displayColor: content.displayColor || null,
+                    }
+                  })
+                )
+              );
+            } else {
+              // subjectContents가 빈 배열이면 해당 monthlyPlan의 모든 subjectContent 삭제
+              await tx.subjectContent.deleteMany({
+                where: { monthlyPlanId: item.id }
               });
             }
           }
