@@ -30,7 +30,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     const userId = authResult.user.id;
 
-    // 1. 월간 계획 조회 (해당 주간 범위)
+    // 1. 월간 계획 조회 (날짜별로 어떤 과목을 공부할지)
     const monthlyPlans = await prisma.monthlyPlan.findMany({
       where: {
         userId,
@@ -41,11 +41,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         }
       },
       include: {
-        subjectContents: true
+        subjectContents: true // 날짜별 과목 정보 (sourceSubjectStudyId 포함)
       }
     });
 
-    // 2. SubjectContent 평탄화 (MonthlyPlan의 date 포함)
+    // 2. SubjectContent 평탄화 (날짜 + 과목 정보)
     const subjectContents = monthlyPlans.flatMap(plan =>
       plan.subjectContents.map(content => ({
         ...content,
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       });
     }
 
-    // 3. DailySubjectStudy에서 allocatedDuration 가져오기
+    // 3. DailySubjectStudy에서 allocatedDuration과 dailyGoal 가져오기
     const sourceSubjectStudyIds = subjectContents
       .map(item => item.sourceSubjectStudyId)
       .filter((id): id is string => id !== null);
@@ -76,26 +76,33 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       },
       select: {
         id: true,
-        allocatedDuration: true
+        allocatedDuration: true,
+        dailyGoal: true
       }
     });
 
-    // ID별 allocatedDuration 매핑
+    // ID별 allocatedDuration 매핑 (할당 시간 fallback용)
     const allocatedDurationMap = new Map(
       dailySubjectStudies.map(study => [study.id, study.allocatedDuration])
     );
 
+    // ID별 dailyGoal 매핑 (공부예정시작시간으로 사용)
+    const dailyGoalMap = new Map(
+      dailySubjectStudies.map(study => [study.id, study.dailyGoal])
+    );
+
     let copiedCount = 0;
 
-    // 4. 트랜잭션으로 주간 계획 덮어쓰기
+    // 4. 트랜잭션으로 주간 계획 병합 (수동 추가 항목 보호)
     await prisma.$transaction(async (tx) => {
-      // 기존 주간 계획 전체 삭제 (덮어쓰기)
+      // 월간에서 가져온 항목만 삭제 (수동 추가 항목은 유지)
       await tx.weeklyPlan.deleteMany({
         where: {
           userId,
           sessionId,
           weekStartDate: parseDateString(weekStartDate),
-          weekEndDate: parseDateString(weekEndDate)
+          weekEndDate: parseDateString(weekEndDate),
+          sourceSubjectContentId: { not: null }
         }
       });
 
@@ -108,12 +115,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         date: item.monthlyPlan.date, // MonthlyPlan의 date를 WeeklyPlan의 date로 복사
         subject: item.subject,
         textbook: item.textbook,
+        publisher: item.publisher,
         learningContent: item.learningContent,
-        // DailySubjectStudy에서 allocatedDuration 가져오기
+        // DailySubjectStudy의 allocatedDuration (할당 시간)
         allocatedDuration: item.sourceSubjectStudyId
           ? (allocatedDurationMap.get(item.sourceSubjectStudyId) ?? null)
           : null,
-        satisfaction: null,
+        // DailySubjectStudy의 dailyGoal (하루 목표 시간)을 scheduledStartTime으로 복사
+        scheduledStartTime: item.sourceSubjectStudyId
+          ? (dailyGoalMap.get(item.sourceSubjectStudyId) ?? null)
+          : null,
         sourceSubjectContentId: item.id // 출처 추적
       }));
 

@@ -11,7 +11,8 @@ export interface SubjectContent {
 	monthlyPlanId: string;
 	date?: string | Date | null; // 개별 날짜 (과목/할일 개별 이동용)
 	subject: string; // 과목
-	textbook?: string; // 교재명(출판사)
+	textbook?: string; // 교재명
+	publisher?: string; // 출판사
 	learningContent?: string; // 학습 내용
 	allocatedDuration?: number | null; // 할당 시간 (분 단위)
 	sourceSubjectStudyId?: string; // 학습 로드맵의 DailySubjectStudy ID
@@ -69,9 +70,10 @@ export interface WeeklyPlan {
 	date: string; // YYYY-MM-DD (특정 날짜)
 	subject: string;
 	textbook?: string | null;
+	publisher?: string | null;
 	learningContent?: string | null;
 	allocatedDuration?: number | null; // 할당 시간 (분 단위)
-	satisfaction?: number | null; // 1-5점
+	scheduledStartTime?: number | null; // 공부예정시작시간 (자정부터 경과 분, 0-1439)
 	sourceSubjectContentId?: string | null;
 	createdAt?: string;
 	updatedAt?: string;

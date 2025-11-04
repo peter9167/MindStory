@@ -14,7 +14,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAutoSave } from '@/hooks/useAutoSave';
-import type { SubjectStudy } from '@/lib/api/learning-roadmap';
+import type { DailySubjectStudy } from '@/lib/api/learning-roadmap';
+import { dailySubjectStudyApi } from '@/lib/api/learning-roadmap';
 import {
 	createDefaultMonthlyPlan,
 	createDefaultSubjectContent,
@@ -65,7 +66,8 @@ export default function MonthlyPlanning({
 		saveData: monthlyPlansApi.saveAll
 	});
 
-	// SubjectStudy 데이터 제거 - 가져오기 버튼으로만 동작
+	// 학습 로드맵 데이터 (과목/교재/출판사)
+	const [subjectStudies, setSubjectStudies] = useState<DailySubjectStudy[]>([]);
 
 	// 탭 상태
 	const [selectedTab, setSelectedTab] = useState<'monthly' | 'weekly' | 'daily'>('monthly');
@@ -108,6 +110,13 @@ export default function MonthlyPlanning({
 			});
 		}
 	}, [plansHandler.data, onDataChange, plansHandler.isLoading]);
+
+	// 학습 로드맵 데이터 로드
+	useEffect(() => {
+		if (sessionId) {
+			dailySubjectStudyApi.getAll(sessionId).then(setSubjectStudies);
+		}
+	}, [sessionId]);
 
 	// 자동 가져오기 제거 - 수동 버튼 클릭 방식으로 변경
 	// useEffect(() => {
@@ -178,7 +187,6 @@ export default function MonthlyPlanning({
 				toast.info(result.message || '가져올 새로운 과목이 없습니다.');
 			}
 		} catch (error) {
-			console.error('학습 로드맵 복사 실패:', error);
 			toast.error('학습 로드맵 복사에 실패했습니다.');
 		} finally {
 			setIsCopyingFromRoadmap(false);
@@ -206,7 +214,6 @@ export default function MonthlyPlanning({
 				toast.info(result.message || '가져올 새로운 할일이 없습니다.');
 			}
 		} catch (error) {
-			console.error('할일 복사 실패:', error);
 			toast.error('할일 복사에 실패했습니다.');
 		} finally {
 			setIsCopyingFromRoadmap(false);
@@ -360,43 +367,35 @@ export default function MonthlyPlanning({
 	};
 
 	/**
-	 * 이전 주로 이동
+	 * 이전 주로 이동 (7일 단위)
 	 */
 	const handlePrevWeek = () => {
 		const start = dayjs(selectedWeekStart);
 
-		// 이전 주의 마지막 날 (토요일)
+		// 이전 주의 마지막 날
 		const prevWeekEnd = start.subtract(1, 'day');
 
-		// 이전 주의 첫 날 계산
-		let prevWeekStart: dayjs.Dayjs;
-		const firstDay = prevWeekEnd.startOf('month');
-		const firstDayOfWeek = firstDay.day();
-		const daysUntilSaturday = firstDayOfWeek === 0 ? 6 : 6 - firstDayOfWeek;
-		const firstWeekEnd = 1 + daysUntilSaturday;
+		// 이전 주의 시작일 계산 (7일 단위)
+		const prevWeekEndDay = prevWeekEnd.date();
+		const weekNumber = Math.floor((prevWeekEndDay - 1) / 7) + 1;
+		const prevWeekStartDay = (weekNumber - 1) * 7 + 1;
 
-		if (prevWeekEnd.date() <= firstWeekEnd) {
-			// 첫 주
-			prevWeekStart = firstDay;
-		} else {
-			// 일요일부터 시작
-			prevWeekStart = prevWeekEnd.subtract(6, 'day');
-		}
+		const prevWeekStart = prevWeekEnd.date(prevWeekStartDay);
 
 		setSelectedWeekStart(prevWeekStart.format('YYYY-MM-DD'));
 		setSelectedWeekEnd(prevWeekEnd.format('YYYY-MM-DD'));
 	};
 
 	/**
-	 * 다음 주로 이동
+	 * 다음 주로 이동 (7일 단위)
 	 */
 	const handleNextWeek = () => {
 		const end = dayjs(selectedWeekEnd);
 
-		// 다음 주의 첫 날 (일요일)
+		// 다음 주의 첫 날
 		const nextWeekStart = end.add(1, 'day');
 
-		// 다음 주의 마지막 날 (토요일)
+		// 다음 주의 마지막 날 (7일 또는 월말까지)
 		let nextWeekEnd = nextWeekStart.add(6, 'day');
 
 		// 월 범위 체크
@@ -518,6 +517,42 @@ export default function MonthlyPlanning({
 			// toast.success('저장되었습니다.');
 		} catch (error) {
 			toast.error('저장에 실패했습니다.');
+		}
+	};
+
+	/**
+	 * 다른 날짜로 과목 복사
+	 */
+	const handleCopyToDate = async (targetDate: string, subjects: any[]) => {
+		try {
+			// 대상 날짜의 기존 계획 찾기
+			const existingPlan = plansHandler.data.find((p: MonthlyPlan) => p.date === targetDate);
+
+			// 복사할 과목 데이터 생성 (새 UUID 사용)
+			const copiedSubjects = subjects.map((subject) => ({
+				...subject,
+				id: uuidv4(), // 새 UUID 생성
+				date: targetDate,
+			}));
+
+			if (existingPlan) {
+				// 기존 계획이 있으면 과목 추가 (기존 과목 유지)
+				const existingSubjects = existingPlan.subjectContents || [];
+				plansHandler.updateItem(existingPlan.id, {
+					subjectContents: [...existingSubjects, ...copiedSubjects],
+				});
+			} else {
+				// 새 계획 생성
+				const newPlan = createDefaultMonthlyPlan(targetDate);
+				plansHandler.addItem({
+					...newPlan,
+					subjectContents: copiedSubjects,
+				});
+			}
+
+			// Auto-save 처리됨
+		} catch (error) {
+			toast.error('복사에 실패했습니다.');
 		}
 	};
 
@@ -791,9 +826,10 @@ export default function MonthlyPlanning({
 				onClose={() => setIsMonthlyModalOpen(false)}
 				onSave={handleSave}
 				onDelete={deleteMonthlyPlan}
+				onCopyToDate={handleCopyToDate}
 				selectedDate={selectedDate}
 				existingPlan={selectedPlan}
-				availableSubjects={[]}
+				availableSubjectStudies={subjectStudies}
 			/>
 
 			{/* 할일 추가 모달 */}

@@ -7,6 +7,7 @@ export interface TimeManagementSessionData {
   description?: string;
   currentStep: number;
   isCompleted: boolean;
+  disabledSections?: string[];
   timeManagementCompleted: boolean;
   projectPlanningCompleted: boolean;
   fixedScheduleCompleted: boolean;
@@ -41,6 +42,7 @@ export const timeManagementSessionsApi = {
   create: async (data: {
     sessionName: string;
     description?: string;
+    disabledSections?: string[];
   }): Promise<TimeManagementSessionData> => {
     const response = await fetch('/api/time-management/sessions', {
       method: 'POST',

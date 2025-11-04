@@ -3,6 +3,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +15,17 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+// 섹션 목록 정의
+const SECTION_LIST = [
+	{ id: 'timeManagement', name: '1. 개인 학습자의 공부 현황' },
+	{ id: 'projectPlanning', name: '2. 프로젝트 계획 수립' },
+	{ id: 'fixedSchedule', name: '3. 고정 시간표 관리' },
+	{ id: 'selfObservation', name: '4. 자기 관찰 분석 활동' },
+	{ id: 'strategicSubjects', name: '5. 전략과목 선정' },
+	{ id: 'learningRoadmap', name: '6. 학습 로드맵' },
+	{ id: 'monthlyPlanning', name: '7. 월간 계획 수립' },
+] as const;
+
 export default function TimeManagementDashboard() {
 	const router = useRouter();
 	const [sessions, setSessions] = useState<TimeManagementSessionData[]>([]);
@@ -21,6 +33,7 @@ export default function TimeManagementDashboard() {
 	const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 	const [newSessionName, setNewSessionName] = useState('');
 	const [newSessionDescription, setNewSessionDescription] = useState('');
+	const [disabledSections, setDisabledSections] = useState<string[]>([]);
 	const [isCreating, setIsCreating] = useState(false);
 
 	// 세션 목록 로드
@@ -58,6 +71,7 @@ export default function TimeManagementDashboard() {
 			const newSession = await timeManagementSessionsApi.create({
 				sessionName: newSessionName.trim(),
 				description: newSessionDescription.trim() || undefined,
+				disabledSections: disabledSections.length > 0 ? disabledSections : undefined,
 			});
 
 			// 세션 목록 새로고침
@@ -67,6 +81,7 @@ export default function TimeManagementDashboard() {
 			setIsCreateDialogOpen(false);
 			setNewSessionName('');
 			setNewSessionDescription('');
+			setDisabledSections([]);
 
 			toast.success('새 세션이 생성되었습니다!');
 
@@ -98,16 +113,24 @@ export default function TimeManagementDashboard() {
 
 	// 세션 진행률 계산
 	const getSessionProgress = (session: TimeManagementSessionData) => {
-		const completedSections = [
-			session.timeManagementCompleted,
-			session.projectPlanningCompleted,
-			session.fixedScheduleCompleted,
-			session.selfObservationCompleted,
-			session.strategicSubjectsCompleted,
-			session.learningRoadmapCompleted,
-			session.monthlyPlanningCompleted,
-		].filter(Boolean).length;
-		return Math.round((completedSections / 7) * 100);
+		const allSections = [
+			{ id: 'timeManagement', completed: session.timeManagementCompleted },
+			{ id: 'projectPlanning', completed: session.projectPlanningCompleted },
+			{ id: 'fixedSchedule', completed: session.fixedScheduleCompleted },
+			{ id: 'selfObservation', completed: session.selfObservationCompleted },
+			{ id: 'strategicSubjects', completed: session.strategicSubjectsCompleted },
+			{ id: 'learningRoadmap', completed: session.learningRoadmapCompleted },
+			{ id: 'monthlyPlanning', completed: session.monthlyPlanningCompleted },
+		];
+
+		// 비활성화된 섹션 제외
+		const disabledSections = session.disabledSections || [];
+		const activeSections = allSections.filter(s => !disabledSections.includes(s.id));
+		const completedCount = activeSections.filter(s => s.completed).length;
+
+		return activeSections.length > 0
+			? Math.round((completedCount / activeSections.length) * 100)
+			: 0;
 	};
 
 	// 세션 상태 텍스트 
@@ -226,15 +249,21 @@ export default function TimeManagementDashboard() {
 										<div className="mb-4">
 											<div className="flex items-center justify-between mb-2">
 												<span className="text-sm font-medium text-gray-700">
-													진행 단계: {[
-														session.timeManagementCompleted,
-														session.projectPlanningCompleted,
-														session.fixedScheduleCompleted,
-														session.selfObservationCompleted,
-														session.strategicSubjectsCompleted,
-														session.learningRoadmapCompleted,
-														session.monthlyPlanningCompleted,
-													].filter(Boolean).length}/7
+													진행 단계: {(() => {
+														const allSections = [
+															{ id: 'timeManagement', completed: session.timeManagementCompleted },
+															{ id: 'projectPlanning', completed: session.projectPlanningCompleted },
+															{ id: 'fixedSchedule', completed: session.fixedScheduleCompleted },
+															{ id: 'selfObservation', completed: session.selfObservationCompleted },
+															{ id: 'strategicSubjects', completed: session.strategicSubjectsCompleted },
+															{ id: 'learningRoadmap', completed: session.learningRoadmapCompleted },
+															{ id: 'monthlyPlanning', completed: session.monthlyPlanningCompleted },
+														];
+														const disabledSections = session.disabledSections || [];
+														const activeSections = allSections.filter(s => !disabledSections.includes(s.id));
+														const completedCount = activeSections.filter(s => s.completed).length;
+														return `${completedCount}/${activeSections.length}`;
+													})()}
 												</span>
 												<span className="text-sm text-gray-500">
 													{getSessionProgress(session)}%
@@ -252,25 +281,33 @@ export default function TimeManagementDashboard() {
 										{/* 섹션별 완료 상태 - 간단한 체크리스트 */}
 										<div className="space-y-1.5 mb-4">
 											{[
-												{ name: '학습 현황', completed: session.timeManagementCompleted },
-												{ name: '프로젝트 계획', completed: session.projectPlanningCompleted },
-												{ name: '고정 시간표', completed: session.fixedScheduleCompleted },
-												{ name: '자기 관찰', completed: session.selfObservationCompleted },
-												{ name: '전략과목', completed: session.strategicSubjectsCompleted },
-												{ name: '학습 로드맵', completed: session.learningRoadmapCompleted },
-												{ name: '월간 계획', completed: session.monthlyPlanningCompleted },
-											].map((section, idx) => (
-												<div key={idx} className="flex items-center text-sm">
-													{section.completed ? (
-														<CheckCircle className="h-4 w-4 text-green-600 mr-2 flex-shrink-0" />
-													) : (
-														<div className="h-4 w-4 rounded-full border-2 border-gray-300 mr-2 flex-shrink-0" />
-													)}
-													<span className={section.completed ? 'text-gray-700' : 'text-gray-500'}>
-														{section.name}
-													</span>
-												</div>
-											))}
+												{ id: 'timeManagement', name: '학습 현황', completed: session.timeManagementCompleted },
+												{ id: 'projectPlanning', name: '프로젝트 계획', completed: session.projectPlanningCompleted },
+												{ id: 'fixedSchedule', name: '고정 시간표', completed: session.fixedScheduleCompleted },
+												{ id: 'selfObservation', name: '자기 관찰', completed: session.selfObservationCompleted },
+												{ id: 'strategicSubjects', name: '전략과목', completed: session.strategicSubjectsCompleted },
+												{ id: 'learningRoadmap', name: '학습 로드맵', completed: session.learningRoadmapCompleted },
+												{ id: 'monthlyPlanning', name: '월간 계획', completed: session.monthlyPlanningCompleted },
+											].map((section, idx) => {
+												const isDisabled = (session.disabledSections || []).includes(section.id);
+												return (
+													<div key={idx} className="flex items-center text-sm">
+														{isDisabled ? (
+															<div className="h-4 w-4 mr-2 flex-shrink-0 flex items-center justify-center">
+																<div className="h-2 w-2 bg-gray-400 rounded-full" />
+															</div>
+														) : section.completed ? (
+															<CheckCircle className="h-4 w-4 text-green-600 mr-2 flex-shrink-0" />
+														) : (
+															<div className="h-4 w-4 rounded-full border-2 border-gray-300 mr-2 flex-shrink-0" />
+														)}
+														<span className={isDisabled ? 'text-gray-400 line-through' : section.completed ? 'text-gray-700' : 'text-gray-500'}>
+															{section.name}
+															{isDisabled && <span className="ml-2 text-xs">(비활성화)</span>}
+														</span>
+													</div>
+												);
+											})}
 										</div>
 
 										{/* 액션 버튼 */}
@@ -326,6 +363,37 @@ export default function TimeManagementDashboard() {
 								placeholder="세션에 대한 간단한 설명을 입력하세요 (선택사항)"
 								rows={3}
 							/>
+						</div>
+						<div className="grid grid-cols-4 items-start gap-4">
+							<Label className="text-right mt-2">
+								비활성화 섹션
+							</Label>
+							<div className="col-span-3 space-y-2">
+								<p className="text-sm text-gray-500 mb-2">
+									진행하지 않을 섹션을 선택하세요 (선택사항)
+								</p>
+								{SECTION_LIST.map((section) => (
+									<div key={section.id} className="flex items-center space-x-2">
+										<Checkbox
+											id={`disable-${section.id}`}
+											checked={disabledSections.includes(section.id)}
+											onCheckedChange={(checked) => {
+												if (checked) {
+													setDisabledSections([...disabledSections, section.id]);
+												} else {
+													setDisabledSections(disabledSections.filter(id => id !== section.id));
+												}
+											}}
+										/>
+										<label
+											htmlFor={`disable-${section.id}`}
+											className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+										>
+											{section.name}
+										</label>
+									</div>
+								))}
+							</div>
 						</div>
 					</div>
 					<DialogFooter>

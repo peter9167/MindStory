@@ -3,15 +3,29 @@
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Separator } from '@/components/ui/separator';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import {
 	createDefaultStudySubject,
 	studySubjectApi,
 	validateStudySubjects
 } from '@/lib/api/study-subjects';
-import { Loader2, Plus } from 'lucide-react';
-import React from 'react';
+import { timeManagementSessionsApi, TimeManagementSessionData } from '@/lib/api/sessions';
+import { Download, Loader2, Plus } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import StudyStatusTable from '../StudyStatusTable';
+import { SchoolTimetableSection } from './SchoolTimetableSection';
 
 interface StudyStatusSectionProps {
 	isEditMode: boolean;
@@ -32,11 +46,81 @@ export default function StudyStatusSection({
 		saveData: studySubjectApi.saveAll
 	});
 
+	// 세션 불러오기 상태
+	const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
+	const [selectedSessionId, setSelectedSessionId] = useState('');
+	const [availableSessions, setAvailableSessions] = useState<TimeManagementSessionData[]>([]);
+	const [isLoadingSessions, setIsLoadingSessions] = useState(false);
+	const [isImporting, setIsImporting] = useState(false);
+
+	// 학교 시간표 저장 상태
+	const [isSchoolTimetableSaving, setIsSchoolTimetableSaving] = useState(false);
+
 	React.useEffect(() => {
 		if (onHandlerReady) {
 			onHandlerReady(studyHandler);
 		}
 	}, [onHandlerReady, studyHandler]);
+
+	// 세션 목록 조회
+	useEffect(() => {
+		if (!isImportDialogOpen) return;
+
+		const fetchSessions = async () => {
+			setIsLoadingSessions(true);
+			try {
+				const allSessions = await timeManagementSessionsApi.getAll();
+				const filtered = allSessions.filter(s => s.id !== sessionId);
+				setAvailableSessions(filtered);
+			} catch (error) {
+				console.error('세션 목록 조회 실패:', error);
+				toast.error('세션 목록 조회에 실패했습니다.');
+				setIsImportDialogOpen(false);
+			} finally {
+				setIsLoadingSessions(false);
+			}
+		};
+
+		fetchSessions();
+	}, [isImportDialogOpen, sessionId]);
+
+	// 세션에서 가져오기 핸들러
+	const handleImportFromSession = async () => {
+		if (!selectedSessionId) return;
+
+		setIsImporting(true);
+
+		try {
+			const sourceSubjects = await studySubjectApi.getAll(selectedSessionId);
+
+			if (sourceSubjects.length === 0) {
+				toast.error('선택한 세션에 학습 현황이 없습니다.');
+				return;
+			}
+
+			sourceSubjects.forEach(subject => {
+				studyHandler.addItem({
+					subject: subject.subject,
+					textbookName: subject.textbookName,
+					publisher: subject.publisher,
+					purpose: subject.purpose,
+					priority: subject.priority,
+					weeklyHours: subject.weeklyHours,
+					learningPeriod: subject.learningPeriod,
+					rolePerformance: subject.rolePerformance
+				});
+			});
+
+			toast.success(`${sourceSubjects.length}개 과목을 추가했습니다.`);
+			setIsImportDialogOpen(false);
+			setSelectedSessionId('');
+		} catch (error) {
+			console.error('세션 불러오기 실패:', error);
+			toast.error('세션 불러오기에 실패했습니다.');
+		} finally {
+			setIsImporting(false);
+		}
+	};
 
 	return (
 		<div className="space-y-6">
@@ -73,26 +157,58 @@ export default function StudyStatusSection({
 				</CardContent>
 			</Card>
 
+			{/* 학교 시간표 섹션 */}
+			<Card>
+				<CardHeader>
+					<div className="flex items-center gap-3">
+						<CardTitle className="text-lg sm:text-xl font-semibold text-gray-800">
+							학교 시간표
+						</CardTitle>
+						<AutoSaveIndicator isSaving={isSchoolTimetableSaving} />
+					</div>
+				</CardHeader>
+				<CardContent>
+					<SchoolTimetableSection
+						sessionId={sessionId}
+						isEditMode={isEditMode}
+						onSavingChange={setIsSchoolTimetableSaving}
+					/>
+				</CardContent>
+			</Card>
+
+			{/* 과목별 학습 현황 */}
 			<Card>
 				<CardHeader>
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 						<div className="flex items-center gap-3">
 							<CardTitle className="text-lg sm:text-xl font-semibold text-gray-800">
-								학습 현황 관리
+								과목별 학습 현황
 							</CardTitle>
 							<AutoSaveIndicator isSaving={studyHandler.isSaving} />
 						</div>
 
 						<div className="flex items-center gap-2">
 							{isEditMode && (
-								<Button
-									onClick={() => studyHandler.addItem()}
-									className="flex items-center gap-1.5 flex-1 sm:flex-initial"
-									size="sm"
-								>
-									<Plus className="h-4 w-4" />
-									<span className="text-sm">과목 추가</span>
-								</Button>
+								<>
+									<Button
+										variant="outline"
+										onClick={() => setIsImportDialogOpen(true)}
+										className="flex items-center gap-1.5"
+										size="sm"
+									>
+										<Download className="h-4 w-4" />
+										<span className="text-sm">세션 불러오기</span>
+									</Button>
+
+									<Button
+										onClick={() => studyHandler.addItem()}
+										className="flex items-center gap-1.5 flex-1 sm:flex-initial"
+										size="sm"
+									>
+										<Plus className="h-4 w-4" />
+										<span className="text-sm">과목 추가</span>
+									</Button>
+								</>
 							)}
 						</div>
 					</div>
@@ -114,6 +230,73 @@ export default function StudyStatusSection({
 					)}
 				</CardContent>
 			</Card>
+
+			{/* 세션 불러오기 Dialog */}
+			<Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
+				<DialogContent className="sm:max-w-md">
+					<DialogHeader>
+						<DialogTitle>다른 세션에서 가져오기</DialogTitle>
+						<DialogDescription>
+							불러올 세션을 선택하세요. 선택한 세션의 학습 현황이 현재 목록에 추가됩니다.
+						</DialogDescription>
+					</DialogHeader>
+
+					<div className="py-4">
+						{isLoadingSessions ? (
+							<div className="flex justify-center items-center py-8">
+								<Loader2 className="h-6 w-6 animate-spin text-primary" />
+								<span className="ml-2 text-sm text-gray-600">세션 목록 불러오는 중...</span>
+							</div>
+						) : availableSessions.length === 0 ? (
+							<div className="text-center py-8 text-gray-500">
+								불러올 세션이 없습니다.
+							</div>
+						) : (
+							<RadioGroup value={selectedSessionId} onValueChange={setSelectedSessionId}>
+								<div className="space-y-2 max-h-[300px] overflow-y-auto">
+									{availableSessions.map(session => (
+										<div key={session.id} className="flex items-center space-x-2">
+											<RadioGroupItem value={session.id} id={session.id} />
+											<Label
+												htmlFor={session.id}
+												className="flex-1 cursor-pointer"
+											>
+												{session.sessionName}
+											</Label>
+										</div>
+									))}
+								</div>
+							</RadioGroup>
+						)}
+					</div>
+
+					<DialogFooter>
+						<Button
+							variant="outline"
+							onClick={() => {
+								setIsImportDialogOpen(false);
+								setSelectedSessionId('');
+							}}
+						>
+							취소
+						</Button>
+						<Button
+							onClick={handleImportFromSession}
+							disabled={!selectedSessionId || isImporting}
+							className="bg-secondary-600 hover:bg-secondary-700"
+						>
+							{isImporting ? (
+								<>
+									<Loader2 className="h-4 w-4 mr-2 animate-spin" />
+									가져오는 중...
+								</>
+							) : (
+								'가져오기'
+							)}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	);
 }

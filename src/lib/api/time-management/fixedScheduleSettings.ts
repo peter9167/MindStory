@@ -7,17 +7,23 @@ import type {
 //===========================================
 // 기본 항목 생성 함수
 //===========================================
-export const createDefaultFixedScheduleSettings = (): FixedScheduleSettings => ({
-	id: uuidv4(),
-	userId: '',
-	sessionId: '',
-	name: '',
-	startDate: new Date(),
-	endDate: new Date(),
-	createdAt: new Date(),
-	updatedAt: new Date(),
-	timeSlots: []
-});
+export const createDefaultFixedScheduleSettings = (): FixedScheduleSettings => {
+	const today = new Date();
+	const oneWeekLater = new Date(today);
+	oneWeekLater.setDate(today.getDate() + 7);
+
+	return {
+		id: uuidv4(),
+		userId: '',
+		sessionId: '',
+		name: '',
+		startDate: today,
+		endDate: oneWeekLater,
+		createdAt: new Date(),
+		updatedAt: new Date(),
+		timeSlots: []
+	};
+};
 
 //===========================================
 // 검증 함수
@@ -38,15 +44,15 @@ export const validateFixedScheduleSettings = (items: FixedScheduleSettings[]) =>
 
 	items.forEach((item, index) => {
 		if (!item.name?.trim()) {
-			missingItems.push(`${index + 1}번째 스케줄의 이름`);
+			missingItems.push(`${index + 1}번째 스케줄: 이름이 비어있습니다`);
 			isValid = false;
 		}
 		if (!item.startDate) {
-			missingItems.push(`${index + 1}번째 스케줄의 시작일`);
+			missingItems.push(`${index + 1}번째 스케줄: 시작일이 비어있습니다`);
 			isValid = false;
 		}
 		if (!item.endDate) {
-			missingItems.push(`${index + 1}번째 스케줄의 종료일`);
+			missingItems.push(`${index + 1}번째 스케줄: 종료일이 비어있습니다`);
 			isValid = false;
 		}
 	});

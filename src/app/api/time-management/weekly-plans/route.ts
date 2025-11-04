@@ -127,9 +127,10 @@ export async function PUT(req: NextRequest) {
                 date: safeParseDateString(item.date, weekStartDate),
                 subject: item.subject?.trim() || '',
                 textbook: item.textbook?.trim() || null,
+                publisher: item.publisher?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
                 allocatedDuration: item.allocatedDuration,
-                satisfaction: item.satisfaction
+                scheduledStartTime: item.scheduledStartTime
               },
               create: {
                 id: item.id,
@@ -140,9 +141,10 @@ export async function PUT(req: NextRequest) {
                 date: safeParseDateString(item.date, weekStartDate),
                 subject: item.subject?.trim() || '',
                 textbook: item.textbook?.trim() || null,
+                publisher: item.publisher?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
                 allocatedDuration: item.allocatedDuration,
-                satisfaction: item.satisfaction,
+                scheduledStartTime: item.scheduledStartTime,
                 sourceSubjectContentId: item.sourceSubjectContentId || null
               }
             })
@@ -257,9 +259,10 @@ export async function POST(req: NextRequest) {
         date: item.monthlyPlan.date, // MonthlyPlan의 date를 WeeklyPlan의 date로 복사
         subject: item.subject,
         textbook: item.textbook,
+        publisher: item.publisher,
         learningContent: item.learningContent,
         allocatedDuration: item.allocatedDuration,
-        satisfaction: null,
+        scheduledStartTime: null,
         sourceSubjectContentId: item.id
       }));
 

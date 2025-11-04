@@ -710,14 +710,6 @@ export default function StrategicSubjectSelection({
 						<span>자기 관찰 분석</span>
 					</Button>
 
-					{/* 다음 버튼 */}
-					<Button
-						onClick={() => router.push('/learning-roadmap')}
-						className="flex items-center justify-center space-x-2 bg-green-600 hover:bg-green-700 px-8 py-3 text-base font-medium"
-					>
-						<span>다음 단계</span>
-						<ArrowRight className="h-5 w-5" />
-					</Button>
 				</div>
 			)}
 		</div>

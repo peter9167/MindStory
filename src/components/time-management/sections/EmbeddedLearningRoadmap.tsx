@@ -725,7 +725,8 @@ export default function EmbeddedLearningRoadmap({
 							<TableHeader>
 								<TableRow className="bg-gray-50">
 									<TableHead className="text-center font-semibold min-w-[100px]">과목</TableHead>
-									<TableHead className="text-center font-semibold min-w-[150px]">교재명(출판사)</TableHead>
+									<TableHead className="text-center font-semibold min-w-[120px]">교재명</TableHead>
+									<TableHead className="text-center font-semibold min-w-[100px]">출판사</TableHead>
 									<TableHead className="text-center font-semibold min-w-[150px]">학습내용</TableHead>
 									<TableHead className="text-center font-semibold min-w-[120px]">학습량(단원 개수/쪽) </TableHead>
 									<TableHead className="text-center font-semibold min-w-[120px]">할당 시간</TableHead>
@@ -753,37 +754,37 @@ export default function EmbeddedLearningRoadmap({
 											<TableCell className="text-center">
 												{isEditMode ? (
 													<div className="space-y-1.5 flex flex-col items-center">
-														<Select
-															value={row.isCustomSubject ? '기타' : row.subject}
-															onValueChange={(value) => {
-																if (value === '기타') {
-																	handleUpdateSubjectStudy(row.id, { isCustomSubject: true, subject: '' });
-																} else {
-																	handleUpdateSubjectStudy(row.id, { isCustomSubject: false, subject: value });
-																}
-															}}
-														>
-															<SelectTrigger
-																className={`h-9 min-w-[100px] ${
-																	!row.isCustomSubject &&
-																	row.subject &&
-																	strategicSubjects.find(s => s.subjectName === row.subject && !s.isFromStudyPlan)
-																		? 'shimmer-effect'
-																		: ''
-																}`}
+														{!row.isCustomSubject ? (
+															<Select
+																value={row.subject}
+																onValueChange={(value) => {
+																	if (value === '기타') {
+																		handleUpdateSubjectStudy(row.id, { isCustomSubject: true, subject: '' });
+																	} else {
+																		handleUpdateSubjectStudy(row.id, { isCustomSubject: false, subject: value });
+																	}
+																}}
 															>
-																<SelectValue placeholder="과목 선택" />
-															</SelectTrigger>
-															<SelectContent>
-																{strategicSubjects.map((subjectInfo) => (
-																	<SelectItem key={subjectInfo.subjectName} value={subjectInfo.subjectName}>
-																		{subjectInfo.subjectName}
-																	</SelectItem>
-																))}
-																<SelectItem value="기타">기타 (직접 입력)</SelectItem>
-															</SelectContent>
-														</Select>
-														{row.isCustomSubject && (
+																<SelectTrigger
+																	className={`h-9 min-w-[100px] ${
+																		row.subject &&
+																		strategicSubjects.find(s => s.subjectName === row.subject && !s.isFromStudyPlan)
+																			? 'shimmer-effect'
+																			: ''
+																	}`}
+																>
+																	<SelectValue placeholder="과목 선택" />
+																</SelectTrigger>
+																<SelectContent>
+																	{strategicSubjects.map((subjectInfo) => (
+																		<SelectItem key={subjectInfo.subjectName} value={subjectInfo.subjectName}>
+																			{subjectInfo.subjectName}
+																		</SelectItem>
+																	))}
+																	<SelectItem value="기타">기타 (직접 입력)</SelectItem>
+																</SelectContent>
+															</Select>
+														) : (
 															<Input
 																value={row.subject}
 																onChange={(e) => handleUpdateSubjectStudy(row.id, { subject: e.target.value })}
@@ -823,18 +824,34 @@ export default function EmbeddedLearningRoadmap({
 												)}
 											</TableCell>
 
-											{/* 교재명(출판사) */}
+											{/* 교재명 */}
 											<TableCell className="text-center">
 												{isEditMode ? (
 													<Input
 														value={row.textbook}
 														onChange={(e) => handleUpdateSubjectStudy(row.id, { textbook: e.target.value })}
-														placeholder="교재명(출판사)"
+														placeholder="교재명"
 														className="h-9 text-center"
 													/>
 												) : (
 													<div className="text-sm text-center">
 														{row.textbook || '-'}
+													</div>
+												)}
+											</TableCell>
+
+											{/* 출판사 */}
+											<TableCell className="text-center">
+												{isEditMode ? (
+													<Input
+														value={row.publisher}
+														onChange={(e) => handleUpdateSubjectStudy(row.id, { publisher: e.target.value })}
+														placeholder="출판사"
+														className="h-9 text-center"
+													/>
+												) : (
+													<div className="text-sm text-center">
+														{row.publisher || '-'}
 													</div>
 												)}
 											</TableCell>
@@ -893,15 +910,18 @@ export default function EmbeddedLearningRoadmap({
 											{/* 하루목표 */}
 											<TableCell className="text-center">
 												{isEditMode ? (
-													<Input
-														value={row.dailyGoal}
-														onChange={(e) => handleUpdateSubjectStudy(row.id, { dailyGoal: e.target.value })}
-														placeholder="목표"
-														className="text-center h-9"
-													/>
+													<div className="flex justify-center">
+														<HoursTimePicker
+															date={parseMinutesToDate(row.dailyGoal)}
+															setDate={(newDate) => {
+																const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+																handleUpdateSubjectStudy(row.id, { dailyGoal: minutes });
+															}}
+														/>
+													</div>
 												) : (
 													<div className="text-center text-sm">
-														{row.dailyGoal || '-'}
+														{row.dailyGoal !== null ? formatMinutesToDuration(row.dailyGoal) : '-'}
 													</div>
 												)}
 											</TableCell>
@@ -964,37 +984,37 @@ export default function EmbeddedLearningRoadmap({
 											<Label className="text-xs text-gray-600 mb-1">과목</Label>
 											{isEditMode ? (
 												<div className="space-y-1.5">
-													<Select
-														value={row.isCustomSubject ? '기타' : row.subject}
-														onValueChange={(value) => {
-															if (value === '기타') {
-																handleUpdateSubjectStudy(row.id, { isCustomSubject: true, subject: '' });
-															} else {
-																handleUpdateSubjectStudy(row.id, { isCustomSubject: false, subject: value });
-															}
-														}}
-													>
-														<SelectTrigger
-															className={`text-sm ${
-																!row.isCustomSubject &&
-																row.subject &&
-																strategicSubjects.find(s => s.subjectName === row.subject && !s.isFromStudyPlan)
-																	? 'shimmer-effect'
-																	: ''
-															}`}
+													{!row.isCustomSubject ? (
+														<Select
+															value={row.subject}
+															onValueChange={(value) => {
+																if (value === '기타') {
+																	handleUpdateSubjectStudy(row.id, { isCustomSubject: true, subject: '' });
+																} else {
+																	handleUpdateSubjectStudy(row.id, { isCustomSubject: false, subject: value });
+																}
+															}}
 														>
-															<SelectValue placeholder="과목 선택" />
-														</SelectTrigger>
-														<SelectContent>
-															{strategicSubjects.map((subjectInfo) => (
-																<SelectItem key={subjectInfo.subjectName} value={subjectInfo.subjectName}>
-																	{subjectInfo.subjectName}
-																</SelectItem>
-															))}
-															<SelectItem value="기타">기타 (직접 입력)</SelectItem>
-														</SelectContent>
-													</Select>
-													{row.isCustomSubject && (
+															<SelectTrigger
+																className={`text-sm ${
+																	row.subject &&
+																	strategicSubjects.find(s => s.subjectName === row.subject && !s.isFromStudyPlan)
+																		? 'shimmer-effect'
+																		: ''
+																}`}
+															>
+																<SelectValue placeholder="과목 선택" />
+															</SelectTrigger>
+															<SelectContent>
+																{strategicSubjects.map((subjectInfo) => (
+																	<SelectItem key={subjectInfo.subjectName} value={subjectInfo.subjectName}>
+																		{subjectInfo.subjectName}
+																	</SelectItem>
+																))}
+																<SelectItem value="기타">기타 (직접 입력)</SelectItem>
+															</SelectContent>
+														</Select>
+													) : (
 														<Input
 															value={row.subject}
 															onChange={(e) => handleUpdateSubjectStudy(row.id, { subject: e.target.value })}
@@ -1034,18 +1054,33 @@ export default function EmbeddedLearningRoadmap({
 											)}
 										</div>
 
-										{/* 교재명(출판사) */}
+										{/* 교재명 */}
 										<div>
-											<Label className="text-xs text-gray-600 mb-1">교재명(출판사)</Label>
+											<Label className="text-xs text-gray-600 mb-1">교재명</Label>
 											{isEditMode ? (
 												<Input
 													value={row.textbook}
 													onChange={(e) => handleUpdateSubjectStudy(row.id, { textbook: e.target.value })}
-													placeholder="교재명(출판사)"
+													placeholder="교재명"
 													className="text-sm"
 												/>
 											) : (
 												<div className="text-sm text-gray-900">{row.textbook || '-'}</div>
+											)}
+										</div>
+
+										{/* 출판사 */}
+										<div>
+											<Label className="text-xs text-gray-600 mb-1">출판사</Label>
+											{isEditMode ? (
+												<Input
+													value={row.publisher}
+													onChange={(e) => handleUpdateSubjectStudy(row.id, { publisher: e.target.value })}
+													placeholder="출판사"
+													className="text-sm"
+												/>
+											) : (
+												<div className="text-sm text-gray-900">{row.publisher || '-'}</div>
 											)}
 										</div>
 
@@ -1101,14 +1136,17 @@ export default function EmbeddedLearningRoadmap({
 										<div>
 											<Label className="text-xs text-gray-600 mb-1">하루목표</Label>
 											{isEditMode ? (
-												<Input
-													value={row.dailyGoal}
-													onChange={(e) => handleUpdateSubjectStudy(row.id, { dailyGoal: e.target.value })}
-													placeholder="목표"
-													className="text-sm"
+												<HoursTimePicker
+													date={parseMinutesToDate(row.dailyGoal)}
+													setDate={(newDate) => {
+														const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+														handleUpdateSubjectStudy(row.id, { dailyGoal: minutes });
+													}}
 												/>
 											) : (
-												<div className="text-sm text-gray-900">{row.dailyGoal || '-'}</div>
+												<div className="text-sm text-gray-900">
+													{row.dailyGoal !== null ? formatMinutesToDuration(row.dailyGoal) : '-'}
+												</div>
 											)}
 										</div>
 
@@ -1227,7 +1265,6 @@ export default function EmbeddedLearningRoadmap({
 									<TableHead className="text-center font-semibold min-w-[150px]">중점 사항</TableHead>
 									<TableHead className="text-center font-semibold min-w-[130px]">달성 전략</TableHead>
 									<TableHead className="text-center font-semibold min-w-[150px]">내가 버려야 할 것들</TableHead>
-									<TableHead className="text-center font-semibold min-w-[130px]">학습 날짜</TableHead>
 									{isEditMode && (
 										<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
 									)}
@@ -1326,23 +1363,6 @@ export default function EmbeddedLearningRoadmap({
 												) : (
 													<div className="text-sm text-center">
 														{row.thingsToGiveUp || '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 학습 날짜 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<MultiDateSelector
-														selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
-														onDatesChange={(dates) => handleUpdateRoadmapOtherPlan(row.id, { studyDate: dates })}
-														placeholder="날짜 선택"
-													/>
-												) : (
-													<div className="text-sm text-center">
-														{Array.isArray(row.studyDate) && row.studyDate.length > 0
-															? row.studyDate.join(', ')
-															: '-'}
 													</div>
 												)}
 											</TableCell>
@@ -1461,24 +1481,6 @@ export default function EmbeddedLearningRoadmap({
 												/>
 											) : (
 												<div className="text-sm text-gray-900">{row.thingsToGiveUp || '-'}</div>
-											)}
-										</div>
-
-										{/* 학습 날짜 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">학습 날짜</Label>
-											{isEditMode ? (
-												<MultiDateSelector
-													selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
-													onDatesChange={(dates) => handleUpdateRoadmapOtherPlan(row.id, { studyDate: dates })}
-													placeholder="날짜 선택"
-												/>
-											) : (
-												<div className="text-sm text-gray-900">
-													{Array.isArray(row.studyDate) && row.studyDate.length > 0
-														? row.studyDate.join(', ')
-														: '-'}
-												</div>
 											)}
 										</div>
 

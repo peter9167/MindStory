@@ -149,19 +149,8 @@ function GradeRow({
 				{isEditMode ? (
 					<div className="flex justify-center">
 						<Select
-							value={(() => {
-								const val = subject.gradeLevel || undefined;
-								console.log('현재 내신 성적 - 등급 값:', {
-									subjectId: subject.id,
-									subjectName: subject.subjectName,
-									gradeLevel: subject.gradeLevel,
-									computedValue: val,
-									type: typeof val
-								});
-								return val;
-							})()}
+							value={subject.gradeLevel || undefined}
 							onValueChange={(value) => {
-								console.log('등급 선택됨:', value);
 								onUpdate(subject.id, { gradeLevel: value });
 							}}
 						>
@@ -1178,19 +1167,8 @@ export default function EmbeddedStrategicSubjectSelection({
 									<div className="text-xs text-gray-500 mb-1">등급</div>
 									{isEditMode ? (
 										<Select
-											value={(() => {
-												const val = subject.gradeLevel || undefined;
-												console.log('모바일 - 현재 내신 성적 - 등급 값:', {
-													subjectId: subject.id,
-													subjectName: subject.subjectName,
-													gradeLevel: subject.gradeLevel,
-													computedValue: val,
-													type: typeof val
-												});
-												return val;
-											})()}
+											value={subject.gradeLevel || undefined}
 											onValueChange={(value) => {
-												console.log('모바일 - 등급 선택됨:', value);
 												strategicSubjectsHandler.updateItem(subject.id, { gradeLevel: value });
 											}}
 										>

@@ -108,11 +108,12 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 subject: item.subject?.trim() || '',
                 isCustomSubject: item.isCustomSubject ?? false,
                 textbook: item.textbook?.trim() || '',
+                publisher: item.publisher?.trim() || '',
                 learningContent: item.learningContent?.trim() || '',
                 studyAmount: item.studyAmount?.trim() || '',
                 allocatedDuration: item.allocatedDuration ?? null,
-                dailyGoal: item.dailyGoal?.trim() || '',
-                studyDate: Array.isArray(item.studyDate) ? item.studyDate : []
+                dailyGoal: item.dailyGoal ?? null,
+                studyDate: item.studyDate || []
               },
               create: {
                 id: item.id,  // 클라이언트 UUID 사용
@@ -121,11 +122,12 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 subject: item.subject?.trim() || '',
                 isCustomSubject: item.isCustomSubject ?? false,
                 textbook: item.textbook?.trim() || '',
+                publisher: item.publisher?.trim() || '',
                 learningContent: item.learningContent?.trim() || '',
                 studyAmount: item.studyAmount?.trim() || '',
                 allocatedDuration: item.allocatedDuration ?? null,
-                dailyGoal: item.dailyGoal?.trim() || '',
-                studyDate: Array.isArray(item.studyDate) ? item.studyDate : []
+                dailyGoal: item.dailyGoal ?? null,
+                studyDate: item.studyDate || []
               }
             })
           )

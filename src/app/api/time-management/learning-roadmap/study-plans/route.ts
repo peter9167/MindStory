@@ -124,8 +124,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 expectedPeriodEndDate: safeParseDateOrNull(item.expectedPeriodEndDate),
                 focusItems: item.focusItems?.trim() || '',
                 achievementStrategy: item.achievementStrategy?.trim() || '',
-                thingsToGiveUp: item.thingsToGiveUp?.trim() || '',
-                studyDate: Array.isArray(item.studyDate) ? item.studyDate : []
+                thingsToGiveUp: item.thingsToGiveUp?.trim() || ''
               },
               create: {
                 id: item.id,  // 클라이언트 UUID 사용
@@ -136,8 +135,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 expectedPeriodEndDate: safeParseDateOrNull(item.expectedPeriodEndDate),
                 focusItems: item.focusItems?.trim() || '',
                 achievementStrategy: item.achievementStrategy?.trim() || '',
-                thingsToGiveUp: item.thingsToGiveUp?.trim() || '',
-                studyDate: Array.isArray(item.studyDate) ? item.studyDate : []
+                thingsToGiveUp: item.thingsToGiveUp?.trim() || ''
               }
             });
           })

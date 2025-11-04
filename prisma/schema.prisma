@@ -35,6 +35,7 @@ model User {
   roadmapOtherPlans          RoadmapOtherPlan[]
   weeklyPlans                WeeklyPlan[]
   dailyPlans                 DailyPlan[]
+  schoolTimetables           SchoolTimetable[]
 
   @@unique([oauthProvider, oauthId])
   @@index([email])
@@ -62,6 +63,7 @@ model TimeManagementSession {
   description                String?
   currentStep                Int                         @default(1) @map("current_step")
   isCompleted                Boolean                     @default(false) @map("is_completed")
+  disabledSections           Json?                       @map("disabled_sections")
   timeManagementCompleted    Boolean                     @default(false) @map("time_management_completed")
   projectPlanningCompleted   Boolean                     @default(false) @map("project_planning_completed")
   fixedScheduleCompleted     Boolean                     @default(false) @map("fixed_schedule_completed")
@@ -83,6 +85,7 @@ model TimeManagementSession {
   roadmapOtherPlans          RoadmapOtherPlan[]
   weeklyPlans                WeeklyPlan[]
   dailyPlans                 DailyPlan[]
+  schoolTimetables           SchoolTimetable[]
 
   @@index([userId])
   @@index([userId, isCompleted])
@@ -94,7 +97,8 @@ model StudySubject {
   userId          String                 @map("user_id") @db.Uuid
   sessionId       String?                @map("session_id") @db.Uuid
   subject         String                 @db.VarChar(100)
-  textbook        String                 @db.VarChar(200)
+  textbookName    String                 @map("textbook_name") @db.VarChar(200)
+  publisher       String?                @db.VarChar(100)
   purpose         String
   priority        Priority               @default(보통)
   weeklyHours     Int?                   @map("weekly_hours")
@@ -395,11 +399,12 @@ model DailySubjectStudy {
   subject           String                @db.VarChar(100)
   isCustomSubject   Boolean               @default(false) @map("is_custom_subject")
   textbook          String                @default("") @map("textbook")
+  publisher         String                @default("") @map("publisher")
   learningContent   String                @default("") @map("learning_content")
   studyAmount       String                @map("study_amount")
   allocatedDuration Int?                  @map("allocated_duration")
-  dailyGoal         String                @map("daily_goal")
-  studyDate         String[]              @map("study_date")
+  dailyGoal         Int?                  @map("daily_goal")
+  studyDate         Json?                 @map("study_date")
   createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
   session           TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -421,7 +426,6 @@ model RoadmapOtherPlan {
   focusItems              String                @default("") @map("focus_items")
   achievementStrategy     String                @default("") @map("achievement_strategy")
   thingsToGiveUp          String                @default("") @map("things_to_give_up")
-  studyDate               String[]              @default([]) @map("study_date")
   createdAt               DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt               DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
   session                 TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -463,6 +467,7 @@ model SubjectContent {
   date                     DateTime?   @db.Date
   subject                  String      @db.VarChar(100)
   textbook                 String?     @db.VarChar(200)
+  publisher                String?     @db.VarChar(200)
   learningContent          String?     @map("learning_content")
   allocatedDuration        Int?        @map("allocated_duration")
   sourceSubjectStudyId     String?     @map("source_subject_study_id") @db.Uuid
@@ -494,9 +499,10 @@ model WeeklyPlan {
   date                   DateTime               @db.Date
   subject                String                 @db.VarChar(100)
   textbook               String?                @db.VarChar(200)
+  publisher              String?                @db.VarChar(200)
   learningContent        String?                @map("learning_content")
   allocatedDuration      Int?                   @map("allocated_duration")
-  satisfaction           Int?                   @db.SmallInt
+  scheduledStartTime     Int?                   @map("scheduled_start_time")
   sourceSubjectContentId String?                @map("source_subject_content_id") @db.Uuid
   createdAt              DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt              DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -589,4 +595,23 @@ enum ActivityCategory {
   SOCIAL    @map("social")
   SELF_CARE @map("self-care")
   OTHER     @map("other")
+}
+
+model SchoolTimetable {
+  id            String                @id @default(uuid()) @db.Uuid
+  userId        String                @map("user_id") @db.Uuid
+  sessionId     String                @map("session_id") @db.Uuid
+  periodsPerDay Int                   @default(7) @map("periods_per_day") @db.SmallInt
+  schedule      Json
+  isActive      Boolean               @default(true) @map("is_active")
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session       TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionId])
+  @@index([userId, sessionId])
+  @@index([isActive])
+  @@map("school_timetables")
 }

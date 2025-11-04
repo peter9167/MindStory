@@ -48,12 +48,23 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     // 2. studyDate 배열을 flatten하여 날짜별로 그룹화 (현재 월 필터링 적용)
     const studiesByDate = dailySubjectStudies.reduce((acc, study) => {
-      // studyDate는 string[] 형식
+      // studyDate 검증: 배열인지 확인
       if (!study.studyDate || !Array.isArray(study.studyDate)) {
         return acc;
       }
 
-      study.studyDate.forEach((dateStr: string) => {
+      study.studyDate.forEach((dateStr: any) => {
+        // 날짜 타입 검증: string이어야 함
+        if (typeof dateStr !== 'string' || !dateStr.trim()) {
+          return;
+        }
+
+        // 날짜 형식 검증: YYYY-MM-DD 형식인지 확인
+        const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+        if (!dateRegex.test(dateStr)) {
+          return;
+        }
+
         // month 필터링: 예) month="2025-11"이면 "2025-11-XX" 날짜만 필터링
         if (month && !dateStr.startsWith(month)) {
           return;
@@ -123,6 +134,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
               data: {
                 subject: study.subject,
                 textbook: study.textbook || null,
+                publisher: study.publisher || null,
                 learningContent: study.learningContent || null,
                 allocatedDuration: study.allocatedDuration,
                 displayColor: 'primary'
@@ -136,6 +148,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
                 monthlyPlanId: monthlyPlan.id,
                 subject: study.subject,
                 textbook: study.textbook || null,
+                publisher: study.publisher || null,
                 learningContent: study.learningContent || null,
                 allocatedDuration: study.allocatedDuration,
                 sourceSubjectStudyId: study.id,
@@ -162,7 +175,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     });
 
   } catch (error) {
-    console.error('학습 로드맵 복사 중 오류:', error);
     return NextResponse.json(
       { success: false, message: '서버 오류가 발생했습니다.' },
       { status: 500 }

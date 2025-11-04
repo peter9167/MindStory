@@ -17,7 +17,6 @@ export const monthlyPlansApi = {
     });
 
     if (!response.ok) {
-      console.error('월간 계획 조회 실패:', response.status);
       return [];
     }
 
@@ -110,7 +109,6 @@ export const subjectContentsApi = {
     });
 
     if (!response.ok) {
-      console.error('SubjectContent 조회 실패:', response.status);
       return [];
     }
 
@@ -122,7 +120,6 @@ export const subjectContentsApi = {
    * SubjectContent 전체 저장 (Auto-save용)
    */
   async saveAll(sessionId: string, data: SubjectContent[]): Promise<void> {
-    console.log('[SubjectContent] 저장 시도:', data.length, '개', data);
     const response = await fetch(SUBJECT_CONTENTS_BASE, {
       method: 'PUT',
       headers: {
@@ -133,11 +130,8 @@ export const subjectContentsApi = {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error('[SubjectContent] 저장 실패:', response.status, errorText);
       throw new Error('SubjectContent 저장 실패');
     }
-    console.log('[SubjectContent] 저장 성공');
   }
 };
 
@@ -151,14 +145,12 @@ export const createDefaultMonthlyPlan = (date?: string): Partial<MonthlyPlan> =>
   userId: '',
   sessionId: null,
   date: date || new Date().toISOString().split('T')[0],
-  planType: 'daily', // 기본값: daily
+  postureScore: null,
   previewScore: null,
-  noteScore: null,
+  classScore: null,
   reviewScore: null,
-  understandScore: null,
-  rememberScore: null,
+  noteScore: null,
   mediaScore: null,
-  reflection: null,
   subjectContents: []
 });
 

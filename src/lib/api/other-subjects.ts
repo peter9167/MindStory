@@ -163,7 +163,7 @@ export function validateOtherSubjects(items: OtherSubject[]): {
 
 	items.forEach((item, index) => {
 		if (!item.subjectName?.trim()) {
-			missingItems.push(`${index + 1}번째 행: 과목이 필요합니다.`);
+			missingItems.push(`${index + 1}번째 항목: 과목이 필요합니다.`);
 		}
 	});
 

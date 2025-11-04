@@ -5,13 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import HoursTimePicker from '@/components/ui/hours-time-picker';
 import { Input } from '@/components/ui/input';
 import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@/components/ui/select';
-import {
 	Table,
 	TableBody,
 	TableCell,
@@ -20,7 +13,7 @@ import {
 	TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { parseMinutesToDate, formatMinutesToDuration } from '@/lib/time-utils';
+import { parseMinutesToDate, formatMinutesToDuration, formatMinutesToTimeString } from '@/lib/time-utils';
 import type { WeeklyPlan } from '@/types/monthly-plan';
 import { Plus, Trash2, GripVertical, ChevronRight } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
@@ -93,17 +86,31 @@ function DraggableSubjectRow({
 				)}
 			</TableCell>
 
-			{/* 교재명(출판사) */}
+			{/* 교재명 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={plan.textbook || ''}
 						onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
-						placeholder="교재명(출판사)"
+						placeholder="교재명"
 						className="min-w-[120px] text-center"
 					/>
 				) : (
 					<span className="text-center">{plan.textbook || '-'}</span>
+				)}
+			</TableCell>
+
+			{/* 출판사 */}
+			<TableCell className="text-center">
+				{isEditMode ? (
+					<Input
+						value={plan.publisher || ''}
+						onChange={(e) => onUpdatePlan(plan.id, 'publisher', e.target.value)}
+						placeholder="출판사"
+						className="min-w-[100px] text-center"
+					/>
+				) : (
+					<span className="text-center">{plan.publisher || '-'}</span>
 				)}
 			</TableCell>
 
@@ -142,30 +149,20 @@ function DraggableSubjectRow({
 				)}
 			</TableCell>
 
-			{/* 만족도 (1-5) */}
+			{/* 공부예정시작시간 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
 					<div className="flex justify-center">
-						<Select
-							value={plan.satisfaction?.toString() || ''}
-							onValueChange={(value) =>
-								onUpdatePlan(plan.id, 'satisfaction', value ? parseInt(value) : null)
-							}
-						>
-							<SelectTrigger className="w-[100px]">
-								<SelectValue placeholder="-" />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="1">1</SelectItem>
-								<SelectItem value="2">2</SelectItem>
-								<SelectItem value="3">3</SelectItem>
-								<SelectItem value="4">4</SelectItem>
-								<SelectItem value="5">5</SelectItem>
-							</SelectContent>
-						</Select>
+						<HoursTimePicker
+							date={parseMinutesToDate(plan.scheduledStartTime)}
+							setDate={(newDate) => {
+								const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+								onUpdatePlan(plan.id, 'scheduledStartTime', minutes);
+							}}
+						/>
 					</div>
 				) : (
-					<span className="text-center">{plan.satisfaction || '-'}</span>
+					<span className="text-center">{plan.scheduledStartTime !== null ? formatMinutesToTimeString(plan.scheduledStartTime) : '-'}</span>
 				)}
 			</TableCell>
 
@@ -284,10 +281,11 @@ export default function WeeklyPlanCard({
 											{isEditMode && <TableHead className="w-12" />}
 											<TableHead className="text-center w-[50px]">순서</TableHead>
 											<TableHead className="text-center min-w-[100px]">과목</TableHead>
-											<TableHead className="text-center min-w-[120px]">교재명(출판사)</TableHead>
+											<TableHead className="text-center min-w-[120px]">교재명</TableHead>
+											<TableHead className="text-center min-w-[100px]">출판사</TableHead>
 											<TableHead className="text-center min-w-[150px]">학습내용</TableHead>
 											<TableHead className="text-center min-w-[180px]">할당 시간</TableHead>
-											<TableHead className="text-center min-w-[100px]">만족도 (1-5)</TableHead>
+											<TableHead className="text-center min-w-[140px]">공부예정시작시간</TableHead>
 											{isEditMode && <TableHead className="text-center w-[50px]">작업</TableHead>}
 										</TableRow>
 									</TableHeader>
@@ -346,17 +344,31 @@ export default function WeeklyPlanCard({
 											)}
 										</div>
 
-										{/* 교재명(출판사) */}
+										{/* 교재명 */}
 										<div>
-											<label className="text-xs text-gray-600 block mb-1">교재명(출판사)</label>
+											<label className="text-xs text-gray-600 block mb-1">교재명</label>
 											{isEditMode ? (
 												<Input
 													value={plan.textbook || ''}
 													onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
-													placeholder="교재명(출판사)"
+													placeholder="교재명"
 												/>
 											) : (
 												<div className="text-sm">{plan.textbook || '-'}</div>
+											)}
+										</div>
+
+										{/* 출판사 */}
+										<div>
+											<label className="text-xs text-gray-600 block mb-1">출판사</label>
+											{isEditMode ? (
+												<Input
+													value={plan.publisher || ''}
+													onChange={(e) => onUpdatePlan(plan.id, 'publisher', e.target.value)}
+													placeholder="출판사"
+												/>
+											) : (
+												<div className="text-sm">{plan.publisher || '-'}</div>
 											)}
 										</div>
 
@@ -395,29 +407,19 @@ export default function WeeklyPlanCard({
 											)}
 										</div>
 
-										{/* 만족도 */}
+										{/* 공부예정시작시간 */}
 										<div>
-											<label className="text-xs text-gray-600 block mb-1">만족도 (1-5)</label>
+											<label className="text-xs text-gray-600 block mb-1">공부예정시작시간</label>
 											{isEditMode ? (
-												<Select
-													value={plan.satisfaction?.toString() || ''}
-													onValueChange={(value) =>
-														onUpdatePlan(plan.id, 'satisfaction', value ? parseInt(value) : null)
-													}
-												>
-													<SelectTrigger>
-														<SelectValue placeholder="-" />
-													</SelectTrigger>
-													<SelectContent>
-														<SelectItem value="1">1</SelectItem>
-														<SelectItem value="2">2</SelectItem>
-														<SelectItem value="3">3</SelectItem>
-														<SelectItem value="4">4</SelectItem>
-														<SelectItem value="5">5</SelectItem>
-													</SelectContent>
-												</Select>
+												<HoursTimePicker
+													date={parseMinutesToDate(plan.scheduledStartTime)}
+													setDate={(newDate) => {
+														const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+														onUpdatePlan(plan.id, 'scheduledStartTime', minutes);
+													}}
+												/>
 											) : (
-												<div className="text-sm">{plan.satisfaction || '-'}</div>
+												<div className="text-sm">{plan.scheduledStartTime !== null ? formatMinutesToTimeString(plan.scheduledStartTime) : '-'}</div>
 											)}
 										</div>
 									</div>

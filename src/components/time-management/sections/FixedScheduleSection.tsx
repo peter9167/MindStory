@@ -306,10 +306,10 @@ export default function FixedScheduleSection({
 	 * 달력에서 특정 요일에 새로운 시간 슬롯 추가
 	 */
 	const handleAddTimeSlotToCalendar = async (startDateTime: Date, endDateTime: Date, timeType: 'fixed' | 'available' | 'net', activity: string) => {
-		// 임시 스케줄이라도 시간 슬롯 추가를 허용
-		if (!fixedScheduleSettings && (!settingsHandler.data[0]?.name?.trim())) {
+		// 스케줄 이름 검증 (fixedScheduleSettings 존재 여부와 무관)
+		if (!settingsHandler.data[0]?.name?.trim()) {
 			toast.error('먼저 스케줄 이름을 입력해주세요.');
-			return;
+			throw new Error('스케줄 이름이 필요합니다');
 		}
 
 		let currentScheduleSettings = fixedScheduleSettings;
@@ -324,12 +324,12 @@ export default function FixedScheduleSection({
 
 				if (!currentScheduleSettings) {
 					toast.error('스케줄 설정을 저장하는 중 오류가 발생했습니다.');
-					return;
+					throw new Error('스케줄 설정 저장 실패');
 				}
 			} catch (error) {
 				console.error('고정 스케줄 설정 저장/로드 실패:', error);
 				toast.error('스케줄 설정을 저장하는 중 오류가 발생했습니다.');
-				return;
+				throw error;
 			}
 		}
 
@@ -338,7 +338,7 @@ export default function FixedScheduleSection({
 
 		if (!fixedScheduleId) {
 			toast.error('스케줄 설정을 먼저 저장해주세요.');
-			return;
+			throw new Error('스케줄 ID가 없습니다');
 		}
 
 		// duration 계산
@@ -364,16 +364,10 @@ export default function FixedScheduleSection({
 		timeSlotsHandler.addItem(newTimeSlot as any);
 
 		// 자기 관찰 섹션에 이벤트 발행
-		console.log('[FixedSchedule] TimeSlot ADD 이벤트 발행:', {
-			type: 'ADD',
-			timeSlot: newTimeSlot
-		});
 		emitTimeSlotEvent({
 			type: 'ADD',
 			timeSlot: newTimeSlot
 		});
-
-		toast.success(`시간 슬롯이 추가되었습니다.`);
 	};
 
 
@@ -381,13 +375,11 @@ export default function FixedScheduleSection({
 	 * 순공시간 변경 핸들러
 	 */
 	const handleNetStudyTimeChange = (dateStr: string, date: Date | null) => {
-		console.log('[순공시간 변경]', { dateStr, date });
 		setPendingNetTimeChanges(prev => {
 			const updated = {
 				...prev,
 				[dateStr]: date
 			};
-			console.log('[pendingNetTimeChanges 업데이트됨]', updated);
 			return updated;
 		});
 	};
@@ -552,7 +544,6 @@ export default function FixedScheduleSection({
 									<ul className="text-xs text-gray-600 mt-1 space-y-0.5 ml-4">
 										<li>• 일반 클릭: 활동 내용 수정</li>
 										<li>• Shift + 클릭: 시간 슬롯 삭제</li>
-										<li>• Ctrl/Cmd + 클릭: 고정시간 ↔ 가용시간 전환</li>
 									</ul>
 								</div>
 							</div>

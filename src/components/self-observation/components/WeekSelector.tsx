@@ -22,48 +22,33 @@ interface WeekSelectorProps {
 
 /**
  * 주어진 년월의 모든 주를 계산
- * - 첫 주: 1일부터 그 주의 토요일까지
- * - 나머지: 일요일부터 토요일까지
+ * - 1일부터 7일씩 끊어서 계산
+ * - 1주차: 1-7일, 2주차: 8-14일, 3주차: 15-21일, ...
+ * - 마지막 주는 남은 날짜만 포함
  */
 function getWeeksInMonth(year: number, month: number): WeekInfo[] {
   const weeks: WeekInfo[] = [];
-  const firstDay = new Date(year, month - 1, 1);
-  const lastDay = new Date(year, month, 0);
+  const lastDay = new Date(year, month, 0).getDate(); // 해당 월의 마지막 날짜
 
-  let currentStart = new Date(firstDay);
   let weekNumber = 1;
+  let currentDay = 1;
 
-  while (currentStart <= lastDay) {
-    let weekEnd: Date;
+  while (currentDay <= lastDay) {
+    const startDay = currentDay;
+    const endDay = Math.min(currentDay + 6, lastDay); // 7일 또는 월말까지
 
-    if (weekNumber === 1) {
-      // 첫 주: 1일부터 그 주의 토요일까지
-      const firstDayOfWeek = firstDay.getDay(); // 0(일) ~ 6(토)
-      const daysUntilSaturday = firstDayOfWeek === 0 ? 6 : 6 - firstDayOfWeek;
-      weekEnd = new Date(firstDay);
-      weekEnd.setDate(firstDay.getDate() + daysUntilSaturday);
-    } else {
-      // 나머지 주: 일요일부터 토요일까지
-      weekEnd = new Date(currentStart);
-      weekEnd.setDate(currentStart.getDate() + 6);
-    }
-
-    // 월 범위를 벗어나지 않도록 조정
-    if (weekEnd > lastDay) {
-      weekEnd = new Date(lastDay);
-    }
+    const startDate = new Date(year, month - 1, startDay);
+    const endDate = new Date(year, month - 1, endDay);
 
     weeks.push({
       weekNumber,
-      startDate: new Date(currentStart),
-      endDate: new Date(weekEnd),
-      label: formatWeekLabel(currentStart, weekEnd),
+      startDate,
+      endDate,
+      label: formatWeekLabel(startDate, endDate),
       hasPlans: false // 나중에 업데이트
     });
 
-    // 다음 주 시작일 (일요일)
-    currentStart = new Date(weekEnd);
-    currentStart.setDate(currentStart.getDate() + 1);
+    currentDay = endDay + 1;
     weekNumber++;
   }
 

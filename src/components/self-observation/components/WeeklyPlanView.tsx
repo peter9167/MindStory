@@ -52,6 +52,7 @@ export default function WeeklyPlanView({
   const [isManualCopying, setIsManualCopying] = useState(false);
   const [showCopyModal, setShowCopyModal] = useState(false);
   const [copiedCount, setCopiedCount] = useState(0);
+  const [copySource, setCopySource] = useState<'monthly' | 'roadmap'>('monthly');
 
   // WeeklyPlan 핸들러
   const weeklyPlanHandler = useAutoSave<WeeklyPlan>({
@@ -60,20 +61,9 @@ export default function WeeklyPlanView({
     validate: validateWeeklyPlans,
     loadData: async (sid) => {
       const data = await weeklyPlanApi.getAll(sid, weekStartDate, weekEndDate);
-      console.log('[WeeklyPlanView] loadData 완료:', data.length, '건');
-      console.log('[WeeklyPlanView] 첫 번째 데이터:', data[0]);
       return data;
     },
     saveData: async (sid, data) => {
-      console.log('[WeeklyPlanView] saveData 시작:', data.length, '건');
-      if (data.length > 0) {
-        console.log('[WeeklyPlanView] 첫 번째 데이터:', {
-          subject: data[0].subject,
-          startTime: data[0].startTime,
-          endTime: data[0].endTime,
-          date: data[0].date
-        });
-      }
       await weeklyPlanApi.saveAll(sid, weekStartDate, weekEndDate, data);
     },
   });
@@ -86,19 +76,9 @@ export default function WeeklyPlanView({
     const startDay = start.getDate();
     const endDay = end.getDate();
 
-    // 주차 계산
-    const firstDay = new Date(start.getFullYear(), start.getMonth(), 1);
-    const firstDayOfWeek = firstDay.getDay();
-    const daysUntilSaturday = firstDayOfWeek === 0 ? 6 : 6 - firstDayOfWeek;
-    const firstWeekEnd = 1 + daysUntilSaturday;
-
-    let weekNumber;
-    if (startDay <= firstWeekEnd) {
-      weekNumber = 1;
-    } else {
-      const daysAfterFirstWeek = startDay - firstWeekEnd - 1;
-      weekNumber = Math.floor(daysAfterFirstWeek / 7) + 2;
-    }
+    // 주차 계산: 1일부터 7일씩 끊어서 계산
+    // 1-7일 → 1주차, 8-14일 → 2주차, ...
+    const weekNumber = Math.floor((startDay - 1) / 7) + 1;
 
     return `${month}월 ${weekNumber}주 (${month}/${startDay}-${endDay})`;
   }, [weekStartDate, weekEndDate]);
@@ -170,28 +150,29 @@ export default function WeeklyPlanView({
     [weeklyPlanHandler]
   );
 
-  // 월간에서 가져오기 버튼 클릭 핸들러
-  const handleCopyFromMonthlyClick = useCallback(() => {
+  // 가져오기 버튼 클릭 핸들러
+  const handleCopyClick = useCallback((source: 'monthly' | 'roadmap') => {
+    setCopySource(source);
     // 기존 데이터가 있으면 확인 다이얼로그 표시
     if (weeklyPlanHandler.data.length > 0) {
       setShowOverwriteConfirm(true);
     } else {
       // 데이터가 없으면 바로 복사
-      handleCopyFromMonthlyConfirm();
+      handleCopyConfirm(source);
     }
   }, [weeklyPlanHandler.data.length]);
 
-  // 월간에서 가져오기 확정 핸들러
-  const handleCopyFromMonthlyConfirm = useCallback(async () => {
+  // 가져오기 확정 핸들러
+  const handleCopyConfirm = useCallback(async (source?: 'monthly' | 'roadmap') => {
     setShowOverwriteConfirm(false);
     setIsManualCopying(true);
 
+    const actualSource = source || copySource;
+
     try {
-      const result = await weeklyPlanApi.copyFromMonthlyOverwrite(
-        sessionId,
-        weekStartDate,
-        weekEndDate
-      );
+      const result = actualSource === 'monthly'
+        ? await weeklyPlanApi.copyFromMonthlyOverwrite(sessionId, weekStartDate, weekEndDate)
+        : await weeklyPlanApi.copyFromRoadmap(sessionId, weekStartDate, weekEndDate);
 
       if (result.success) {
         // 데이터 reload 먼저
@@ -199,26 +180,26 @@ export default function WeeklyPlanView({
 
         // UI 업데이트 완료 후 모달 표시
         setCopiedCount(result.copied);
+        setCopySource(actualSource);
         setShowCopyModal(true);
 
-        toast.success(result.message || '월간 계획에서 데이터를 가져왔습니다.');
+        toast.success(result.message || '데이터를 가져왔습니다.');
       }
     } catch (error: any) {
-      console.error('월간 계획 복사 실패:', error);
-      toast.error(error.message || '월간 계획 복사에 실패했습니다.');
+      toast.error(error.message || '데이터 가져오기에 실패했습니다.');
     } finally {
       setIsManualCopying(false);
     }
-  }, [sessionId, weekStartDate, weekEndDate, weeklyPlanHandler]);
+  }, [sessionId, weekStartDate, weekEndDate, weeklyPlanHandler, copySource]);
 
   return (
     <>
       <div className="space-y-4">
-        {/* 가져오기 버튼 */}
+        {/* 가져오기 버튼들 */}
         {isEditMode && (
-          <div className="flex items-center justify-end">
+          <div className="flex items-center justify-end gap-2">
             <Button
-              onClick={handleCopyFromMonthlyClick}
+              onClick={() => handleCopyClick('monthly')}
               disabled={isManualCopying}
               size="sm"
               className="flex items-center gap-2"
@@ -232,7 +213,7 @@ export default function WeeklyPlanView({
                 <>
                   <Download className="h-4 w-4" />
                   <span className="hidden sm:inline">월간 계획에서 가져오기</span>
-                  <span className="sm:hidden">가져오기</span>
+                  <span className="sm:hidden">월간</span>
                 </>
               )}
             </Button>
@@ -283,14 +264,26 @@ export default function WeeklyPlanView({
         <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-secondary-600">
-              월간 계획에서 {copiedCount}개 과목을 가져왔습니다
+              {copySource === 'monthly' ? '월간 계획' : '학습 로드맵'}에서 {copiedCount}개 과목을 가져왔습니다
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-1">
-              • 해당 주간 범위의 월간 계획을 주간 계획으로 복사했습니다.
-              <br />
-              • 이후 수정은 각자 독립적으로 관리됩니다.
-              <br />
-              • 만족도 점수를 추가로 입력할 수 있습니다.
+              {copySource === 'monthly' ? (
+                <>
+                  • 해당 주간 범위의 월간 계획을 주간 계획으로 복사했습니다.
+                  <br />
+                  • 이후 수정은 각자 독립적으로 관리됩니다.
+                  <br />
+                  • 만족도 점수를 추가로 입력할 수 있습니다.
+                </>
+              ) : (
+                <>
+                  • 학습 로드맵의 과목별 학습 데이터를 주간 계획으로 복사했습니다.
+                  <br />
+                  • 학습 날짜가 해당 주간 범위에 있는 과목만 복사되었습니다.
+                  <br />
+                  • 이후 수정은 각자 독립적으로 관리됩니다.
+                </>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -304,27 +297,31 @@ export default function WeeklyPlanView({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* 덮어쓰기 확인 다이얼로그 */}
+      {/* 가져오기 확인 다이얼로그 */}
       <AlertDialog open={showOverwriteConfirm} onOpenChange={setShowOverwriteConfirm}>
         <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-secondary-600">
-              기존 주간 계획을 덮어쓰시겠습니까?
+              {copySource === 'monthly' ? '월간 계획' : '학습 로드맵'}에서 가져오시겠습니까?
             </AlertDialogTitle>
             <AlertDialogDescription>
               현재 주간 계획에 {weeklyPlanHandler.data.length}개의 과목이 있습니다.
               <br />
-              월간 계획에서 가져오면 기존 데이터가 모두 삭제되고 새 데이터로 교체됩니다.
               <br />
+              {copySource === 'monthly' ? '월간 계획' : '학습 로드맵'}에서 가져오면:
               <br />
-              <strong className="text-secondary-600">이 작업은 되돌릴 수 없습니다.</strong>
+              • 수동으로 추가한 항목은 유지됩니다
+              <br />
+              • 이전에 가져온 항목은 최신 데이터로 업데이트됩니다
+              <br />
+              • 새로운 항목이 추가됩니다
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>취소</AlertDialogCancel>
             <AlertDialogAction
               className="bg-secondary-600 hover:bg-secondary-700"
-              onClick={handleCopyFromMonthlyConfirm}
+              onClick={() => handleCopyConfirm()}
             >
               확인
             </AlertDialogAction>

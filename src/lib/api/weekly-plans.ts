@@ -87,6 +87,31 @@ export const weeklyPlanApi = {
 		}
 
 		return await response.json();
+	},
+
+	/**
+	 * 학습 로드맵에서 주간 계획으로 복사 (덮어쓰기)
+	 */
+	async copyFromRoadmap(sessionId: string, weekStartDate: string, weekEndDate: string): Promise<{
+		success: boolean;
+		copied: number;
+		message: string;
+	}> {
+		const response = await fetch(`${WEEKLY_PLAN_BASE}/copy-from-roadmap`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			credentials: 'include',
+			body: JSON.stringify({ sessionId, weekStartDate, weekEndDate }),
+		});
+
+		if (!response.ok) {
+			const errorResult = await response.json();
+			throw new Error(errorResult.message || '학습 로드맵 복사 실패');
+		}
+
+		return await response.json();
 	}
 };
 
@@ -103,6 +128,7 @@ export function createDefaultWeeklyPlan(weekStartDate: string, weekEndDate: stri
 		date: date || weekStartDate, // date가 없으면 weekStartDate 사용
 		subject: '',
 		textbook: null,
+		publisher: null,
 		learningContent: null,
 		allocatedDuration: null,
 		satisfaction: null,

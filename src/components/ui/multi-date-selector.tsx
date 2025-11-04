@@ -4,10 +4,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import dayjs, { formatDateFromLocal, parseDateStringsLocal } from '@/utils/dayjs';
 import { Calendar as CalendarIcon, X } from 'lucide-react';
@@ -28,20 +30,16 @@ export function MultiDateSelector({
 }: MultiDateSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
 
-  // 날짜 토글 (추가/제거)
-  const handleDateSelect = (date: Date | undefined) => {
-    if (!date) return;
+  // 날짜 선택 핸들러
+  const handleDateSelect = (dates: Date[] | undefined) => {
+    if (!dates) {
+      onDatesChange([]);
+      return;
+    }
 
     // Calendar는 로컬 timezone Date를 전달하므로 formatDateFromLocal 사용
-    const dateStr = formatDateFromLocal(date);
-
-    if (selectedDates.includes(dateStr)) {
-      // 이미 선택된 날짜면 제거
-      onDatesChange(selectedDates.filter(d => d !== dateStr));
-    } else {
-      // 선택되지 않은 날짜면 추가
-      onDatesChange([...selectedDates, dateStr].sort());
-    }
+    const dateStrings = dates.map(date => formatDateFromLocal(date)).sort();
+    onDatesChange(dateStrings);
   };
 
   // 특정 날짜 제거
@@ -56,43 +54,46 @@ export function MultiDateSelector({
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       {/* 날짜 선택 버튼 */}
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            className={cn(
-              'w-full justify-start text-left font-normal',
-              selectedDates.length === 0 && 'text-muted-foreground'
-            )}
-          >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {selectedDates.length > 0
-              ? `${selectedDates.length}개 날짜 선택됨`
-              : placeholder}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-            mode="single"
-            selected={selectedDateObjects[0]}
-            onSelect={handleDateSelect}
-            modifiers={{
-              selected: selectedDateObjects
-            }}
-            modifiersStyles={{
-              selected: {
-                backgroundColor: 'var(--color-primary-600)',
-                color: 'white'
-              }
-            }}
-          />
-          <div className="p-3 border-t">
-            <p className="text-xs text-gray-500">
-              * 날짜를 클릭하면 추가/제거됩니다
-            </p>
+      <Button
+        variant="outline"
+        className={cn(
+          'w-full justify-start text-left font-normal',
+          selectedDates.length === 0 && 'text-muted-foreground'
+        )}
+        onClick={() => setIsOpen(true)}
+      >
+        <CalendarIcon className="mr-2 h-4 w-4" />
+        {selectedDates.length > 0
+          ? `${selectedDates.length}개 날짜 선택됨`
+          : placeholder}
+      </Button>
+
+      {/* 날짜 선택 Dialog */}
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>날짜 선택</DialogTitle>
+          </DialogHeader>
+          <div className="flex justify-center">
+            <Calendar
+              mode="multiple"
+              selected={selectedDateObjects}
+              onSelect={handleDateSelect}
+            />
           </div>
-        </PopoverContent>
-      </Popover>
+          <div className="text-center text-xs text-gray-500">
+            * 날짜를 클릭하면 추가/제거됩니다
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsOpen(false)}
+            >
+              닫기
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* 선택된 날짜 목록 (Badge) */}
       {selectedDates.length > 0 && (

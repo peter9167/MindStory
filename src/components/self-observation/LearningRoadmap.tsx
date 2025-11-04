@@ -40,6 +40,8 @@ import { DurationInput } from '@/components/ui/duration-input';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { useSubjectStudySync } from '@/contexts/SubjectStudySyncContext';
 import { MultiDateSelector } from '@/components/ui/multi-date-selector';
+import HoursTimePicker from '@/components/ui/hours-time-picker';
+import { parseMinutesToDate, formatMinutesToDuration } from '@/lib/time-utils';
 
 interface LearningRoadmapProps {
 	sessionId: string;
@@ -206,7 +208,6 @@ export default function LearningRoadmap({ sessionId }: LearningRoadmapProps) {
 										<TableHead className="text-center font-semibold min-w-[100px]">학습량</TableHead>
 										<TableHead className="text-center font-semibold min-w-[200px]">할당 시간</TableHead>
 										<TableHead className="text-center font-semibold min-w-[100px]">하루 목표</TableHead>
-										<TableHead className="text-center font-semibold min-w-[250px]">학습 날짜</TableHead>
 										<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
 									</TableRow>
 								</TableHeader>
@@ -269,24 +270,15 @@ export default function LearningRoadmap({ sessionId }: LearningRoadmapProps) {
 											</TableCell>
 											{/* 하루 목표 */}
 											<TableCell className="text-center">
-												<Input
-													value={subject.dailyGoal}
-													onChange={(e) =>
-														handleUpdateSubject(subject.id, 'dailyGoal', e.target.value)
-													}
-													placeholder="예: 예제 10문제"
-													className="text-center"
-												/>
-											</TableCell>
-											{/* 학습 날짜 */}
-											<TableCell className="text-center">
-												<MultiDateSelector
-													selectedDates={subject.studyDate}
-													onDatesChange={(dates) =>
-														handleUpdateSubject(subject.id, 'studyDate', dates)
-													}
-													placeholder="날짜 선택"
-												/>
+												<div className="flex justify-center">
+													<HoursTimePicker
+														date={parseMinutesToDate(subject.dailyGoal)}
+														setDate={(newDate) => {
+															const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+															handleUpdateSubject(subject.id, 'dailyGoal', minutes);
+														}}
+													/>
+												</div>
 											</TableCell>
 											{/* 삭제 버튼 */}
 											<TableCell className="text-center">
@@ -350,7 +342,6 @@ export default function LearningRoadmap({ sessionId }: LearningRoadmapProps) {
 										<TableHead className="text-center font-semibold min-w-[150px]">중점 사항</TableHead>
 										<TableHead className="text-center font-semibold min-w-[150px]">달성 전략</TableHead>
 										<TableHead className="text-center font-semibold min-w-[150px]">버려야 할 것들</TableHead>
-										<TableHead className="text-center font-semibold min-w-[250px]">학습 날짜</TableHead>
 										<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
 									</TableRow>
 								</TableHeader>
@@ -410,16 +401,6 @@ export default function LearningRoadmap({ sessionId }: LearningRoadmapProps) {
 													}
 													placeholder="버려야 할 것들"
 													className="text-center"
-												/>
-											</TableCell>
-											{/* 학습 날짜 */}
-											<TableCell className="text-center">
-												<MultiDateSelector
-													selectedDates={plan.studyDate}
-													onDatesChange={(dates) =>
-														handleUpdatePlan(plan.id, 'studyDate', dates)
-													}
-													placeholder="날짜 선택"
 												/>
 											</TableCell>
 											{/* 삭제 버튼 */}

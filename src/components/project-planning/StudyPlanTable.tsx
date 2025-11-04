@@ -8,12 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { parseMinutesToDate } from '@/lib/time-utils';
-import { CheckCircle, Trash2, GripVertical } from 'lucide-react';
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
-import { useDraggableTable } from '@/hooks/useDraggableTable';
-import { CSS } from '@dnd-kit/utilities';
-import { useEffect } from 'react';
+import { CheckCircle, Trash2 } from 'lucide-react';
 
 /**
  * 학습 계획 데이터 구조
@@ -36,11 +31,10 @@ interface StudyPlanTableProps {
 	isEditMode: boolean;
 	onUpdate: (id: string, updatedPlan: Partial<StudyPlan>) => void;
 	onDelete: (id: string) => void;
-	onReorder?: (items: StudyPlan[]) => void;
 }
 
-// 드래그 가능한 학습 계획 행 컴포넌트
-function DraggablePlanRow({
+// 학습 계획 행 컴포넌트
+function PlanRow({
 	plan,
 	isEditMode,
 	onUpdate,
@@ -51,35 +45,13 @@ function DraggablePlanRow({
 	onUpdate: (id: string, updatedPlan: Partial<StudyPlan>) => void;
 	onDelete: (id: string) => void;
 }) {
-	const {
-		attributes,
-		listeners,
-		setNodeRef,
-		transform,
-		transition,
-		isDragging
-	} = useSortable({ id: plan.id });
-
-	const style = {
-		transform: CSS.Transform.toString(transform),
-		transition,
-		opacity: isDragging ? 0.5 : 1
-	};
-
 	return (
-		<tr ref={setNodeRef} style={style} className={`hover ${isDragging ? 'z-50' : ''}`}>
-			{isEditMode && (
-				<td className="px-2 py-3 cursor-grab active:cursor-grabbing">
-					<div {...attributes} {...listeners}>
-						<GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
-					</div>
-				</td>
-			)}
+		<tr className="hover">
 			{/* 과목 */}
 			<td className="px-2 py-3 text-center w-[100px]">
 				{isEditMode ? (
 					<Input
-						value={plan.subject || ''}
+						value={plan.subject}
 						onChange={(e) => onUpdate(plan.id, { subject: e.target.value })}
 						className="w-full text-center"
 						placeholder="과목"
@@ -95,7 +67,7 @@ function DraggablePlanRow({
 			<td className="px-4 py-3 text-center">
 				{isEditMode ? (
 					<Textarea
-						value={plan.learningContent || ''}
+						value={plan.learningContent}
 						onChange={(e) => onUpdate(plan.id, { learningContent: e.target.value })}
 						className="w-full min-h-[80px] resize-none text-center"
 						placeholder="구체적인 학습 내용"
@@ -111,7 +83,7 @@ function DraggablePlanRow({
 			<td className="px-4 py-3 text-center">
 				{isEditMode ? (
 					<Textarea
-						value={plan.targetGoal || ''}
+						value={plan.targetGoal}
 						onChange={(e) => onUpdate(plan.id, { targetGoal: e.target.value })}
 						className="w-full min-h-[80px] resize-none text-center"
 						placeholder="달성하고자 하는 목표"
@@ -127,7 +99,7 @@ function DraggablePlanRow({
 			<td className="px-4 py-3 text-center">
 				{isEditMode ? (
 					<Textarea
-						value={plan.resources || ''}
+						value={plan.resources}
 						onChange={(e) => onUpdate(plan.id, { resources: e.target.value })}
 						className="w-full min-h-[80px] resize-none text-center"
 						placeholder="교재, 도구 등"
@@ -204,23 +176,8 @@ export default function StudyPlanTable({
 	data,
 	isEditMode,
 	onUpdate,
-	onDelete,
-	onReorder
+	onDelete
 }: StudyPlanTableProps) {
-	const { items, handleDragEnd, updateItems } = useDraggableTable(data, onReorder);
-
-	const sensors = useSensors(
-		useSensor(PointerSensor),
-		useSensor(KeyboardSensor, {
-			coordinateGetter: sortableKeyboardCoordinates
-		})
-	);
-
-	// data가 변경되면 items 업데이트
-	useEffect(() => {
-		updateItems(data);
-	}, [data, updateItems]);
-
 	/**
 	 * 항목 삭제 처리 (useBatchDataHandler가 confirm과 toast 처리)
 	 */
@@ -232,28 +189,19 @@ export default function StudyPlanTable({
 		<div className="space-y-4 px-6 rounded-lg">
 			{/* 데스크톱 테이블 뷰 */}
 			<div className="hidden lg:block overflow-hidden rounded-lg border border-border">
-				<DndContext
-					sensors={sensors}
-					collisionDetection={closestCenter}
-					onDragEnd={handleDragEnd}
-				>
-					<table className="w-full border-separate border-spacing-0">
+				<table className="w-full border-separate border-spacing-0">
 					<colgroup>
-						{isEditMode && <col className="w-[50px]" />}
-						<col className={isEditMode ? "w-[10%]" : "w-[12%]"} />
-						<col className={isEditMode ? "w-[25%]" : "w-[28%]"} />
-						<col className={isEditMode ? "w-[25%]" : "w-[28%]"} />
-						<col className={isEditMode ? "w-[22%]" : "w-[20%]"} />
-						<col className={isEditMode ? "w-[10%]" : "w-[10%]"} />
+						<col className="w-[12%]" />
+						<col className="w-[28%]" />
+						<col className="w-[28%]" />
+						<col className="w-[20%]" />
+						<col className="w-[10%]" />
 						<col className="w-[4%]" />
 						{isEditMode && <col className="w-[4%]" />}
 					</colgroup>
 					<thead className="bg-gray-50 border-b">
 						<tr>
-							{isEditMode && (
-								<th className="w-[50px] rounded-tl-md"></th>
-							)}
-							<th className={`px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider ${!isEditMode ? 'rounded-tl-md' : ''}`}>
+							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tl-md">
 								과목 <span className="text-red-500">*</span>
 							</th>
 							<th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -279,37 +227,31 @@ export default function StudyPlanTable({
 						</tr>
 					</thead>
 					<tbody className="bg-white">
-						{items.length === 0 ? (
+						{data.length === 0 ? (
 							<tr>
-								<td colSpan={isEditMode ? 9 : 7} className="px-4 py-8 text-center text-gray-500">
+								<td colSpan={isEditMode ? 7 : 6} className="px-4 py-8 text-center text-gray-500">
 									등록된 학습 계획이 없습니다.
 									{isEditMode && <p className="text-sm mt-2">우상단의 &apos;학습 계획 추가&apos; 버튼을 클릭하여 새로운 계획을 추가해보세요.</p>}
 								</td>
 							</tr>
 						) : (
-							<SortableContext
-								items={items.map(item => item.id)}
-								strategy={verticalListSortingStrategy}
-							>
-								{items.map((plan) => (
-									<DraggablePlanRow
-										key={plan.id}
-										plan={plan}
-										isEditMode={isEditMode}
-										onUpdate={onUpdate}
-										onDelete={handleDelete}
-									/>
-								))}
-							</SortableContext>
+							data.map((plan) => (
+								<PlanRow
+									key={plan.id}
+									plan={plan}
+									isEditMode={isEditMode}
+									onUpdate={onUpdate}
+									onDelete={handleDelete}
+								/>
+							))
 						)}
 					</tbody>
-					</table>
-				</DndContext>
+				</table>
 			</div>
 
 			{/* 모바일 카드 뷰 */}
 			<div className="block lg:hidden space-y-3 sm:space-y-4">
-				{items.length === 0 ? (
+				{data.length === 0 ? (
 					<div className="text-center py-8 text-gray-500">
 						<p>등록된 학습 계획이 없습니다.</p>
 						{isEditMode && (
@@ -317,7 +259,7 @@ export default function StudyPlanTable({
 						)}
 					</div>
 				) : (
-					items.map((plan) => (
+					data.map((plan) => (
 						<div key={plan.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
 							{/* 과목 */}
 							<div>
@@ -326,7 +268,7 @@ export default function StudyPlanTable({
 								</Label>
 								{isEditMode ? (
 									<Input
-										value={plan.subject || ''}
+										value={plan.subject}
 										onChange={(e) => onUpdate(plan.id, { subject: e.target.value })}
 										className="text-sm"
 										placeholder="과목"
@@ -343,7 +285,7 @@ export default function StudyPlanTable({
 								</Label>
 								{isEditMode ? (
 									<Textarea
-										value={plan.learningContent || ''}
+										value={plan.learningContent}
 										onChange={(e) => onUpdate(plan.id, { learningContent: e.target.value })}
 										className="min-h-[60px] sm:min-h-[80px] resize-none text-sm"
 										placeholder="구체적인 학습 내용"
@@ -360,7 +302,7 @@ export default function StudyPlanTable({
 								</Label>
 								{isEditMode ? (
 									<Textarea
-										value={plan.targetGoal || ''}
+										value={plan.targetGoal}
 										onChange={(e) => onUpdate(plan.id, { targetGoal: e.target.value })}
 										className="min-h-[60px] sm:min-h-[80px] resize-none text-sm"
 										placeholder="달성하고자 하는 목표"
@@ -377,7 +319,7 @@ export default function StudyPlanTable({
 								</Label>
 								{isEditMode ? (
 									<Textarea
-										value={plan.resources || ''}
+										value={plan.resources}
 										onChange={(e) => onUpdate(plan.id, { resources: e.target.value })}
 										className="min-h-[60px] sm:min-h-[80px] resize-none text-sm"
 										placeholder="교재, 도구 등"

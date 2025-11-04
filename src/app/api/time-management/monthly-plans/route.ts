@@ -71,6 +71,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPla
       date: dayjs(plan.date).format('YYYY-MM-DD'),
       subjectContents: plan.subjectContents.map(content => ({
         ...content,
+        date: content.date
+          ? dayjs(content.date).format('YYYY-MM-DD')
+          : null,
         expectedPeriodStartDate: content.expectedPeriodStartDate
           ? dayjs(content.expectedPeriodStartDate).format('YYYY-MM-DD')
           : null,

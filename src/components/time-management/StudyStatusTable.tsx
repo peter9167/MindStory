@@ -102,7 +102,10 @@ export default function StudyStatusTable({
 										과목 <span className="text-red-500">*</span>
 									</TableHead>
 									<TableHead className="text-center px-2">
-										교재명(출판사) <span className="text-red-500">*</span>
+										교재명 <span className="text-red-500">*</span>
+									</TableHead>
+									<TableHead className="text-center px-2">
+										출판사
 									</TableHead>
 									<TableHead className="text-center px-2">
 										목적 <span className="text-red-500">*</span>
@@ -150,18 +153,34 @@ export default function StudyStatusTable({
 											)}
 										</TableCell>
 
-										{/* 교재명(출판사) */}
+										{/* 교재명 */}
 										<TableCell className="text-center px-2">
 											{isEditMode ? (
 												<Input
-													value={item.textbook}
-													onChange={(e) => handleEditChange(item.id, 'textbook', e.target.value)}
+													value={item.textbookName}
+													onChange={(e) => handleEditChange(item.id, 'textbookName', e.target.value)}
 													className="min-w-[110px] text-sm text-center"
-													placeholder="교재명(출판사)"
+													placeholder="교재명"
 												/>
 											) : (
 												<div className="text-sm text-gray-700">
-													{item.textbook}
+													{item.textbookName}
+												</div>
+											)}
+										</TableCell>
+
+										{/* 출판사 */}
+										<TableCell className="text-center px-2">
+											{isEditMode ? (
+												<Input
+													value={item.publisher || ''}
+													onChange={(e) => handleEditChange(item.id, 'publisher', e.target.value)}
+													className="min-w-[110px] text-sm text-center"
+													placeholder="출판사"
+												/>
+											) : (
+												<div className="text-sm text-gray-700">
+													{item.publisher || '-'}
 												</div>
 											)}
 										</TableCell>
@@ -345,21 +364,40 @@ export default function StudyStatusTable({
 									)}
 								</div>
 
-								{/* 교재명(출판사) */}
+								{/* 교재명 */}
 								<div>
 									<Label className="text-xs text-gray-600 mb-1">
-										교재명(출판사) <span className="text-red-500">*</span>
+										교재명 <span className="text-red-500">*</span>
 									</Label>
 									{isEditMode ? (
 										<Input
-											value={item.textbook}
-											onChange={(e) => handleEditChange(item.id, 'textbook', e.target.value)}
+											value={item.textbookName}
+											onChange={(e) => handleEditChange(item.id, 'textbookName', e.target.value)}
 											className="text-sm"
-											placeholder="교재명(출판사)"
+											placeholder="교재명"
 										/>
 									) : (
 										<div className="text-sm text-gray-700">
-											{item.textbook}
+											{item.textbookName}
+										</div>
+									)}
+								</div>
+
+								{/* 출판사 */}
+								<div>
+									<Label className="text-xs text-gray-600 mb-1">
+										출판사
+									</Label>
+									{isEditMode ? (
+										<Input
+											value={item.publisher || ''}
+											onChange={(e) => handleEditChange(item.id, 'publisher', e.target.value)}
+											className="text-sm"
+											placeholder="출판사"
+										/>
+									) : (
+										<div className="text-sm text-gray-700">
+											{item.publisher || '-'}
 										</div>
 									)}
 								</div>

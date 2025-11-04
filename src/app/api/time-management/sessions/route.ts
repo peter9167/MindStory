@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { sessionName, description } = await request.json();
+    const { sessionName, description, disabledSections } = await request.json();
 
     if (!sessionName?.trim()) {
       return NextResponse.json({ error: 'Session name is required' }, { status: 400 });
@@ -45,6 +45,7 @@ export async function POST(request: NextRequest) {
         userId: auth.user.id,
         sessionName: sessionName.trim(),
         description: description?.trim() || null,
+        disabledSections: disabledSections || null,
         currentStep: 1,
         isCompleted: false,
         timeManagementCompleted: false,

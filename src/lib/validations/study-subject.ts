@@ -8,9 +8,13 @@ export const studySubjectSchema = z.object({
 	subject: z.string()
 		.min(1, '과목이 비어있습니다')
 		.transform(val => val.trim()),
-	textbook: z.string()
-		.min(1, '교재명(출판사)이 비어있습니다')
+	textbookName: z.string()
+		.min(1, '교재명이 비어있습니다')
 		.transform(val => val.trim()),
+	publisher: z.union([
+		z.string().transform(val => val.trim() || null),
+		z.null()
+	]).optional(),
 	purpose: z.string()
 		.min(1, '목적이 비어있습니다')
 		.transform(val => val.trim()),

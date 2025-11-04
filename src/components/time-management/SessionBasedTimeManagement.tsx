@@ -146,20 +146,43 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 				monthlyPlanning: session.monthlyPlanningCompleted
 			};
 
+			// 비활성화된 섹션 목록
+			const disabledSections = (session.disabledSections as string[]) || [];
+
 			let currentActiveIndex = -1;
 			const newSections = { ...sections };
 
 			sectionOrder.forEach((sectionName, index) => {
 				const typedSectionName = sectionName as keyof SessionProgressState;
 				const isCompleted = completedSections[typedSectionName];
+				const isDisabled = disabledSections.includes(sectionName);
 
-				// 현재 활성 섹션의 인덱스를 찾기
+				// 비활성화된 섹션은 건너뛰기
+				if (isDisabled) {
+					newSections[typedSectionName] = {
+						...newSections[typedSectionName],
+						isCompleted: false,
+						isLocked: true,
+						isActive: false
+					};
+					return;
+				}
+
+				// 현재 활성 섹션의 인덱스를 찾기 (비활성화된 섹션 제외)
 				if (!isCompleted && currentActiveIndex === -1) {
 					currentActiveIndex = index;
 				}
 
+				// 이전 섹션 찾기 (비활성화된 섹션 건너뛰기)
+				let prevSectionIndex = index - 1;
+				while (prevSectionIndex >= 0 && disabledSections.includes(sectionOrder[prevSectionIndex])) {
+					prevSectionIndex--;
+				}
+
 				// 섹션 상태 설정
-				const isLocked = index > 0 && !completedSections[sectionOrder[index - 1] as keyof SessionProgressState] && index !== currentActiveIndex;
+				const isLocked = prevSectionIndex >= 0
+					&& !completedSections[sectionOrder[prevSectionIndex] as keyof SessionProgressState]
+					&& index !== currentActiveIndex;
 				const isActive = index === currentActiveIndex;
 
 				newSections[typedSectionName] = {
@@ -281,13 +304,30 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 			};
 			const willBeAllCompleted = Object.values(newSections).every(section => section.isCompleted);
 
+			// 비활성화된 섹션 목록
+			const disabledSections = (sessionData.disabledSections as string[]) || [];
+
+			// 다음 활성 섹션 찾기 (비활성화된 섹션 건너뛰기)
+			const sectionOrder: (keyof SessionProgressState)[] = ['timeManagement', 'projectPlanning', 'fixedSchedule', 'selfObservation', 'strategicSubjects', 'learningRoadmap', 'monthlyPlanning'];
+			const currentIndex = sectionOrder.indexOf(sectionName);
+			let nextStep = sessionData.currentStep + 1;
+
+			// 비활성화된 섹션 건너뛰기
+			while (nextStep <= 7 && currentIndex + (nextStep - sessionData.currentStep) < sectionOrder.length) {
+				const targetSection = sectionOrder[currentIndex + (nextStep - sessionData.currentStep)];
+				if (!disabledSections.includes(targetSection)) {
+					break;
+				}
+				nextStep++;
+			}
+
 			// DB에 완료 상태 업데이트
 			const updateData: Record<string, boolean | number> = {
 				[`${sectionName}Completed`]: true,
-				currentStep: Math.min(sessionData.currentStep + 1, 7)
+				currentStep: Math.min(nextStep, 7)
 			};
 
-			// 모든 섹션이 완료되면 세션 완료 플래그도 업데이트
+			// 모든 활성 섹션이 완료되면 세션 완료 플래그도 업데이트
 			if (willBeAllCompleted) {
 				updateData.isCompleted = true;
 			}
@@ -303,13 +343,17 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 					isCompleted: true
 				};
 
-				// 다음 섹션 활성화
-				const sectionOrder: (keyof SessionProgressState)[] = ['timeManagement', 'projectPlanning', 'fixedSchedule', 'selfObservation', 'strategicSubjects', 'learningRoadmap', 'monthlyPlanning'];
-				const currentIndex = sectionOrder.indexOf(sectionName);
-
+				// 다음 활성 섹션 찾기 (비활성화된 섹션 건너뛰기)
 				if (currentIndex >= 0 && currentIndex < sectionOrder.length - 1) {
-					const nextSection = sectionOrder[currentIndex + 1];
-					if (nextSection) {
+					let nextIndex = currentIndex + 1;
+
+					// 비활성화된 섹션 건너뛰기
+					while (nextIndex < sectionOrder.length && disabledSections.includes(sectionOrder[nextIndex])) {
+						nextIndex++;
+					}
+
+					if (nextIndex < sectionOrder.length) {
+						const nextSection = sectionOrder[nextIndex];
 						newSections[nextSection] = {
 							...prev[nextSection],
 							isActive: true,
@@ -451,6 +495,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								title="1. 개인 학습자의 공부 현황"
 								description="각 과목별 학습 계획을 체계적으로 수립하고 우선순위를 설정하여 효율적인 시간 배분을 실현합니다."
 								section={sections.timeManagement}
+								isDisabled={sessionData?.disabledSections?.includes('timeManagement') || false}
 								isEditMode={editModes.timeManagement}
 								onToggleEditMode={() => toggleEditMode('timeManagement')}
 								onComplete={() => handleSectionComplete('timeManagement')}
@@ -472,6 +517,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								title="2. 프로젝트 계획 수립"
 								description="학습 계획과 기타 계획을 분리하여 관리하고, 각 항목별 확인 체크박스로 계획 완성도를 추적합니다."
 								section={sections.projectPlanning}
+								isDisabled={sessionData?.disabledSections?.includes('projectPlanning') || false}
 								isEditMode={editModes.projectPlanning}
 								onToggleEditMode={() => toggleEditMode('projectPlanning')}
 								onComplete={() => handleSectionComplete('projectPlanning')}
@@ -493,6 +539,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								title="3. 고정 시간표 관리"
 								description="주간 고정 스케줄을 체계적으로 관리하고 시간대별 활동을 계획합니다."
 								section={sections.fixedSchedule}
+								isDisabled={sessionData?.disabledSections?.includes('fixedSchedule') || false}
 								isEditMode={editModes.fixedSchedule}
 								onToggleEditMode={() => toggleEditMode('fixedSchedule')}
 								onComplete={() => handleSectionComplete('fixedSchedule')}
@@ -514,6 +561,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								title="4. 자기 관찰 분석 활동"
 								description="시간대별 활동을 관찰하고 분석하여 학습 패턴을 파악하고 개선점을 도출합니다."
 								section={sections.selfObservation}
+								isDisabled={sessionData?.disabledSections?.includes('selfObservation') || false}
 								isEditMode={editModes.selfObservation}
 								onToggleEditMode={() => toggleEditMode('selfObservation')}
 								onComplete={() => handleSectionComplete('selfObservation')}
@@ -535,6 +583,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								title="5. 전략과목 선정"
 								description="현재 성적을 분석하고 목표 달성을 위한 전략과목을 선정하여 체계적인 학습 계획을 수립합니다."
 								section={sections.strategicSubjects}
+								isDisabled={sessionData?.disabledSections?.includes('strategicSubjects') || false}
 								isEditMode={editModes.strategicSubjects}
 								onToggleEditMode={() => toggleEditMode('strategicSubjects')}
 								onComplete={() => handleSectionComplete('strategicSubjects')}
@@ -557,6 +606,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								title="6. 학습 로드맵"
 								description="특정 기간 동안의 공부 가능한 시간과 과목별 학습 계획을 수립하여 체계적인 학습 로드맵을 작성합니다."
 								section={sections.learningRoadmap}
+								isDisabled={sessionData?.disabledSections?.includes('learningRoadmap') || false}
 								isEditMode={editModes.learningRoadmap}
 								onToggleEditMode={() => toggleEditMode('learningRoadmap')}
 								onComplete={() => handleSectionComplete('learningRoadmap')}
@@ -579,6 +629,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								title="7. 월간 계획 수립"
 								description="월간 단위의 중장기 계획을 수립하여 체계적인 시간 관리와 목표 달성을 위한 로드맵을 구축합니다."
 								section={sections.monthlyPlanning}
+								isDisabled={sessionData?.disabledSections?.includes('monthlyPlanning') || false}
 								isEditMode={editModes.monthlyPlanning}
 								onToggleEditMode={() => toggleEditMode('monthlyPlanning')}
 								onComplete={() => handleSectionComplete('monthlyPlanning')}

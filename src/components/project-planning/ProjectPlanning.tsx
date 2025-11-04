@@ -19,7 +19,7 @@ import {
 	Trash2
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { projectPlansApi, type StudyPlan as StudyPlanType, type OtherPlan as OtherPlanType, type ProjectGoal as ProjectGoalType } from '@/lib/api/project-planning';
 import OtherPlanTable from './OtherPlanTable';
@@ -141,7 +141,7 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
 
 	// 프로젝트 목표 추가 함수
 	// 새로운 빈 행을 테이블에 추가
-	const handleAddProjectGoal = () => {
+	const handleAddProjectGoal = useCallback(() => {
 		const newGoal: ProjectGoalItem = {
 			id: Date.now().toString(),
 			category: '',
@@ -149,34 +149,34 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
 			confirmed: false
 		};
 		setProjectGoals(prev => [...prev, newGoal]);
-	}
+	}, [])
 
-	const handleUpdateProjectGoal = (id: string, updateGoal: Partial<ProjectGoalItem>) => {
+	const handleUpdateProjectGoal = useCallback((id: string, updateGoal: Partial<ProjectGoalItem>) => {
 		setProjectGoals(prev => {
 			return prev.map(goal => {
 				return goal.id === id ? { ...goal, ...updateGoal } : goal
 			})
 		})
-	}
+	}, [])
 
-	const handleDeleteProjectGoal = (id: string) => {
+	const handleDeleteProjectGoal = useCallback((id: string) => {
 		setProjectGoals(prev => prev.filter(goal => goal.id !== id));
-	}
+	}, [])
 
 	/**
 	 * 프로젝트 기본 정보 업데이트
 	 */
-	const updateProjectPlan = (field: keyof ProjectPlan, value: string) => {
+	const updateProjectPlan = useCallback((field: keyof ProjectPlan, value: string) => {
 		setProjectPlan(prev => ({
 			...prev,
 			[field]: value
 		}));
-	};
+	}, []);
 
 	/**
 	 * 학습 계획 추가
 	 */
-	const handleAddStudyPlan = () => {
+	const handleAddStudyPlan = useCallback(() => {
 		const newPlan: StudyPlan = {
 			id: Date.now().toString(),
 			subject: '',
@@ -188,30 +188,30 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
 			confirmed: false
 		};
 		setStudyPlans(prev => [...prev, newPlan]);
-	};
+	}, []);
 
 	/**
 	 * 학습 계획 수정
 	 */
-	const handleUpdateStudyPlan = (id: string, updatedPlan: Partial<StudyPlan>) => {
+	const handleUpdateStudyPlan = useCallback((id: string, updatedPlan: Partial<StudyPlan>) => {
 		setStudyPlans(prev =>
 			prev.map(plan =>
 				plan.id === id ? { ...plan, ...updatedPlan } : plan
 			)
 		);
-	};
+	}, []);
 
 	/**
 	 * 학습 계획 삭제
 	 */
-	const handleDeleteStudyPlan = (id: string) => {
+	const handleDeleteStudyPlan = useCallback((id: string) => {
 		setStudyPlans(prev => prev.filter(plan => plan.id !== id));
-	};
+	}, []);
 
 	/**
 	 * 기타 계획 추가
 	 */
-	const handleAddOtherPlan = () => {
+	const handleAddOtherPlan = useCallback(() => {
 		const newPlan: OtherPlan = {
 			id: Date.now().toString(),
 			planContent: '',
@@ -220,25 +220,25 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
 			confirmed: false
 		};
 		setOtherPlans(prev => [...prev, newPlan]);
-	};
+	}, []);
 
 	/**
 	 * 기타 계획 수정
 	 */
-	const handleUpdateOtherPlan = (id: string, updatedPlan: Partial<OtherPlan>) => {
+	const handleUpdateOtherPlan = useCallback((id: string, updatedPlan: Partial<OtherPlan>) => {
 		setOtherPlans(prev =>
 			prev.map(plan =>
 				plan.id === id ? { ...plan, ...updatedPlan } : plan
 			)
 		);
-	};
+	}, []);
 
 	/**
 	 * 기타 계획 삭제
 	 */
-	const handleDeleteOtherPlan = (id: string) => {
+	const handleDeleteOtherPlan = useCallback((id: string) => {
 		setOtherPlans(prev => prev.filter(plan => plan.id !== id));
-	};
+	}, []);
 
 	/**
 	 * 전체 프로젝트 계획 저장

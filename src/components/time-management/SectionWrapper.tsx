@@ -33,6 +33,7 @@ interface SectionWrapperProps {
 	completionTip?: string;
 	className?: string;
 	isSaving?: boolean;
+	isDisabled?: boolean;
 }
 
 export default function SectionWrapper({
@@ -47,24 +48,26 @@ export default function SectionWrapper({
 	autoSaveStatus,
 	completionTip,
 	className = "",
-	isSaving = false
+	isSaving = false,
+	isDisabled = false
 }: SectionWrapperProps) {
-	// 완료된 섹션은 기본적으로 접혀있고, 활성/미완료 섹션은 펼쳐져 있음
-	const [isExpanded, setIsExpanded] = useState(!section.isLocked && !section.isCompleted);
+	// 비활성화/완료/잠긴 섹션은 접혀있고, 활성/미완료 섹션은 펼쳐져 있음
+	const [isExpanded, setIsExpanded] = useState(!section.isLocked && !section.isCompleted && !isDisabled);
 
-	// 섹션 완료 상태가 변경될 때 자동으로 접힘 처리
+	// 섹션 상태가 변경될 때 자동으로 접힘 처리
 	useEffect(() => {
-		if (section.isCompleted && isExpanded) {
-			// 완료된 섹션은 자동으로 접기
+		if ((section.isCompleted || isDisabled) && isExpanded) {
+			// 완료되거나 비활성화된 섹션은 자동으로 접기
 			setIsExpanded(false);
-		} else if (!section.isLocked && !section.isCompleted && !isExpanded) {
+		} else if (!section.isLocked && !section.isCompleted && !isDisabled && !isExpanded) {
 			// 활성화된 미완료 섹션은 자동으로 펼치기
 			setIsExpanded(true);
 		}
-	}, [section.isCompleted, section.isLocked]);
+	}, [section.isCompleted, section.isLocked, isDisabled]);
 
 	const handleToggleExpand = () => {
-		if (!section.isLocked) {
+		// 비활성화되거나 잠긴 섹션은 펼칠 수 없음
+		if (!section.isLocked && !isDisabled) {
 			setIsExpanded(!isExpanded);
 		}
 	};
@@ -74,8 +77,8 @@ export default function SectionWrapper({
 			id={`section-${id}`}
 			className={`
         transition-all duration-300 scroll-mt-32
-        ${section.isLocked ? 'opacity-60' : ''}
-        ${section.isActive && !section.isCompleted ? 'ring-2 ring-primary-600 shadow-lg' : ''}
+        ${section.isLocked || isDisabled ? 'opacity-60' : ''}
+        ${section.isActive && !section.isCompleted && !isDisabled ? 'ring-2 ring-primary-600 shadow-lg' : ''}
         ${section.isCompleted ? 'border-green-500 bg-green-50/30' : ''}
         ${className}
       `}
@@ -93,30 +96,38 @@ export default function SectionWrapper({
 
 						{/* 상태 배지들 */}
 						<div className="flex items-center space-x-2">
-							{section.isCompleted && (
-								<Badge className="bg-green-600 hover:bg-green-700">
-									<CheckCircle className="h-3 w-3 mr-1" />
-									완료됨
-								</Badge>
-							)}
-
-							{section.isLocked && (
+							{isDisabled ? (
 								<Badge variant="outline" className="border-gray-400 text-gray-600">
-									<Lock className="h-3 w-3 mr-1" />
-									잠김
+									비활성화됨
 								</Badge>
-							)}
+							) : (
+								<>
+									{section.isCompleted && (
+										<Badge className="bg-green-600 hover:bg-green-700">
+											<CheckCircle className="h-3 w-3 mr-1" />
+											완료됨
+										</Badge>
+									)}
 
-							{section.isActive && !section.isCompleted && (
-								<Badge variant="outline" className="border-primary-600 text-primary-700">
-									진행 중
-								</Badge>
+									{section.isLocked && (
+										<Badge variant="outline" className="border-gray-400 text-gray-600">
+											<Lock className="h-3 w-3 mr-1" />
+											잠김
+										</Badge>
+									)}
+
+									{section.isActive && !section.isCompleted && (
+										<Badge variant="outline" className="border-primary-600 text-primary-700">
+											진행 중
+										</Badge>
+									)}
+								</>
 							)}
 						</div>
 					</div>
 
 					{/* 오른쪽 컨트롤들 */}
-					{!section.isLocked && isExpanded && (
+					{!section.isLocked && !isDisabled && isExpanded && (
 						<div className="flex items-center space-x-3">
 							{/* 자동 저장 상태 */}
 							{autoSaveStatus && (
@@ -159,7 +170,13 @@ export default function SectionWrapper({
 
 			{isExpanded && (
 				<CardContent>
-					{section.isLocked ? (
+					{isDisabled ? (
+						<div className="text-center py-16 text-gray-500">
+							<Lock className="h-16 w-16 mx-auto mb-4 opacity-30" />
+							<h3 className="text-lg font-medium mb-2">이 섹션은 비활성화되었습니다</h3>
+							<p className="text-sm">세션 생성 시 선택한 비활성화 섹션입니다.</p>
+						</div>
+					) : section.isLocked ? (
 						<div className="text-center py-16 text-gray-500">
 							<Lock className="h-16 w-16 mx-auto mb-4 opacity-30" />
 							<h3 className="text-lg font-medium mb-2">이 섹션은 잠겨있습니다</h3>
@@ -170,7 +187,7 @@ export default function SectionWrapper({
 							{children}
 
 							{/* 완료 팁 */}
-							{!section.isCompleted && completionTip && (
+							{!section.isCompleted && !isDisabled && completionTip && (
 								<div className="mt-6 p-4 bg-primary-50 border border-primary-200 rounded-lg">
 									<div className="flex items-start space-x-3">
 										<Lightbulb className="h-5 w-5 text-primary-600 mt-0.5 flex-shrink-0" />
@@ -183,7 +200,7 @@ export default function SectionWrapper({
 							)}
 
 							{/* 완료 버튼 영역 */}
-							{section.isActive && !section.isCompleted && isEditMode && (
+							{section.isActive && !section.isCompleted && !isDisabled && isEditMode && (
 								<div className="mt-6 flex justify-center">
 									<Button
 										onClick={() => onComplete(section.data)}

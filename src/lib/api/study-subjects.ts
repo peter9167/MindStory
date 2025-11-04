@@ -52,7 +52,8 @@ export const studySubjectApi = {
 export const createDefaultStudySubject = (): StudySubject => ({
   id: uuidv4(),
   subject: '',
-  textbook: '',
+  textbookName: '',
+  publisher: null,
   purpose: '',
   priority: null,
   weeklyHours: null,

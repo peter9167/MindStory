@@ -332,7 +332,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 	}, [timeSlots, currentView, convertTimeSlotsToCalendarEvents]);
 
 	// 시간 슬롯 추가 다이얼로그 핸들러
-	const handleAddTimeSlot = (timeType: 'fixed' | 'available' | 'net') => {
+	const handleAddTimeSlot = async (timeType: 'fixed' | 'available' | 'net') => {
 		if (!pendingTimeSlot) return;
 
 		// 직접 입력 모드인 경우 customInputValue 사용, 아니면 activityInput 사용
@@ -360,7 +360,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 		}
 
 		try {
-			onAddTimeSlot(
+			await onAddTimeSlot(
 				pendingTimeSlot.start,
 				pendingTimeSlot.end,
 				timeType,
@@ -379,8 +379,10 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 			setIsCustomInput(false);
 			setCustomInputValue('');
 			setSelectedCustomActivity(null);
-		} catch {
-			toast.error('시간 슬롯 추가 중 오류가 발생했습니다.');
+		} catch (error) {
+			// onAddTimeSlot에서 throw한 에러는 여기서 캐치됨
+			// 이미 에러 Toast가 표시되었으므로 중복 표시하지 않음
+			console.error('시간 슬롯 추가 실패:', error);
 		}
 	};
 
@@ -562,7 +564,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 					if (isEditMode) {
 						if (!info.event.start || !info.event.end) return;
 
-						const { timeSlotId, activity, isFixed, originalStartDateTime, originalEndDateTime } = info.event.extendedProps;
+						const { timeSlotId, activity, isFixed, isNetStudy, originalStartDateTime, originalEndDateTime } = info.event.extendedProps;
 						const newStartDate = new Date(info.event.start);
 						const newEndDate = new Date(info.event.end);
 
@@ -600,10 +602,11 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 									.second(endSecond);
 
 								// 새 이벤트 생성
+								const timeType = isNetStudy ? 'net' : isFixed ? 'fixed' : 'available';
 								onAddTimeSlot(
 									newStartDateTime.toDate(),
 									newEndDateTime.toDate(),
-									isFixed ? 'fixed' : 'available',
+									timeType,
 									activity
 								);
 
@@ -613,16 +616,55 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 
 							toast.success(`이벤트가 ${addedCount}일 추가되었습니다.`);
 						} else {
-							// 주간 뷰에서는 시간 변경
-							const startDateTime = dayjs(newStartDate);
-							const endDateTime = dayjs(newEndDate);
+							// 주간 뷰에서 옆으로 드래그 시 복사, 아래로 드래그 시 시간 변경
+							const originalStart = dayjs(originalStartDateTime);
+							const originalEnd = dayjs(originalEndDateTime);
+							const newStart = dayjs(newStartDate);
+							const newEnd = dayjs(newEndDate);
 
-							onUpdateTimeSlot(timeSlotId, {
-								startDateTime: startDateTime.toDate(),
-								endDateTime: endDateTime.toDate()
-							});
+							// 날짜가 변경되었는지 확인 (옆으로 드래그)
+							const originalDate = originalStart.format('YYYY-MM-DD');
+							const newDate = newStart.format('YYYY-MM-DD');
 
-							toast.success('시간이 변경되었습니다.');
+							if (originalDate !== newDate) {
+								// 옆으로 드래그 → 새 날짜에 복사
+								// 원본 이벤트의 시간(HH:mm:ss)만 추출
+								const startHour = originalStart.hour();
+								const startMinute = originalStart.minute();
+								const startSecond = originalStart.second();
+								const endHour = originalEnd.hour();
+								const endMinute = originalEnd.minute();
+								const endSecond = originalEnd.second();
+
+								// 새 날짜에 원본 시간 적용
+								const newStartDateTime = newStart
+									.hour(startHour)
+									.minute(startMinute)
+									.second(startSecond);
+								const newEndDateTime = newStart
+									.hour(endHour)
+									.minute(endMinute)
+									.second(endSecond);
+
+								// 새 이벤트 생성
+								const timeType = isNetStudy ? 'net' : isFixed ? 'fixed' : 'available';
+								onAddTimeSlot(
+									newStartDateTime.toDate(),
+									newEndDateTime.toDate(),
+									timeType,
+									activity
+								);
+
+								toast.success('시간 슬롯이 복사되었습니다.');
+							} else {
+								// 아래로 드래그 → 시간 변경
+								onUpdateTimeSlot(timeSlotId, {
+									startDateTime: newStart.toDate(),
+									endDateTime: newEnd.toDate()
+								});
+
+								toast.success('시간이 변경되었습니다.');
+							}
 						}
 					}
 				}}
@@ -630,18 +672,42 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 					if (isEditMode) {
 						if (!info.event.start || !info.event.end) return;
 
-						const { timeSlotId } = info.event.extendedProps;
+						const { timeSlotId, activity, isFixed, isNetStudy, originalStartDateTime, originalEndDateTime } = info.event.extendedProps;
 
-						// fullcalendar timeZone="local"이므로 그대로 사용
-						const newStartDate = dayjs(info.event.start);
-						const newEndDate = dayjs(info.event.end);
+						// Cmd/Ctrl + 드래그 시 복사
+						const isCopyMode = info.jsEvent.ctrlKey || info.jsEvent.metaKey;
 
-						onUpdateTimeSlot(timeSlotId, {
-							startDateTime: newStartDate.toDate(),
-							endDateTime: newEndDate.toDate()
-						});
+						if (isCopyMode) {
+							// 복사 모드: 원본 유지하고 드롭 위치에 복사
+							// 드롭한 위치의 시간 그대로 사용
+							const newStartDateTime = dayjs(info.event.start);
+							const newEndDateTime = dayjs(info.event.end);
 
-						toast.success('시간 슬롯이 이동되었습니다.');
+							// 새 이벤트 생성
+							const timeType = isNetStudy ? 'net' : isFixed ? 'fixed' : 'available';
+							onAddTimeSlot(
+								newStartDateTime.toDate(),
+								newEndDateTime.toDate(),
+								timeType,
+								activity
+							);
+
+							// 원본 위치로 되돌리기 (FullCalendar는 자동으로 이동시키므로)
+							info.revert();
+
+							toast.success('시간 슬롯이 복사되었습니다.');
+						} else {
+							// 일반 드래그: 이동
+							const newStartDate = dayjs(info.event.start);
+							const newEndDate = dayjs(info.event.end);
+
+							onUpdateTimeSlot(timeSlotId, {
+								startDateTime: newStartDate.toDate(),
+								endDateTime: newEndDate.toDate()
+							});
+
+							toast.success('시간 슬롯이 이동되었습니다.');
+						}
 					}
 				}}
 				eventClick={(info) => {
@@ -654,41 +720,6 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 								onDeleteTimeSlot(timeSlotId);
 								toast.success('시간 슬롯이 삭제되었습니다.');
 							}
-							return;
-						}
-
-						// Ctrl/Cmd + 클릭이면 고정 → 가용 → 순공 → 고정 순으로 순환
-						if (info.jsEvent.ctrlKey || info.jsEvent.metaKey) {
-							let newIsFixed = false;
-							let newIsNetStudy = false;
-							let typeName = '';
-
-							if (isFixed) {
-								// 고정 → 가용
-								newIsFixed = false;
-								newIsNetStudy = false;
-								typeName = '가용시간';
-							} else if (isNetStudy) {
-								// 순공 → 고정
-								newIsFixed = true;
-								newIsNetStudy = false;
-								typeName = '고정시간';
-							} else {
-								// 가용 → 순공
-								newIsFixed = false;
-								newIsNetStudy = true;
-								typeName = '순공시간';
-							}
-
-							// 시간 유형별 중복 체크 (같은 과목은 하나의 시간 유형만)
-							const validation = validateUniqueActivityPerTimeType(activity, newIsFixed, newIsNetStudy, timeSlotId);
-							if (!validation.isValid) {
-								toast.error(validation.message || '중복된 활동입니다.');
-								return;
-							}
-
-							onUpdateTimeSlot(timeSlotId, { isFixed: newIsFixed, isNetStudy: newIsNetStudy });
-							toast.success(`${typeName}으로 변경되었습니다.`);
 							return;
 						}
 
@@ -733,7 +764,9 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 			/>
 
 			{/* 시간 슬롯 추가 다이얼로그 */}
-			<Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+			<Dialog open={isAddDialogOpen} onOpenChange={(open) => {
+				if (!open) handleCloseDialog();
+			}}>
 				<DialogContent>
 					<DialogHeader>
 						<DialogTitle>시간 슬롯 추가</DialogTitle>
@@ -831,7 +864,9 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 			</Dialog>
 
 			{/* 시간 슬롯 수정 다이얼로그 */}
-			<Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+			<Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+				if (!open) handleCloseEditDialog();
+			}}>
 				<DialogContent>
 					<DialogHeader>
 						<DialogTitle>시간 슬롯 수정</DialogTitle>
@@ -936,7 +971,13 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 			</Dialog>
 
 			{/* "직접입력" 확인 다이얼로그 (시간 슬롯 추가) */}
-			<AlertDialog open={showCustomActivityConfirm} onOpenChange={setShowCustomActivityConfirm}>
+			<AlertDialog open={showCustomActivityConfirm} onOpenChange={(open) => {
+				if (!open) {
+					// 닫힐 때 ActivityCombobox 상태를 이전 값으로 복원
+					setActivityInput('');
+					setShowCustomActivityConfirm(false);
+				}
+			}}>
 				<AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
 					<AlertDialogHeader>
 						<AlertDialogTitle className="text-secondary-600">
@@ -974,7 +1015,13 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 			</AlertDialog>
 
 			{/* "직접입력" 확인 다이얼로그 (시간 슬롯 수정) */}
-			<AlertDialog open={showEditCustomActivityConfirm} onOpenChange={setShowEditCustomActivityConfirm}>
+			<AlertDialog open={showEditCustomActivityConfirm} onOpenChange={(open) => {
+				if (!open) {
+					// 닫힐 때 ActivityCombobox 상태를 이전 값으로 복원
+					setEditActivityInput('');
+					setShowEditCustomActivityConfirm(false);
+				}
+			}}>
 				<AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
 					<AlertDialogHeader>
 						<AlertDialogTitle className="text-secondary-600">

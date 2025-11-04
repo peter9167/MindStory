@@ -161,6 +161,16 @@ export async function PUT(request: NextRequest) {
     });
 
     if (!fixedSchedule) {
+      // 빈 배열이면 에러 대신 조용히 성공 반환
+      if (data.length === 0) {
+        return NextResponse.json({
+          success: true,
+          message: '저장할 데이터가 없습니다.',
+          count: 0
+        });
+      }
+
+      // 실제 데이터가 있는데 settings가 없으면 에러
       return NextResponse.json(
         { success: false, message: '고정 스케줄 설정을 먼저 생성해주세요.' },
         { status: 400 }

@@ -12,7 +12,8 @@ export type LearningPeriod = '1주' | '2주' | '3주' | '1개월' | '2개월' | 
 export interface StudySubject {
   id: string;
   subject: string;
-  textbook: string;
+  textbookName: string;
+  publisher: string | null;
   purpose: string;
   priority: '높음' | '보통' | '낮음' | null;
   weeklyHours: number | null; // 분 단위
@@ -49,7 +50,8 @@ export interface StudySubjectListResponse {
 export interface StudyStatus {
   id: string;
   subject: string;
-  textbook: string;
+  textbookName: string;
+  publisher: string | null;
   purpose: string;
   priority: '높음' | '보통' | '낮음' | null;
   weeklyHours: number | null;
