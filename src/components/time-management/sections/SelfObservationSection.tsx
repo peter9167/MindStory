@@ -30,6 +30,7 @@ import { toast } from 'sonner';
 import { DEFAULT_CATEGORIES } from '@/lib/constants/activity-categories';
 import SelfObservationTable, { ObservationRow } from '../../self-observation/SelfObservationTable';
 import type { SelfObservation, SelfObservationRecord } from '@/types/time-management';
+import { AITutorGuide } from '../AITutorGuide';
 
 interface SelfObservationSectionProps {
 	isEditMode: boolean;
@@ -677,33 +678,15 @@ export default function SelfObservationSection({
 
 	return (
 		<div className="space-y-6">
-			{/* 활동 목표 및 방법 안내 카드 */}
-			<Card>
-				<CardContent className="pt-6 space-y-4">
-					{/* 활동목표 섹션 */}
-					<div>
-						<h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-						<div className="bg-gray-50 p-4 rounded-lg border border-border">
-							<p className="text-sm text-gray-700 leading-relaxed font-semibold">
-								① 학습 과정을 관찰하고 분석하여 개선점을 찾고 더 효율적인 학습 방법을 개발할 수 있다.
-							</p>
-							<p className="text-sm text-gray-700 leading-relaxed mt-2 font-semibold">
-								② 시간대별 활동과 방해 요인을 기록하여 학습 패턴을 분석하고 개선 방안을 도출할 수 있다.
-							</p>
-						</div>
-					</div>
-
-					{/* 활동방법 섹션 */}
-					<div>
-						<h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-						<div className="bg-gray-50 p-4 rounded-lg border border-border">
-							<p className="text-sm text-gray-700 font-semibold">
-								하루 동안의 시간대별 활동을 상세하게 기록하고, 각 활동에서 발생한 방해 요인, 만족도, 그리고 개선 방안을 분석하여 자신의 학습 패턴을 파악한다.
-							</p>
-						</div>
-					</div>
-				</CardContent>
-			</Card>
+			<AITutorGuide
+				title="AI 학습 가이드"
+				objectives={[
+					"① 학습 과정을 관찰하고 분석하여 개선점을 찾고 더 효율적인 학습 방법을 개발할 수 있다.",
+					"② 시간대별 활동과 방해 요인을 기록하여 학습 패턴을 분석하고 개선 방안을 도출할 수 있다."
+				]}
+				method="하루 동안의 시간대별 활동을 상세하게 기록하고, 각 활동에서 발생한 방해 요인, 만족도, 그리고 개선 방안을 분석하여 자신의 학습 패턴을 파악한다."
+				requiredFields={[]}
+			/>
 
 			{/* 1. 자기 관찰 기본 설정 카드 */}
 			<Card>

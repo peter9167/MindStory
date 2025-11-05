@@ -93,14 +93,16 @@ export function AITutorGuide({
 							</div>
 
 							{/* 필수 입력 항목 */}
-							<div className="pt-4 border-t-2 border-primary-200">
-								<p className="text-sm text-gray-700 font-bold mb-2">※ 필수 입력 항목</p>
-								<ul className="text-sm text-gray-700 space-y-1.5 font-medium">
-									{requiredFields.map((field, index) => (
-										<li key={index}>• {field}</li>
-									))}
-								</ul>
-							</div>
+							{requiredFields.length > 0 && (
+								<div className="pt-4 border-t-2 border-primary-200">
+									<p className="text-sm text-gray-700 font-bold mb-2">※ 필수 입력 항목</p>
+									<ul className="text-sm text-gray-700 space-y-1.5 font-medium">
+										{requiredFields.map((field, index) => (
+											<li key={index}>• {field}</li>
+										))}
+									</ul>
+								</div>
+							)}
 						</div>
 					</div>
 				</div>
