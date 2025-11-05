@@ -27,6 +27,7 @@ import ProjectBasicInfoForm from '../../project-planning/ProjectBasicInfoForm';
 import ProjectGoalTable from '../../project-planning/ProjectGoalTable';
 import StudyPlanTable from '../../project-planning/StudyPlanTable';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
+import { AITutorGuide } from '../AITutorGuide';
 
 interface ProjectPlanningSectionProps {
 	isEditMode: boolean;
@@ -117,36 +118,17 @@ export default function ProjectPlanningSection({
 
 	return (
 		<div className="space-y-6 sm:space-y-8">
-			{/* 활동 목표 및 방법 안내 카드 */}
-			<Card>
-				<CardContent className="pt-6 space-y-4">
-					<div>
-						<h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-						<div className="bg-gray-50 p-4 rounded-lg border border-border">
-							<p className="text-sm text-gray-700 leading-relaxed font-semibold">
-								① 구체적이고 실행 가능한 프로젝트 계획을 수립하여 학습 목표 달성을 위한 체계적인 접근이 가능하다.
-							</p>
-							<p className="text-sm text-gray-700 leading-relaxed mt-2 font-semibold">
-								② 학습과 기타 활동을 통합적으로 계획하여 균형 잡힌 시간 관리와 목표 달성을 실현할 수 있다.
-							</p>
-						</div>
-					</div>
-					<div>
-						<h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-						<div className="bg-gray-50 p-4 rounded-lg space-y-2 border border-border">
-							<p className="text-sm text-gray-700 font-semibold">
-								프로젝트명, 목표, 전략을 명확히 정의하고, 학습 내용과 기타 계획을 구체적으로 작성하여 실행 가능한 계획을 수립한다.
-							</p>
-							<div className="pt-2 border-t border-gray-200">
-								<p className="text-xs text-gray-600 font-medium">※ 필수 입력 항목</p>
-								<ul className="text-xs text-gray-600 mt-1 space-y-0.5 ml-4">
-									<li>• 프로젝트명, 이번 계획의 전략, 카테고리, 목표, 과목, 학습 내용, 도달 목표, 활용 자원, 연결된 목표, 예상시간, 계획 내용, 예상 시기</li>
-								</ul>
-							</div>
-						</div>
-					</div>
-				</CardContent>
-			</Card>
+			<AITutorGuide
+				title="AI 학습 가이드"
+				objectives={[
+					"① 구체적이고 실행 가능한 프로젝트 계획을 수립하여 학습 목표 달성을 위한 체계적인 접근이 가능하다.",
+					"② 학습과 기타 활동을 통합적으로 계획하여 균형 잡힌 시간 관리와 목표 달성을 실현할 수 있다."
+				]}
+				method="프로젝트명, 목표, 전략을 명확히 정의하고, 학습 내용과 기타 계획을 구체적으로 작성하여 실행 가능한 계획을 수립한다."
+				requiredFields={[
+					"프로젝트명, 이번 계획의 전략, 카테고리, 목표, 과목, 학습 내용, 도달 목표, 활용 자원, 연결된 목표, 예상시간, 계획 내용, 예상 시기"
+				]}
+			/>
 
 			{/* 기본 프로젝트 정보 섹션 */}
 			<Card>

@@ -291,14 +291,16 @@ export default function WeeklyPlanView({
                 </>
               )}
             </Button>
-            <Button
-              onClick={handlePrint}
-              size="sm"
-              className="flex items-center gap-2"
-            >
-              <Printer className="h-4 w-4" />
-              <span className="hidden sm:inline">프린트</span>
-            </Button>
+            {false && (
+              <Button
+                onClick={handlePrint}
+                size="sm"
+                className="flex items-center gap-2"
+              >
+                <Printer className="h-4 w-4" />
+                <span className="hidden sm:inline">프린트</span>
+              </Button>
+            )}
           </div>
         )}
 

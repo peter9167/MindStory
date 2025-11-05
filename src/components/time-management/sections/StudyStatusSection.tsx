@@ -26,6 +26,7 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import StudyStatusTable from '../StudyStatusTable';
 import { SchoolTimetableSection } from './SchoolTimetableSection';
+import { AITutorGuide } from '../AITutorGuide';
 
 interface StudyStatusSectionProps {
 	isEditMode: boolean;
@@ -122,38 +123,17 @@ export default function StudyStatusSection({
 
 	return (
 		<div className="space-y-6">
-			<Card>
-				<CardContent className="pt-6 space-y-4">
-					<div>
-						<h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-						<div className="bg-gray-50 p-4 rounded-lg border border-border">
-							<p className="text-sm text-gray-700 leading-relaxed font-semibold">
-								① 각 과목별 학습 계획을 체계적으로 수립하고 우선순위를 설정하여 효율적인 시간 배분을 실현할 수 있다.
-							</p>
-							<p className="text-sm text-gray-700 leading-relaxed mt-2 font-semibold">
-								② 주간 학습 시간을 모니터링하고 학습 목적에 맞는 역할 수행 상태를 지속적으로 점검할 수 있다.
-							</p>
-						</div>
-					</div>
-
-					{/* 활동방법 섹션 */}
-					<div>
-						<h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-						<div className="bg-gray-50 p-4 rounded-lg space-y-2 border border-border">
-							<p className="text-sm text-gray-700 font-semibold">
-								각 과목의 교재, 학습 목적, 우선순위, 주간 학습 시간, 기간, 역할 수행 상태를 입력하고 정기적으로 업데이트하여 학습 진행 상황을 관리한다.
-							</p>
-							<div className="pt-2 border-t border-gray-200">
-								<p className="text-xs text-gray-600 font-medium">※ 필수 입력 항목</p>
-								<ul className="text-xs text-gray-600 mt-1 space-y-0.5 ml-4">
-									<li>• 과목, 교재명(출판사), 목적</li>
-									<li>• 시작일 (진행상태가 &apos;종료&apos;일 경우 종료일도 필수)</li>
-								</ul>
-							</div>
-						</div>
-					</div>
-				</CardContent>
-			</Card>
+			<AITutorGuide
+				objectives={[
+					"① 각 과목별 학습 계획을 체계적으로 수립하고 우선순위를 설정하여 효율적인 시간 배분을 실현할 수 있다.",
+					"② 주간 학습 시간을 모니터링하고 학습 목적에 맞는 역할 수행 상태를 지속적으로 점검할 수 있다."
+				]}
+				method="각 과목의 교재, 학습 목적, 우선순위, 주간 학습 시간, 기간, 역할 수행 상태를 입력하고 정기적으로 업데이트하여 학습 진행 상황을 관리한다."
+				requiredFields={[
+					"과목, 교재명(출판사), 목적",
+					"시작일 (진행상태가 '종료'일 경우 종료일도 필수)"
+				]}
+			/>
 
 			{/* 학교 시간표 섹션 */}
 			<Card>

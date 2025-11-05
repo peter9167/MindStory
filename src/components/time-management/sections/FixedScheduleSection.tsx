@@ -36,7 +36,7 @@ import {
 } from '@/lib/api/time-management/netStudyTimes';
 
 // Time utils
-import { formatMinutesToDurationToDuration, parseMinutesToDate } from '@/lib/time-utils';
+import { formatMinutesToDuration, parseMinutesToDate } from '@/lib/time-utils';
 
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
@@ -49,6 +49,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import TimeSlotCalendar, { TimeSlotCalendarRef } from '../../schedule/TimeSlotCalendar';
+import { AITutorGuide } from '../AITutorGuide';
 
 interface FixedScheduleSectionProps {
 	isEditMode: boolean;
@@ -465,48 +466,19 @@ export default function FixedScheduleSection({
 
 	return (
 		<div className="space-y-6">
-			{/* 활동 목표 및 방법 안내 카드 */}
-			<Card>
-				<CardContent className="pt-6 space-y-4">
-					{/* 활동목표 섹션 */}
-					<div>
-						<h4 className="font-semibold text-gray-800 mb-2">활동목표</h4>
-						<div className="bg-gray-50 p-4 rounded-lg border border-border">
-							<p className="text-sm text-gray-700 leading-relaxed font-semibold">
-								① 주간 고정 스케줄을 체계적으로 관리하고 시간대별 활동을 계획하여 규칙적인 생활 패턴을 구축할 수 있다.
-							</p>
-							<p className="text-sm text-gray-700 leading-relaxed mt-2 font-semibold">
-								② 반복되는 일정들을 미리 설정하여 효율적인 시간 배분을 실현하고 학습 시간을 확보할 수 있다.
-							</p>
-						</div>
-					</div>
-
-					{/* 활동방법 섹션 */}
-					<div>
-						<h4 className="font-semibold text-gray-800 mb-2">활동방법</h4>
-						<div className="bg-gray-50 p-4 rounded-lg space-y-2 border border-border">
-							<p className="text-sm text-gray-700 font-semibold">
-								시작일과 종료일을 설정하고, 주간 시간표에 고정적으로 반복되는 활동들(수업, 식사, 수면 등)을 배치하여 체계적인 일정 관리 기반을 마련한다.
-							</p>
-							<div className="pt-2 border-t border-gray-200 space-y-2">
-								<div>
-									<p className="text-xs text-gray-600 font-medium">※ 필수 입력 항목</p>
-									<ul className="text-xs text-gray-600 mt-1 space-y-0.5 ml-4">
-										<li>• 스케줄 이름, 시작일, 종료일</li>
-									</ul>
-								</div>
-								<div className="pt-2 border-t border-gray-200">
-									<p className="text-xs text-gray-600 font-medium">※ 시간표 편집 단축키</p>
-									<ul className="text-xs text-gray-600 mt-1 space-y-0.5 ml-4">
-										<li>• 일반 클릭: 활동 내용 수정</li>
-										<li>• Ctrl 또는 Cmd 키를 누른 채 드래그하면 복사됩니다.</li>
-									</ul>
-								</div>
-							</div>
-						</div>
-					</div>
-				</CardContent>
-			</Card>
+			<AITutorGuide
+				title="AI 학습 가이드"
+				objectives={[
+					"① 주간 고정 스케줄을 체계적으로 관리하고 시간대별 활동을 계획하여 규칙적인 생활 패턴을 구축할 수 있다.",
+					"② 반복되는 일정들을 미리 설정하여 효율적인 시간 배분을 실현하고 학습 시간을 확보할 수 있다."
+				]}
+				method="시작일과 종료일을 설정하고, 주간 시간표에 고정적으로 반복되는 활동들(수업, 식사, 수면 등)을 배치하여 체계적인 일정 관리 기반을 마련한다."
+				requiredFields={[
+					"스케줄 이름, 시작일, 종료일",
+					"시간표 편집: 일반 클릭으로 활동 내용 수정",
+					"복사 단축키: Ctrl/Cmd + 드래그"
+				]}
+			/>
 
 			{/* 기간 설정 */}
 			<Card>
