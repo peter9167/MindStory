@@ -206,6 +206,17 @@
 	font-family: inherit;
 }
 
+/* 달력 좌우 여백 추가 */
+.fullcalendar-container .fc-view-harness {
+	padding: 0 0.5rem;
+}
+
+@media (min-width: 640px) {
+	.fullcalendar-container .fc-view-harness {
+		padding: 0 1rem;
+	}
+}
+
 .fullcalendar-container .fc-toolbar {
 	margin-bottom: 1rem;
 	flex-wrap: nowrap;
@@ -297,11 +308,16 @@
 }
 
 /* ==================== 이벤트 스타일 ==================== */
+.fullcalendar-container .fc-daygrid-day-events {
+	padding: 0 8px;
+	margin: 0 2px;
+}
+
 .fullcalendar-container .fc-event {
 	border-radius: 0.25rem;
 	font-size: 0.75rem;
 	padding: 0.125rem 0.25rem;
-	margin: 0.125rem;
+	margin: 0.125rem 0.25rem;
 	cursor: pointer;
 }
 

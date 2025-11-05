@@ -104,7 +104,7 @@ export default function MonthlyCalendar({
 	};
 
 	return (
-		<div className="fullcalendar-container">
+		<div className="fullcalendar-container px-2 sm:px-4">
 			<FullCalendar
 				plugins={[dayGridPlugin, listPlugin, interactionPlugin]}
 				initialView="dayGridMonth"
