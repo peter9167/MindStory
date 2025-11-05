@@ -1,17 +1,125 @@
 'use client';
 
 import React from 'react';
+import { useSearchParams } from 'next/navigation';
+import { dailyPlanApi } from '@/lib/api/daily-plans';
+import { weeklyPlanApi } from '@/lib/api/weekly-plans';
+import { DailyPlan, WeeklyPlan } from '@/types/monthly-plan';
 
 export default function TestPrintMyPage() {
-	// 주차 계산
-	const weekTitle = React.useMemo(() => {
-		const weekStartDate = '2025-11-03';
-		const start = new Date(weekStartDate);
+	const searchParams = useSearchParams();
+	const sessionId = searchParams.get('sessionId') || '';
+	const weekStartDateParam = searchParams.get('weekStartDate') || '2025-11-03';
+
+	const [dailyData, setDailyData] = React.useState<DailyPlan[]>([]);
+	const [weeklyData, setWeeklyData] = React.useState<WeeklyPlan[]>([]);
+
+	// 주차 계산 및 종료일 계산
+	const { weekTitle, weekEndDate } = React.useMemo(() => {
+		const start = new Date(weekStartDateParam);
 		const month = start.getMonth() + 1;
 		const startDay = start.getDate();
 		const weekNumber = Math.floor((startDay - 1) / 7) + 1;
-		return `${month}월 ${weekNumber}주차`;
-	}, []);
+
+		// 종료일 계산 (시작일 + 6일)
+		const end = new Date(start);
+		end.setDate(end.getDate() + 6);
+		const endDateStr = end.toISOString().split('T')[0];
+
+		return {
+			weekTitle: `${month}월 ${weekNumber}주차`,
+			weekEndDate: endDateStr
+		};
+	}, [weekStartDateParam]);
+
+	// 분을 HH:MM 형식으로 변환
+	const minutesToTime = (minutes: number | null | undefined): string => {
+		if (minutes === null || minutes === undefined) return '';
+		const hours = Math.floor(minutes / 60);
+		const mins = minutes % 60;
+		return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+	};
+
+	// 7일치 날짜 배열 생성
+	const weekDates = React.useMemo(() => {
+		const dates = [];
+		const startDate = new Date(weekStartDateParam);
+
+		for (let i = 0; i < 7; i++) {
+			const currentDate = new Date(startDate);
+			currentDate.setDate(startDate.getDate() + i);
+			const dateStr = currentDate.toISOString().split('T')[0];
+			const day = currentDate.getDate();
+			dates.push({ dateStr, day, label: `${day}일` });
+		}
+
+		return dates;
+	}, [weekStartDateParam]);
+
+	// 7일치 데이터 모두 가져오기
+	React.useEffect(() => {
+		async function fetchData() {
+			if (!sessionId || !weekEndDate) return;
+
+			try {
+				// 7일치 일일 계획 데이터 가져오기
+				const allDailyData: DailyPlan[] = [];
+				const startDate = new Date(weekStartDateParam);
+
+				for (let i = 0; i < 7; i++) {
+					const currentDate = new Date(startDate);
+					currentDate.setDate(startDate.getDate() + i);
+					const dateStr = currentDate.toISOString().split('T')[0];
+
+					const daily = await dailyPlanApi.getAll(sessionId, dateStr);
+					allDailyData.push(...daily);
+				}
+
+				setDailyData(allDailyData);
+
+				// 주간 계획 데이터
+				const weekly = await weeklyPlanApi.getAll(sessionId, weekStartDateParam, weekEndDate);
+				setWeeklyData(weekly);
+			} catch (error) {
+				console.error('데이터 로딩 실패:', error);
+			}
+		}
+
+		fetchData();
+	}, [sessionId, weekStartDateParam, weekEndDate]);
+
+	// 특정 날짜의 통합 데이터 생성 함수
+	const getMergedDataForDate = React.useCallback((dateStr: string) => {
+		// 해당 날짜의 주간 데이터 필터링
+		const dayWeeklyData = weeklyData.filter(item => {
+			const itemDate = item.date.split('T')[0];
+			return itemDate === dateStr;
+		});
+
+		// 해당 날짜의 일일 데이터 필터링
+		const dayDailyData = dailyData.filter(item => {
+			const itemDate = item.date.split('T')[0];
+			return itemDate === dateStr;
+		});
+
+		// 주간 데이터와 일일 데이터 매칭
+		return dayWeeklyData.map((weekly, index) => {
+			const daily = dayDailyData.find(d => d.subject === weekly.subject);
+
+			return {
+				order: index + 1,
+				subject: weekly.subject,
+				startTime: daily?.startTime || null,
+				endTime: daily?.endTime || null,
+				previewScore: daily?.previewScore || null,
+				noteScore: daily?.noteScore || null,
+				reviewScore: daily?.reviewScore || null,
+				understandingScore: daily?.understandingScore || null,
+				memoryScore: daily?.memoryScore || null,
+				mediaScore: daily?.mediaScore || null,
+			};
+		});
+	}, [weeklyData, dailyData]);
 
 	return (
 		<div id="weekly-plan-print-area" className="print-container">
@@ -84,22 +192,22 @@ export default function TestPrintMyPage() {
           width: 84px;
         }
 		.print-table td.subject-col-subject {
-          width: 83px;
+          width: 32px;
         }
 		.print-table td.subject-col-section {
-          width: 121px;
+          width: 90px;
         }
 		.print-table td.subject-col-page {
           width: 60.5px;
         }
 		.print-table th.subject-col-media {
-          width: 84px;
+          width: 69.9px;
         }
 		.print-table th.subject-col-next {
-          width: 61px;
+          width: 44.9px;
         }
 		.print-table th.subject-col-write {
-          width: 60.39px;
+          width: 47.9px;
         }
 		  .yaho {
 				display: flex;
@@ -108,698 +216,200 @@ export default function TestPrintMyPage() {
 		  .yaho > div {
 				margin-bottom: 5px;
 		  }
+		  .time-split {
+				display: flex;
+				flex-direction: row;
+				align-items: stretch;
+				justify-content: center;
+		  }
+		  .time-start, .time-end {
+				font-size: 7px;
+				text-align: center;
+				flex: 1;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+		  }
+		  .time-divider {
+				width: 1px;
+				background-color: #000;
+		  }
+		  .day-label {
+				font-size: 8px;
+				font-weight: bold;
+				text-align: center;
+				margin-bottom: 2px;
+				color: #000;
+		  }
       `}</style>
 
 			<div className="print-title">{weekTitle} 주간 계획</div>
 
-			{/* 표 A: 예습~미디어 */}
-
+			{/* 첫 번째 줄: 4개 */}
 			<div className='yaho'>
-				<div>
-					<table className="print-table">
-						<thead>
-							<tr>
-								<th className="subject-col-next">예습</th>
-								<th className="subject-col-write">필기</th>
-								<th className="subject-col-write">복습</th>
-								<th className="subject-col-write">이해</th>
-								<th className="subject-col-write">기억</th>
-								<th className='subject-col-media'>미디어</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>1</td>
-								<td>2</td>
-								<td>3</td>
-								<td>4</td>
-								<td>5</td>
-								<td>1</td>
-							</tr>
-						</tbody>
-					</table>
-					{/* 표 B: 순서/과목/내용/시간 */}
-					<table className="print-table plan-table">
-						<tbody>
-							<tr>
-								<td className="subject-col-number">순서</td>
-								<td className="subject-col-subject">과목</td>
-								<td className="subject-col-section" colSpan={1}>단원</td>
-								<td className="subject-col-page" colSpan={1}>쪽</td>
-								<td className="subject-col-time">시간</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">1</td>
-								<td className="subject-col-subject">국어</td>
-								<td className="subject-col-section" colSpan={1}>1 단원</td>
-								<td className="subject-col-page" colSpan={1}>16쪽</td>
-								<td className="subject-col-time">09:00~10:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">2</td>
-								<td className="subject-col-subject">수학</td>
-								<td className="subject-col-section" colSpan={1}>미적분 2단원</td>
-								<td className="subject-col-page" colSpan={1}>25쪽</td>
-								<td className="subject-col-time">10:30~12:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">3</td>
-								<td className="subject-col-subject">영어</td>
-								<td className="subject-col-section" colSpan={1}>Lesson 5</td>
-								<td className="subject-col-page" colSpan={1}>42쪽</td>
-								<td className="subject-col-time">13:00~14:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">4</td>
-								<td className="subject-col-subject">생명과학</td>
-								<td className="subject-col-section" colSpan={1}>3단원 세포</td>
-								<td className="subject-col-page" colSpan={1}>58쪽</td>
-								<td className="subject-col-time">14:00~15:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">5</td>
-								<td className="subject-col-subject">한국사</td>
-								<td className="subject-col-section" colSpan={1}>조선시대</td>
-								<td className="subject-col-page" colSpan={1}>120쪽</td>
-								<td className="subject-col-time">15:30~16:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">6</td>
-								<td className="subject-col-subject">화학</td>
-								<td className="subject-col-section" colSpan={1}>산과 염기</td>
-								<td className="subject-col-page" colSpan={1}>85쪽</td>
-								<td className="subject-col-time">16:30~18:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">7</td>
-								<td className="subject-col-subject">물리</td>
-								<td className="subject-col-section" colSpan={1}>운동과 에너지</td>
-								<td className="subject-col-page" colSpan={1}>72쪽</td>
-								<td className="subject-col-time">19:00~20:30</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-				<div>
-					<table className="print-table">
-						<thead>
-							<tr>
-								<th className="subject-col-next">예습</th>
-								<th className="subject-col-write">필기</th>
-								<th className="subject-col-write">복습</th>
-								<th className="subject-col-write">이해</th>
-								<th className="subject-col-write">기억</th>
-								<th className='subject-col-media'>미디어</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>1</td>
-								<td>2</td>
-								<td>3</td>
-								<td>4</td>
-								<td>5</td>
-								<td>1</td>
-							</tr>
-						</tbody>
-					</table>
-					{/* 표 B: 순서/과목/내용/시간 */}
-					<table className="print-table plan-table">
-						<tbody>
-							<tr>
-								<td className="subject-col-number">순서</td>
-								<td className="subject-col-subject">과목</td>
-								<td className="subject-col-section" colSpan={1}>단원</td>
-								<td className="subject-col-page" colSpan={1}>쪽</td>
-								<td className="subject-col-time">시간</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">1</td>
-								<td className="subject-col-subject">국어</td>
-								<td className="subject-col-section" colSpan={1}>1 단원</td>
-								<td className="subject-col-page" colSpan={1}>16쪽</td>
-								<td className="subject-col-time">09:00~10:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">2</td>
-								<td className="subject-col-subject">수학</td>
-								<td className="subject-col-section" colSpan={1}>미적분 2단원</td>
-								<td className="subject-col-page" colSpan={1}>25쪽</td>
-								<td className="subject-col-time">10:30~12:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">3</td>
-								<td className="subject-col-subject">영어</td>
-								<td className="subject-col-section" colSpan={1}>Lesson 5</td>
-								<td className="subject-col-page" colSpan={1}>42쪽</td>
-								<td className="subject-col-time">13:00~14:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">4</td>
-								<td className="subject-col-subject">생명과학</td>
-								<td className="subject-col-section" colSpan={1}>3단원 세포</td>
-								<td className="subject-col-page" colSpan={1}>58쪽</td>
-								<td className="subject-col-time">14:00~15:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">5</td>
-								<td className="subject-col-subject">한국사</td>
-								<td className="subject-col-section" colSpan={1}>조선시대</td>
-								<td className="subject-col-page" colSpan={1}>120쪽</td>
-								<td className="subject-col-time">15:30~16:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">6</td>
-								<td className="subject-col-subject">화학</td>
-								<td className="subject-col-section" colSpan={1}>산과 염기</td>
-								<td className="subject-col-page" colSpan={1}>85쪽</td>
-								<td className="subject-col-time">16:30~18:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">7</td>
-								<td className="subject-col-subject">물리</td>
-								<td className="subject-col-section" colSpan={1}>운동과 에너지</td>
-								<td className="subject-col-page" colSpan={1}>72쪽</td>
-								<td className="subject-col-time">19:00~20:30</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-				<div>
-					<table className="print-table">
-						<thead>
-							<tr>
-								<th className="subject-col-next">예습</th>
-								<th className="subject-col-write">필기</th>
-								<th className="subject-col-write">복습</th>
-								<th className="subject-col-write">이해</th>
-								<th className="subject-col-write">기억</th>
-								<th className='subject-col-media'>미디어</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>1</td>
-								<td>2</td>
-								<td>3</td>
-								<td>4</td>
-								<td>5</td>
-								<td>1</td>
-							</tr>
-						</tbody>
-					</table>
-					{/* 표 B: 순서/과목/내용/시간 */}
-					<table className="print-table plan-table">
-						<tbody>
-							<tr>
-								<td className="subject-col-number">순서</td>
-								<td className="subject-col-subject">과목</td>
-								<td className="subject-col-section" colSpan={1}>단원</td>
-								<td className="subject-col-page" colSpan={1}>쪽</td>
-								<td className="subject-col-time">시간</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">1</td>
-								<td className="subject-col-subject">국어</td>
-								<td className="subject-col-section" colSpan={1}>1 단원</td>
-								<td className="subject-col-page" colSpan={1}>16쪽</td>
-								<td className="subject-col-time">09:00~10:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">2</td>
-								<td className="subject-col-subject">수학</td>
-								<td className="subject-col-section" colSpan={1}>미적분 2단원</td>
-								<td className="subject-col-page" colSpan={1}>25쪽</td>
-								<td className="subject-col-time">10:30~12:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">3</td>
-								<td className="subject-col-subject">영어</td>
-								<td className="subject-col-section" colSpan={1}>Lesson 5</td>
-								<td className="subject-col-page" colSpan={1}>42쪽</td>
-								<td className="subject-col-time">13:00~14:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">4</td>
-								<td className="subject-col-subject">생명과학</td>
-								<td className="subject-col-section" colSpan={1}>3단원 세포</td>
-								<td className="subject-col-page" colSpan={1}>58쪽</td>
-								<td className="subject-col-time">14:00~15:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">5</td>
-								<td className="subject-col-subject">한국사</td>
-								<td className="subject-col-section" colSpan={1}>조선시대</td>
-								<td className="subject-col-page" colSpan={1}>120쪽</td>
-								<td className="subject-col-time">15:30~16:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">6</td>
-								<td className="subject-col-subject">화학</td>
-								<td className="subject-col-section" colSpan={1}>산과 염기</td>
-								<td className="subject-col-page" colSpan={1}>85쪽</td>
-								<td className="subject-col-time">16:30~18:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">7</td>
-								<td className="subject-col-subject">물리</td>
-								<td className="subject-col-section" colSpan={1}>운동과 에너지</td>
-								<td className="subject-col-page" colSpan={1}>72쪽</td>
-								<td className="subject-col-time">19:00~20:30</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-				<div>
-					<table className="print-table">
-						<thead>
-							<tr>
-								<th className="subject-col-next">예습</th>
-								<th className="subject-col-write">필기</th>
-								<th className="subject-col-write">복습</th>
-								<th className="subject-col-write">이해</th>
-								<th className="subject-col-write">기억</th>
-								<th className='subject-col-media'>미디어</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>1</td>
-								<td>2</td>
-								<td>3</td>
-								<td>4</td>
-								<td>5</td>
-								<td>1</td>
-							</tr>
-						</tbody>
-					</table>
-					{/* 표 B: 순서/과목/내용/시간 */}
-					<table className="print-table plan-table">
-						<tbody>
-							<tr>
-								<td className="subject-col-number">순서</td>
-								<td className="subject-col-subject">과목</td>
-								<td className="subject-col-section" colSpan={1}>단원</td>
-								<td className="subject-col-page" colSpan={1}>쪽</td>
-								<td className="subject-col-time">시간</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">1</td>
-								<td className="subject-col-subject">국어</td>
-								<td className="subject-col-section" colSpan={1}>1 단원</td>
-								<td className="subject-col-page" colSpan={1}>16쪽</td>
-								<td className="subject-col-time">09:00~10:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">2</td>
-								<td className="subject-col-subject">수학</td>
-								<td className="subject-col-section" colSpan={1}>미적분 2단원</td>
-								<td className="subject-col-page" colSpan={1}>25쪽</td>
-								<td className="subject-col-time">10:30~12:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">3</td>
-								<td className="subject-col-subject">영어</td>
-								<td className="subject-col-section" colSpan={1}>Lesson 5</td>
-								<td className="subject-col-page" colSpan={1}>42쪽</td>
-								<td className="subject-col-time">13:00~14:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">4</td>
-								<td className="subject-col-subject">생명과학</td>
-								<td className="subject-col-section" colSpan={1}>3단원 세포</td>
-								<td className="subject-col-page" colSpan={1}>58쪽</td>
-								<td className="subject-col-time">14:00~15:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">5</td>
-								<td className="subject-col-subject">한국사</td>
-								<td className="subject-col-section" colSpan={1}>조선시대</td>
-								<td className="subject-col-page" colSpan={1}>120쪽</td>
-								<td className="subject-col-time">15:30~16:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">6</td>
-								<td className="subject-col-subject">화학</td>
-								<td className="subject-col-section" colSpan={1}>산과 염기</td>
-								<td className="subject-col-page" colSpan={1}>85쪽</td>
-								<td className="subject-col-time">16:30~18:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">7</td>
-								<td className="subject-col-subject">물리</td>
-								<td className="subject-col-section" colSpan={1}>운동과 에너지</td>
-								<td className="subject-col-page" colSpan={1}>72쪽</td>
-								<td className="subject-col-time">19:00~20:30</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-			</div>
-			<div className='yaho'>
-				<div>
-					<table className="print-table">
-						<thead>
-							<tr>
-								<th className="subject-col-next">예습</th>
-								<th className="subject-col-write">필기</th>
-								<th className="subject-col-write">복습</th>
-								<th className="subject-col-write">이해</th>
-								<th className="subject-col-write">기억</th>
-								<th className='subject-col-media'>미디어</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>1</td>
-								<td>2</td>
-								<td>3</td>
-								<td>4</td>
-								<td>5</td>
-								<td>1</td>
-							</tr>
-						</tbody>
-					</table>
-					{/* 표 B: 순서/과목/내용/시간 */}
-					<table className="print-table plan-table">
-						<tbody>
-							<tr>
-								<td className="subject-col-number">순서</td>
-								<td className="subject-col-subject">과목</td>
-								<td className="subject-col-section" colSpan={1}>단원</td>
-								<td className="subject-col-page" colSpan={1}>쪽</td>
-								<td className="subject-col-time">시간</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">1</td>
-								<td className="subject-col-subject">국어</td>
-								<td className="subject-col-section" colSpan={1}>1 단원</td>
-								<td className="subject-col-page" colSpan={1}>16쪽</td>
-								<td className="subject-col-time">09:00~10:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">2</td>
-								<td className="subject-col-subject">수학</td>
-								<td className="subject-col-section" colSpan={1}>미적분 2단원</td>
-								<td className="subject-col-page" colSpan={1}>25쪽</td>
-								<td className="subject-col-time">10:30~12:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">3</td>
-								<td className="subject-col-subject">영어</td>
-								<td className="subject-col-section" colSpan={1}>Lesson 5</td>
-								<td className="subject-col-page" colSpan={1}>42쪽</td>
-								<td className="subject-col-time">13:00~14:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">4</td>
-								<td className="subject-col-subject">생명과학</td>
-								<td className="subject-col-section" colSpan={1}>3단원 세포</td>
-								<td className="subject-col-page" colSpan={1}>58쪽</td>
-								<td className="subject-col-time">14:00~15:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">5</td>
-								<td className="subject-col-subject">한국사</td>
-								<td className="subject-col-section" colSpan={1}>조선시대</td>
-								<td className="subject-col-page" colSpan={1}>120쪽</td>
-								<td className="subject-col-time">15:30~16:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">6</td>
-								<td className="subject-col-subject">화학</td>
-								<td className="subject-col-section" colSpan={1}>산과 염기</td>
-								<td className="subject-col-page" colSpan={1}>85쪽</td>
-								<td className="subject-col-time">16:30~18:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">7</td>
-								<td className="subject-col-subject">물리</td>
-								<td className="subject-col-section" colSpan={1}>운동과 에너지</td>
-								<td className="subject-col-page" colSpan={1}>72쪽</td>
-								<td className="subject-col-time">19:00~20:30</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-				<div>
-					<table className="print-table">
-						<thead>
-							<tr>
-								<th className="subject-col-next">예습</th>
-								<th className="subject-col-write">필기</th>
-								<th className="subject-col-write">복습</th>
-								<th className="subject-col-write">이해</th>
-								<th className="subject-col-write">기억</th>
-								<th className='subject-col-media'>미디어</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>1</td>
-								<td>2</td>
-								<td>3</td>
-								<td>4</td>
-								<td>5</td>
-								<td>1</td>
-							</tr>
-						</tbody>
-					</table>
-					{/* 표 B: 순서/과목/내용/시간 */}
-					<table className="print-table plan-table">
-						<tbody>
-							<tr>
-								<td className="subject-col-number">순서</td>
-								<td className="subject-col-subject">과목</td>
-								<td className="subject-col-section" colSpan={1}>단원</td>
-								<td className="subject-col-page" colSpan={1}>쪽</td>
-								<td className="subject-col-time">시간</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">1</td>
-								<td className="subject-col-subject">국어</td>
-								<td className="subject-col-section" colSpan={1}>1 단원</td>
-								<td className="subject-col-page" colSpan={1}>16쪽</td>
-								<td className="subject-col-time">09:00~10:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">2</td>
-								<td className="subject-col-subject">수학</td>
-								<td className="subject-col-section" colSpan={1}>미적분 2단원</td>
-								<td className="subject-col-page" colSpan={1}>25쪽</td>
-								<td className="subject-col-time">10:30~12:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">3</td>
-								<td className="subject-col-subject">영어</td>
-								<td className="subject-col-section" colSpan={1}>Lesson 5</td>
-								<td className="subject-col-page" colSpan={1}>42쪽</td>
-								<td className="subject-col-time">13:00~14:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">4</td>
-								<td className="subject-col-subject">생명과학</td>
-								<td className="subject-col-section" colSpan={1}>3단원 세포</td>
-								<td className="subject-col-page" colSpan={1}>58쪽</td>
-								<td className="subject-col-time">14:00~15:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">5</td>
-								<td className="subject-col-subject">한국사</td>
-								<td className="subject-col-section" colSpan={1}>조선시대</td>
-								<td className="subject-col-page" colSpan={1}>120쪽</td>
-								<td className="subject-col-time">15:30~16:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">6</td>
-								<td className="subject-col-subject">화학</td>
-								<td className="subject-col-section" colSpan={1}>산과 염기</td>
-								<td className="subject-col-page" colSpan={1}>85쪽</td>
-								<td className="subject-col-time">16:30~18:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">7</td>
-								<td className="subject-col-subject">물리</td>
-								<td className="subject-col-section" colSpan={1}>운동과 에너지</td>
-								<td className="subject-col-page" colSpan={1}>72쪽</td>
-								<td className="subject-col-time">19:00~20:30</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-				<div>
-					<table className="print-table">
-						<thead>
-							<tr>
-								<th className="subject-col-next">예습</th>
-								<th className="subject-col-write">필기</th>
-								<th className="subject-col-write">복습</th>
-								<th className="subject-col-write">이해</th>
-								<th className="subject-col-write">기억</th>
-								<th className='subject-col-media'>미디어</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>1</td>
-								<td>2</td>
-								<td>3</td>
-								<td>4</td>
-								<td>5</td>
-								<td>1</td>
-							</tr>
-						</tbody>
-					</table>
-					{/* 표 B: 순서/과목/내용/시간 */}
-					<table className="print-table plan-table">
-						<tbody>
-							<tr>
-								<td className="subject-col-number">순서</td>
-								<td className="subject-col-subject">과목</td>
-								<td className="subject-col-section" colSpan={1}>단원</td>
-								<td className="subject-col-page" colSpan={1}>쪽</td>
-								<td className="subject-col-time">시간</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">1</td>
-								<td className="subject-col-subject">국어</td>
-								<td className="subject-col-section" colSpan={1}>1 단원</td>
-								<td className="subject-col-page" colSpan={1}>16쪽</td>
-								<td className="subject-col-time">09:00~10:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">2</td>
-								<td className="subject-col-subject">수학</td>
-								<td className="subject-col-section" colSpan={1}>미적분 2단원</td>
-								<td className="subject-col-page" colSpan={1}>25쪽</td>
-								<td className="subject-col-time">10:30~12:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">3</td>
-								<td className="subject-col-subject">영어</td>
-								<td className="subject-col-section" colSpan={1}>Lesson 5</td>
-								<td className="subject-col-page" colSpan={1}>42쪽</td>
-								<td className="subject-col-time">13:00~14:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">4</td>
-								<td className="subject-col-subject">생명과학</td>
-								<td className="subject-col-section" colSpan={1}>3단원 세포</td>
-								<td className="subject-col-page" colSpan={1}>58쪽</td>
-								<td className="subject-col-time">14:00~15:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">5</td>
-								<td className="subject-col-subject">한국사</td>
-								<td className="subject-col-section" colSpan={1}>조선시대</td>
-								<td className="subject-col-page" colSpan={1}>120쪽</td>
-								<td className="subject-col-time">15:30~16:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">6</td>
-								<td className="subject-col-subject">화학</td>
-								<td className="subject-col-section" colSpan={1}>산과 염기</td>
-								<td className="subject-col-page" colSpan={1}>85쪽</td>
-								<td className="subject-col-time">16:30~18:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">7</td>
-								<td className="subject-col-subject">물리</td>
-								<td className="subject-col-section" colSpan={1}>운동과 에너지</td>
-								<td className="subject-col-page" colSpan={1}>72쪽</td>
-								<td className="subject-col-time">19:00~20:30</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-				<div>
-					<table className="print-table">
-						<thead>
-							<tr>
-								<th className="subject-col-next">예습</th>
-								<th className="subject-col-write">필기</th>
-								<th className="subject-col-write">복습</th>
-								<th className="subject-col-write">이해</th>
-								<th className="subject-col-write">기억</th>
-								<th className='subject-col-media'>미디어</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>1</td>
-								<td>2</td>
-								<td>3</td>
-								<td>4</td>
-								<td>5</td>
-								<td>1</td>
-							</tr>
-						</tbody>
-					</table>
-					{/* 표 B: 순서/과목/내용/시간 */}
-					<table className="print-table plan-table">
-						<tbody>
-							<tr>
-								<td className="subject-col-number">순서</td>
-								<td className="subject-col-subject">과목</td>
-								<td className="subject-col-section" colSpan={1}>단원</td>
-								<td className="subject-col-page" colSpan={1}>쪽</td>
-								<td className="subject-col-time">시간</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">1</td>
-								<td className="subject-col-subject">국어</td>
-								<td className="subject-col-section" colSpan={1}>1 단원</td>
-								<td className="subject-col-page" colSpan={1}>16쪽</td>
-								<td className="subject-col-time">09:00~10:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">2</td>
-								<td className="subject-col-subject">수학</td>
-								<td className="subject-col-section" colSpan={1}>미적분 2단원</td>
-								<td className="subject-col-page" colSpan={1}>25쪽</td>
-								<td className="subject-col-time">10:30~12:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">3</td>
-								<td className="subject-col-subject">영어</td>
-								<td className="subject-col-section" colSpan={1}>Lesson 5</td>
-								<td className="subject-col-page" colSpan={1}>42쪽</td>
-								<td className="subject-col-time">13:00~14:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">4</td>
-								<td className="subject-col-subject">생명과학</td>
-								<td className="subject-col-section" colSpan={1}>3단원 세포</td>
-								<td className="subject-col-page" colSpan={1}>58쪽</td>
-								<td className="subject-col-time">14:00~15:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">5</td>
-								<td className="subject-col-subject">한국사</td>
-								<td className="subject-col-section" colSpan={1}>조선시대</td>
-								<td className="subject-col-page" colSpan={1}>120쪽</td>
-								<td className="subject-col-time">15:30~16:30</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">6</td>
-								<td className="subject-col-subject">화학</td>
-								<td className="subject-col-section" colSpan={1}>산과 염기</td>
-								<td className="subject-col-page" colSpan={1}>85쪽</td>
-								<td className="subject-col-time">16:30~18:00</td>
-							</tr>
-							<tr>
-								<td className="subject-col-number">7</td>
-								<td className="subject-col-subject">물리</td>
-								<td className="subject-col-section" colSpan={1}>운동과 에너지</td>
-								<td className="subject-col-page" colSpan={1}>72쪽</td>
-								<td className="subject-col-time">19:00~20:30</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
+				{weekDates.slice(0, 4).map(({ dateStr, label }) => {
+					const mergedData = getMergedDataForDate(dateStr);
+					return (
+						<div key={dateStr}>
+							<div className="day-label">{label}</div>
+							<table className="print-table">
+								<thead>
+									<tr>
+										<th className="subject-col-next">예습</th>
+										<th className="subject-col-write">필기</th>
+										<th className="subject-col-write">복습</th>
+										<th className="subject-col-write">이해</th>
+										<th className="subject-col-write">기억</th>
+										<th className='subject-col-media'>미디어</th>
+									</tr>
+								</thead>
+								<tbody>
+									{mergedData.length > 0 && mergedData[0] ? (
+										<tr>
+											<td>{mergedData[0].previewScore || ''}</td>
+											<td>{mergedData[0].noteScore || ''}</td>
+											<td>{mergedData[0].reviewScore || ''}</td>
+											<td>{mergedData[0].understandingScore || ''}</td>
+											<td>{mergedData[0].memoryScore || ''}</td>
+											<td>{mergedData[0].mediaScore || ''}</td>
+										</tr>
+									) : (
+										<tr>
+											<td>-</td>
+											<td>-</td>
+											<td>-</td>
+											<td>-</td>
+											<td>-</td>
+											<td>-</td>
+										</tr>
+									)}
+								</tbody>
+							</table>
+							<table className="print-table plan-table">
+								<tbody>
+									<tr>
+										<td className="subject-col-number">순서</td>
+										<td className="subject-col-subject">과목</td>
+										<td className="subject-col-section" colSpan={1}>단원</td>
+										<td className="subject-col-page" colSpan={1}>쪽</td>
+										<td className="subject-col-time">시간</td>
+									</tr>
+									{mergedData.length > 0 ? (
+										mergedData.map((item, index) => (
+											<tr key={index}>
+												<td className="subject-col-number">{item.order}</td>
+												<td className="subject-col-subject">{item.subject}</td>
+												<td className="subject-col-section" colSpan={1}> </td>
+												<td className="subject-col-page" colSpan={1}> </td>
+												<td className="subject-col-time">
+													{item.startTime !== null && item.endTime !== null ? (
+														<div className="time-split">
+															<div className="time-start">{minutesToTime(item.startTime)}</div>
+															<div className="time-divider" />
+															<div className="time-end">{minutesToTime(item.endTime)}</div>
+														</div>
+													) : null}
+												</td>
+											</tr>
+										))
+									) : (
+										<tr>
+											<td className="subject-col-number">1</td>
+											<td className="subject-col-subject">-</td>
+											<td className="subject-col-section" colSpan={1}>-</td>
+											<td className="subject-col-page" colSpan={1}>-</td>
+											<td className="subject-col-time">-</td>
+										</tr>
+									)}
+								</tbody>
+							</table>
+						</div>
+					);
+				})}
 			</div>
 
-
+			{/* 두 번째 줄: 3개 */}
+			<div className='yaho'>
+				{weekDates.slice(4, 7).map(({ dateStr, label }) => {
+					const mergedData = getMergedDataForDate(dateStr);
+					return (
+						<div key={dateStr}>
+							<div className="day-label">{label}</div>
+							<table className="print-table">
+								<thead>
+									<tr>
+										<th className="subject-col-next">예습</th>
+										<th className="subject-col-write">필기</th>
+										<th className="subject-col-write">복습</th>
+										<th className="subject-col-write">이해</th>
+										<th className="subject-col-write">기억</th>
+										<th className='subject-col-media'>미디어</th>
+									</tr>
+								</thead>
+								<tbody>
+									{mergedData.length > 0 && mergedData[0] ? (
+										<tr>
+											<td>{mergedData[0].previewScore || ''}</td>
+											<td>{mergedData[0].noteScore || ''}</td>
+											<td>{mergedData[0].reviewScore || ''}</td>
+											<td>{mergedData[0].understandingScore || ''}</td>
+											<td>{mergedData[0].memoryScore || ''}</td>
+											<td>{mergedData[0].mediaScore || ''}</td>
+										</tr>
+									) : (
+										<tr>
+											<td>-</td>
+											<td>-</td>
+											<td>-</td>
+											<td>-</td>
+											<td>-</td>
+											<td>-</td>
+										</tr>
+									)}
+								</tbody>
+							</table>
+							<table className="print-table plan-table">
+								<tbody>
+									<tr>
+										<td className="subject-col-number">순서</td>
+										<td className="subject-col-subject">과목</td>
+										<td className="subject-col-section" colSpan={1}>단원</td>
+										<td className="subject-col-page" colSpan={1}>쪽</td>
+										<td className="subject-col-time">시간</td>
+									</tr>
+									{mergedData.length > 0 ? (
+										mergedData.map((item, index) => (
+											<tr key={index}>
+												<td className="subject-col-number">{item.order}</td>
+												<td className="subject-col-subject">{item.subject}</td>
+												<td className="subject-col-section" colSpan={1}> </td>
+												<td className="subject-col-page" colSpan={1}> </td>
+												<td className="subject-col-time">
+													{item.startTime !== null && item.endTime !== null ? (
+														<div className="time-split">
+															<div className="time-start">{minutesToTime(item.startTime)}</div>
+															<div className="time-divider" />
+															<div className="time-end">{minutesToTime(item.endTime)}</div>
+														</div>
+													) : null}
+												</td>
+											</tr>
+										))
+									) : (
+										<tr>
+											<td className="subject-col-number">1</td>
+											<td className="subject-col-subject">-</td>
+											<td className="subject-col-section" colSpan={1}>-</td>
+											<td className="subject-col-page" colSpan={1}>-</td>
+											<td className="subject-col-time">-</td>
+										</tr>
+									)}
+								</tbody>
+							</table>
+						</div>
+					);
+				})}
+			</div>
 		</div>
 	);
 }

@@ -21,7 +21,7 @@ import {
 	Loader2,
 	Plus
 } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import OtherPlanTable from '../../project-planning/OtherPlanTable';
 import ProjectBasicInfoForm from '../../project-planning/ProjectBasicInfoForm';
 import ProjectGoalTable from '../../project-planning/ProjectGoalTable';
@@ -102,6 +102,9 @@ export default function ProjectPlanningSection({
 		}
 	}), [basicInfoHandler, projectGoalHandler, studyPlanHandler, otherPlanHandler]);
 
+	// AI 가이드 표시 상태
+	const [showGuide, setShowGuide] = useState(false);
+
 	// 통합 handler를 상위 컴포넌트에 전달
 	useEffect(() => {
 		if (onHandlerReady) {
@@ -116,19 +119,44 @@ export default function ProjectPlanningSection({
 		}
 	}, [basicInfoHandler.data.length, basicInfoHandler.isLoading]);
 
+	// 타이핑 감지하여 AI 가이드 표시
+	useEffect(() => {
+		const handleInput = (e: Event) => {
+			const target = e.target as HTMLElement;
+			if (
+				target.tagName === 'INPUT' ||
+				target.tagName === 'TEXTAREA' ||
+				target.tagName === 'SELECT'
+			) {
+				if (!showGuide) {
+					setShowGuide(true);
+				}
+			}
+		};
+
+		document.addEventListener('input', handleInput);
+
+		return () => {
+			document.removeEventListener('input', handleInput);
+		};
+	}, [showGuide]);
+
 	return (
 		<div className="space-y-6 sm:space-y-8">
-			<AITutorGuide
-				title="AI 학습 가이드"
-				objectives={[
-					"① 구체적이고 실행 가능한 프로젝트 계획을 수립하여 학습 목표 달성을 위한 체계적인 접근이 가능하다.",
-					"② 학습과 기타 활동을 통합적으로 계획하여 균형 잡힌 시간 관리와 목표 달성을 실현할 수 있다."
-				]}
-				method="프로젝트명, 목표, 전략을 명확히 정의하고, 학습 내용과 기타 계획을 구체적으로 작성하여 실행 가능한 계획을 수립한다."
-				requiredFields={[
-					"프로젝트명, 이번 계획의 전략, 카테고리, 목표, 과목, 학습 내용, 도달 목표, 활용 자원, 연결된 목표, 예상시간, 계획 내용, 예상 시기"
-				]}
-			/>
+			{showGuide && (
+				<AITutorGuide
+					title="AI 학습 가이드"
+					objectives={[
+						"① 구체적이고 실행 가능한 프로젝트 계획을 수립하여 학습 목표 달성을 위한 체계적인 접근이 가능하다.",
+						"② 학습과 기타 활동을 통합적으로 계획하여 균형 잡힌 시간 관리와 목표 달성을 실현할 수 있다."
+					]}
+					method="프로젝트명, 목표, 전략을 명확히 정의하고, 학습 내용과 기타 계획을 구체적으로 작성하여 실행 가능한 계획을 수립한다."
+					requiredFields={[
+						"프로젝트명, 이번 계획의 전략, 카테고리, 목표, 과목, 학습 내용, 도달 목표, 활용 자원, 연결된 목표, 예상시간, 계획 내용, 예상 시기"
+					]}
+					enhanced={true}
+				/>
+			)}
 
 			{/* 기본 프로젝트 정보 섹션 */}
 			<Card>

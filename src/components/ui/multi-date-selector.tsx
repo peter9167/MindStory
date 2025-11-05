@@ -13,22 +13,42 @@ import {
 import { cn } from '@/lib/utils';
 import dayjs, { formatDateFromLocal, parseDateStringsLocal } from '@/utils/dayjs';
 import { Calendar as CalendarIcon, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 
 interface MultiDateSelectorProps {
   selectedDates: string[]; // YYYY-MM-DD 형식 배열
   onDatesChange: (dates: string[]) => void;
   placeholder?: string;
   className?: string;
+  highlightStartDate?: string; // YYYY-MM-DD 형식 (세션 시작일)
+  highlightEndDate?: string;   // YYYY-MM-DD 형식 (세션 종료일)
 }
 
 export function MultiDateSelector({
   selectedDates,
   onDatesChange,
   placeholder = '날짜 선택',
-  className
+  className,
+  highlightStartDate,
+  highlightEndDate
 }: MultiDateSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
+
+  // 세션 기간 날짜 배열 생성 (노란색 강조용)
+  const sessionPeriodDates = useMemo(() => {
+    if (!highlightStartDate || !highlightEndDate) return [];
+
+    const dates: Date[] = [];
+    const start = new Date(highlightStartDate);
+    const end = new Date(highlightEndDate);
+
+    // 시작일부터 종료일까지 모든 날짜 생성
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      dates.push(new Date(d));
+    }
+
+    return dates;
+  }, [highlightStartDate, highlightEndDate]);
 
   // 날짜 선택 핸들러
   const handleDateSelect = (dates: Date[] | undefined) => {
@@ -79,6 +99,12 @@ export function MultiDateSelector({
               mode="multiple"
               selected={selectedDateObjects}
               onSelect={handleDateSelect}
+              modifiers={{
+                sessionPeriod: sessionPeriodDates
+              }}
+              modifiersClassNames={{
+                sessionPeriod: 'bg-yellow-50 border border-yellow-300 hover:bg-yellow-100'
+              }}
             />
           </div>
           <div className="text-center text-xs text-gray-500">
@@ -97,7 +123,7 @@ export function MultiDateSelector({
 
       {/* 선택된 날짜 목록 (Badge) */}
       {selectedDates.length > 0 && (
-        <div className="flex flex-wrap gap-1">
+        <div className="grid grid-cols-2 gap-6">
           {selectedDates.map((dateStr) => (
             <Badge
               key={dateStr}

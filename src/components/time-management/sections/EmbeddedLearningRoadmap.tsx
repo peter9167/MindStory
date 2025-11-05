@@ -850,9 +850,9 @@ export default function EmbeddedLearningRoadmap({
 									<TableHead className="text-center font-semibold min-w-[100px]">과목</TableHead>
 									<TableHead className="text-center font-semibold min-w-[120px]">교재명</TableHead>
 									<TableHead className="text-center font-semibold min-w-[100px]">출판사</TableHead>
-									<TableHead className="text-center font-semibold min-w-[150px]">학습내용</TableHead>
-									<TableHead className="text-center font-semibold min-w-[100px]">학습 단원 개수</TableHead>
-									<TableHead className="text-center font-semibold min-w-[100px]">학습 쪽 수</TableHead>
+									<TableHead className="text-center font-semibold min-w-[240px]">학습내용</TableHead>
+									<TableHead className="text-center font-semibold min-w-[70px]">학습 단원 개수</TableHead>
+									<TableHead className="text-center font-semibold min-w-[70px]">학습 쪽 수</TableHead>
 									<TableHead className="text-center font-semibold min-w-[120px]">할당 시간</TableHead>
 									<TableHead className="text-center font-semibold min-w-[100px]">하루목표</TableHead>
 									<TableHead className="text-center font-semibold min-w-[130px]">학습 날짜</TableHead>
@@ -947,7 +947,7 @@ export default function EmbeddedLearningRoadmap({
 														value={row.studyChapters}
 														onChange={(e) => handleUpdateSubjectStudy(row.id, { studyChapters: e.target.value })}
 														placeholder="예: 3"
-														className="text-center h-9"
+														className="text-center h-9 w-16"
 													/>
 												) : (
 													<div className="text-center text-sm">
@@ -963,7 +963,7 @@ export default function EmbeddedLearningRoadmap({
 														value={row.studyPages}
 														onChange={(e) => handleUpdateSubjectStudy(row.id, { studyPages: e.target.value })}
 														placeholder="예: 50"
-														className="text-center h-9"
+														className="text-center h-9 w-16"
 													/>
 												) : (
 													<div className="text-center text-sm">
@@ -1017,6 +1017,8 @@ export default function EmbeddedLearningRoadmap({
 														selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
 														onDatesChange={(dates) => handleUpdateSubjectStudy(row.id, { studyDate: dates })}
 														placeholder="날짜 선택"
+														highlightStartDate={studyGoalsHandler.data[0]?.sessionStartDate}
+														highlightEndDate={studyGoalsHandler.data[0]?.sessionEndDate}
 													/>
 												) : (
 													<div className="text-sm text-center">
@@ -1201,6 +1203,8 @@ export default function EmbeddedLearningRoadmap({
 													selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
 													onDatesChange={(dates) => handleUpdateSubjectStudy(row.id, { studyDate: dates })}
 													placeholder="날짜 선택"
+													highlightStartDate={studyGoalsHandler.data[0]?.sessionStartDate}
+													highlightEndDate={studyGoalsHandler.data[0]?.sessionEndDate}
 												/>
 											) : (
 												<div className="text-sm text-gray-900">

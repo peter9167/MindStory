@@ -550,18 +550,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 									</p>
 								)}
 
-								{/* 진행 상태 */}
-								<div className="max-w-md mx-auto">
-									<div className="flex items-center justify-between mb-2">
-										<span className="text-sm font-medium text-gray-700">
-											진행 단계: {sessionData.currentStep}/7
-										</span>
-										<Badge variant={isAllCompleted ? "default" : "secondary"}>
-											{isAllCompleted ? "완료" : "진행 중"}
-										</Badge>
-									</div>
-									<Progress value={(sessionData.currentStep / 7) * 100} className="h-2" />
-								</div>
 							</div>
 						</div>
 
