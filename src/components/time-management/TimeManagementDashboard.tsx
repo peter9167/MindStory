@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
+import DatePicker from '@/components/ui/date-picker';
 import { timeManagementSessionsApi, type TimeManagementSessionData } from '@/lib/api/time-management';
 import { Calendar, CheckCircle, Edit3, Plus, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -33,8 +34,21 @@ export default function TimeManagementDashboard() {
 	const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 	const [newSessionName, setNewSessionName] = useState('');
 	const [newSessionDescription, setNewSessionDescription] = useState('');
-	const [disabledSections, setDisabledSections] = useState<string[]>([]);
+	const [newStartDate, setNewStartDate] = useState('');
+	const [newEndDate, setNewEndDate] = useState('');
+	const [enabledSections, setEnabledSections] = useState<string[]>(
+		SECTION_LIST.map(s => s.id)
+	);
 	const [isCreating, setIsCreating] = useState(false);
+
+	// 편집 관련 state
+	const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+	const [editingSession, setEditingSession] = useState<TimeManagementSessionData | null>(null);
+	const [editSessionName, setEditSessionName] = useState('');
+	const [editSessionDescription, setEditSessionDescription] = useState('');
+	const [editStartDate, setEditStartDate] = useState('');
+	const [editEndDate, setEditEndDate] = useState('');
+	const [isEditing, setIsEditing] = useState(false);
 
 	// 세션 목록 로드
 	useEffect(() => {
@@ -68,9 +82,16 @@ export default function TimeManagementDashboard() {
 
 		try {
 			setIsCreating(true);
+
+			// 활성화되지 않은 섹션들을 disabledSections로 변환
+			const allSectionIds = SECTION_LIST.map(s => s.id);
+			const disabledSections = allSectionIds.filter(id => !enabledSections.includes(id));
+
 			const newSession = await timeManagementSessionsApi.create({
 				sessionName: newSessionName.trim(),
 				description: newSessionDescription.trim() || undefined,
+				startDate: newStartDate || undefined,
+				endDate: newEndDate || undefined,
 				disabledSections: disabledSections.length > 0 ? disabledSections : undefined,
 			});
 
@@ -81,7 +102,9 @@ export default function TimeManagementDashboard() {
 			setIsCreateDialogOpen(false);
 			setNewSessionName('');
 			setNewSessionDescription('');
-			setDisabledSections([]);
+			setNewStartDate('');
+			setNewEndDate('');
+			setEnabledSections(SECTION_LIST.map(s => s.id));
 
 			toast.success('새 세션이 생성되었습니다!');
 
@@ -92,6 +115,44 @@ export default function TimeManagementDashboard() {
 			toast.error('세션 생성에 실패했습니다.');
 		} finally {
 			setIsCreating(false);
+		}
+	};
+
+	// 세션 편집
+	const handleEditSession = async () => {
+		if (!editSessionName.trim()) {
+			toast.error('세션명을 입력해주세요.');
+			return;
+		}
+
+		if (!editingSession) return;
+
+		try {
+			setIsEditing(true);
+			await timeManagementSessionsApi.update(editingSession.id, {
+				sessionName: editSessionName.trim(),
+				description: editSessionDescription.trim() || undefined,
+				startDate: editStartDate || undefined,
+				endDate: editEndDate || undefined,
+			});
+
+			// 세션 목록 새로고침
+			await loadSessions();
+
+			// 다이얼로그 닫기
+			setIsEditDialogOpen(false);
+			setEditingSession(null);
+			setEditSessionName('');
+			setEditSessionDescription('');
+			setEditStartDate('');
+			setEditEndDate('');
+
+			toast.success('세션이 수정되었습니다!');
+		} catch (error) {
+			console.error('세션 수정 실패:', error);
+			toast.error('세션 수정에 실패했습니다.');
+		} finally {
+			setIsEditing(false);
 		}
 	};
 
@@ -230,11 +291,32 @@ export default function TimeManagementDashboard() {
 													{session.description}
 												</CardDescription>
 											)}
+											{(session.startDate || session.endDate) && (
+												<div className="mt-2 text-sm text-gray-500">
+													{session.startDate && session.endDate
+														? `${session.startDate} ~ ${session.endDate}`
+														: session.startDate || session.endDate}
+												</div>
+											)}
 										</div>
 										<div className="flex items-center space-x-2">
 											<Badge className={getSessionStatusColor(session)}>
 												{getSessionStatusText(session)}
 											</Badge>
+										<Button
+											variant="outline"
+											size="sm"
+											onClick={() => {
+												setEditingSession(session);
+												setEditSessionName(session.sessionName);
+												setEditSessionDescription(session.description || '');
+												setEditStartDate(session.startDate || '');
+												setEditEndDate(session.endDate || '');
+												setIsEditDialogOpen(true);
+											}}
+										>
+											<Edit3 className="h-4 w-4" />
+										</Button>
 											<Button
 												variant="secondary"
 												size="sm"
@@ -330,7 +412,7 @@ export default function TimeManagementDashboard() {
 
 			{/* 새 세션 생성 Dialog */}
 			<Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-				<DialogContent className="sm:max-w-[425px]">
+				<DialogContent className="sm:max-w-[600px]">
 					<DialogHeader>
 						<DialogTitle>새 시간관리 세션 생성</DialogTitle>
 						<DialogDescription>
@@ -353,40 +435,61 @@ export default function TimeManagementDashboard() {
 						</div>
 						<div className="grid grid-cols-4 items-start gap-4">
 							<Label htmlFor="description" className="text-right mt-2">
-								설명
+								목표
 							</Label>
 							<Textarea
 								id="description"
 								value={newSessionDescription}
 								onChange={(e) => setNewSessionDescription(e.target.value)}
 								className="col-span-3"
-								placeholder="세션에 대한 간단한 설명을 입력하세요 (선택사항)"
+								placeholder="세션에 대한 간단한 목표를 입력하세요 (선택사항)"
 								rows={3}
 							/>
 						</div>
+						<div className="grid grid-cols-4 items-center gap-4">
+							<Label className="text-right">
+								해당 기간
+							</Label>
+							<div className="col-span-3 flex gap-2">
+								<DatePicker
+									value={newStartDate}
+									onChange={setNewStartDate}
+									placeholder="시작일"
+									className="flex-1"
+								/>
+								<span className="self-center text-gray-500">~</span>
+								<DatePicker
+									value={newEndDate}
+									onChange={setNewEndDate}
+									placeholder="종료일"
+									className="flex-1"
+									minDate={newStartDate ? new Date(newStartDate) : undefined}
+								/>
+							</div>
+						</div>
 						<div className="grid grid-cols-4 items-start gap-4">
 							<Label className="text-right mt-2">
-								비활성화 섹션
+								활성화할 섹션
 							</Label>
 							<div className="col-span-3 space-y-2">
 								<p className="text-sm text-gray-500 mb-2">
-									진행하지 않을 섹션을 선택하세요 (선택사항)
+									진행할 섹션을 선택하세요 (기본: 모두 선택)
 								</p>
 								{SECTION_LIST.map((section) => (
 									<div key={section.id} className="flex items-center space-x-2">
 										<Checkbox
-											id={`disable-${section.id}`}
-											checked={disabledSections.includes(section.id)}
+											id={`enable-${section.id}`}
+											checked={enabledSections.includes(section.id)}
 											onCheckedChange={(checked) => {
 												if (checked) {
-													setDisabledSections([...disabledSections, section.id]);
+													setEnabledSections([...enabledSections, section.id]);
 												} else {
-													setDisabledSections(disabledSections.filter(id => id !== section.id));
+													setEnabledSections(enabledSections.filter(id => id !== section.id));
 												}
 											}}
 										/>
 										<label
-											htmlFor={`disable-${section.id}`}
+											htmlFor={`enable-${section.id}`}
 											className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
 										>
 											{section.name}
@@ -410,6 +513,84 @@ export default function TimeManagementDashboard() {
 							disabled={isCreating || !newSessionName.trim()}
 						>
 							{isCreating ? '생성 중...' : '세션 생성'}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+
+			{/* 세션 편집 Dialog */}
+			<Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+				<DialogContent className="sm:max-w-[600px]">
+					<DialogHeader>
+						<DialogTitle>세션 편집</DialogTitle>
+						<DialogDescription>
+							세션명과 목표를 수정할 수 있습니다.
+						</DialogDescription>
+					</DialogHeader>
+					<div className="grid gap-4 py-4">
+						<div className="grid grid-cols-4 items-center gap-4">
+							<Label htmlFor="editSessionName" className="text-right">
+								세션명 *
+							</Label>
+							<Input
+								id="editSessionName"
+								value={editSessionName}
+								onChange={(e) => setEditSessionName(e.target.value)}
+								className="col-span-3"
+								placeholder="예: 2024년 2학기 시간관리"
+								maxLength={200}
+							/>
+						</div>
+						<div className="grid grid-cols-4 items-start gap-4">
+							<Label htmlFor="editDescription" className="text-right mt-2">
+								목표
+							</Label>
+							<Textarea
+								id="editDescription"
+								value={editSessionDescription}
+								onChange={(e) => setEditSessionDescription(e.target.value)}
+								className="col-span-3"
+								placeholder="세션에 대한 간단한 목표를 입력하세요 (선택사항)"
+								rows={3}
+							/>
+						</div>
+						<div className="grid grid-cols-4 items-center gap-4">
+							<Label className="text-right">
+								해당 기간
+							</Label>
+							<div className="col-span-3 flex gap-2">
+								<DatePicker
+									value={editStartDate}
+									onChange={setEditStartDate}
+									placeholder="시작일"
+									className="flex-1"
+								/>
+								<span className="self-center text-gray-500">~</span>
+								<DatePicker
+									value={editEndDate}
+									onChange={setEditEndDate}
+									placeholder="종료일"
+									className="flex-1"
+									minDate={editStartDate ? new Date(editStartDate) : undefined}
+								/>
+							</div>
+						</div>
+					</div>
+					<DialogFooter>
+						<Button
+							type="button"
+							variant="outline"
+							onClick={() => setIsEditDialogOpen(false)}
+						>
+							취소
+						</Button>
+						<Button
+							type="submit"
+							onClick={handleEditSession}
+							disabled={isEditing || !editSessionName.trim()}
+							className="bg-secondary-600 hover:bg-secondary-700"
+						>
+							{isEditing ? '저장 중...' : '저장'}
 						</Button>
 					</DialogFooter>
 				</DialogContent>

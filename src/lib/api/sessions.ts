@@ -5,6 +5,8 @@ export interface TimeManagementSessionData {
   userId: string;
   sessionName: string;
   description?: string;
+  startDate?: string;
+  endDate?: string;
   currentStep: number;
   isCompleted: boolean;
   disabledSections?: string[];
@@ -42,6 +44,8 @@ export const timeManagementSessionsApi = {
   create: async (data: {
     sessionName: string;
     description?: string;
+    startDate?: string;
+    endDate?: string;
     disabledSections?: string[];
   }): Promise<TimeManagementSessionData> => {
     const response = await fetch('/api/time-management/sessions', {

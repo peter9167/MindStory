@@ -38,6 +38,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       }
     });
 
+    console.log(`[과목 복사] 전체 과목 수: ${dailySubjectStudies.length}`);
+    console.log(`[과목 복사] 날짜가 설정된 과목 수: ${dailySubjectStudies.filter(s => s.studyDate && Array.isArray(s.studyDate) && s.studyDate.length > 0).length}`);
+
     if (dailySubjectStudies.length === 0) {
       return NextResponse.json({
         success: true,

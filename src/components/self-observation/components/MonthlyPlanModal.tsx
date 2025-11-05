@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { SubjectSelect } from '@/components/ui/subject-select';
 import { Plus, Trash2, Copy } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import type { MonthlyPlan } from '@/types/monthly-plan';
@@ -372,29 +373,12 @@ export default function MonthlyPlanModal({
                     {/* 과목 Select */}
                     <div className="flex-1">
                       <Label className="text-xs text-gray-600 mb-1 block text-center">과목</Label>
-                      {!item.isCustomSubject ? (
-                        <Select
-                          value={item.subject || ''}
-                          onValueChange={(value) => handleSubjectChange(item.id, value)}
-                        >
-                          <SelectTrigger className="text-center">
-                            <SelectValue placeholder="과목 선택" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {uniqueSubjects.map(s => (
-                              <SelectItem key={s} value={s}>{s}</SelectItem>
-                            ))}
-                            <SelectItem value="__custom__">📝 직접 입력</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Input
-                          value={item.subject}
-                          onChange={(e) => handleCustomSubjectChange(item.id, e.target.value)}
-                          placeholder="과목명 입력"
-                          className="text-center"
-                        />
-                      )}
+                      <SubjectSelect
+                        value={item.subject || ''}
+                        onChange={(value) => handleCustomSubjectChange(item.id, value)}
+                        placeholder="과목 선택"
+                        className="text-center"
+                      />
                     </div>
 
                     {/* 교재명 Select */}

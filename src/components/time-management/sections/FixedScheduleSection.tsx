@@ -1,10 +1,9 @@
 'use client';
 
-import { v4 as uuidv4 } from 'uuid';
 import dayjs from 'dayjs';
+import { v4 as uuidv4 } from 'uuid';
 
 // UI 컴포넌트
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import DatePicker from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
@@ -33,43 +32,23 @@ import {
 
 // 순공시간 관리 API
 import {
-	createDefaultNetStudyTime,
-	netStudyTimesApi,
-	validateNetStudyTimes
+	netStudyTimesApi
 } from '@/lib/api/time-management/netStudyTimes';
 
-import HoursTimePicker from '@/components/ui/hours-time-picker';
+// Time utils
+import { formatMinutesToDurationToDuration, parseMinutesToDate } from '@/lib/time-utils';
 
+import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import type { TimeSlotUpdateFields } from '@/types/time-management';
 import { FixedScheduleSettings } from '@/types/time-management';
-import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import {
-	Calendar,
-	Loader2,
-	Trash2
+	Calendar
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import TimeSlotCalendar, { TimeSlotCalendarRef } from '../../schedule/TimeSlotCalendar';
-import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@/components/ui/dialog';
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 
 interface FixedScheduleSectionProps {
 	isEditMode: boolean;
@@ -142,7 +121,6 @@ export default function FixedScheduleSection({
 			);
 			setNetStudyTimes(result);
 		} catch (error) {
-			console.error('[NetStudyTime loadData] 로드 실패:', error);
 		} finally {
 			setIsLoadingNetStudyTimes(false);
 		}
@@ -211,7 +189,6 @@ export default function FixedScheduleSection({
 			}
 			return null;
 		} catch (error) {
-			console.error('고정 스케줄 설정 정보 로드 실패:', error);
 			return null;
 		}
 	}, [sessionId]);
@@ -327,7 +304,6 @@ export default function FixedScheduleSection({
 					throw new Error('스케줄 설정 저장 실패');
 				}
 			} catch (error) {
-				console.error('고정 스케줄 설정 저장/로드 실패:', error);
 				toast.error('스케줄 설정을 저장하는 중 오류가 발생했습니다.');
 				throw error;
 			}
@@ -410,7 +386,6 @@ export default function FixedScheduleSection({
 			setPendingNetTimeChanges({});
 			await loadNetStudyTimes();
 		} catch (error) {
-			console.error('순공시간 저장 실패:', error);
 		}
 	}, [pendingNetTimeChanges, netStudyTimes, loadNetStudyTimes]);
 
@@ -431,25 +406,6 @@ export default function FixedScheduleSection({
 			}
 		};
 	}, [pendingNetTimeChanges, saveNetStudyTimesDebounced]);
-
-	// 분 단위를 "Xh Ym" 형식으로 변환
-	const formatMinutes = (minutes: number): string => {
-		const hours = Math.floor(minutes / 60);
-		const mins = minutes % 60;
-		if (hours === 0) return `${mins}분`;
-		if (mins === 0) return `${hours}시간`;
-		return `${hours}시간 ${mins}분`;
-	};
-
-	// 분 단위를 Date 객체로 변환 (시간 선택기용)
-	const convertMinutesToDate = (minutes: number): Date => {
-		const d = new Date();
-		d.setHours(Math.floor(minutes / 60));
-		d.setMinutes(minutes % 60);
-		d.setSeconds(0);
-		d.setMilliseconds(0);
-		return d;
-	};
 
 	// 날짜별 시간 통계 (Week 뷰용)
 	const dailyTimeStats = useMemo(() => {
@@ -543,7 +499,7 @@ export default function FixedScheduleSection({
 									<p className="text-xs text-gray-600 font-medium">※ 시간표 편집 단축키</p>
 									<ul className="text-xs text-gray-600 mt-1 space-y-0.5 ml-4">
 										<li>• 일반 클릭: 활동 내용 수정</li>
-										<li>• Shift + 클릭: 시간 슬롯 삭제</li>
+										<li>• Ctrl 또는 Cmd 키를 누른 채 드래그하면 복사됩니다.</li>
 									</ul>
 								</div>
 							</div>
@@ -724,17 +680,17 @@ export default function FixedScheduleSection({
 									<TableBody>
 										{dailyTimeStats.map((stat, idx) => {
 											const dateStr = dayjs(stat.date).format('YYYY-MM-DD');
-											const currentNetStudyDate = pendingNetTimeChanges[dateStr] ?? convertMinutesToDate(stat.netStudyMinutes);
+											const currentNetStudyDate = pendingNetTimeChanges[dateStr] ?? parseMinutesToDate(stat.netStudyMinutes);
 
 											return (
 												<TableRow key={idx}>
 													<TableCell className="font-medium">
 														{stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
 													</TableCell>
-													<TableCell className="text-center">{formatMinutes(stat.fixedMinutes)}</TableCell>
-													<TableCell className="text-center">{formatMinutes(stat.availableMinutes)}</TableCell>
+													<TableCell className="text-center">{formatMinutesToDuration(stat.fixedMinutes)}</TableCell>
+													<TableCell className="text-center">{formatMinutesToDuration(stat.availableMinutes)}</TableCell>
 													<TableCell className="text-center">
-														{formatMinutes(stat.netStudyMinutes)}
+														{formatMinutesToDuration(stat.netStudyMinutes)}
 													</TableCell>
 												</TableRow>
 											);
@@ -747,7 +703,7 @@ export default function FixedScheduleSection({
 							<div className="md:hidden space-y-3 ">
 								{dailyTimeStats.map((stat, idx) => {
 									const dateStr = dayjs(stat.date).format('YYYY-MM-DD');
-									const currentNetStudyDate = pendingNetTimeChanges[dateStr] ?? convertMinutesToDate(stat.netStudyMinutes);
+									const currentNetStudyDate = pendingNetTimeChanges[dateStr] ?? parseMinutesToDate(stat.netStudyMinutes);
 
 									return (
 										<div key={idx} className="rounded-lg p-4 bg-white shadow-sm">
@@ -757,15 +713,15 @@ export default function FixedScheduleSection({
 											<div className="space-y-2">
 												<div className="flex justify-between items-center">
 													<span className="text-sm text-gray-600">고정시간</span>
-													<span className="text-sm font-medium">{formatMinutes(stat.fixedMinutes)}</span>
+													<span className="text-sm font-medium">{formatMinutesToDuration(stat.fixedMinutes)}</span>
 												</div>
 												<div className="flex justify-between items-center">
 													<span className="text-sm text-gray-600">가용시간</span>
-													<span className="text-sm font-medium">{formatMinutes(stat.availableMinutes)}</span>
+													<span className="text-sm font-medium">{formatMinutesToDuration(stat.availableMinutes)}</span>
 												</div>
 												<div className="flex justify-between items-center">
 													<span className="text-sm text-gray-600">순공시간</span>
-													<span className="text-sm font-medium">{formatMinutes(stat.netStudyMinutes)}</span>
+													<span className="text-sm font-medium">{formatMinutesToDuration(stat.netStudyMinutes)}</span>
 												</div>
 											</div>
 										</div>

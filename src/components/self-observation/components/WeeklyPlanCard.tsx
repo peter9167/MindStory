@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import HoursTimePicker from '@/components/ui/hours-time-picker';
 import { Input } from '@/components/ui/input';
+import { SubjectSelect } from '@/components/ui/subject-select';
 import {
 	Table,
 	TableBody,
@@ -12,7 +13,6 @@ import {
 	TableHeader,
 	TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { parseMinutesToDate, formatMinutesToDuration, formatMinutesToTimeString } from '@/lib/time-utils';
 import type { WeeklyPlan } from '@/types/monthly-plan';
 import { Plus, Trash2, GripVertical, ChevronRight } from 'lucide-react';
@@ -75,11 +75,11 @@ function DraggableSubjectRow({
 			{/* 과목 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
-					<Input
+					<SubjectSelect
 						value={plan.subject}
-						onChange={(e) => onUpdatePlan(plan.id, 'subject', e.target.value)}
+						onChange={(value) => onUpdatePlan(plan.id, 'subject', value)}
 						placeholder="과목"
-						className="min-w-[100px] text-center"
+						className="min-w-[50px] text-center"
 					/>
 				) : (
 					<span className="text-center">{plan.subject}</span>
@@ -93,7 +93,7 @@ function DraggableSubjectRow({
 						value={plan.textbook || ''}
 						onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
 						placeholder="교재명"
-						className="min-w-[120px] text-center"
+						className="min-w-[60px] text-center"
 					/>
 				) : (
 					<span className="text-center">{plan.textbook || '-'}</span>
@@ -107,7 +107,7 @@ function DraggableSubjectRow({
 						value={plan.publisher || ''}
 						onChange={(e) => onUpdatePlan(plan.id, 'publisher', e.target.value)}
 						placeholder="출판사"
-						className="min-w-[100px] text-center"
+						className="min-w-[50px] text-center"
 					/>
 				) : (
 					<span className="text-center">{plan.publisher || '-'}</span>
@@ -117,16 +117,16 @@ function DraggableSubjectRow({
 			{/* 학습내용 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
-					<Textarea
+					<Input
 						value={plan.learningContent || ''}
 						onChange={(e) =>
 							onUpdatePlan(plan.id, 'learningContent', e.target.value)
 						}
 						placeholder="학습내용"
-						className="min-w-[150px] min-h-[100px] resize-none text-center"
+						className="min-w-[150px] text-center"
 					/>
 				) : (
-					<span className="whitespace-pre-wrap text-center">{plan.learningContent || '-'}</span>
+					<span className="text-center">{plan.learningContent || '-'}</span>
 				)}
 			</TableCell>
 
@@ -238,8 +238,8 @@ export default function WeeklyPlanCard({
 	};
 
 	return (
-		<Card className="mb-4">
-			<CardHeader className="pb-3">
+		<Card className="mb-2">
+			<CardHeader className="pb-2">
 				<div className="flex items-center justify-between">
 					<CardTitle className="text-base sm:text-lg">
 						📆 {formatDate(date)} ({dayOfWeek})
@@ -280,9 +280,9 @@ export default function WeeklyPlanCard({
 										<TableRow>
 											{isEditMode && <TableHead className="w-12" />}
 											<TableHead className="text-center w-[50px]">순서</TableHead>
-											<TableHead className="text-center min-w-[100px]">과목</TableHead>
-											<TableHead className="text-center min-w-[120px]">교재명</TableHead>
-											<TableHead className="text-center min-w-[100px]">출판사</TableHead>
+											<TableHead className="text-center min-w-[50px]">과목</TableHead>
+											<TableHead className="text-center min-w-[60px]">교재명</TableHead>
+											<TableHead className="text-center min-w-[50px]">출판사</TableHead>
 											<TableHead className="text-center min-w-[150px]">학습내용</TableHead>
 											<TableHead className="text-center min-w-[180px]">할당 시간</TableHead>
 											<TableHead className="text-center min-w-[140px]">공부예정시작시간</TableHead>
@@ -311,10 +311,10 @@ export default function WeeklyPlanCard({
 						</div>
 
 						{/* 모바일 카드 뷰 */}
-						<div className="md:hidden space-y-4">
+						<div className="md:hidden space-y-2">
 							{weeklyPlans.map((plan, index) => (
-								<Card key={plan.id} className="p-4">
-									<div className="flex items-center justify-between mb-3">
+								<Card key={plan.id} className="p-3">
+									<div className="flex items-center justify-between mb-2">
 										<div className="text-sm font-semibold">과목 {index + 1}</div>
 										{isEditMode && (
 											<Button
@@ -328,14 +328,14 @@ export default function WeeklyPlanCard({
 										)}
 									</div>
 
-									<div className="space-y-3">
+									<div className="space-y-2">
 										{/* 과목 */}
 										<div>
 											<label className="text-xs text-gray-600 block mb-1">과목</label>
 											{isEditMode ? (
-												<Input
+												<SubjectSelect
 													value={plan.subject}
-													onChange={(e) => onUpdatePlan(plan.id, 'subject', e.target.value)}
+													onChange={(value) => onUpdatePlan(plan.id, 'subject', value)}
 													placeholder="과목"
 													className="w-14"
 												/>
@@ -376,16 +376,15 @@ export default function WeeklyPlanCard({
 										<div>
 											<label className="text-xs text-gray-600 block mb-1">학습내용</label>
 											{isEditMode ? (
-												<Textarea
+												<Input
 													value={plan.learningContent || ''}
 													onChange={(e) =>
 														onUpdatePlan(plan.id, 'learningContent', e.target.value)
 													}
 													placeholder="학습내용"
-													className="min-h-[100px] resize-none"
 												/>
 											) : (
-												<div className="text-sm whitespace-pre-wrap">{plan.learningContent || '-'}</div>
+												<div className="text-sm">{plan.learningContent || '-'}</div>
 											)}
 										</div>
 
@@ -428,7 +427,7 @@ export default function WeeklyPlanCard({
 						</div>
 					</>
 				) : (
-					<div className="text-center py-8 text-gray-500">
+					<div className="text-center py-4 text-gray-500">
 						<p className="text-sm">과목이 없습니다.</p>
 						{isEditMode && <p className="text-xs mt-1">과목 추가 버튼을 클릭하세요.</p>}
 					</div>

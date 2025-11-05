@@ -102,6 +102,7 @@ export default function DatePicker({
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button
+          type="button"
           variant="outline"
           className={cn(
             "justify-start text-left font-normal",
@@ -120,7 +121,7 @@ export default function DatePicker({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent className="w-auto p-0 z-[100]" align="start">
         <Calendar
           mode="single"
           selected={dateValue}

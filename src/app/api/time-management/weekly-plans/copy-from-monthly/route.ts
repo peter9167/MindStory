@@ -76,19 +76,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       },
       select: {
         id: true,
-        allocatedDuration: true,
-        dailyGoal: true
+        allocatedDuration: true
       }
     });
 
     // ID별 allocatedDuration 매핑 (할당 시간 fallback용)
     const allocatedDurationMap = new Map(
       dailySubjectStudies.map(study => [study.id, study.allocatedDuration])
-    );
-
-    // ID별 dailyGoal 매핑 (공부예정시작시간으로 사용)
-    const dailyGoalMap = new Map(
-      dailySubjectStudies.map(study => [study.id, study.dailyGoal])
     );
 
     let copiedCount = 0;
@@ -121,10 +115,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         allocatedDuration: item.sourceSubjectStudyId
           ? (allocatedDurationMap.get(item.sourceSubjectStudyId) ?? null)
           : null,
-        // DailySubjectStudy의 dailyGoal (하루 목표 시간)을 scheduledStartTime으로 복사
-        scheduledStartTime: item.sourceSubjectStudyId
-          ? (dailyGoalMap.get(item.sourceSubjectStudyId) ?? null)
-          : null,
+        // scheduledStartTime은 null로 설정 (사용자가 수동으로 입력)
+        scheduledStartTime: null,
         sourceSubjectContentId: item.id // 출처 추적
       }));
 

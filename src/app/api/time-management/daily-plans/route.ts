@@ -98,6 +98,7 @@ export async function PUT(req: NextRequest) {
               update: {
                 subject: item.subject?.trim() || '',
                 textbook: item.textbook?.trim() || null,
+                publisher: item.publisher?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
                 startTime: item.startTime,
                 endTime: item.endTime,
@@ -123,6 +124,7 @@ export async function PUT(req: NextRequest) {
                 weeklyPlanId: item.weeklyPlanId || null,
                 subject: item.subject?.trim() || '',
                 textbook: item.textbook?.trim() || null,
+                publisher: item.publisher?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
                 startTime: item.startTime,
                 endTime: item.endTime,
@@ -240,6 +242,7 @@ export async function POST(req: NextRequest) {
           weeklyPlanId: item.id,
           subject: item.subject,
           textbook: item.textbook,
+          publisher: item.publisher,
           learningContent: item.learningContent,
           startTime: null,
           endTime: null,

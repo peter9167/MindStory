@@ -186,6 +186,31 @@ export function formatTimeForApi(
   return new Date(Date.UTC(1970, 0, 1, hours, minutes, seconds));
 }
 
+/**
+ * 로컬 시간 Date 객체를 분(minutes)으로 변환
+ *
+ * Time picker에서 선택한 Date 객체를 자정부터의 경과 분으로 변환합니다.
+ * convertToMinutes와 달리 로컬 시간 기준으로 변환합니다.
+ *
+ * @param date - Time picker의 Date 객체 또는 null/undefined
+ * @returns 자정부터의 경과 분 (0~1439) 또는 null
+ *
+ * @example
+ * const date = new Date();
+ * date.setHours(9, 30, 0, 0);  // 09:30
+ * dateToMinutes(date);  // → 570
+ */
+export function dateToMinutes(
+  date: Date | undefined | null
+): number | null {
+  if (!date) return null;
+
+  const hours = date.getHours();
+  const minutes = date.getMinutes();
+
+  return hours * 60 + minutes;
+}
+
 // ========== DEPRECATED - 하위 호환성을 위해 유지 ==========
 // TODO: 모든 사용처를 convertToMinutes로 변경 후 제거
 

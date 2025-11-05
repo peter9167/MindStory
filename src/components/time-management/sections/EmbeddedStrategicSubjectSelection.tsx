@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SubjectCombobox } from '@/components/ui/subject-combobox';
+import { SubjectSelect } from '@/components/ui/subject-select';
 import {
 	Table,
 	TableBody,
@@ -115,9 +116,9 @@ function GradeRow({
 			{/* 과목 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
-					<Input
+					<SubjectSelect
 						value={subject.subjectName}
-						onChange={(e) => onUpdate(subject.id, { subjectName: e.target.value })}
+						onChange={(value) => onUpdate(subject.id, { subjectName: value })}
 						placeholder="과목"
 						className="w-full max-w-[190px] text-sm text-center h-8 mx-auto"
 					/>
@@ -208,9 +209,9 @@ function OtherSubjectRow({
 			{/* 과목 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
-					<Input
+					<SubjectSelect
 						value={subject.subjectName}
-						onChange={(e) => onUpdate(subject.id, { subjectName: e.target.value })}
+						onChange={(value) => onUpdate(subject.id, { subjectName: value })}
 						placeholder="과목"
 						className="w-full max-w-[190px] text-sm text-center h-8 mx-auto"
 					/>
@@ -297,9 +298,9 @@ function ExamScopeRow({
 			{/* 과목 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
-					<Input
+					<SubjectSelect
 						value={scope.subjectName}
-						onChange={(e) => onUpdate(scope.id, { subjectName: e.target.value })}
+						onChange={(value) => onUpdate(scope.id, { subjectName: value })}
 						placeholder="과목"
 						className="w-full max-w-[80px] text-sm text-center h-9 mx-auto"
 					/>
@@ -1132,9 +1133,9 @@ export default function EmbeddedStrategicSubjectSelection({
 								<div>
 									<div className="text-xs text-gray-500 mb-1">과목</div>
 									{isEditMode ? (
-										<Input
+										<SubjectSelect
 											value={subject.subjectName}
-											onChange={(e) => strategicSubjectsHandler.updateItem(subject.id, { subjectName: e.target.value })}
+											onChange={(value) => strategicSubjectsHandler.updateItem(subject.id, { subjectName: value })}
 											placeholder="과목"
 											className="w-full max-w-[190px] text-sm text-center h-8"
 										/>
@@ -1341,9 +1342,9 @@ export default function EmbeddedStrategicSubjectSelection({
 								<div>
 									<div className="text-xs text-gray-500 mb-1">과목</div>
 									{isEditMode ? (
-										<Input
+										<SubjectSelect
 											value={plan.subjectName}
-											onChange={(e) => strategicPlansHandler.updateItem(plan.id, { subjectName: e.target.value })}
+											onChange={(value) => strategicPlansHandler.updateItem(plan.id, { subjectName: value })}
 											placeholder="과목"
 											className="h-9 w-14"
 										/>

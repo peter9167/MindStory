@@ -6,6 +6,10 @@ export interface StudyGoal {
 	id: string;
 	sessionId: string;
 	userId: string;
+	sessionName: string;
+	sessionGoal: string;
+	sessionStartDate: string;
+	sessionEndDate: string;
 	targetRank: string;
 	totalSubjectScore: string;
 	strategicSubjectScore: string;
@@ -22,7 +26,8 @@ export interface DailySubjectStudy {
 	textbook: string;
 	publisher: string;
 	learningContent: string;
-	studyAmount: string;
+	studyChapters: string;
+	studyPages: string;
 	allocatedDuration: number | null; // Int (분 단위, 할당 시간)
 	dailyGoal: number | null; // Int (분 단위, 하루 목표 시간)
 	studyDate?: string[]; // 학습 날짜 배열 (YYYY-MM-DD 형식)
@@ -133,6 +138,10 @@ export const studyGoalApi = {
 			credentials: 'include',
 			body: JSON.stringify({
 				sessionId,
+				sessionName: goal.sessionName || '',
+				sessionGoal: goal.sessionGoal || '',
+				sessionStartDate: goal.sessionStartDate || '',
+				sessionEndDate: goal.sessionEndDate || '',
 				targetRank: goal.targetRank || '',
 				totalSubjectScore: goal.totalSubjectScore || '',
 				strategicSubjectScore: goal.strategicSubjectScore || ''
@@ -153,6 +162,10 @@ export function createDefaultStudyGoal(): StudyGoal {
 		id: uuidv4(),
 		sessionId: '',
 		userId: '',
+		sessionName: '',
+		sessionGoal: '',
+		sessionStartDate: '',
+		sessionEndDate: '',
 		targetRank: '',
 		totalSubjectScore: '',
 		strategicSubjectScore: '',
@@ -247,7 +260,8 @@ export function createDefaultSubjectStudy(): DailySubjectStudy {
 		textbook: '',
 		publisher: '',
 		learningContent: '',
-		studyAmount: '',
+		studyChapters: '',
+		studyPages: '',
 		allocatedDuration: null,
 		dailyGoal: null,
 		studyDate: [],

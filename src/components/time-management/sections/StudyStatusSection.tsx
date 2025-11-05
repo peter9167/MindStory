@@ -73,8 +73,7 @@ export default function StudyStatusSection({
 				const filtered = allSessions.filter(s => s.id !== sessionId);
 				setAvailableSessions(filtered);
 			} catch (error) {
-				console.error('세션 목록 조회 실패:', error);
-				toast.error('세션 목록 조회에 실패했습니다.');
+					toast.error('세션 목록 조회에 실패했습니다.');
 				setIsImportDialogOpen(false);
 			} finally {
 				setIsLoadingSessions(false);
@@ -115,7 +114,6 @@ export default function StudyStatusSection({
 			setIsImportDialogOpen(false);
 			setSelectedSessionId('');
 		} catch (error) {
-			console.error('세션 불러오기 실패:', error);
 			toast.error('세션 불러오기에 실패했습니다.');
 		} finally {
 			setIsImporting(false);

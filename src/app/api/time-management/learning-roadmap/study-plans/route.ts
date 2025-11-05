@@ -87,6 +87,16 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
 
     const validatedData = Array.isArray(data) ? data : [];
 
+    console.log(`[RoadmapOtherPlan 저장] 전체 데이터 수: ${validatedData.length}`);
+    if (validatedData.length > 0) {
+      console.log('[RoadmapOtherPlan 저장] 첫 번째 항목 예상시기:', {
+        startDate: validatedData[0]?.expectedPeriodStartDate,
+        startType: typeof validatedData[0]?.expectedPeriodStartDate,
+        endDate: validatedData[0]?.expectedPeriodEndDate,
+        endType: typeof validatedData[0]?.expectedPeriodEndDate
+      });
+    }
+
     // Upsert 패턴: 동시성 안전 + 클라이언트 UUID 사용
     await prisma.$transaction(async (tx) => {
       if (validatedData.length > 0) {
@@ -103,17 +113,38 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
         // 2. Upsert: 존재하면 UPDATE, 없으면 CREATE
         await Promise.all(
           validatedData.map((item: any) => {
-            // 날짜 안전 파싱 헬퍼
-            const safeParseDateOrNull = (dateStr: any): Date | null => {
-              if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
+            // 날짜 안전 파싱 헬퍼 - Date 객체와 문자열 모두 처리
+            const safeParseDateOrNull = (dateValue: any): Date | null => {
+              if (!dateValue) {
                 return null;
               }
-              try {
-                const parsed = parseDateString(dateStr);
-                return isNaN(parsed.getTime()) ? null : parsed;
-              } catch {
-                return null;
+
+              // Date 객체인 경우
+              if (dateValue instanceof Date) {
+                return isNaN(dateValue.getTime()) ? null : dateValue;
               }
+
+              // 문자열인 경우
+              if (typeof dateValue === 'string') {
+                const trimmed = dateValue.trim();
+                if (!trimmed) return null;
+
+                try {
+                  // ISO 8601 형식 처리 (예: "2025-01-15T00:00:00.000Z")
+                  if (trimmed.includes('T')) {
+                    const isoDate = new Date(trimmed);
+                    return isNaN(isoDate.getTime()) ? null : isoDate;
+                  }
+
+                  // YYYY-MM-DD 형식 처리
+                  const parsed = parseDateString(trimmed);
+                  return isNaN(parsed.getTime()) ? null : parsed;
+                } catch {
+                  return null;
+                }
+              }
+
+              return null;
             };
 
             return tx.roadmapOtherPlan.upsert({

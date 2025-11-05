@@ -109,6 +109,7 @@ export default function MonthlyCalendar({
 				plugins={[dayGridPlugin, listPlugin, interactionPlugin]}
 				initialView="dayGridMonth"
 				events={events}
+				eventOrder="order"
 				locale="ko"
 				dateClick={handleDateClick}
 				eventClick={handleEventClick}

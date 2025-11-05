@@ -61,6 +61,8 @@ model TimeManagementSession {
   userId                     String                      @map("user_id") @db.Uuid
   sessionName                String                      @map("session_name") @db.VarChar(200)
   description                String?
+  startDate                  DateTime?                   @map("start_date") @db.Date
+  endDate                    DateTime?                   @map("end_date") @db.Date
   currentStep                Int                         @default(1) @map("current_step")
   isCompleted                Boolean                     @default(false) @map("is_completed")
   disabledSections           Json?                       @map("disabled_sections")
@@ -377,6 +379,10 @@ model StudyGoal {
   id                    String                @id @default(uuid()) @db.Uuid
   sessionId             String                @map("session_id") @db.Uuid
   userId                String                @map("user_id") @db.Uuid
+  sessionName           String                @default("") @map("session_name") @db.VarChar(200)
+  sessionGoal           String                @default("") @map("session_goal") @db.VarChar(500)
+  sessionStartDate      String                @default("") @map("session_start_date") @db.VarChar(20)
+  sessionEndDate        String                @default("") @map("session_end_date") @db.VarChar(20)
   targetRank            String                @default("") @map("target_rank") @db.VarChar(100)
   totalSubjectScore     String                @default("") @map("total_subject_score") @db.VarChar(100)
   strategicSubjectScore String                @default("") @map("strategic_subject_score") @db.VarChar(100)
@@ -401,7 +407,8 @@ model DailySubjectStudy {
   textbook          String                @default("") @map("textbook")
   publisher         String                @default("") @map("publisher")
   learningContent   String                @default("") @map("learning_content")
-  studyAmount       String                @map("study_amount")
+  studyChapters     String                @default("") @map("study_chapters")
+  studyPages        String                @default("") @map("study_pages")
   allocatedDuration Int?                  @map("allocated_duration")
   dailyGoal         Int?                  @map("daily_goal")
   studyDate         Json?                 @map("study_date")
@@ -526,6 +533,7 @@ model DailyPlan {
   weeklyPlanId       String?                @map("weekly_plan_id") @db.Uuid
   subject            String                 @db.VarChar(100)
   textbook           String?                @db.VarChar(200)
+  publisher          String?                @db.VarChar(100)
   learningContent    String?                @map("learning_content")
   startTime          Int?                   @map("start_time")
   endTime            Int?                   @map("end_time")

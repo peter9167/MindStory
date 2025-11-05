@@ -69,6 +69,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         weeklyPlanId: item.id,
         subject: item.subject,
         textbook: item.textbook,
+        publisher: item.publisher,
         learningContent: item.learningContent,
         startTime: null,
         endTime: null,

@@ -236,21 +236,6 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
     const body = await request.json();
     const { sessionId, data } = body;
 
-    // 디버깅: 요청 데이터 로그
-    console.log('[Monthly Plans PUT] Request received:', {
-      sessionId,
-      dataCount: Array.isArray(data) ? data.length : 0,
-    });
-    if (Array.isArray(data)) {
-      data.forEach((item: any, index: number) => {
-        console.log(`[Monthly Plans PUT] Item ${index} (${item.id}):`, {
-          date: item.date,
-          dateType: typeof item.date,
-          hasSubjectContents: item.subjectContents?.length || 0,
-        });
-      });
-    }
-
     if (!sessionId) {
       return NextResponse.json(
         { success: false, message: 'sessionId가 필요합니다.' },

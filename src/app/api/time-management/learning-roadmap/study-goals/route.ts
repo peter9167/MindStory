@@ -56,7 +56,16 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { sessionId, targetRank, totalSubjectScore, strategicSubjectScore } = body;
+    const {
+      sessionId,
+      sessionName,
+      sessionGoal,
+      sessionStartDate,
+      sessionEndDate,
+      targetRank,
+      totalSubjectScore,
+      strategicSubjectScore
+    } = body;
 
     if (!sessionId) {
       return NextResponse.json(
@@ -80,6 +89,10 @@ export async function POST(request: NextRequest) {
       studyGoal = await prisma.studyGoal.update({
         where: { id: existingGoal.id },
         data: {
+          sessionName: sessionName || '',
+          sessionGoal: sessionGoal || '',
+          sessionStartDate: sessionStartDate || '',
+          sessionEndDate: sessionEndDate || '',
           targetRank: targetRank || '',
           totalSubjectScore: totalSubjectScore || '',
           strategicSubjectScore: strategicSubjectScore || ''
@@ -91,6 +104,10 @@ export async function POST(request: NextRequest) {
         data: {
           userId: authResult.user.id,
           sessionId,
+          sessionName: sessionName || '',
+          sessionGoal: sessionGoal || '',
+          sessionStartDate: sessionStartDate || '',
+          sessionEndDate: sessionEndDate || '',
           targetRank: targetRank || '',
           totalSubjectScore: totalSubjectScore || '',
           strategicSubjectScore: strategicSubjectScore || ''

@@ -110,7 +110,8 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 textbook: item.textbook?.trim() || '',
                 publisher: item.publisher?.trim() || '',
                 learningContent: item.learningContent?.trim() || '',
-                studyAmount: item.studyAmount?.trim() || '',
+                studyChapters: item.studyChapters?.trim() || '',
+                studyPages: item.studyPages?.trim() || '',
                 allocatedDuration: item.allocatedDuration ?? null,
                 dailyGoal: item.dailyGoal ?? null,
                 studyDate: item.studyDate || []
@@ -124,7 +125,8 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 textbook: item.textbook?.trim() || '',
                 publisher: item.publisher?.trim() || '',
                 learningContent: item.learningContent?.trim() || '',
-                studyAmount: item.studyAmount?.trim() || '',
+                studyChapters: item.studyChapters?.trim() || '',
+                studyPages: item.studyPages?.trim() || '',
                 allocatedDuration: item.allocatedDuration ?? null,
                 dailyGoal: item.dailyGoal ?? null,
                 studyDate: item.studyDate || []

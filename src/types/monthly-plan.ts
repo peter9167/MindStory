@@ -88,6 +88,7 @@ export interface DailyPlan {
 	weeklyPlanId?: string | null;
 	subject: string;
 	textbook?: string | null;
+	publisher?: string | null;
 	learningContent?: string | null;
 	startTime?: number | null; // 시작 시간 (자정부터 경과 분)
 	endTime?: number | null; // 종료 시간 (자정부터 경과 분)

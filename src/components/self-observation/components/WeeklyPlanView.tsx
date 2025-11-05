@@ -12,8 +12,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ChevronLeft, ChevronRight, Download, Loader2 } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { ChevronLeft, ChevronRight, Download, Loader2, Printer, FileDown } from 'lucide-react';
 import WeeklyPlanCard from './WeeklyPlanCard';
+import WeeklyPlanPrintTable from './WeeklyPlanPrintTable';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { toast } from 'sonner';
@@ -23,6 +32,8 @@ import {
   createDefaultWeeklyPlan,
   validateWeeklyPlans,
 } from '@/lib/api/weekly-plans';
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 
 interface WeeklyPlanViewProps {
   weekStartDate: string; // YYYY-MM-DD
@@ -53,6 +64,10 @@ export default function WeeklyPlanView({
   const [showCopyModal, setShowCopyModal] = useState(false);
   const [copiedCount, setCopiedCount] = useState(0);
   const [copySource, setCopySource] = useState<'monthly' | 'roadmap'>('monthly');
+
+  // 프린트 모달 상태
+  const [showPrintModal, setShowPrintModal] = useState(false);
+  const [isPdfGenerating, setIsPdfGenerating] = useState(false);
 
   // WeeklyPlan 핸들러
   const weeklyPlanHandler = useAutoSave<WeeklyPlan>({
@@ -192,6 +207,65 @@ export default function WeeklyPlanView({
     }
   }, [sessionId, weekStartDate, weekEndDate, weeklyPlanHandler, copySource]);
 
+  // 프린트 핸들러
+  const handlePrint = useCallback(() => {
+    if (weeklyPlanHandler.data.length === 0) {
+      toast.error('프린트할 주간 계획이 없습니다.');
+      return;
+    }
+    setShowPrintModal(true);
+  }, [weeklyPlanHandler.data]);
+
+  // 직접 프린트 핸들러
+  const handleDirectPrint = useCallback(() => {
+    window.print();
+  }, []);
+
+  // PDF 다운로드 핸들러
+  const handleDownloadPdf = useCallback(async () => {
+    setIsPdfGenerating(true);
+    try {
+      const element = document.getElementById('weekly-plan-print-area');
+      if (!element) {
+        throw new Error('프린트 영역을 찾을 수 없습니다.');
+      }
+
+      // html2canvas로 캡처
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+      });
+
+      // PDF 생성 (A4 가로)
+      const pdf = new jsPDF({
+        orientation: 'landscape',
+        unit: 'mm',
+        format: 'a4',
+      });
+
+      const imgWidth = 297; // A4 가로 너비 (mm)
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+      const imgData = canvas.toDataURL('image/png');
+      pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+
+      // 파일명 생성
+      const start = new Date(weekStartDate);
+      const month = start.getMonth() + 1;
+      const weekNumber = Math.floor((start.getDate() - 1) / 7) + 1;
+      const filename = `주간계획_${month}월${weekNumber}주_${weekStartDate}.pdf`;
+
+      pdf.save(filename);
+      toast.success('PDF 다운로드가 완료되었습니다.');
+    } catch (error: any) {
+      toast.error('PDF 생성에 실패했습니다: ' + error.message);
+    } finally {
+      setIsPdfGenerating(false);
+    }
+  }, [weekStartDate]);
+
   return (
     <>
       <div className="space-y-4">
@@ -216,6 +290,14 @@ export default function WeeklyPlanView({
                   <span className="sm:hidden">월간</span>
                 </>
               )}
+            </Button>
+            <Button
+              onClick={handlePrint}
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              <Printer className="h-4 w-4" />
+              <span className="hidden sm:inline">프린트</span>
             </Button>
           </div>
         )}
@@ -328,6 +410,57 @@ export default function WeeklyPlanView({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* 프린트 미리보기 모달 */}
+      <Dialog open={showPrintModal} onOpenChange={setShowPrintModal}>
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>주간 계획 프린트 미리보기</DialogTitle>
+            <DialogDescription>
+              프린트하거나 PDF로 다운로드할 수 있습니다.
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* 프린트용 표 */}
+          <div className="border rounded-lg p-4 bg-white">
+            <WeeklyPlanPrintTable
+              weeklyPlans={weeklyPlanHandler.data}
+              weekStartDate={weekStartDate}
+              weekEndDate={weekEndDate}
+            />
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setShowPrintModal(false)}>
+              닫기
+            </Button>
+            <Button
+              onClick={handleDownloadPdf}
+              disabled={isPdfGenerating}
+              className="flex items-center gap-2"
+            >
+              {isPdfGenerating ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  생성 중...
+                </>
+              ) : (
+                <>
+                  <FileDown className="h-4 w-4" />
+                  PDF 다운로드
+                </>
+              )}
+            </Button>
+            <Button
+              onClick={handleDirectPrint}
+              className="bg-secondary-600 hover:bg-secondary-700 flex items-center gap-2"
+            >
+              <Printer className="h-4 w-4" />
+              프린트
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

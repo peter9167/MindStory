@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { SubjectSelect } from '@/components/ui/subject-select';
 import {
   Table,
   TableBody,
@@ -264,10 +265,10 @@ export function SchoolTimetableSection({
                 {DAYS_OF_WEEK.map((day) => (
                   <TableCell key={day} className="p-2">
                     {isEditMode ? (
-                      <Input
+                      <SubjectSelect
                         value={timetable.schedule[day][index] || ''}
-                        onChange={(e) =>
-                          handleSubjectChange(day, index, e.target.value)
+                        onChange={(value) =>
+                          handleSubjectChange(day, index, value)
                         }
                         placeholder="과목명"
                         className="text-center"
@@ -297,10 +298,10 @@ export function SchoolTimetableSection({
                 <div key={index} className="flex items-center gap-2">
                   <Label className="w-16 text-sm">{index + 1}교시:</Label>
                   {isEditMode ? (
-                    <Input
+                    <SubjectSelect
                       value={timetable.schedule[day][index] || ''}
-                      onChange={(e) =>
-                        handleSubjectChange(day, index, e.target.value)
+                      onChange={(value) =>
+                        handleSubjectChange(day, index, value)
                       }
                       placeholder="과목명"
                       className="flex-1"

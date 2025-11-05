@@ -312,7 +312,8 @@ export default function MonthlyPlanning({
 							subjectCount: group.subjects.length,
 							averageAttitudeScore: group.averageScore,
 							eventType: 'subjects',
-							targetDate: dateStr
+							targetDate: dateStr,
+							order: 1
 						},
 					});
 				}
@@ -340,7 +341,8 @@ export default function MonthlyPlanning({
 							monthlyPlanId: group.monthlyPlanId,
 							todoCount: group.todos.length,
 							eventType: 'todo',
-							targetDate: dateStr
+							targetDate: dateStr,
+							order: 2
 						},
 					});
 				}

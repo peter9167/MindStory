@@ -2,8 +2,10 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import SimpleTimeSelector from '@/components/ui/simple-time-selector';
+import { StartTimeSelector } from '@/components/ui/start-time-selector';
+import { EndTimeSelector } from '@/components/ui/end-time-selector';
 import { Input } from '@/components/ui/input';
+import { SubjectSelect } from '@/components/ui/subject-select';
 import {
 	Select,
 	SelectContent,
@@ -19,7 +21,6 @@ import {
 	TableHeader,
 	TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { formatMinutesToTimeString } from '@/lib/time-utils';
 import type { DailyPlan } from '@/types/monthly-plan';
 import { FileText, Plus, Trash2, GripVertical, Download, Loader2 } from 'lucide-react';
@@ -86,68 +87,98 @@ function DraggableDailyPlanRow({
 			{/* 과목 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
-					<Input
+					<SubjectSelect
 						value={plan.subject}
-						onChange={(e) => onUpdatePlan(plan.id, 'subject', e.target.value)}
+						onChange={(value) => onUpdatePlan(plan.id, 'subject', value)}
 						placeholder="과목"
-						className="min-w-[100px] text-center"
+						className="min-w-[50px] text-center"
 					/>
 				) : (
 					<span className="text-center">{plan.subject}</span>
 				)}
 			</TableCell>
 
-			{/* 교재명(출판사) */}
+			{/* 교재명 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
 					<Input
 						value={plan.textbook || ''}
 						onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
-						placeholder="교재명(출판사)"
-						className="min-w-[120px] text-center"
+						placeholder="교재명"
+						className="min-w-[50px] text-center"
 					/>
 				) : (
 					<span className="text-center">{plan.textbook || '-'}</span>
 				)}
 			</TableCell>
 
+			{/* 출판사 */}
+			<TableCell className="text-center">
+				{isEditMode ? (
+					<Input
+						value={plan.publisher || ''}
+						onChange={(e) => onUpdatePlan(plan.id, 'publisher', e.target.value)}
+						placeholder="출판사"
+						className="min-w-[50px] text-center"
+					/>
+				) : (
+					<span className="text-center">{plan.publisher || '-'}</span>
+				)}
+			</TableCell>
+
 			{/* 학습내용 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
-					<Textarea
+					<Input
 						value={plan.learningContent || ''}
 						onChange={(e) =>
 							onUpdatePlan(plan.id, 'learningContent', e.target.value)
 						}
 						placeholder="학습내용"
-						className="min-w-[150px] min-h-[100px] resize-none text-center"
+						className="min-w-[150px] text-center"
 					/>
 				) : (
-					<span className="whitespace-pre-wrap text-center">{plan.learningContent || '-'}</span>
+					<span className="text-center">{plan.learningContent || '-'}</span>
 				)}
 			</TableCell>
 
-			{/* 학습 시간 */}
+			{/* 시작시간 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
 					<div className="flex justify-center">
-						<SimpleTimeSelector
-							startTime={plan.startTime ?? null}
-							endTime={plan.endTime ?? null}
-							onStartTimeChange={(time) => onUpdatePlan(plan.id, 'startTime', time)}
-							onEndTimeChange={(time) => onUpdatePlan(plan.id, 'endTime', time)}
+						<StartTimeSelector
+							time={plan.startTime ?? null}
+							onChange={(time) => onUpdatePlan(plan.id, 'startTime', time)}
 						/>
 					</div>
 				) : (
 					<div className="text-center text-sm">
-						{plan.startTime !== null && plan.endTime !== null
-							? `${formatMinutesToTimeString(plan.startTime)} ~ ${formatMinutesToTimeString(plan.endTime)}`
+						{plan.startTime !== null
+							? formatMinutesToTimeString(plan.startTime)
 							: '-'}
 					</div>
 				)}
 			</TableCell>
 
-			{/* 숫자 */}
+			{/* 끝시간 */}
+			<TableCell className="text-center">
+				{isEditMode ? (
+					<div className="flex justify-center">
+						<EndTimeSelector
+							time={plan.endTime ?? null}
+							onChange={(time) => onUpdatePlan(plan.id, 'endTime', time)}
+						/>
+					</div>
+				) : (
+					<div className="text-center text-sm">
+						{plan.endTime !== null
+							? formatMinutesToTimeString(plan.endTime)
+							: '-'}
+					</div>
+				)}
+			</TableCell>
+
+			{/* 성취 만족도 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
 					<div className="flex justify-center">
@@ -159,7 +190,7 @@ function DraggableDailyPlanRow({
 								<SelectValue placeholder="-" />
 							</SelectTrigger>
 							<SelectContent>
-								{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((score) => (
+								{[1, 2, 3, 4, 5].map((score) => (
 									<SelectItem key={score} value={score.toString()}>
 										{score}
 									</SelectItem>
@@ -182,7 +213,7 @@ function DraggableDailyPlanRow({
 					onClick={() => onOpenDetail(plan)}
 					className="text-primary-600 hover:text-primary-700 hover:bg-primary-50"
 				>
-					<FileText className="h-4 w-4" />
+					<FileText className="h-5 w-5" />
 				</Button>
 			</TableCell>
 
@@ -193,7 +224,7 @@ function DraggableDailyPlanRow({
 						variant="ghost"
 						size="sm"
 						onClick={() => onRemovePlan(plan.id)}
-						className="text-red-600 hover:text-red-700 hover:bg-red-50"
+						className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50"
 					>
 						<Trash2 className="h-4 w-4" />
 					</Button>
@@ -270,8 +301,8 @@ export default function DailyPlanCard({
 	};
 
 	return (
-		<Card className="mb-4">
-			<CardHeader className="pb-3">
+		<Card className="mb-2">
+			<CardHeader className="pb-2">
 				<div className="flex items-center justify-between">
 					<CardTitle className="text-base sm:text-lg">
 						📆 {formatDate(date)} ({dayOfWeek})
@@ -367,11 +398,13 @@ export default function DailyPlanCard({
 										<TableRow>
 											{isEditMode && <TableHead className="w-12" />}
 											<TableHead className="text-center w-[50px]">순서</TableHead>
-											<TableHead className="text-center min-w-[100px]">과목</TableHead>
-											<TableHead className="text-center min-w-[120px]">교재명(출판사)</TableHead>
+											<TableHead className="text-center min-w-[50px]">과목</TableHead>
+											<TableHead className="text-center min-w-[50px]">교재명</TableHead>
+											<TableHead className="text-center min-w-[50px]">출판사</TableHead>
 											<TableHead className="text-center min-w-[150px]">학습내용</TableHead>
-											<TableHead className="text-center min-w-[200px]">학습 시간</TableHead>
-											<TableHead className="text-center w-[80px]">숫자</TableHead>
+											<TableHead className="text-center min-w-[100px]">시작시간</TableHead>
+											<TableHead className="text-center min-w-[100px]">끝시간</TableHead>
+											<TableHead className="text-center w-[100px]">성취 만족도</TableHead>
 											<TableHead className="text-center w-[70px]">상세</TableHead>
 											{isEditMode && <TableHead className="text-center w-[50px]">작업</TableHead>}
 										</TableRow>
@@ -399,31 +432,31 @@ export default function DailyPlanCard({
 						</div>
 
 						{/* 모바일 카드 뷰 */}
-						<div className="md:hidden space-y-4">
+						<div className="md:hidden space-y-2">
 							{dailyPlans.map((plan, index) => (
-								<Card key={plan.id} className="p-4">
-									<div className="flex items-center justify-between mb-3">
+								<Card key={plan.id} className="p-3">
+									<div className="flex items-center justify-between mb-2">
 										<div className="text-sm font-semibold">과목 {index + 1}</div>
 										{isEditMode && (
 											<Button
 												variant="ghost"
 												size="sm"
 												onClick={() => onRemovePlan(plan.id)}
-												className="text-red-600"
+												className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50"
 											>
 												<Trash2 className="h-4 w-4" />
 											</Button>
 										)}
 									</div>
 
-									<div className="space-y-3">
+									<div className="space-y-2">
 										{/* 과목 */}
 										<div>
 											<label className="text-xs text-gray-600 block mb-1">과목</label>
 											{isEditMode ? (
-												<Input
+												<SubjectSelect
 													value={plan.subject}
-													onChange={(e) => onUpdatePlan(plan.id, 'subject', e.target.value)}
+													onChange={(value) => onUpdatePlan(plan.id, 'subject', value)}
 													placeholder="과목"
 												/>
 											) : (
@@ -431,17 +464,31 @@ export default function DailyPlanCard({
 											)}
 										</div>
 
-										{/* 교재명(출판사) */}
+										{/* 교재명 */}
 										<div>
-											<label className="text-xs text-gray-600 block mb-1">교재명(출판사)</label>
+											<label className="text-xs text-gray-600 block mb-1">교재명</label>
 											{isEditMode ? (
 												<Input
 													value={plan.textbook || ''}
 													onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
-													placeholder="교재명(출판사)"
+													placeholder="교재명"
 												/>
 											) : (
 												<div className="text-sm">{plan.textbook || '-'}</div>
+											)}
+										</div>
+
+										{/* 출판사 */}
+										<div>
+											<label className="text-xs text-gray-600 block mb-1">출판사</label>
+											{isEditMode ? (
+												<Input
+													value={plan.publisher || ''}
+													onChange={(e) => onUpdatePlan(plan.id, 'publisher', e.target.value)}
+													placeholder="출판사"
+												/>
+											) : (
+												<div className="text-sm">{plan.publisher || '-'}</div>
 											)}
 										</div>
 
@@ -449,41 +496,55 @@ export default function DailyPlanCard({
 										<div>
 											<label className="text-xs text-gray-600 block mb-1">학습내용</label>
 											{isEditMode ? (
-												<Textarea
+												<Input
 													value={plan.learningContent || ''}
 													onChange={(e) =>
 														onUpdatePlan(plan.id, 'learningContent', e.target.value)
 													}
 													placeholder="학습내용"
-													className="min-h-[100px] resize-none"
 												/>
 											) : (
-												<div className="text-sm whitespace-pre-wrap">{plan.learningContent || '-'}</div>
+												<div className="text-sm">{plan.learningContent || '-'}</div>
 											)}
 										</div>
 
-										{/* 학습 시간 */}
+										{/* 시작시간 */}
 										<div>
-											<label className="text-xs text-gray-600 block mb-1">학습 시간</label>
+											<label className="text-xs text-gray-600 block mb-1">시작시간</label>
 											{isEditMode ? (
-												<SimpleTimeSelector
-													startTime={plan.startTime ?? null}
-													endTime={plan.endTime ?? null}
-													onStartTimeChange={(time) => onUpdatePlan(plan.id, 'startTime', time)}
-													onEndTimeChange={(time) => onUpdatePlan(plan.id, 'endTime', time)}
+												<StartTimeSelector
+													time={plan.startTime ?? null}
+													onChange={(time) => onUpdatePlan(plan.id, 'startTime', time)}
 												/>
 											) : (
 												<div className="text-sm">
-													{plan.startTime !== null && plan.endTime !== null
-														? `${formatMinutesToTimeString(plan.startTime)} ~ ${formatMinutesToTimeString(plan.endTime)}`
+													{plan.startTime !== null
+														? formatMinutesToTimeString(plan.startTime)
 														: '-'}
 												</div>
 											)}
 										</div>
 
-										{/* 숫자 */}
+										{/* 끝시간 */}
 										<div>
-											<label className="text-xs text-gray-600 block mb-1">숫자</label>
+											<label className="text-xs text-gray-600 block mb-1">끝시간</label>
+											{isEditMode ? (
+												<EndTimeSelector
+													time={plan.endTime ?? null}
+													onChange={(time) => onUpdatePlan(plan.id, 'endTime', time)}
+												/>
+											) : (
+												<div className="text-sm">
+													{plan.endTime !== null
+														? formatMinutesToTimeString(plan.endTime)
+														: '-'}
+												</div>
+											)}
+										</div>
+
+										{/* 성취 만족도 */}
+										<div>
+											<label className="text-xs text-gray-600 block mb-1">성취 만족도</label>
 											{isEditMode ? (
 												<Select
 													value={plan.numberScore?.toString() || ''}
@@ -493,7 +554,7 @@ export default function DailyPlanCard({
 														<SelectValue placeholder="-" />
 													</SelectTrigger>
 													<SelectContent>
-														{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((score) => (
+														{[1, 2, 3, 4, 5].map((score) => (
 															<SelectItem key={score} value={score.toString()}>
 																{score}
 															</SelectItem>
@@ -513,7 +574,7 @@ export default function DailyPlanCard({
 												onClick={() => onOpenDetail(plan)}
 												className="w-full"
 											>
-												<FileText className="h-4 w-4 mr-2" />
+												<FileText className="h-5 w-5 mr-2" />
 												상세보기
 											</Button>
 										</div>
@@ -523,7 +584,7 @@ export default function DailyPlanCard({
 						</div>
 					</>
 				) : (
-					<div className="text-center py-8 text-gray-500">
+					<div className="text-center py-4 text-gray-500">
 						<p className="text-sm">과목이 없습니다.</p>
 						{isEditMode && <p className="text-xs mt-1">과목 추가 버튼을 클릭하세요.</p>}
 					</div>

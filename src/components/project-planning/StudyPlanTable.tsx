@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { parseMinutesToDate } from '@/lib/time-utils';
 import { CheckCircle, Trash2 } from 'lucide-react';
+import { SubjectSelect } from '@/components/ui/subject-select';
 
 /**
  * 학습 계획 데이터 구조
@@ -50,9 +51,9 @@ function PlanRow({
 			{/* 과목 */}
 			<td className="px-2 py-3 text-center w-[100px]">
 				{isEditMode ? (
-					<Input
+					<SubjectSelect
 						value={plan.subject}
-						onChange={(e) => onUpdate(plan.id, { subject: e.target.value })}
+						onChange={(value) => onUpdate(plan.id, { subject: value })}
 						className="w-full text-center"
 						placeholder="과목"
 					/>
@@ -267,9 +268,9 @@ export default function StudyPlanTable({
 									과목 <span className="text-red-500">*</span>
 								</Label>
 								{isEditMode ? (
-									<Input
+									<SubjectSelect
 										value={plan.subject}
-										onChange={(e) => onUpdate(plan.id, { subject: e.target.value })}
+										onChange={(value) => onUpdate(plan.id, { subject: value })}
 										className="text-sm"
 										placeholder="과목"
 									/>

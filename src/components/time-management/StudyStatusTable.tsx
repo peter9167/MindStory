@@ -11,6 +11,7 @@ import {
 	SelectTrigger,
 	SelectValue
 } from '@/components/ui/select';
+import { SubjectSelect } from '@/components/ui/subject-select';
 import {
 	Table,
 	TableBody,
@@ -140,9 +141,9 @@ export default function StudyStatusTable({
 										{/* 과목 */}
 										<TableCell className="text-center px-2">
 											{isEditMode ? (
-												<Input
+												<SubjectSelect
 													value={item.subject}
-													onChange={(e) => handleEditChange(item.id, 'subject', e.target.value)}
+													onChange={(value) => handleEditChange(item.id, 'subject', value)}
 													className="w-full max-w-[80px] text-sm text-center"
 													placeholder="과목"
 												/>
@@ -351,9 +352,9 @@ export default function StudyStatusTable({
 										과목 <span className="text-red-500">*</span>
 									</Label>
 									{isEditMode ? (
-										<Input
+										<SubjectSelect
 											value={item.subject}
-											onChange={(e) => handleEditChange(item.id, 'subject', e.target.value)}
+											onChange={(value) => handleEditChange(item.id, 'subject', value)}
 											className="w-14 text-sm"
 											placeholder="과목"
 										/>

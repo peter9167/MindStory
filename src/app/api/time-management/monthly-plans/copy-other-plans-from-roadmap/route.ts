@@ -38,6 +38,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       }
     });
 
+    console.log(`[할일 복사] 전체 할일 수: ${roadmapOtherPlans.length}`);
+    console.log(`[할일 복사] 예상 기간이 설정된 할일 수: ${roadmapOtherPlans.filter(p => p.expectedPeriodStartDate && p.expectedPeriodEndDate).length}`);
+
     if (roadmapOtherPlans.length === 0) {
       return NextResponse.json({
         success: true,
@@ -46,24 +49,38 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       });
     }
 
-    // 2. studyDate 배열을 flatten하여 날짜별로 그룹화 (현재 월 필터링 적용)
+    // 2. expectedPeriodStartDate와 expectedPeriodEndDate를 사용하여 날짜별로 그룹화 (현재 월 필터링 적용)
     const plansByDate = roadmapOtherPlans.reduce((acc, plan) => {
-      // studyDate는 string[] 형식
-      if (!plan.studyDate || !Array.isArray(plan.studyDate)) {
+      // 날짜 범위가 없는 경우 스킵
+      if (!plan.expectedPeriodStartDate || !plan.expectedPeriodEndDate) {
         return acc;
       }
 
-      plan.studyDate.forEach((dateStr: string) => {
+      // 시작일과 종료일 사이의 모든 날짜 생성
+      const startDate = new Date(plan.expectedPeriodStartDate);
+      const endDate = new Date(plan.expectedPeriodEndDate);
+
+      const currentDate = new Date(startDate);
+      while (currentDate <= endDate) {
+        // 타임존 이슈 방지: 로컬 날짜를 YYYY-MM-DD 형식으로 직접 변환
+        const year = currentDate.getFullYear();
+        const month_num = String(currentDate.getMonth() + 1).padStart(2, '0');
+        const day = String(currentDate.getDate()).padStart(2, '0');
+        const dateStr = `${year}-${month_num}-${day}`;
+
         // month 필터링: 예) month="2025-11"이면 "2025-11-XX" 날짜만 필터링
         if (month && !dateStr.startsWith(month)) {
-          return;
+          currentDate.setDate(currentDate.getDate() + 1);
+          continue;
         }
 
         if (!acc[dateStr]) {
           acc[dateStr] = [];
         }
         acc[dateStr].push(plan);
-      });
+
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
 
       return acc;
     }, {} as Record<string, typeof roadmapOtherPlans>);
