@@ -1,12 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { dailyPlanApi } from '@/lib/api/daily-plans';
 import { weeklyPlanApi } from '@/lib/api/weekly-plans';
 import { DailyPlan, WeeklyPlan } from '@/types/monthly-plan';
 
-export default function WeeklyContentPrintPage() {
+function WeeklyContentPrintPageContent() {
 	const searchParams = useSearchParams();
 	const sessionId = searchParams.get('sessionId') || '';
 	const weekStartDateParam = searchParams.get('weekStartDate') || '2025-11-03';
@@ -495,5 +495,13 @@ export default function WeeklyContentPrintPage() {
 				})}
 			</div>
 		</div>
+	);
+}
+
+export default function WeeklyContentPrintPage() {
+	return (
+		<Suspense fallback={<div>Loading...</div>}>
+			<WeeklyContentPrintPageContent />
+		</Suspense>
 	);
 }
