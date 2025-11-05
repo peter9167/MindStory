@@ -369,18 +369,26 @@ export default function MonthlyPlanning({
 	};
 
 	/**
-	 * 이전 주로 이동 (7일 단위)
+	 * 이전 주로 이동 (같은 달 내에서만)
 	 */
 	const handlePrevWeek = () => {
 		const start = dayjs(selectedWeekStart);
+		const currentMonth = start.month();
+		const currentYear = start.year();
 
 		// 이전 주의 마지막 날
 		const prevWeekEnd = start.subtract(1, 'day');
 
-		// 이전 주의 시작일 계산 (7일 단위)
+		// 달이 바뀌면 주간 선택 화면으로 돌아가기
+		if (prevWeekEnd.month() !== currentMonth || prevWeekEnd.year() !== currentYear) {
+			setIsWeeklyViewOpen(false);
+			return;
+		}
+
+		// 이전 주의 시작일 계산 (월의 1일 기준 7일 단위)
 		const prevWeekEndDay = prevWeekEnd.date();
-		const weekNumber = Math.floor((prevWeekEndDay - 1) / 7) + 1;
-		const prevWeekStartDay = (weekNumber - 1) * 7 + 1;
+		const weekNumber = Math.floor((prevWeekEndDay - 1) / 7);
+		const prevWeekStartDay = weekNumber * 7 + 1;
 
 		const prevWeekStart = prevWeekEnd.date(prevWeekStartDay);
 
@@ -389,22 +397,29 @@ export default function MonthlyPlanning({
 	};
 
 	/**
-	 * 다음 주로 이동 (7일 단위)
+	 * 다음 주로 이동 (같은 달 내에서만)
 	 */
 	const handleNextWeek = () => {
 		const end = dayjs(selectedWeekEnd);
+		const currentMonth = end.month();
+		const currentYear = end.year();
+		const daysInMonth = end.daysInMonth();
 
 		// 다음 주의 첫 날
 		const nextWeekStart = end.add(1, 'day');
 
-		// 다음 주의 마지막 날 (7일 또는 월말까지)
-		let nextWeekEnd = nextWeekStart.add(6, 'day');
-
-		// 월 범위 체크
-		const lastDayOfMonth = nextWeekStart.endOf('month');
-		if (nextWeekEnd.isAfter(lastDayOfMonth)) {
-			nextWeekEnd = lastDayOfMonth;
+		// 달이 바뀌거나 월말을 넘으면 주간 선택 화면으로 돌아가기
+		if (nextWeekStart.month() !== currentMonth || nextWeekStart.year() !== currentYear) {
+			setIsWeeklyViewOpen(false);
+			return;
 		}
+
+		// 다음 주의 마지막 날 (7일 또는 월말까지)
+		const nextWeekStartDay = nextWeekStart.date();
+		const weekNumber = Math.floor((nextWeekStartDay - 1) / 7);
+		const nextWeekEndDay = Math.min(weekNumber * 7 + 7, daysInMonth);
+
+		const nextWeekEnd = nextWeekStart.date(nextWeekEndDay);
 
 		setSelectedWeekStart(nextWeekStart.format('YYYY-MM-DD'));
 		setSelectedWeekEnd(nextWeekEnd.format('YYYY-MM-DD'));
@@ -430,19 +445,18 @@ export default function MonthlyPlanning({
 	 */
 	const handleNavigateToWeeklyFromDaily = () => {
 		const currentDate = dayjs(selectedDailyDate);
+		const day = currentDate.date(); // 1-31
+		const daysInMonth = currentDate.daysInMonth();
 
-		// 해당 날짜가 속한 주의 일요일을 찾기
-		const dayOfWeek = currentDate.day(); // 0(일요일) ~ 6(토요일)
-		const weekStart = currentDate.subtract(dayOfWeek, 'day');
+		// 월의 1일부터 7일 단위로 주차 계산
+		// 1-7일 → 1주차, 8-14일 → 2주차, ...
+		const weekNumber = Math.floor((day - 1) / 7);
+		const weekStartDay = weekNumber * 7 + 1;
+		const weekEndDay = Math.min(weekStartDay + 6, daysInMonth);
 
-		// 주의 마지막 날 (토요일) 계산
-		let weekEnd = weekStart.add(6, 'day');
-
-		// 월 범위 체크
-		const lastDayOfMonth = currentDate.endOf('month');
-		if (weekEnd.isAfter(lastDayOfMonth)) {
-			weekEnd = lastDayOfMonth;
-		}
+		// 주간 시작일과 종료일 생성 (같은 월 내에서만)
+		const weekStart = currentDate.date(weekStartDay);
+		const weekEnd = currentDate.date(weekEndDay);
 
 		setSelectedWeekStart(weekStart.format('YYYY-MM-DD'));
 		setSelectedWeekEnd(weekEnd.format('YYYY-MM-DD'));

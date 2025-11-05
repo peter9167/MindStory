@@ -12,17 +12,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { ChevronLeft, ChevronRight, Download, Loader2, Printer, FileDown } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Loader2, Printer } from 'lucide-react';
 import WeeklyPlanCard from './WeeklyPlanCard';
-import WeeklyPlanPrintTable from './WeeklyPlanPrintTable';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { toast } from 'sonner';
@@ -32,8 +23,6 @@ import {
   createDefaultWeeklyPlan,
   validateWeeklyPlans,
 } from '@/lib/api/weekly-plans';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 
 interface WeeklyPlanViewProps {
   weekStartDate: string; // YYYY-MM-DD
@@ -65,9 +54,8 @@ export default function WeeklyPlanView({
   const [copiedCount, setCopiedCount] = useState(0);
   const [copySource, setCopySource] = useState<'monthly' | 'roadmap'>('monthly');
 
-  // 프린트 모달 상태
-  const [showPrintModal, setShowPrintModal] = useState(false);
-  const [isPdfGenerating, setIsPdfGenerating] = useState(false);
+  // 프린트 선택 모달 상태
+  const [showPrintSelectModal, setShowPrintSelectModal] = useState(false);
 
   // WeeklyPlan 핸들러
   const weeklyPlanHandler = useAutoSave<WeeklyPlan>({
@@ -207,66 +195,23 @@ export default function WeeklyPlanView({
     }
   }, [sessionId, weekStartDate, weekEndDate, weeklyPlanHandler, copySource]);
 
-  // 프린트 핸들러 (v2 페이지로 이동)
+  // 프린트 버튼 클릭 핸들러 (선택 모달 표시)
   const handlePrint = useCallback(() => {
     if (weeklyPlanHandler.data.length === 0) {
       toast.error('프린트할 주간 계획이 없습니다.');
       return;
     }
-    // 새 탭에서 v2 print 페이지 열기
-    const url = `/test-print-my-v2?sessionId=${sessionId}&weekStartDate=${weekStartDate}`;
+    setShowPrintSelectModal(true);
+  }, [weeklyPlanHandler.data]);
+
+  // 프린트 버전 선택 핸들러
+  const handleSelectPrintVersion = useCallback((version: 'section' | 'content') => {
+    const url = version === 'section'
+      ? `/print/weekly-section?sessionId=${sessionId}&weekStartDate=${weekStartDate}`
+      : `/print/weekly-content?sessionId=${sessionId}&weekStartDate=${weekStartDate}`;
     window.open(url, '_blank');
-  }, [weeklyPlanHandler.data, sessionId, weekStartDate]);
-
-  // 직접 프린트 핸들러
-  const handleDirectPrint = useCallback(() => {
-    window.print();
-  }, []);
-
-  // PDF 다운로드 핸들러
-  const handleDownloadPdf = useCallback(async () => {
-    setIsPdfGenerating(true);
-    try {
-      const element = document.getElementById('weekly-plan-print-area');
-      if (!element) {
-        throw new Error('프린트 영역을 찾을 수 없습니다.');
-      }
-
-      // html2canvas로 캡처
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff',
-      });
-
-      // PDF 생성 (A4 가로)
-      const pdf = new jsPDF({
-        orientation: 'landscape',
-        unit: 'mm',
-        format: 'a4',
-      });
-
-      const imgWidth = 297; // A4 가로 너비 (mm)
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-      const imgData = canvas.toDataURL('image/png');
-      pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
-
-      // 파일명 생성
-      const start = new Date(weekStartDate);
-      const month = start.getMonth() + 1;
-      const weekNumber = Math.floor((start.getDate() - 1) / 7) + 1;
-      const filename = `주간계획_${month}월${weekNumber}주_${weekStartDate}.pdf`;
-
-      pdf.save(filename);
-      toast.success('PDF 다운로드가 완료되었습니다.');
-    } catch (error: any) {
-      toast.error('PDF 생성에 실패했습니다: ' + error.message);
-    } finally {
-      setIsPdfGenerating(false);
-    }
-  }, [weekStartDate]);
+    setShowPrintSelectModal(false);
+  }, [sessionId, weekStartDate]);
 
   return (
     <>
@@ -293,16 +238,14 @@ export default function WeeklyPlanView({
                 </>
               )}
             </Button>
-            {false && (
-              <Button
-                onClick={handlePrint}
-                size="sm"
-                className="flex items-center gap-2"
-              >
-                <Printer className="h-4 w-4" />
-                <span className="hidden sm:inline">프린트</span>
-              </Button>
-            )}
+            <Button
+              onClick={handlePrint}
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              <Printer className="h-4 w-4" />
+              <span className="hidden sm:inline">프린트</span>
+            </Button>
           </div>
         )}
 
@@ -415,56 +358,49 @@ export default function WeeklyPlanView({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* 프린트 미리보기 모달 */}
-      <Dialog open={showPrintModal} onOpenChange={setShowPrintModal}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>주간 계획 프린트 미리보기</DialogTitle>
-            <DialogDescription>
-              프린트하거나 PDF로 다운로드할 수 있습니다.
-            </DialogDescription>
-          </DialogHeader>
+      {/* 프린트 버전 선택 모달 */}
+      <AlertDialog open={showPrintSelectModal} onOpenChange={setShowPrintSelectModal}>
+        <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-secondary-600">
+              프린트 버전 선택
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              출력할 주간 계획 형식을 선택해주세요
+            </AlertDialogDescription>
+          </AlertDialogHeader>
 
-          {/* 프린트용 표 */}
-          <div className="border rounded-lg p-4 bg-white">
-            <WeeklyPlanPrintTable
-              weeklyPlans={weeklyPlanHandler.data}
-              weekStartDate={weekStartDate}
-              weekEndDate={weekEndDate}
-            />
+          <div className="space-y-4 px-6 pb-2">
+            <button
+              onClick={() => handleSelectPrintVersion('section')}
+              className="w-full p-4 border-2 border-primary-600 rounded-lg hover:bg-primary-50 transition-colors text-left"
+            >
+              <div className="font-semibold text-primary-700 mb-1">
+                📚 단원/쪽 포함 버전
+              </div>
+              <div className="text-sm text-gray-600">
+                단원과 쪽 정보를 포함한 상세 계획표
+              </div>
+            </button>
+
+            <button
+              onClick={() => handleSelectPrintVersion('content')}
+              className="w-full p-4 border-2 border-primary-600 rounded-lg hover:bg-primary-50 transition-colors text-left"
+            >
+              <div className="font-semibold text-primary-700 mb-1">
+                📝 학습내용 버전
+              </div>
+              <div className="text-sm text-gray-600">
+                학습내용을 중심으로 한 간결한 계획표
+              </div>
+            </button>
           </div>
 
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setShowPrintModal(false)}>
-              닫기
-            </Button>
-            <Button
-              onClick={handleDownloadPdf}
-              disabled={isPdfGenerating}
-              className="flex items-center gap-2"
-            >
-              {isPdfGenerating ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  생성 중...
-                </>
-              ) : (
-                <>
-                  <FileDown className="h-4 w-4" />
-                  PDF 다운로드
-                </>
-              )}
-            </Button>
-            <Button
-              onClick={handleDirectPrint}
-              className="bg-secondary-600 hover:bg-secondary-700 flex items-center gap-2"
-            >
-              <Printer className="h-4 w-4" />
-              프린트
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          <AlertDialogFooter>
+            <AlertDialogCancel>취소</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

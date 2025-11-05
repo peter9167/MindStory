@@ -10,6 +10,7 @@ export default function TestPrintMyV2Page() {
 	const searchParams = useSearchParams();
 	const sessionId = searchParams.get('sessionId') || '';
 	const weekStartDateParam = searchParams.get('weekStartDate') || '2025-11-03';
+	const autoPrint = searchParams.get('autoPrint') === 'true';
 
 	const [dailyData, setDailyData] = React.useState<DailyPlan[]>([]);
 	const [weeklyData, setWeeklyData] = React.useState<WeeklyPlan[]>([]);
@@ -91,6 +92,22 @@ export default function TestPrintMyV2Page() {
 		fetchData();
 	}, [sessionId, weekStartDateParam, weekEndDate]);
 
+	// 자동 프린트
+	React.useEffect(() => {
+		if (autoPrint && dailyData.length > 0 && weeklyData.length > 0) {
+			// 데이터 로드 후 약간의 지연을 두고 print 다이얼로그 열기
+			const timer = setTimeout(() => {
+				window.print();
+			}, 500);
+			return () => clearTimeout(timer);
+		}
+	}, [autoPrint, dailyData, weeklyData]);
+
+	// 프린트 버튼 핸들러
+	const handlePrint = () => {
+		window.print();
+	};
+
 	// 특정 날짜의 통합 데이터 생성 함수 (항상 7개 행)
 	const getMergedDataForDate = React.useCallback((dateStr: string) => {
 		// 해당 날짜의 주간 데이터 필터링
@@ -159,18 +176,39 @@ export default function TestPrintMyV2Page() {
 
 	return (
 		<div id="weekly-plan-print-area" className="print-container">
-			<style jsx>{`
+			<style jsx global>{`
         @media print {
           @page {
             size: A4 landscape;
             margin: 0;
           }
 
-          body {
+          * {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
-            margin: 0;
-            padding: 0;
+          }
+
+          html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100%;
+            height: 100%;
+          }
+
+          body * {
+            visibility: hidden;
+          }
+
+          #weekly-plan-print-area,
+          #weekly-plan-print-area * {
+            visibility: visible;
+          }
+
+          #weekly-plan-print-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
           }
 
           .print-title {
@@ -179,6 +217,10 @@ export default function TestPrintMyV2Page() {
 
           .print-container {
             padding: 5mm;
+          }
+
+          .print-button {
+            display: none !important;
           }
         }
 
@@ -280,9 +322,40 @@ export default function TestPrintMyV2Page() {
 			margin-bottom: 2px;
 			color: #000;
 		  }
+		  .print-button button:hover {
+			background-color: #15803d;
+		  }
       `}</style>
 
 			<div className="print-title">{weekTitle} 주간 계획 (Version 2)</div>
+
+			{/* 프린트 버튼 */}
+			<div className="print-button" style={{ textAlign: 'center', marginBottom: '20px' }}>
+				<button
+					onClick={handlePrint}
+					style={{
+						padding: '10px 20px',
+						fontSize: '14px',
+						fontWeight: 'bold',
+						backgroundColor: '#16a34a',
+						color: 'white',
+						border: 'none',
+						borderRadius: '6px',
+						cursor: 'pointer',
+					}}
+				>
+					🖨️ PDF로 출력하기
+				</button>
+				<div style={{
+					marginTop: '12px',
+					fontSize: '13px',
+					color: '#666',
+					lineHeight: '1.6'
+				}}>
+					📌 깔끔한 PDF 출력을 위해:<br/>
+					인쇄 화면에서 <strong>"머리글 및 바닥글"</strong> 또는 <strong>"헤더 및 푸터"</strong> 옵션을 <strong>끄기</strong>로 설정해주세요.
+				</div>
+			</div>
 
 			{/* 첫 번째 줄: 4개 */}
 			<div className='yaho'>
