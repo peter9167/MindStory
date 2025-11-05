@@ -15,7 +15,7 @@ export default function TestPrintMyPage() {
 	const [weeklyData, setWeeklyData] = React.useState<WeeklyPlan[]>([]);
 
 	// 주차 계산 및 종료일 계산
-	const { weekTitle, weekEndDate } = React.useMemo(() => {
+	const weekInfo = React.useMemo(() => {
 		const start = new Date(weekStartDateParam);
 		const month = start.getMonth() + 1;
 		const startDay = start.getDate();
@@ -32,6 +32,9 @@ export default function TestPrintMyPage() {
 		};
 	}, [weekStartDateParam]);
 
+	const weekTitle = weekInfo.weekTitle;
+	const weekEndDate = weekInfo.weekEndDate;
+
 	// 분을 HH:MM 형식으로 변환
 	const minutesToTime = (minutes: number | null | undefined): string => {
 		if (minutes === null || minutes === undefined) return '';
@@ -41,8 +44,8 @@ export default function TestPrintMyPage() {
 	};
 
 	// 7일치 날짜 배열 생성
-	const weekDates = React.useMemo(() => {
-		const dates = [];
+	const weekDates: Array<{ dateStr: string; day: number; label: string }> = React.useMemo(() => {
+		const dates: Array<{ dateStr: string; day: number; label: string }> = [];
 		const startDate = new Date(weekStartDateParam);
 
 		for (let i = 0; i < 7; i++) {
@@ -88,7 +91,7 @@ export default function TestPrintMyPage() {
 		fetchData();
 	}, [sessionId, weekStartDateParam, weekEndDate]);
 
-	// 특정 날짜의 통합 데이터 생성 함수
+	// 특정 날짜의 통합 데이터 생성 함수 (항상 7개 행)
 	const getMergedDataForDate = React.useCallback((dateStr: string) => {
 		// 해당 날짜의 주간 데이터 필터링
 		const dayWeeklyData = weeklyData.filter(item => {
@@ -102,23 +105,53 @@ export default function TestPrintMyPage() {
 			return itemDate === dateStr;
 		});
 
-		// 주간 데이터와 일일 데이터 매칭
-		return dayWeeklyData.map((weekly, index) => {
-			const daily = dayDailyData.find(d => d.subject === weekly.subject);
+		// 항상 7개의 행을 생성
+		const result: Array<{
+			order: number;
+			subject: string;
+			startTime: number | null;
+			endTime: number | null;
+			previewScore: number | null;
+			noteScore: number | null;
+			reviewScore: number | null;
+			understandingScore: number | null;
+			memoryScore: number | null;
+			mediaScore: number | null;
+		}> = [];
+		for (let i = 0; i < 7; i++) {
+			const weekly = dayWeeklyData[i];
+			if (weekly) {
+				const daily = dayDailyData.find(d => d.subject === weekly.subject);
+				result.push({
+					order: i + 1,
+					subject: weekly.subject,
+					startTime: daily?.startTime || null,
+					endTime: daily?.endTime || null,
+					previewScore: daily?.previewScore || null,
+					noteScore: daily?.noteScore || null,
+					reviewScore: daily?.reviewScore || null,
+					understandingScore: daily?.understandingScore || null,
+					memoryScore: daily?.memoryScore || null,
+					mediaScore: daily?.mediaScore || null,
+				});
+			} else {
+				// 빈 행
+				result.push({
+					order: i + 1,
+					subject: '',
+					startTime: null,
+					endTime: null,
+					previewScore: null,
+					noteScore: null,
+					reviewScore: null,
+					understandingScore: null,
+					memoryScore: null,
+					mediaScore: null,
+				});
+			}
+		}
 
-			return {
-				order: index + 1,
-				subject: weekly.subject,
-				startTime: daily?.startTime || null,
-				endTime: daily?.endTime || null,
-				previewScore: daily?.previewScore || null,
-				noteScore: daily?.noteScore || null,
-				reviewScore: daily?.reviewScore || null,
-				understandingScore: daily?.understandingScore || null,
-				memoryScore: daily?.memoryScore || null,
-				mediaScore: daily?.mediaScore || null,
-			};
-		});
+		return result;
 	}, [weeklyData, dailyData]);
 
 	return (
@@ -183,6 +216,8 @@ export default function TestPrintMyPage() {
 
         .print-table td {
           font-size: 7px;
+          height: 20px;
+          min-height: 15px;
         }
 
         .print-table td.subject-col-number {
@@ -214,13 +249,15 @@ export default function TestPrintMyPage() {
 				gap: 5px;
 		  }
 		  .yaho > div {
-				margin-bottom: 5px;
+				display: inline-block;
+				width: fit-content;
 		  }
 		  .time-split {
 				display: flex;
 				flex-direction: row;
 				align-items: stretch;
 				justify-content: center;
+				min-height: 15px;
 		  }
 		  .time-start, .time-end {
 				font-size: 7px;
@@ -229,10 +266,12 @@ export default function TestPrintMyPage() {
 				display: flex;
 				align-items: center;
 				justify-content: center;
+				min-height: 15px;
 		  }
 		  .time-divider {
 				width: 1px;
 				background-color: #000;
+				align-self: stretch;
 		  }
 		  .day-label {
 				font-size: 8px;
@@ -275,12 +314,12 @@ export default function TestPrintMyPage() {
 										</tr>
 									) : (
 										<tr>
-											<td>-</td>
-											<td>-</td>
-											<td>-</td>
-											<td>-</td>
-											<td>-</td>
-											<td>-</td>
+											<td>{' '}</td>
+											<td>{' '}</td>
+											<td>{' '}</td>
+											<td>{' '}</td>
+											<td>{' '}</td>
+											<td>{' '}</td>
 										</tr>
 									)}
 								</tbody>
@@ -294,33 +333,21 @@ export default function TestPrintMyPage() {
 										<td className="subject-col-page" colSpan={1}>쪽</td>
 										<td className="subject-col-time">시간</td>
 									</tr>
-									{mergedData.length > 0 ? (
-										mergedData.map((item, index) => (
-											<tr key={index}>
-												<td className="subject-col-number">{item.order}</td>
-												<td className="subject-col-subject">{item.subject}</td>
-												<td className="subject-col-section" colSpan={1}> </td>
-												<td className="subject-col-page" colSpan={1}> </td>
-												<td className="subject-col-time">
-													{item.startTime !== null && item.endTime !== null ? (
-														<div className="time-split">
-															<div className="time-start">{minutesToTime(item.startTime)}</div>
-															<div className="time-divider" />
-															<div className="time-end">{minutesToTime(item.endTime)}</div>
-														</div>
-													) : null}
-												</td>
-											</tr>
-										))
-									) : (
-										<tr>
-											<td className="subject-col-number">1</td>
-											<td className="subject-col-subject">-</td>
-											<td className="subject-col-section" colSpan={1}>-</td>
-											<td className="subject-col-page" colSpan={1}>-</td>
-											<td className="subject-col-time">-</td>
+									{mergedData.map((item, index) => (
+										<tr key={index}>
+											<td className="subject-col-number">{item.order}</td>
+											<td className="subject-col-subject">{item.subject || ' '}</td>
+											<td className="subject-col-section" colSpan={1}> </td>
+											<td className="subject-col-page" colSpan={1}> </td>
+											<td className="subject-col-time">
+												<div className="time-split">
+													<div className="time-start">{item.startTime !== null ? minutesToTime(item.startTime) : ''}</div>
+													<div className="time-divider" />
+													<div className="time-end">{item.endTime !== null ? minutesToTime(item.endTime) : ''}</div>
+												</div>
+											</td>
 										</tr>
-									)}
+									))}
 								</tbody>
 							</table>
 						</div>
@@ -358,12 +385,12 @@ export default function TestPrintMyPage() {
 										</tr>
 									) : (
 										<tr>
-											<td>-</td>
-											<td>-</td>
-											<td>-</td>
-											<td>-</td>
-											<td>-</td>
-											<td>-</td>
+											<td>{' '}</td>
+											<td>{' '}</td>
+											<td>{' '}</td>
+											<td>{' '}</td>
+											<td>{' '}</td>
+											<td>{' '}</td>
 										</tr>
 									)}
 								</tbody>
@@ -377,33 +404,21 @@ export default function TestPrintMyPage() {
 										<td className="subject-col-page" colSpan={1}>쪽</td>
 										<td className="subject-col-time">시간</td>
 									</tr>
-									{mergedData.length > 0 ? (
-										mergedData.map((item, index) => (
-											<tr key={index}>
-												<td className="subject-col-number">{item.order}</td>
-												<td className="subject-col-subject">{item.subject}</td>
-												<td className="subject-col-section" colSpan={1}> </td>
-												<td className="subject-col-page" colSpan={1}> </td>
-												<td className="subject-col-time">
-													{item.startTime !== null && item.endTime !== null ? (
-														<div className="time-split">
-															<div className="time-start">{minutesToTime(item.startTime)}</div>
-															<div className="time-divider" />
-															<div className="time-end">{minutesToTime(item.endTime)}</div>
-														</div>
-													) : null}
-												</td>
-											</tr>
-										))
-									) : (
-										<tr>
-											<td className="subject-col-number">1</td>
-											<td className="subject-col-subject">-</td>
-											<td className="subject-col-section" colSpan={1}>-</td>
-											<td className="subject-col-page" colSpan={1}>-</td>
-											<td className="subject-col-time">-</td>
+									{mergedData.map((item, index) => (
+										<tr key={index}>
+											<td className="subject-col-number">{item.order}</td>
+											<td className="subject-col-subject">{item.subject || ' '}</td>
+											<td className="subject-col-section" colSpan={1}> </td>
+											<td className="subject-col-page" colSpan={1}> </td>
+											<td className="subject-col-time">
+												<div className="time-split">
+													<div className="time-start">{item.startTime !== null ? minutesToTime(item.startTime) : ''}</div>
+													<div className="time-divider" />
+													<div className="time-end">{item.endTime !== null ? minutesToTime(item.endTime) : ''}</div>
+												</div>
+											</td>
 										</tr>
-									)}
+									))}
 								</tbody>
 							</table>
 						</div>

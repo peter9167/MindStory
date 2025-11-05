@@ -207,14 +207,16 @@ export default function WeeklyPlanView({
     }
   }, [sessionId, weekStartDate, weekEndDate, weeklyPlanHandler, copySource]);
 
-  // 프린트 핸들러
+  // 프린트 핸들러 (v2 페이지로 이동)
   const handlePrint = useCallback(() => {
     if (weeklyPlanHandler.data.length === 0) {
       toast.error('프린트할 주간 계획이 없습니다.');
       return;
     }
-    setShowPrintModal(true);
-  }, [weeklyPlanHandler.data]);
+    // 새 탭에서 v2 print 페이지 열기
+    const url = `/test-print-my-v2?sessionId=${sessionId}&weekStartDate=${weekStartDate}`;
+    window.open(url, '_blank');
+  }, [weeklyPlanHandler.data, sessionId, weekStartDate]);
 
   // 직접 프린트 핸들러
   const handleDirectPrint = useCallback(() => {
