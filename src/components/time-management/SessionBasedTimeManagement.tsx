@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import SectionWrapper from './SectionWrapper';
+import { SectionNavigation } from './SectionNavigation';
 import FixedScheduleSection from './sections/FixedScheduleSection';
 import LearningRoadmapSection from './sections/LearningRoadmapSection';
 import MonthlyPlanningSection from './sections/MonthlyPlanningSection';
@@ -46,6 +47,17 @@ interface SessionProgressState {
 
 export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTimeManagementProps) {
 	const router = useRouter();
+
+	// 섹션 순서 정의
+	const sectionOrder: (keyof SessionProgressState)[] = [
+		'timeManagement',
+		'projectPlanning',
+		'fixedSchedule',
+		'selfObservation',
+		'strategicSubjects',
+		'learningRoadmap',
+		'monthlyPlanning'
+	];
 
 	// 각 섹션의 배치 핸들러 ref (저장 및 검증을 위해)
 	const sectionHandlersRef = useRef<{
@@ -95,6 +107,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 		monthlyPlanning: false
 	});
 
+	// 열려있는 섹션 (하나만 열림)
+	const [expandedSection, setExpandedSection] = useState<keyof SessionProgressState | null>(null);
+
 	// 각 섹션별 완료 처리 중 상태
 	const [sectionSaving, setSectionSaving] = useState<{
 		[key in keyof SessionProgressState]?: boolean;
@@ -135,7 +150,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 			setSessionData(session);
 
 			// 세션 데이터로부터 섹션 상태 복원
-			const sectionOrder = ['timeManagement', 'projectPlanning', 'fixedSchedule', 'selfObservation', 'strategicSubjects', 'learningRoadmap', 'monthlyPlanning'];
 			const completedSections = {
 				timeManagement: session.timeManagementCompleted,
 				projectPlanning: session.projectPlanningCompleted,
@@ -198,6 +212,8 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 						...prev,
 						[typedSectionName]: true
 					}));
+					// 진행 중인 섹션을 열린 상태로 설정
+					setExpandedSection(typedSectionName);
 				}
 			});
 
@@ -210,6 +226,17 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 			}
 
 			setSections(newSections);
+
+			// 진행 중인 섹션으로 스크롤 (약간의 딜레이 후)
+			if (currentActiveIndex !== -1) {
+				const activeSectionName = sectionOrder[currentActiveIndex];
+				setTimeout(() => {
+					const element = document.getElementById(`section-${activeSectionName}`);
+					if (element) {
+						element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+					}
+				}, 300);
+			}
 		} catch (error) {
 			toast.error('세션을 불러오는데 실패했습니다.');
 			router.push('/time-management');
@@ -223,12 +250,63 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 		router.push('/time-management');
 	};
 
-	// 섹션별 편집 모드 토글
+	// 섹션별 편집 모드 토글 - 하나의 섹션만 열리도록 수정
 	const toggleEditMode = (sectionName: keyof typeof editModes) => {
-		setEditModes(prev => ({
-			...prev,
-			[sectionName]: !prev[sectionName]
-		}));
+		// 현재 열려있는 섹션인지 확인
+		const isCurrentlyExpanded = expandedSection === sectionName;
+
+		// 열려있는 섹션을 다시 클릭하면 닫기, 아니면 해당 섹션 열기
+		if (isCurrentlyExpanded) {
+			setExpandedSection(null);
+			setEditModes(prev => ({
+				...prev,
+				[sectionName]: false
+			}));
+		} else {
+			setExpandedSection(sectionName);
+			// 모든 섹션 닫고 클릭한 섹션만 편집 모드로 열기
+			setEditModes({
+				timeManagement: false,
+				projectPlanning: false,
+				fixedSchedule: false,
+				selfObservation: false,
+				strategicSubjects: false,
+				learningRoadmap: false,
+				monthlyPlanning: false,
+				[sectionName]: true
+			});
+		}
+	};
+
+	// 섹션 네비게이션 핸들러
+	const handleSectionNavigate = (targetSectionId: keyof SessionProgressState) => {
+		// 대상 섹션이 잠겨있으면 무시
+		if (sections[targetSectionId].isLocked) {
+			return;
+		}
+
+		// 대상 섹션 열기
+		setExpandedSection(targetSectionId);
+
+		// 모든 섹션 닫고 대상 섹션만 열기
+		setEditModes({
+			timeManagement: false,
+			projectPlanning: false,
+			fixedSchedule: false,
+			selfObservation: false,
+			strategicSubjects: false,
+			learningRoadmap: false,
+			monthlyPlanning: false,
+			[targetSectionId]: true
+		});
+
+		// 약간의 딜레이 후 스크롤 (애니메이션 효과)
+		setTimeout(() => {
+			const element = document.getElementById(`section-${targetSectionId}`);
+			if (element) {
+				element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			}
+		}, 100);
 	};
 
 	// 섹션 데이터 변경 핸들러
@@ -487,6 +565,21 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 							</div>
 						</div>
 
+						{/* 섹션 네비게이션 */}
+						{sessionData && (() => {
+							// 현재 열린 섹션 찾기 (editMode가 true인 섹션)
+							const openSection = sectionOrder.find(id => editModes[id]) || sectionOrder[0];
+							return (
+								<SectionNavigation
+									currentSectionId={openSection}
+									sections={sections}
+									sectionOrder={sectionOrder}
+									onNavigate={handleSectionNavigate}
+									disabledSections={sessionData.disabledSections || []}
+								/>
+							);
+						})()}
+
 						{/* 섹션들 */}
 						<div className="space-y-12">
 							{/* 1. 학습 현황 관리 */}
@@ -497,6 +590,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								section={sections.timeManagement}
 								isDisabled={sessionData?.disabledSections?.includes('timeManagement') || false}
 								isEditMode={editModes.timeManagement}
+								isExpanded={expandedSection === 'timeManagement'}
 								onToggleEditMode={() => toggleEditMode('timeManagement')}
 								onComplete={() => handleSectionComplete('timeManagement')}
 								isSaving={sectionSaving.timeManagement || false}
@@ -519,6 +613,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								section={sections.projectPlanning}
 								isDisabled={sessionData?.disabledSections?.includes('projectPlanning') || false}
 								isEditMode={editModes.projectPlanning}
+								isExpanded={expandedSection === 'projectPlanning'}
 								onToggleEditMode={() => toggleEditMode('projectPlanning')}
 								onComplete={() => handleSectionComplete('projectPlanning')}
 								isSaving={sectionSaving.projectPlanning || false}
@@ -541,6 +636,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								section={sections.fixedSchedule}
 								isDisabled={sessionData?.disabledSections?.includes('fixedSchedule') || false}
 								isEditMode={editModes.fixedSchedule}
+								isExpanded={expandedSection === 'fixedSchedule'}
 								onToggleEditMode={() => toggleEditMode('fixedSchedule')}
 								onComplete={() => handleSectionComplete('fixedSchedule')}
 								isSaving={sectionSaving.fixedSchedule || false}
@@ -563,6 +659,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								section={sections.selfObservation}
 								isDisabled={sessionData?.disabledSections?.includes('selfObservation') || false}
 								isEditMode={editModes.selfObservation}
+								isExpanded={expandedSection === 'selfObservation'}
 								onToggleEditMode={() => toggleEditMode('selfObservation')}
 								onComplete={() => handleSectionComplete('selfObservation')}
 								isSaving={sectionSaving.selfObservation || false}
@@ -585,6 +682,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								section={sections.strategicSubjects}
 								isDisabled={sessionData?.disabledSections?.includes('strategicSubjects') || false}
 								isEditMode={editModes.strategicSubjects}
+								isExpanded={expandedSection === 'strategicSubjects'}
 								onToggleEditMode={() => toggleEditMode('strategicSubjects')}
 								onComplete={() => handleSectionComplete('strategicSubjects')}
 								isSaving={sectionSaving.strategicSubjects || false}
@@ -608,6 +706,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								section={sections.learningRoadmap}
 								isDisabled={sessionData?.disabledSections?.includes('learningRoadmap') || false}
 								isEditMode={editModes.learningRoadmap}
+								isExpanded={expandedSection === 'learningRoadmap'}
 								onToggleEditMode={() => toggleEditMode('learningRoadmap')}
 								onComplete={() => handleSectionComplete('learningRoadmap')}
 								isSaving={sectionSaving.learningRoadmap || false}
@@ -631,6 +730,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								section={sections.monthlyPlanning}
 								isDisabled={sessionData?.disabledSections?.includes('monthlyPlanning') || false}
 								isEditMode={editModes.monthlyPlanning}
+								isExpanded={expandedSection === 'monthlyPlanning'}
 								onToggleEditMode={() => toggleEditMode('monthlyPlanning')}
 								onComplete={() => handleSectionComplete('monthlyPlanning')}
 								isSaving={sectionSaving.monthlyPlanning || false}

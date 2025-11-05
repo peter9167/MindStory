@@ -34,6 +34,7 @@ interface SectionWrapperProps {
 	className?: string;
 	isSaving?: boolean;
 	isDisabled?: boolean;
+	isExpanded?: boolean; // 외부에서 제어하는 펼침 상태
 }
 
 export default function SectionWrapper({
@@ -49,26 +50,37 @@ export default function SectionWrapper({
 	completionTip,
 	className = "",
 	isSaving = false,
-	isDisabled = false
+	isDisabled = false,
+	isExpanded: externalIsExpanded
 }: SectionWrapperProps) {
-	// 비활성화/완료/잠긴 섹션은 접혀있고, 활성/미완료 섹션은 펼쳐져 있음
-	const [isExpanded, setIsExpanded] = useState(!section.isLocked && !section.isCompleted && !isDisabled);
+	// 외부에서 제어되는 경우와 내부 상태 분리
+	const [internalIsExpanded, setInternalIsExpanded] = useState(!section.isLocked && !section.isCompleted && !isDisabled);
 
-	// 섹션 상태가 변경될 때 자동으로 접힘 처리
+	// 외부에서 isExpanded가 전달되면 그것을 사용, 아니면 내부 상태 사용
+	const isExpanded = externalIsExpanded !== undefined ? externalIsExpanded : internalIsExpanded;
+
+	// 섹션 상태가 변경될 때 자동으로 접힘 처리 (내부 제어인 경우에만)
 	useEffect(() => {
-		if ((section.isCompleted || isDisabled) && isExpanded) {
-			// 완료되거나 비활성화된 섹션은 자동으로 접기
-			setIsExpanded(false);
-		} else if (!section.isLocked && !section.isCompleted && !isDisabled && !isExpanded) {
-			// 활성화된 미완료 섹션은 자동으로 펼치기
-			setIsExpanded(true);
+		if (externalIsExpanded === undefined) {
+			if ((section.isCompleted || isDisabled) && internalIsExpanded) {
+				// 완료되거나 비활성화된 섹션은 자동으로 접기
+				setInternalIsExpanded(false);
+			} else if (!section.isLocked && !section.isCompleted && !isDisabled && !internalIsExpanded) {
+				// 활성화된 미완료 섹션은 자동으로 펼치기
+				setInternalIsExpanded(true);
+			}
 		}
-	}, [section.isCompleted, section.isLocked, isDisabled]);
+	}, [section.isCompleted, section.isLocked, isDisabled, externalIsExpanded]);
 
 	const handleToggleExpand = () => {
 		// 비활성화되거나 잠긴 섹션은 펼칠 수 없음
 		if (!section.isLocked && !isDisabled) {
-			setIsExpanded(!isExpanded);
+			// 외부 제어인 경우 onToggleEditMode 호출, 내부 제어인 경우 상태 변경
+			if (externalIsExpanded !== undefined) {
+				onToggleEditMode();
+			} else {
+				setInternalIsExpanded(!internalIsExpanded);
+			}
 		}
 	};
 
@@ -76,21 +88,22 @@ export default function SectionWrapper({
 		<Card
 			id={`section-${id}`}
 			className={`
-        transition-all duration-300 scroll-mt-32
+        transition-all duration-500 ease-in-out scroll-mt-32 transform
         ${section.isLocked || isDisabled ? 'opacity-60' : ''}
-        ${section.isActive && !section.isCompleted && !isDisabled ? 'ring-2 ring-primary-600 shadow-lg' : ''}
+        ${section.isActive && !section.isCompleted && !isDisabled ? 'ring-2 ring-primary-600 shadow-lg scale-[1.01]' : 'scale-100'}
         ${section.isCompleted ? 'border-green-500 bg-green-50/30' : ''}
+        ${isExpanded ? 'shadow-xl' : 'shadow-md'}
         ${className}
       `}
 		>
-			<CardHeader className="cursor-pointer" onClick={handleToggleExpand}>
+			<CardHeader className="cursor-pointer transition-colors duration-200 hover:bg-gray-50/50" onClick={handleToggleExpand}>
 				<div className="flex items-center justify-between">
 					<div className="flex items-center space-x-3">
 						<div className="flex items-center space-x-2">
-							<h2 className="text-lg md:text-2xl font-bold text-gray-900">{title}</h2>
+							<h2 className="text-lg md:text-2xl font-bold text-gray-900 transition-colors duration-200">{title}</h2>
 							<ArrowDown className={`
-                h-4 w-4 md:h-5 md:w-5 text-gray-400 transition-transform duration-200
-                ${isExpanded ? 'rotate-180' : ''}
+                h-4 w-4 md:h-5 md:w-5 text-gray-400 transition-all duration-300 ease-in-out
+                ${isExpanded ? 'rotate-180 text-primary-600' : 'rotate-0'}
               `} />
 						</div>
 
@@ -169,7 +182,7 @@ export default function SectionWrapper({
 			</CardHeader>
 
 			{isExpanded && (
-				<CardContent>
+				<CardContent className="animate-fadeInSlide">
 					{isDisabled ? (
 						<div className="text-center py-16 text-gray-500">
 							<Lock className="h-16 w-16 mx-auto mb-4 opacity-30" />

@@ -10,18 +10,20 @@ interface AITutorGuideProps {
 	objectives: string[];
 	method: string;
 	requiredFields: string[];
+	enhanced?: boolean;
 }
 
 export function AITutorGuide({
 	title = "AI 학습 가이드",
 	objectives,
 	method,
-	requiredFields
+	requiredFields,
+	enhanced = false
 }: AITutorGuideProps) {
 	const [isExpanded, setIsExpanded] = useState(true);
 
 	return (
-		<div className="mb-6">
+		<div className={`mb-6 ${enhanced ? 'enhanced-tutor-guide' : ''}`}>
 			{/* 토글 버튼 */}
 			<div className="flex items-center justify-between mb-4 bg-primary-50 p-3 rounded-lg border border-primary-200">
 				<div className="flex items-center gap-2">
@@ -185,6 +187,78 @@ export function AITutorGuide({
 					to {
 						opacity: 1;
 						transform: translateX(0);
+					}
+				}
+
+				/* Enhanced 애니메이션 */
+				.enhanced-tutor-guide .ai-tutor-container {
+					animation: enhancedSlideIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+				}
+
+				.enhanced-tutor-guide .ai-tutor-avatar {
+					animation: enhancedBounce 1s ease-out;
+				}
+
+				.enhanced-tutor-guide .ai-tutor-bubble {
+					animation: enhancedBubble 0.8s ease-out 0.2s backwards, highlight 2s ease-in-out 1s;
+				}
+
+				@keyframes enhancedSlideIn {
+					0% {
+						opacity: 0;
+						transform: translateY(-30px) scale(0.95);
+					}
+					60% {
+						transform: translateY(5px) scale(1.02);
+					}
+					100% {
+						opacity: 1;
+						transform: translateY(0) scale(1);
+					}
+				}
+
+				@keyframes enhancedBounce {
+					0% {
+						opacity: 0;
+						transform: scale(0.7) translateY(-20px) rotate(-5deg);
+					}
+					40% {
+						opacity: 1;
+						transform: scale(1.1) rotate(3deg);
+					}
+					60% {
+						transform: scale(0.95) rotate(-2deg);
+					}
+					80% {
+						transform: scale(1.05) rotate(1deg);
+					}
+					100% {
+						transform: scale(1) translateY(0) rotate(0);
+					}
+				}
+
+				@keyframes enhancedBubble {
+					0% {
+						opacity: 0;
+						transform: translateX(-30px) scale(0.9);
+						box-shadow: 0 0 0 rgba(22, 163, 74, 0);
+					}
+					50% {
+						transform: translateX(5px) scale(1.03);
+					}
+					100% {
+						opacity: 1;
+						transform: translateX(0) scale(1);
+						box-shadow: 0 4px 20px rgba(22, 163, 74, 0.15), 0 2px 8px rgba(0, 0, 0, 0.08);
+					}
+				}
+
+				@keyframes highlight {
+					0%, 100% {
+						background: linear-gradient(135deg, #ffffff 0%, #f0fdf7 100%);
+					}
+					50% {
+						background: linear-gradient(135deg, #f0fdf7 0%, #dcfce9 100%);
 					}
 				}
 			`}</style>
