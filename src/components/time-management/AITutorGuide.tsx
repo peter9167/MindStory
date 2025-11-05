@@ -11,6 +11,7 @@ interface AITutorGuideProps {
 	method: string;
 	requiredFields: string[];
 	enhanced?: boolean;
+	initiallyExpanded?: boolean;
 }
 
 export function AITutorGuide({
@@ -18,9 +19,10 @@ export function AITutorGuide({
 	objectives,
 	method,
 	requiredFields,
-	enhanced = false
+	enhanced = false,
+	initiallyExpanded = true
 }: AITutorGuideProps) {
-	const [isExpanded, setIsExpanded] = useState(true);
+	const [isExpanded, setIsExpanded] = useState(initiallyExpanded);
 
 	return (
 		<div className={`mb-6 ${enhanced ? 'enhanced-tutor-guide' : ''}`}>

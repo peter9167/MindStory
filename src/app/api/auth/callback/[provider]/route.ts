@@ -125,7 +125,7 @@ export async function GET(
 			httpOnly: true,
 			secure: process.env.NODE_ENV === 'production',
 			sameSite: 'lax',
-			maxAge: 60 * 60 // 1시간
+			maxAge: 60 * 60 * 4 // 4시간
 		})
 
 		// Refresh Token도 httpOnly 쿠키로 설정

@@ -587,6 +587,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								<StudyStatusSection
 									isEditMode={editModes.timeManagement}
 									sessionId={sessionId}
+									isCompleted={sections.timeManagement.isCompleted}
 									onHandlerReady={(handler) => {
 										sectionHandlersRef.current.timeManagement = handler;
 									}}
@@ -610,6 +611,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								<ProjectPlanningSection
 									isEditMode={editModes.projectPlanning}
 									sessionId={sessionId}
+									isCompleted={sections.projectPlanning.isCompleted}
 									onHandlerReady={(handler) => {
 										sectionHandlersRef.current.projectPlanning = handler;
 									}}
@@ -633,6 +635,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								<FixedScheduleSection
 									isEditMode={editModes.fixedSchedule}
 									sessionId={sessionId}
+									isCompleted={sections.fixedSchedule.isCompleted}
 									onHandlerReady={(handler) => {
 										sectionHandlersRef.current.fixedSchedule = handler;
 									}}
@@ -656,6 +659,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 								<SelfObservationSection
 									isEditMode={editModes.selfObservation}
 									sessionId={sessionId}
+									isCompleted={sections.selfObservation.isCompleted}
 									onHandlerReady={(handler) => {
 										sectionHandlersRef.current.selfObservation = handler;
 									}}
@@ -680,6 +684,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 									isEditMode={editModes.strategicSubjects}
 									onDataChange={(data) => handleSectionDataChange('strategicSubjects', data)}
 									sessionId={sessionId}
+									isCompleted={sections.strategicSubjects.isCompleted}
 									onHandlerReady={(handler) => {
 										sectionHandlersRef.current.strategicSubjects = handler;
 									}}
@@ -704,6 +709,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 									isEditMode={editModes.learningRoadmap}
 									onDataChange={(data) => handleSectionDataChange('learningRoadmap', data)}
 									sessionId={sessionId}
+									isCompleted={sections.learningRoadmap.isCompleted}
 									onHandlerReady={(handler) => {
 										sectionHandlersRef.current.learningRoadmap = handler;
 									}}
@@ -728,6 +734,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
 									isEditMode={editModes.monthlyPlanning}
 									onDataChange={(data) => handleSectionDataChange('monthlyPlanning', data)}
 									sessionId={sessionId}
+									isCompleted={sections.monthlyPlanning.isCompleted}
 									sessionData={{
 										studySubjects: sectionData.timeManagement?.studySubjects || [],
 										strategicSubjects: sectionData.strategicSubjects?.subjects || [],

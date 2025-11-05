@@ -769,7 +769,7 @@ export default function MonthlyPlanning({
 										className="flex items-center gap-2 border-primary-600 text-primary-600 hover:bg-primary-50"
 									>
 										<Download className="h-4 w-4" />
-										<span className="hidden sm:inline">과목별 학습</span>
+										<span className="hidden sm:inline">학습로드맵의 과목별 학습</span>
 										<span className="sm:hidden">과목</span>
 									</Button>
 									<Button
@@ -780,7 +780,7 @@ export default function MonthlyPlanning({
 										className="flex items-center gap-2 border-orange-600 text-orange-600 hover:bg-orange-50"
 									>
 										<Download className="h-4 w-4" />
-										<span className="hidden sm:inline">할일</span>
+										<span className="hidden sm:inline">학습로드맵의 그 밖의 공부 외의 계획</span>
 										<span className="sm:hidden">할일</span>
 									</Button>
 								</div>

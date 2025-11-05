@@ -32,12 +32,14 @@ import { AITutorGuide } from '../AITutorGuide';
 interface ProjectPlanningSectionProps {
 	isEditMode: boolean;
 	sessionId: string;
+	isCompleted?: boolean;
 	onHandlerReady?: (handler: any) => void;
 }
 
 export default function ProjectPlanningSection({
 	isEditMode,
 	sessionId,
+	isCompleted = false,
 	onHandlerReady
 }: ProjectPlanningSectionProps) {
 	// 4개의 Auto-save 핸들러
@@ -102,8 +104,12 @@ export default function ProjectPlanningSection({
 		}
 	}), [basicInfoHandler, projectGoalHandler, studyPlanHandler, otherPlanHandler]);
 
-	// AI 가이드 표시 상태
-	const [showGuide, setShowGuide] = useState(false);
+	// AI 가이드 초기 펼침 상태 계산
+	const hasData = projectGoalHandler.data.length > 0 ||
+		studyPlanHandler.data.length > 0 ||
+		otherPlanHandler.data.length > 0;
+	const alreadyShown = typeof window !== 'undefined' && localStorage.getItem('ai-teacher-shown-projectPlanning');
+	const shouldBeExpanded = !hasData && !isCompleted && !alreadyShown;
 
 	// 통합 handler를 상위 컴포넌트에 전달
 	useEffect(() => {
@@ -119,44 +125,21 @@ export default function ProjectPlanningSection({
 		}
 	}, [basicInfoHandler.data.length, basicInfoHandler.isLoading]);
 
-	// 타이핑 감지하여 AI 가이드 표시
-	useEffect(() => {
-		const handleInput = (e: Event) => {
-			const target = e.target as HTMLElement;
-			if (
-				target.tagName === 'INPUT' ||
-				target.tagName === 'TEXTAREA' ||
-				target.tagName === 'SELECT'
-			) {
-				if (!showGuide) {
-					setShowGuide(true);
-				}
-			}
-		};
-
-		document.addEventListener('input', handleInput);
-
-		return () => {
-			document.removeEventListener('input', handleInput);
-		};
-	}, [showGuide]);
-
 	return (
 		<div className="space-y-6 sm:space-y-8">
-			{showGuide && (
-				<AITutorGuide
-					title="AI 학습 가이드"
-					objectives={[
-						"① 구체적이고 실행 가능한 프로젝트 계획을 수립하여 학습 목표 달성을 위한 체계적인 접근이 가능하다.",
-						"② 학습과 기타 활동을 통합적으로 계획하여 균형 잡힌 시간 관리와 목표 달성을 실현할 수 있다."
-					]}
-					method="프로젝트명, 목표, 전략을 명확히 정의하고, 학습 내용과 기타 계획을 구체적으로 작성하여 실행 가능한 계획을 수립한다."
-					requiredFields={[
-						"프로젝트명, 이번 계획의 전략, 카테고리, 목표, 과목, 학습 내용, 도달 목표, 활용 자원, 연결된 목표, 예상시간, 계획 내용, 예상 시기"
-					]}
-					enhanced={true}
-				/>
-			)}
+			<AITutorGuide
+				title="AI 학습 가이드"
+				objectives={[
+					"① 구체적이고 실행 가능한 프로젝트 계획을 수립하여 학습 목표 달성을 위한 체계적인 접근이 가능하다.",
+					"② 학습과 기타 활동을 통합적으로 계획하여 균형 잡힌 시간 관리와 목표 달성을 실현할 수 있다."
+				]}
+				method="프로젝트명, 목표, 전략을 명확히 정의하고, 학습 내용과 기타 계획을 구체적으로 작성하여 실행 가능한 계획을 수립한다."
+				requiredFields={[
+					"프로젝트명, 이번 계획의 전략, 카테고리, 목표, 과목, 학습 내용, 도달 목표, 활용 자원, 연결된 목표, 예상시간, 계획 내용, 예상 시기"
+				]}
+				enhanced={shouldBeExpanded}
+				initiallyExpanded={shouldBeExpanded}
+			/>
 
 			{/* 기본 프로젝트 정보 섹션 */}
 			<Card>

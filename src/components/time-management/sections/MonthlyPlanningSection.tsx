@@ -34,6 +34,7 @@ interface MonthlyPlanningSectionProps {
   isEditMode: boolean;
   onDataChange: (data: MonthlyPlanningData) => void;
   sessionId: string;
+  isCompleted?: boolean;
   sessionData?: {
     studySubjects?: any[];
     strategicSubjects?: any[];
@@ -49,6 +50,7 @@ export default function MonthlyPlanningSection({
   isEditMode,
   onDataChange,
   sessionId,
+  isCompleted = false,
   sessionData,
   onManualSave,
   hasPendingChanges = false,
@@ -62,7 +64,6 @@ export default function MonthlyPlanningSection({
   });
 
   const [isLoading, setIsLoading] = useState(false);
-  const [showGuide, setShowGuide] = useState(false);
 
   // onDataChange를 ref로 관리하여 무한 루프 방지
   const onDataChangeRef = useRef(onDataChange);
@@ -103,42 +104,23 @@ export default function MonthlyPlanningSection({
     return TIME_MANAGEMENT_QUOTES[randomIndex];
   }, []);
 
-  // 타이핑 감지하여 AI 가이드 표시
-  useEffect(() => {
-    const handleInput = (e: Event) => {
-      const target = e.target as HTMLElement;
-      if (
-        target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.tagName === 'SELECT'
-      ) {
-        if (!showGuide) {
-          setShowGuide(true);
-        }
-      }
-    };
-
-    document.addEventListener('input', handleInput);
-
-    return () => {
-      document.removeEventListener('input', handleInput);
-    };
-  }, [showGuide]);
+  // AI 가이드 초기 펼침 상태 계산
+  const alreadyShown = typeof window !== 'undefined' && localStorage.getItem('ai-teacher-shown-monthlyPlanning');
+  const shouldBeExpanded = !isCompleted && !alreadyShown;
 
   return (
     <div className="space-y-6">
-      {showGuide && (
-        <AITutorGuide
-          title="AI 학습 가이드"
-          objectives={[
-            "① 월간, 주간, 일일 단위로 체계적인 학습 계획을 수립하여 시간을 효율적으로 관리할 수 있다.",
-            "② 장기적 관점에서 학습 목표를 설정하고, 이를 실행 가능한 단위로 분해하여 실천할 수 있다."
-          ]}
-          method={randomQuote}
-          requiredFields={[]}
-          enhanced={true}
-        />
-      )}
+      <AITutorGuide
+        title="AI 학습 가이드"
+        objectives={[
+          "① 월간, 주간, 일일 단위로 체계적인 학습 계획을 수립하여 시간을 효율적으로 관리할 수 있다.",
+          "② 장기적 관점에서 학습 목표를 설정하고, 이를 실행 가능한 단위로 분해하여 실천할 수 있다."
+        ]}
+        method={randomQuote}
+        requiredFields={[]}
+        enhanced={shouldBeExpanded}
+        initiallyExpanded={shouldBeExpanded}
+      />
       {isLoading ? (
         <div className="flex justify-center items-center py-12">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600" />

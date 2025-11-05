@@ -31,12 +31,14 @@ import { AITutorGuide } from '../AITutorGuide';
 interface StudyStatusSectionProps {
 	isEditMode: boolean;
 	sessionId: string;
+	isCompleted?: boolean;
 	onHandlerReady?: (handler: ReturnType<typeof useAutoSave>) => void;
 }
 
 export default function StudyStatusSection({
 	isEditMode,
 	sessionId,
+	isCompleted = false,
 	onHandlerReady,
 }: StudyStatusSectionProps) {
 	const studyHandler = useAutoSave({
@@ -57,36 +59,16 @@ export default function StudyStatusSection({
 	// 학교 시간표 저장 상태
 	const [isSchoolTimetableSaving, setIsSchoolTimetableSaving] = useState(false);
 
-	// AI 가이드 표시 상태
-	const [showGuide, setShowGuide] = useState(false);
+	// AI 가이드 초기 펼침 상태 계산
+	const hasData = studyHandler.data.length > 0;
+	const alreadyShown = typeof window !== 'undefined' && localStorage.getItem('ai-teacher-shown-timeManagement');
+	const shouldBeExpanded = !hasData && !isCompleted && !alreadyShown;
 
 	React.useEffect(() => {
 		if (onHandlerReady) {
 			onHandlerReady(studyHandler);
 		}
 	}, [onHandlerReady, studyHandler]);
-
-	// 타이핑 감지하여 AI 가이드 표시
-	useEffect(() => {
-		const handleInput = (e: Event) => {
-			const target = e.target as HTMLElement;
-			if (
-				target.tagName === 'INPUT' ||
-				target.tagName === 'TEXTAREA' ||
-				target.tagName === 'SELECT'
-			) {
-				if (!showGuide) {
-					setShowGuide(true);
-				}
-			}
-		};
-
-		document.addEventListener('input', handleInput);
-
-		return () => {
-			document.removeEventListener('input', handleInput);
-		};
-	}, [showGuide]);
 
 	// 세션 목록 조회
 	useEffect(() => {
@@ -148,20 +130,19 @@ export default function StudyStatusSection({
 
 	return (
 		<div className="space-y-6">
-			{showGuide && (
-				<AITutorGuide
-					objectives={[
-						"① 각 과목별 학습 계획을 체계적으로 수립하고 우선순위를 설정하여 효율적인 시간 배분을 실현할 수 있다.",
-						"② 주간 학습 시간을 모니터링하고 학습 목적에 맞는 역할 수행 상태를 지속적으로 점검할 수 있다."
-					]}
-					method="각 과목의 교재, 학습 목적, 우선순위, 주간 학습 시간, 기간, 역할 수행 상태를 입력하고 정기적으로 업데이트하여 학습 진행 상황을 관리한다."
-					requiredFields={[
-						"과목, 교재명(출판사), 목적",
-						"시작일 (진행상태가 '종료'일 경우 종료일도 필수)"
-					]}
-					enhanced={true}
-				/>
-			)}
+			<AITutorGuide
+				objectives={[
+					"① 각 과목별 학습 계획을 체계적으로 수립하고 우선순위를 설정하여 효율적인 시간 배분을 실현할 수 있다.",
+					"② 주간 학습 시간을 모니터링하고 학습 목적에 맞는 역할 수행 상태를 지속적으로 점검할 수 있다."
+				]}
+				method="각 과목의 교재, 학습 목적, 우선순위, 주간 학습 시간, 기간, 역할 수행 상태를 입력하고 정기적으로 업데이트하여 학습 진행 상황을 관리한다."
+				requiredFields={[
+					"과목, 교재명(출판사), 목적",
+					"시작일 (진행상태가 '종료'일 경우 종료일도 필수)"
+				]}
+				enhanced={shouldBeExpanded}
+				initiallyExpanded={shouldBeExpanded}
+			/>
 
 			{/* 학교 시간표 섹션 */}
 			<Card>

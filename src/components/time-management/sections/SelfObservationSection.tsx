@@ -35,12 +35,14 @@ import { AITutorGuide } from '../AITutorGuide';
 interface SelfObservationSectionProps {
 	isEditMode: boolean;
 	sessionId: string;
+	isCompleted?: boolean;
 	onHandlerReady?: (handler: any) => void;
 }
 
 export default function SelfObservationSection({
 	isEditMode,
 	sessionId,
+	isCompleted = false,
 	onHandlerReady
 }: SelfObservationSectionProps) {
 	// TimeSlot 동기화 Context
@@ -100,9 +102,6 @@ export default function SelfObservationSection({
 		title: '',
 		items: []
 	});
-
-	// AI 가이드 표시 상태
-	const [showGuide, setShowGuide] = useState(false);
 
 	// 현재 설정 데이터
 	const currentSettings = settingsHandler.data[0];
@@ -447,27 +446,10 @@ export default function SelfObservationSection({
 		}
 	}, [onHandlerReady, unifiedHandler]);
 
-	// 타이핑 감지하여 AI 가이드 표시
-	useEffect(() => {
-		const handleInput = (e: Event) => {
-			const target = e.target as HTMLElement;
-			if (
-				target.tagName === 'INPUT' ||
-				target.tagName === 'TEXTAREA' ||
-				target.tagName === 'SELECT'
-			) {
-				if (!showGuide) {
-					setShowGuide(true);
-				}
-			}
-		};
-
-		document.addEventListener('input', handleInput);
-
-		return () => {
-			document.removeEventListener('input', handleInput);
-		};
-	}, [showGuide]);
+	// AI 가이드 초기 펼침 상태 계산
+	const hasData = recordsHandler.data.length > 0;
+	const alreadyShown = typeof window !== 'undefined' && localStorage.getItem('ai-teacher-shown-selfObservation');
+	const shouldBeExpanded = !hasData && !isCompleted && !alreadyShown;
 
 	/**
 	 * 관찰 데이터 행 업데이트
@@ -703,18 +685,17 @@ export default function SelfObservationSection({
 
 	return (
 		<div className="space-y-6">
-			{showGuide && (
-				<AITutorGuide
-					title="AI 학습 가이드"
-					objectives={[
-						"① 학습 과정을 관찰하고 분석하여 개선점을 찾고 더 효율적인 학습 방법을 개발할 수 있다.",
-						"② 시간대별 활동과 방해 요인을 기록하여 학습 패턴을 분석하고 개선 방안을 도출할 수 있다."
-					]}
-					method="하루 동안의 시간대별 활동을 상세하게 기록하고, 각 활동에서 발생한 방해 요인, 만족도, 그리고 개선 방안을 분석하여 자신의 학습 패턴을 파악한다."
-					requiredFields={[]}
-					enhanced={true}
-				/>
-			)}
+			<AITutorGuide
+				title="AI 학습 가이드"
+				objectives={[
+					"① 학습 과정을 관찰하고 분석하여 개선점을 찾고 더 효율적인 학습 방법을 개발할 수 있다.",
+					"② 시간대별 활동과 방해 요인을 기록하여 학습 패턴을 분석하고 개선 방안을 도출할 수 있다."
+				]}
+				method="하루 동안의 시간대별 활동을 상세하게 기록하고, 각 활동에서 발생한 방해 요인, 만족도, 그리고 개선 방안을 분석하여 자신의 학습 패턴을 파악한다."
+				requiredFields={[]}
+				enhanced={shouldBeExpanded}
+				initiallyExpanded={shouldBeExpanded}
+			/>
 
 			{/* 1. 자기 관찰 기본 설정 카드 */}
 			<Card>
