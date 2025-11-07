@@ -430,13 +430,16 @@ function WeeklySectionPrintPageContent() {
 											<td className="subject-col-subject">{item.subject || ' '}</td>
 											<td className="subject-col-section" colSpan={1}> </td>
 											<td className="subject-col-page" colSpan={1}> </td>
-											<td className="subject-col-time">
-												<div className="time-split">
-													<div className="time-start">{item.startTime !== null ? minutesToTime(item.startTime) : ''}</div>
-													<div className="time-divider" />
-													<div className="time-end">{item.endTime !== null ? minutesToTime(item.endTime) : ''}</div>
-												</div>
-											</td>
+											<div style={{ display: 'flex' }}>
+											<div style={{ display: 'flex', flexDirection: 'column' }}>
+												<td className="subject-col-time">단원 데이터</td>
+												<td className="subject-col-time">쪽 데이터</td>
+											</div>
+											<div style={{ display: 'flex', flexDirection: 'column' }}>
+												<td className="subject-col-time">10:00</td>
+												<td className="subject-col-time">12:00</td>
+											</div>
+										</div>
 										</tr>
 									))}
 								</tbody>
