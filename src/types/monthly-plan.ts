@@ -14,6 +14,8 @@ export interface SubjectContent {
 	textbook?: string; // 교재명
 	publisher?: string; // 출판사
 	learningContent?: string; // 학습 내용
+	chapter?: string; // 단원
+	pages?: string; // 쪽
 	allocatedDuration?: number | null; // 할당 시간 (분 단위)
 	sourceSubjectStudyId?: string; // 학습 로드맵의 DailySubjectStudy ID
 	sourceRoadmapOtherPlanId?: string; // 학습 로드맵의 RoadmapOtherPlan ID (할일)

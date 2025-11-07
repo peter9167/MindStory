@@ -32,6 +32,8 @@ interface SubjectItem {
   textbook?: string;
   publisher?: string;
   learningContent?: string;
+  chapter?: string;
+  pages?: string;
   startTime?: number | null;
   endTime?: number | null;
   sourceSubjectStudyId?: string;
@@ -85,6 +87,8 @@ export default function MonthlyPlanModal({
             textbook: sc.textbook || '',
             publisher: sc.publisher || '',
             learningContent: sc.learningContent,
+            chapter: sc.chapter || '',
+            pages: sc.pages || '',
             startTime: sc.startTime,
             endTime: sc.endTime,
             sourceSubjectStudyId: sc.sourceSubjectStudyId,
@@ -270,6 +274,8 @@ export default function MonthlyPlanModal({
           textbook: s.textbook || null,
           publisher: s.publisher || null,
           learningContent: s.learningContent || null,
+          chapter: s.chapter || null,
+          pages: s.pages || null,
           startTime: s.startTime ?? null,
           endTime: s.endTime ?? null,
           sourceSubjectStudyId: s.sourceSubjectStudyId || null,
@@ -459,6 +465,54 @@ export default function MonthlyPlanModal({
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
+                    </div>
+                  </div>
+
+                  {/* 두 번째 행: 학습내용, 단원, 쪽 */}
+                  <div className="flex gap-2 items-start w-full">
+                    {/* 학습내용 Input */}
+                    <div className="flex-1">
+                      <Label className="text-xs text-gray-600 mb-1 block text-center">학습내용</Label>
+                      <Input
+                        value={item.learningContent || ''}
+                        onChange={(e) => setSubjects(subjects.map((s) =>
+                          s.id === item.id ? { ...s, learningContent: e.target.value } : s
+                        ))}
+                        placeholder="학습내용 입력"
+                        className="text-center"
+                      />
+                    </div>
+
+                    {/* 단원 Input */}
+                    <div className="w-20">
+                      <Label className="text-xs text-gray-600 mb-1 block text-center">단원</Label>
+                      <Input
+                        type="number"
+                        value={item.chapter || ''}
+                        onChange={(e) => setSubjects(subjects.map((s) =>
+                          s.id === item.id ? { ...s, chapter: e.target.value } : s
+                        ))}
+                        placeholder="단원"
+                        className="text-center"
+                        min="0"
+                        max="99"
+                      />
+                    </div>
+
+                    {/* 쪽 Input */}
+                    <div className="w-20">
+                      <Label className="text-xs text-gray-600 mb-1 block text-center">쪽</Label>
+                      <Input
+                        type="number"
+                        value={item.pages || ''}
+                        onChange={(e) => setSubjects(subjects.map((s) =>
+                          s.id === item.id ? { ...s, pages: e.target.value } : s
+                        ))}
+                        placeholder="쪽"
+                        className="text-center"
+                        min="0"
+                        max="9999"
+                      />
                     </div>
                   </div>
                 </div>

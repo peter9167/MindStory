@@ -164,6 +164,8 @@ export const createDefaultSubjectContent = (monthlyPlanId: string, date?: string
   subject: '',
   textbook: '',
   learningContent: '',
+  chapter: '',
+  pages: '',
   allocatedDuration: null,
   sourceSubjectStudyId: undefined,
   sourceRoadmapOtherPlanId: undefined,

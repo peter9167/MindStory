@@ -1,10 +1,10 @@
 'use client';
 
-import React, { Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { dailyPlanApi } from '@/lib/api/daily-plans';
 import { weeklyPlanApi } from '@/lib/api/weekly-plans';
 import { DailyPlan, WeeklyPlan } from '@/types/monthly-plan';
+import { useSearchParams } from 'next/navigation';
+import React, { Suspense } from 'react';
 
 function WeeklySectionPrintPageContent() {
 	const searchParams = useSearchParams();
@@ -257,22 +257,30 @@ function WeeklySectionPrintPageContent() {
         }
 
         .print-table td {
+		
           font-size: 7px;
           height: 20px;
-          min-height: 15px;
+          min-height: 13px;
         }
 
         .print-table td.subject-col-number {
-          width: 40px;
+          width: 25px;
         }
 		.print-table td.subject-col-time {
-          width: 84px;
+          width: 42px;
+		  height: 0px;
+		  padding: 0px;
+		  margin: 0px;
+		  display: flex;
+		  justify-content: center;
+		  align-items: center;
+		  padding-top: 0.4px;
         }
 		.print-table td.subject-col-subject {
           width: 32px;
         }
 		.print-table td.subject-col-section {
-          width: 90px;
+          width: 75px;
         }
 		.print-table td.subject-col-page {
           width: 60.5px;
@@ -352,7 +360,7 @@ function WeeklySectionPrintPageContent() {
 					color: '#666',
 					lineHeight: '1.6'
 				}}>
-					📌 깔끔한 PDF 출력을 위해:<br/>
+					📌 깔끔한 PDF 출력을 위해:<br />
 					인쇄 화면에서 <strong>"머리글 및 바닥글"</strong> 또는 <strong>"헤더 및 푸터"</strong> 옵션을 <strong>끄기</strong>로 설정해주세요.
 				</div>
 			</div>
@@ -402,9 +410,19 @@ function WeeklySectionPrintPageContent() {
 									<tr>
 										<td className="subject-col-number">순서</td>
 										<td className="subject-col-subject">과목</td>
-										<td className="subject-col-section" colSpan={1}>단원</td>
-										<td className="subject-col-page" colSpan={1}>쪽</td>
-										<td className="subject-col-time">시간</td>
+										<td className="subject-col-section" colSpan={2}>학습내용</td>
+										<div style={{ display: 'flex' }}>
+											<div style={{ display: 'flex', flexDirection: 'column' }}>
+												<td className="subject-col-time">단원</td>
+												<td className="subject-col-time">쪽</td>
+											</div>
+											<div style={{ display: 'flex', flexDirection: 'column' }}>
+												<td className="subject-col-time">시작 시간</td>
+												<td className="subject-col-time">끝 시간</td>
+											</div>
+										</div>
+
+
 									</tr>
 									{mergedData.map((item, index) => (
 										<tr key={index}>
