@@ -52,7 +52,6 @@ export default function WeeklyPlanView({
   const [isManualCopying, setIsManualCopying] = useState(false);
   const [showCopyModal, setShowCopyModal] = useState(false);
   const [copiedCount, setCopiedCount] = useState(0);
-  const [copySource, setCopySource] = useState<'monthly' | 'roadmap'>('monthly');
 
   // 프린트 선택 모달 상태
   const [showPrintSelectModal, setShowPrintSelectModal] = useState(false);
@@ -153,29 +152,13 @@ export default function WeeklyPlanView({
     [weeklyPlanHandler]
   );
 
-  // 가져오기 버튼 클릭 핸들러
-  const handleCopyClick = useCallback((source: 'monthly' | 'roadmap') => {
-    setCopySource(source);
-    // 기존 데이터가 있으면 확인 다이얼로그 표시
-    if (weeklyPlanHandler.data.length > 0) {
-      setShowOverwriteConfirm(true);
-    } else {
-      // 데이터가 없으면 바로 복사
-      handleCopyConfirm(source);
-    }
-  }, [weeklyPlanHandler.data.length]);
-
   // 가져오기 확정 핸들러
-  const handleCopyConfirm = useCallback(async (source?: 'monthly' | 'roadmap') => {
+  const handleCopyConfirm = useCallback(async () => {
     setShowOverwriteConfirm(false);
     setIsManualCopying(true);
 
-    const actualSource = source || copySource;
-
     try {
-      const result = actualSource === 'monthly'
-        ? await weeklyPlanApi.copyFromMonthlyOverwrite(sessionId, weekStartDate, weekEndDate)
-        : await weeklyPlanApi.copyFromRoadmap(sessionId, weekStartDate, weekEndDate);
+      const result = await weeklyPlanApi.copyFromMonthlyOverwrite(sessionId, weekStartDate, weekEndDate);
 
       if (result.success) {
         // 데이터 reload 먼저
@@ -183,7 +166,6 @@ export default function WeeklyPlanView({
 
         // UI 업데이트 완료 후 모달 표시
         setCopiedCount(result.copied);
-        setCopySource(actualSource);
         setShowCopyModal(true);
 
         toast.success(result.message || '데이터를 가져왔습니다.');
@@ -193,7 +175,18 @@ export default function WeeklyPlanView({
     } finally {
       setIsManualCopying(false);
     }
-  }, [sessionId, weekStartDate, weekEndDate, weeklyPlanHandler, copySource]);
+  }, [sessionId, weekStartDate, weekEndDate, weeklyPlanHandler]);
+
+  // 가져오기 버튼 클릭 핸들러
+  const handleCopyClick = useCallback(() => {
+    // 기존 데이터가 있으면 확인 다이얼로그 표시
+    if (weeklyPlanHandler.data.length > 0) {
+      setShowOverwriteConfirm(true);
+    } else {
+      // 데이터가 없으면 바로 복사
+      handleCopyConfirm();
+    }
+  }, [weeklyPlanHandler.data.length, handleCopyConfirm]);
 
   // 프린트 버튼 클릭 핸들러 (선택 모달 표시)
   const handlePrint = useCallback(() => {
@@ -207,11 +200,11 @@ export default function WeeklyPlanView({
   // 프린트 버전 선택 핸들러
   const handleSelectPrintVersion = useCallback((version: 'section' | 'content') => {
     const url = version === 'section'
-      ? `/print/weekly-section?sessionId=${sessionId}&weekStartDate=${weekStartDate}`
+      ? `/print/weekly-section?sessionId=${sessionId}&weekStartDate=${weekStartDate}&weekEndDate=${weekEndDate}&autoPrint=true`
       : `/print/weekly-content?sessionId=${sessionId}&weekStartDate=${weekStartDate}`;
     window.open(url, '_blank');
     setShowPrintSelectModal(false);
-  }, [sessionId, weekStartDate]);
+  }, [sessionId, weekStartDate, weekEndDate]);
 
   return (
     <>
@@ -220,9 +213,10 @@ export default function WeeklyPlanView({
         {isEditMode && (
           <div className="flex items-center justify-end gap-2">
             <Button
-              onClick={() => handleCopyClick('monthly')}
+              onClick={handleCopyClick}
               disabled={isManualCopying}
               size="sm"
+              variant="outline"
               className="flex items-center gap-2"
             >
               {isManualCopying ? (
@@ -293,26 +287,16 @@ export default function WeeklyPlanView({
         <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-secondary-600">
-              {copySource === 'monthly' ? '월간 계획' : '학습 로드맵'}에서 {copiedCount}개 과목을 가져왔습니다
+              월간 계획에서 {copiedCount}개 과목을 가져왔습니다
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-1">
-              {copySource === 'monthly' ? (
-                <>
-                  • 해당 주간 범위의 월간 계획을 주간 계획으로 복사했습니다.
-                  <br />
-                  • 이후 수정은 각자 독립적으로 관리됩니다.
-                  <br />
-                  • 만족도 점수를 추가로 입력할 수 있습니다.
-                </>
-              ) : (
-                <>
-                  • 학습 로드맵의 과목별 학습 데이터를 주간 계획으로 복사했습니다.
-                  <br />
-                  • 학습 날짜가 해당 주간 범위에 있는 과목만 복사되었습니다.
-                  <br />
-                  • 이후 수정은 각자 독립적으로 관리됩니다.
-                </>
-              )}
+              • 월간 달력에 등록된 날짜별 과목을 복사했습니다.
+              <br />
+              • 각 과목의 학습 로드맵 데이터(교재명, 출판사, 학습내용, 단원, 쪽 수)를 함께 복사했습니다.
+              <br />
+              • 월간 계획에서 수정한 내용(단원/쪽)이 반영되었습니다.
+              <br />
+              • 이후 수정은 각자 독립적으로 관리됩니다.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -331,19 +315,23 @@ export default function WeeklyPlanView({
         <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-secondary-600">
-              {copySource === 'monthly' ? '월간 계획' : '학습 로드맵'}에서 가져오시겠습니까?
+              월간 계획에서 가져오시겠습니까?
             </AlertDialogTitle>
             <AlertDialogDescription>
               현재 주간 계획에 {weeklyPlanHandler.data.length}개의 과목이 있습니다.
               <br />
               <br />
-              {copySource === 'monthly' ? '월간 계획' : '학습 로드맵'}에서 가져오면:
+              <strong>월간 계획에서 가져오기:</strong>
+              <br />
+              • 월간 달력에 등록된 날짜별 과목을 가져옵니다
+              <br />
+              • 각 과목의 학습 로드맵 데이터(교재명, 출판사, 학습내용, 단원, 쪽 수)를 함께 가져옵니다
+              <br />
+              • 월간 계획에서 수정한 내용(단원/쪽)이 반영됩니다
               <br />
               • 수동으로 추가한 항목은 유지됩니다
               <br />
-              • 이전에 가져온 항목은 최신 데이터로 업데이트됩니다
-              <br />
-              • 새로운 항목이 추가됩니다
+              • 이전에 월간 계획에서 가져온 항목은 최신 데이터로 업데이트됩니다
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

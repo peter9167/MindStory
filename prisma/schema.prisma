@@ -514,6 +514,9 @@ model WeeklyPlan {
   allocatedDuration      Int?                   @map("allocated_duration")
   publisher              String?                @db.VarChar(200)
   scheduledStartTime     Int?                   @map("scheduled_start_time")
+  studyChapters          String?                @map("study_chapters")
+  studyPages             String?                @map("study_pages")
+  sourceDailyStudyId     String?                @map("source_daily_study_id") @db.Uuid
   dailyPlans             DailyPlan[]
   session                TimeManagementSession? @relation(fields: [sessionId], references: [id])
   user                   User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -523,6 +526,7 @@ model WeeklyPlan {
   @@index([userId, sessionId])
   @@index([weekStartDate, weekEndDate])
   @@index([sourceSubjectContentId])
+  @@index([sourceDailyStudyId])
   @@map("weekly_plans")
 }
 

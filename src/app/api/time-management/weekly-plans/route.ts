@@ -130,7 +130,10 @@ export async function PUT(req: NextRequest) {
                 publisher: item.publisher?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
                 allocatedDuration: item.allocatedDuration,
-                scheduledStartTime: item.scheduledStartTime
+                scheduledStartTime: item.scheduledStartTime,
+                studyChapters: item.studyChapters?.trim() || null,
+                studyPages: item.studyPages?.trim() || null,
+                sourceDailyStudyId: item.sourceDailyStudyId || null
               },
               create: {
                 id: item.id,
@@ -145,7 +148,10 @@ export async function PUT(req: NextRequest) {
                 learningContent: item.learningContent?.trim() || null,
                 allocatedDuration: item.allocatedDuration,
                 scheduledStartTime: item.scheduledStartTime,
-                sourceSubjectContentId: item.sourceSubjectContentId || null
+                studyChapters: item.studyChapters?.trim() || null,
+                studyPages: item.studyPages?.trim() || null,
+                sourceSubjectContentId: item.sourceSubjectContentId || null,
+                sourceDailyStudyId: item.sourceDailyStudyId || null
               }
             })
           )
@@ -263,7 +269,10 @@ export async function POST(req: NextRequest) {
         learningContent: item.learningContent,
         allocatedDuration: item.allocatedDuration,
         scheduledStartTime: null,
-        sourceSubjectContentId: item.id
+        studyChapters: item.chapter || null, // SubjectContent의 chapter를 복사
+        studyPages: item.pages || null, // SubjectContent의 pages를 복사
+        sourceSubjectContentId: item.id,
+        sourceDailyStudyId: item.sourceSubjectStudyId || null // 원본이 로드맵에서 왔다면 유지
       }));
 
       console.log('[POST /weekly-plans] WeeklyPlan에 저장할 데이터:', dataToCreate.map(d => ({

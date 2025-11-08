@@ -89,23 +89,26 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     // 4. 트랜잭션으로 주간 계획 병합 (수동 추가 항목 보호)
     await prisma.$transaction(async (tx) => {
-      // 월간에서 가져온 항목만 삭제 (수동 추가 항목은 유지)
+      const weekStart = parseDateString(weekStartDate);
+      const weekEnd = parseDateString(weekEndDate);
+
+      // 월간에서 가져온 기존 항목 삭제 (수동 추가 항목 유지)
       await tx.weeklyPlan.deleteMany({
         where: {
           userId,
           sessionId,
-          weekStartDate: parseDateString(weekStartDate),
-          weekEndDate: parseDateString(weekEndDate),
+          weekStartDate: weekStart,
+          weekEndDate: weekEnd,
           sourceSubjectContentId: { not: null }
         }
       });
 
-      // 새 주간 계획 생성
+      // 새 주간 계획 데이터 생성
       const dataToCreate = subjectContents.map(item => ({
         userId,
         sessionId,
-        weekStartDate: parseDateString(weekStartDate),
-        weekEndDate: parseDateString(weekEndDate),
+        weekStartDate: weekStart,
+        weekEndDate: weekEnd,
         date: item.monthlyPlan.date, // MonthlyPlan의 date를 WeeklyPlan의 date로 복사
         subject: item.subject,
         textbook: item.textbook,
@@ -117,9 +120,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           : null,
         // scheduledStartTime은 null로 설정 (사용자가 수동으로 입력)
         scheduledStartTime: null,
-        sourceSubjectContentId: item.id // 출처 추적
+        studyChapters: item.chapter || null, // SubjectContent의 chapter 복사
+        studyPages: item.pages || null, // SubjectContent의 pages 복사
+        sourceSubjectContentId: item.id, // 출처 추적
+        sourceDailyStudyId: item.sourceSubjectStudyId || null // 원본이 로드맵에서 왔다면 유지
       }));
 
+      // 새 주간 계획 생성
       await tx.weeklyPlan.createMany({
         data: dataToCreate
       });

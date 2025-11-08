@@ -76,7 +76,10 @@ export interface WeeklyPlan {
 	learningContent?: string | null;
 	allocatedDuration?: number | null; // 할당 시간 (분 단위)
 	scheduledStartTime?: number | null; // 공부예정시작시간 (자정부터 경과 분, 0-1439)
-	sourceSubjectContentId?: string | null;
+	studyChapters?: string | null; // 학습단원 수
+	studyPages?: string | null; // 학습쪽 수
+	sourceSubjectContentId?: string | null; // 월간 계획 출처 (SubjectContent ID)
+	sourceDailyStudyId?: string | null; // 학습 로드맵 출처 (DailySubjectStudy ID)
 	createdAt?: string;
 	updatedAt?: string;
 }

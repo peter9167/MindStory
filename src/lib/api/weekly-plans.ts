@@ -131,8 +131,11 @@ export function createDefaultWeeklyPlan(weekStartDate: string, weekEndDate: stri
 		publisher: null,
 		learningContent: null,
 		allocatedDuration: null,
-		satisfaction: null,
+		scheduledStartTime: null,
+		studyChapters: null,
+		studyPages: null,
 		sourceSubjectContentId: null,
+		sourceDailyStudyId: null,
 		createdAt: new Date().toISOString(),
 		updatedAt: new Date().toISOString()
 	};

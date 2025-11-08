@@ -62,6 +62,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       learningContent: string | null;
       allocatedDuration: number | null;
       scheduledStartTime: number | null;
+      studyChapters: string | null;
+      studyPages: string | null;
+      sourceDailyStudyId: string;
     }> = [];
 
     for (const study of dailySubjectStudies) {
@@ -93,7 +96,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           publisher: study.publisher || null,
           learningContent: study.learningContent || null,
           allocatedDuration: study.dailyGoal || null, // 하루 목표 시간을 할당 시간으로 복사
-          scheduledStartTime: null
+          scheduledStartTime: null,
+          studyChapters: study.studyChapters || null, // 학습단원 수 복사
+          studyPages: study.studyPages || null, // 학습쪽 수 복사
+          sourceDailyStudyId: study.id // 출처 추적용 ID
         });
       }
     }
@@ -110,14 +116,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     // 3. 트랜잭션으로 주간 계획 병합 (수동 추가 항목 보호)
     await prisma.$transaction(async (tx) => {
-      // 로드맵에서 가져온 항목만 삭제 (수동 추가 항목은 유지)
+      // 로드맵에서 가져온 항목만 삭제 (월간 계획 항목과 수동 추가 항목은 유지)
       await tx.weeklyPlan.deleteMany({
         where: {
           userId,
           sessionId,
           weekStartDate: weekStart,
           weekEndDate: weekEnd,
-          sourceSubjectContentId: { not: null }
+          sourceDailyStudyId: { not: null } // 로드맵에서 복사된 항목만 삭제
         }
       });
 

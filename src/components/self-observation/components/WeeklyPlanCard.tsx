@@ -130,6 +130,34 @@ function DraggableSubjectRow({
 				)}
 			</TableCell>
 
+			{/* 학습단원 수 */}
+			<TableCell className="text-center">
+				{isEditMode ? (
+					<Input
+						value={plan.studyChapters || ''}
+						onChange={(e) => onUpdatePlan(plan.id, 'studyChapters', e.target.value)}
+						placeholder="단원"
+						className="min-w-[80px] text-center"
+					/>
+				) : (
+					<span className="text-center">{plan.studyChapters || '-'}</span>
+				)}
+			</TableCell>
+
+			{/* 학습쪽 수 */}
+			<TableCell className="text-center">
+				{isEditMode ? (
+					<Input
+						value={plan.studyPages || ''}
+						onChange={(e) => onUpdatePlan(plan.id, 'studyPages', e.target.value)}
+						placeholder="쪽"
+						className="min-w-[80px] text-center"
+					/>
+				) : (
+					<span className="text-center">{plan.studyPages || '-'}</span>
+				)}
+			</TableCell>
+
 			{/* 할당 시간 */}
 			<TableCell className="text-center">
 				{isEditMode ? (
@@ -284,6 +312,8 @@ export default function WeeklyPlanCard({
 											<TableHead className="text-center min-w-[60px]">교재명</TableHead>
 											<TableHead className="text-center min-w-[50px]">출판사</TableHead>
 											<TableHead className="text-center min-w-[150px]">학습내용</TableHead>
+											<TableHead className="text-center min-w-[80px]">학습단원 수</TableHead>
+											<TableHead className="text-center min-w-[80px]">학습쪽 수</TableHead>
 											<TableHead className="text-center min-w-[180px]">할당 시간</TableHead>
 											<TableHead className="text-center min-w-[140px]">공부예정시작시간</TableHead>
 											{isEditMode && <TableHead className="text-center w-[50px]">작업</TableHead>}
@@ -385,6 +415,34 @@ export default function WeeklyPlanCard({
 												/>
 											) : (
 												<div className="text-sm">{plan.learningContent || '-'}</div>
+											)}
+										</div>
+
+										{/* 학습단원 수 */}
+										<div>
+											<label className="text-xs text-gray-600 block mb-1">학습단원 수</label>
+											{isEditMode ? (
+												<Input
+													value={plan.studyChapters || ''}
+													onChange={(e) => onUpdatePlan(plan.id, 'studyChapters', e.target.value)}
+													placeholder="단원"
+												/>
+											) : (
+												<div className="text-sm">{plan.studyChapters || '-'}</div>
+											)}
+										</div>
+
+										{/* 학습쪽 수 */}
+										<div>
+											<label className="text-xs text-gray-600 block mb-1">학습쪽 수</label>
+											{isEditMode ? (
+												<Input
+													value={plan.studyPages || ''}
+													onChange={(e) => onUpdatePlan(plan.id, 'studyPages', e.target.value)}
+													placeholder="쪽"
+												/>
+											) : (
+												<div className="text-sm">{plan.studyPages || '-'}</div>
 											)}
 										</div>
 
