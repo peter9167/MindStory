@@ -236,18 +236,10 @@ function WeeklySectionPrintPageContent() {
 
         .print-table {
           border-collapse: collapse;
-          border: 1px solid #000;
         }
 
         .plan-table {
           margin-top: -1px;
-        }
-
-        .print-table th,
-        .print-table td {
-          border: 1px solid #000;
-          padding: 3px;
-          text-align: center;
         }
 
         .print-table th {
@@ -268,31 +260,25 @@ function WeeklySectionPrintPageContent() {
         }
 		.print-table td.subject-col-time {
           width: 42px;
-		  height: 0px;
-		  padding: 0px;
-		  margin: 0px;
-		  display: flex;
-		  justify-content: center;
-		  align-items: center;
-		  padding-top: 0.4px;
+		  text-align: center;
         }
 		.print-table td.subject-col-subject {
           width: 32px;
         }
 		.print-table td.subject-col-section {
-          width: 75px;
+          width: 135.5px;
         }
 		.print-table td.subject-col-page {
           width: 60.5px;
         }
 		.print-table th.subject-col-media {
-          width: 69.9px;
+          width: 46px;
         }
 		.print-table th.subject-col-next {
-          width: 44.9px;
+          width: 46.2px;
         }
 		.print-table th.subject-col-write {
-          width: 47.9px;
+          width: 46.2px;
         }
 		  .yaho {
 				display: flex;
@@ -333,6 +319,8 @@ function WeeklySectionPrintPageContent() {
 		  .print-button button:hover {
 			background-color: #15803d;
 		  }
+
+		
       `}</style>
 
 			<div className="print-title">{weekTitle} 주간 계획</div>
@@ -375,143 +363,63 @@ function WeeklySectionPrintPageContent() {
 							<table className="print-table">
 								<thead>
 									<tr>
-										<th className="subject-col-next">예습</th>
-										<th className="subject-col-write">필기</th>
-										<th className="subject-col-write">복습</th>
-										<th className="subject-col-write">이해</th>
-										<th className="subject-col-write">기억</th>
-										<th className='subject-col-media'>미디어</th>
+										<th className="subject-col-next" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>예습</th>
+										<th className="subject-col-write" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>필기</th>
+										<th className="subject-col-write" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>복습</th>
+										<th className="subject-col-write" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>이해</th>
+										<th className="subject-col-write" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>기억</th>
+										<th className='subject-col-media' style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>미디어</th>
 									</tr>
 								</thead>
 								<tbody>
 									{mergedData.length > 0 && mergedData[0] ? (
 										<tr>
-											<td>{mergedData[0].previewScore || ''}</td>
-											<td>{mergedData[0].noteScore || ''}</td>
-											<td>{mergedData[0].reviewScore || ''}</td>
-											<td>{mergedData[0].understandingScore || ''}</td>
-											<td>{mergedData[0].memoryScore || ''}</td>
-											<td>{mergedData[0].mediaScore || ''}</td>
+											<td style={{ borderRight: '1px solid #000', borderLeft: '1px solid #000', padding: '3px', textAlign: 'center' }}>{mergedData[0].previewScore || ''}</td>
+											<td style={{ borderRight: '1px solid #000', padding: '3px', textAlign: 'center' }}>{mergedData[0].noteScore || ''}</td>
+											<td style={{ borderRight: '1px solid #000', padding: '3px', textAlign: 'center' }}>{mergedData[0].reviewScore || ''}</td>
+											<td style={{ borderRight: '1px solid #000', padding: '3px', textAlign: 'center' }}>{mergedData[0].understandingScore || ''}</td>
+											<td style={{ borderRight: '1px solid #000', padding: '3px', textAlign: 'center' }}>{mergedData[0].memoryScore || ''}</td>
+											<td style={{ borderRight: '1px solid #000', padding: '3px', textAlign: 'center' }}>{mergedData[0].mediaScore || ''}</td>
 										</tr>
 									) : (
 										<tr>
-											<td>{' '}</td>
-											<td>{' '}</td>
-											<td>{' '}</td>
-											<td>{' '}</td>
-											<td>{' '}</td>
-											<td>{' '}</td>
+											<td style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{' '}</td>
+											<td style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{' '}</td>
+											<td style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{' '}</td>
+											<td style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{' '}</td>
+											<td style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{' '}</td>
+											<td style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{' '}</td>
 										</tr>
 									)}
 								</tbody>
 							</table>
-							<table className="print-table plan-table">
+							<table className="print-table " style={{ border: '1px solid #000' }}>
 								<tbody>
 									<tr>
-										<td className="subject-col-number">순서</td>
-										<td className="subject-col-subject">과목</td>
-										<td className="subject-col-section" colSpan={2}>학습내용</td>
-										<div style={{ display: 'flex' }}>
-											<div style={{ display: 'flex', flexDirection: 'column' }}>
-												<td className="subject-col-time">단원</td>
-												<td className="subject-col-time">쪽</td>
-											</div>
-											<div style={{ display: 'flex', flexDirection: 'column' }}>
-												<td className="subject-col-time">시작 시간</td>
-												<td className="subject-col-time">끝 시간</td>
-											</div>
-										</div>
-
-
+										<td className="subject-col-number" rowSpan={2} style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>순서</td>
+										<td className="subject-col-subject" rowSpan={2} style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>과목</td>
+										<td className="subject-col-section" rowSpan={2} style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>학습내용</td>
+										<td className="subject-col-time" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>단원</td>
+										<td className="subject-col-time" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>시작 시간</td>
+									</tr>
+									<tr>
+										<td className="subject-col-time" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>쪽</td>
+										<td className="subject-col-time" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>끝 시간</td>
 									</tr>
 									{mergedData.map((item, index) => (
-										<tr key={index}>
-											<td className="subject-col-number">{item.order}</td>
-											<td className="subject-col-subject">{item.subject || ' '}</td>
-											<td className="subject-col-section" colSpan={1}> </td>
-											<td className="subject-col-page" colSpan={1}> </td>
-											<div style={{ display: 'flex' }}>
-											<div style={{ display: 'flex', flexDirection: 'column' }}>
-												<td className="subject-col-time">단원 데이터</td>
-												<td className="subject-col-time">쪽 데이터</td>
-											</div>
-											<div style={{ display: 'flex', flexDirection: 'column' }}>
-												<td className="subject-col-time">10:00</td>
-												<td className="subject-col-time">12:00</td>
-											</div>
-										</div>
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</div>
-					);
-				})}
-			</div>
-
-			{/* 두 번째 줄: 3개 */}
-			<div className='yaho'>
-				{weekDates.slice(4, 7).map(({ dateStr, label }) => {
-					const mergedData = getMergedDataForDate(dateStr);
-					return (
-						<div key={dateStr}>
-							<div className="day-label">{label}</div>
-							<table className="print-table">
-								<thead>
-									<tr>
-										<th className="subject-col-next">예습</th>
-										<th className="subject-col-write">필기</th>
-										<th className="subject-col-write">복습</th>
-										<th className="subject-col-write">이해</th>
-										<th className="subject-col-write">기억</th>
-										<th className='subject-col-media'>미디어</th>
-									</tr>
-								</thead>
-								<tbody>
-									{mergedData.length > 0 && mergedData[0] ? (
-										<tr>
-											<td>{mergedData[0].previewScore || ''}</td>
-											<td>{mergedData[0].noteScore || ''}</td>
-											<td>{mergedData[0].reviewScore || ''}</td>
-											<td>{mergedData[0].understandingScore || ''}</td>
-											<td>{mergedData[0].memoryScore || ''}</td>
-											<td>{mergedData[0].mediaScore || ''}</td>
-										</tr>
-									) : (
-										<tr>
-											<td>{' '}</td>
-											<td>{' '}</td>
-											<td>{' '}</td>
-											<td>{' '}</td>
-											<td>{' '}</td>
-											<td>{' '}</td>
-										</tr>
-									)}
-								</tbody>
-							</table>
-							<table className="print-table plan-table">
-								<tbody>
-									<tr>
-										<td className="subject-col-number">순서</td>
-										<td className="subject-col-subject">과목</td>
-										<td className="subject-col-section" colSpan={1}>단원</td>
-										<td className="subject-col-page" colSpan={1}>쪽</td>
-										<td className="subject-col-time">시간</td>
-									</tr>
-									{mergedData.map((item, index) => (
-										<tr key={index}>
-											<td className="subject-col-number">{item.order}</td>
-											<td className="subject-col-subject">{item.subject || ' '}</td>
-											<td className="subject-col-section" colSpan={1}> </td>
-											<td className="subject-col-page" colSpan={1}> </td>
-											<td className="subject-col-time">
-												<div className="time-split">
-													<div className="time-start">{item.startTime !== null ? minutesToTime(item.startTime) : ''}</div>
-													<div className="time-divider" />
-													<div className="time-end">{item.endTime !== null ? minutesToTime(item.endTime) : ''}</div>
-												</div>
-											</td>
-										</tr>
+										<React.Fragment key={index}>
+											<tr>
+												<td className="subject-col-number" rowSpan={2} style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{item.order}</td>
+												<td className="subject-col-subject" rowSpan={2} style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{item.subject || ' '}</td>
+												<td className="subject-col-section" rowSpan={2} style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{' '}</td>
+												<td className="subject-col-time" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{' '}</td>
+												<td className="subject-col-time" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{minutesToTime(item.startTime)}</td>
+											</tr>
+											<tr>
+												<td className="subject-col-time" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{' '}</td>
+												<td className="subject-col-time" style={{ border: '1px solid #000', padding: '3px', textAlign: 'center' }}>{minutesToTime(item.endTime)}</td>
+											</tr>
+										</React.Fragment>
 									))}
 								</tbody>
 							</table>
