@@ -331,7 +331,7 @@ function WeeklySectionPrintPageContent() {
 						</thead>
 						<tbody>
 							<tr>
-								<td className="w-[277.5px] h-[80px] border border-black p-1 text-center text-[7px]">예습2</td>
+								<td className="w-[277.5px] h-[80px] border-r border-l border-black p-1 text-center text-[7px]">예습2</td>
 							</tr>
 						</tbody>
 					</table>
@@ -343,7 +343,7 @@ function WeeklySectionPrintPageContent() {
 						</thead>
 						<tbody>
 							<tr>
-								<td className="w-[277.5px] h-[96px] border border-black p-1 text-center text-[7px]">예습2</td>
+								<td className="w-[277.5px] h-[96px] border-r border-l border-black p-1 text-center text-[7px]">예습2</td>
 							</tr>
 						</tbody>
 					</table>
@@ -355,7 +355,7 @@ function WeeklySectionPrintPageContent() {
 						</thead>
 						<tbody>
 							<tr>
-								<td className="w-[277.5px] h-[80px] border border-black p-1 text-center text-[7px]">예습2</td>
+								<td className="w-[277.5px] h-[80px] border-r border-l border-black p-1 text-center text-[7px]">예습2</td>
 							</tr>
 						</tbody>
 					</table>
@@ -363,7 +363,7 @@ function WeeklySectionPrintPageContent() {
 					<table className="print-table">
 						<thead>
 							<tr>
-								<th className="w-[20.5px] h-[41px] border border-black p-1 text-center bg-gray-100 font-semibold text-[7px]" rowSpan={2}>계획</th>
+								<th className="w-[20.5px] h-[41px] border-r border-l border-t border-black p-1 text-center bg-gray-100 font-semibold text-[7px]" rowSpan={2}>계획</th>
 								<td className="w-[257px] h-[20.5px] border border-black p-1 text-center text-[7px]" colSpan={7} />
 							</tr>
 							<tr>
