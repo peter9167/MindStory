@@ -1,6 +1,6 @@
 'use client';
 
-import { weeklyPlanApi } from '@/lib/api/weekly-plans';
+// import { weeklyPlanApi } from '@/lib/api/weekly-plans'; // Mock 데이터 사용 중
 import { WeeklyPlan } from '@/types/monthly-plan';
 import { useSearchParams } from 'next/navigation';
 import React, { Suspense } from 'react';
@@ -53,6 +53,30 @@ function WeeklySectionPrintPageContent() {
 
 	// 주간 계획 데이터 가져오기
 	React.useEffect(() => {
+		// Mock 데이터 설정 (테스트용)
+		const mockWeeklyData: WeeklyPlan[] = [
+			// 첫째 날 - 짧은 텍스트
+			{ id: '1', sessionId, userId: 'test', date: weekDates[0]?.dateStr || '2025-11-03', subject: '수학', learningContent: '미분', studyChapters: '1단원', studyPages: '10-15' },
+			{ id: '2', sessionId, userId: 'test', date: weekDates[0]?.dateStr || '2025-11-03', subject: '영어', learningContent: '문법 공부', studyChapters: '2단원', studyPages: '20-25' },
+			// 둘째 날 - 긴 텍스트 (18글자 이상)
+			{ id: '3', sessionId, userId: 'test', date: weekDates[1]?.dateStr || '2025-11-04', subject: '국어', learningContent: '현대 문학의 이해와 감상 및 비평적 읽기 연습하기', studyChapters: '3단원', studyPages: '30-40' },
+			{ id: '4', sessionId, userId: 'test', date: weekDates[1]?.dateStr || '2025-11-04', subject: '과학', learningContent: '화학 반응식의 완성과 계수 맞추기 및 몰 농도 계산', studyChapters: '4단원', studyPages: '50-60' },
+			// 셋째 날 - 다양한 길이
+			{ id: '5', sessionId, userId: 'test', date: weekDates[2]?.dateStr || '2025-11-05', subject: '사회', learningContent: '경제', studyChapters: '5단원', studyPages: '70-75' },
+			{ id: '6', sessionId, userId: 'test', date: weekDates[2]?.dateStr || '2025-11-05', subject: '역사', learningContent: '조선시대 문화와 사회 구조의 변화 및 대외 관계', studyChapters: '6단원', studyPages: '80-90' },
+			// 넷째 날
+			{ id: '7', sessionId, userId: 'test', date: weekDates[3]?.dateStr || '2025-11-06', subject: '물리', learningContent: '운동량 보존 법칙과 충돌', studyChapters: '7단원', studyPages: '100' },
+			// 다섯째 날
+			{ id: '8', sessionId, userId: 'test', date: weekDates[4]?.dateStr || '2025-11-07', subject: '화학', learningContent: '산과 염기의 중화 반응 및 pH 측정 실험 결과 분석', studyChapters: '8단원', studyPages: '110-120' },
+			// 여섯째 날
+			{ id: '9', sessionId, userId: 'test', date: weekDates[5]?.dateStr || '2025-11-08', subject: '생물', learningContent: '세포', studyChapters: '9단원', studyPages: '130' },
+			// 일곱째 날
+			{ id: '10', sessionId, userId: 'test', date: weekDates[6]?.dateStr || '2025-11-09', subject: '지구과학', learningContent: '판 구조론과 지진 발생 메커니즘의 이해', studyChapters: '10단원', studyPages: '140-150' },
+		];
+
+		setWeeklyData(mockWeeklyData);
+
+		/* 실제 API 호출 (테스트 후 주석 해제)
 		async function fetchData() {
 			if (!sessionId || !weekEndDateParam) return;
 
@@ -73,20 +97,23 @@ function WeeklySectionPrintPageContent() {
 		}
 
 		fetchData();
-	}, [sessionId, weekStartDateParam, weekEndDateParam, autoPrint]);
+		*/
+	}, [sessionId, weekStartDateParam, weekEndDateParam, autoPrint, weekDates]);
 
-	// 텍스트 줄 수에 따라 폰트 크기 자동 조정
+	// 텍스트 길이에 따라 폰트 크기 자동 조정
 	React.useEffect(() => {
 		const adjustFontSize = () => {
 			const cells = document.querySelectorAll('.auto-resize-cell');
 			cells.forEach((cell) => {
 				const element = cell as HTMLElement;
-				// 원래 폰트 크기로 리셋
-				element.style.fontSize = '7px';
+				const text = element.textContent || '';
 
-				// scrollHeight가 clientHeight보다 크면 두 줄 이상
-				if (element.scrollHeight > element.clientHeight + 2) {
-					element.style.fontSize = '5px';
+				// 기본 8px
+				element.style.fontSize = '8px';
+
+				// 18글자 이상이면 6px로 축소
+				if (text.length >= 18) {
+					element.style.fontSize = '6px';
 				}
 			});
 		};
@@ -280,7 +307,7 @@ function WeeklySectionPrintPageContent() {
 			background-color: #15803d;
 		  }
 		  .auto-resize-cell {
-			font-size: 7px;
+			font-size: 8px;
 			transition: font-size 0.1s ease;
 		  }
 
