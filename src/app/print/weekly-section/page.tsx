@@ -1,6 +1,6 @@
 'use client';
 
-// import { weeklyPlanApi } from '@/lib/api/weekly-plans'; // Mock 데이터 사용 중
+import { weeklyPlanApi } from '@/lib/api/weekly-plans';
 import { WeeklyPlan } from '@/types/monthly-plan';
 import { useSearchParams } from 'next/navigation';
 import React, { Suspense } from 'react';
@@ -53,30 +53,6 @@ function WeeklySectionPrintPageContent() {
 
 	// 주간 계획 데이터 가져오기
 	React.useEffect(() => {
-		// Mock 데이터 설정 (테스트용)
-		const mockWeeklyData: WeeklyPlan[] = [
-			// 첫째 날 - 짧은 텍스트
-			{ id: '1', sessionId, userId: 'test', date: weekDates[0]?.dateStr || '2025-11-03', subject: '수학', learningContent: '미분', studyChapters: '1단원', studyPages: '10-15' },
-			{ id: '2', sessionId, userId: 'test', date: weekDates[0]?.dateStr || '2025-11-03', subject: '영어', learningContent: '문법 공부', studyChapters: '2단원', studyPages: '20-25' },
-			// 둘째 날 - 긴 텍스트 (18글자 이상)
-			{ id: '3', sessionId, userId: 'test', date: weekDates[1]?.dateStr || '2025-11-04', subject: '국어', learningContent: '현대 문학의 이해와 감상 및 비평적 읽기 연습하기', studyChapters: '3단원', studyPages: '30-40' },
-			{ id: '4', sessionId, userId: 'test', date: weekDates[1]?.dateStr || '2025-11-04', subject: '과학', learningContent: '화학 반응식의 완성과 계수 맞추기 및 몰 농도 계산', studyChapters: '4단원', studyPages: '50-60' },
-			// 셋째 날 - 다양한 길이
-			{ id: '5', sessionId, userId: 'test', date: weekDates[2]?.dateStr || '2025-11-05', subject: '사회', learningContent: '경제', studyChapters: '5단원', studyPages: '70-75' },
-			{ id: '6', sessionId, userId: 'test', date: weekDates[2]?.dateStr || '2025-11-05', subject: '역사', learningContent: '조선시대 문화와 사회 구조의 변화 및 대외 관계', studyChapters: '6단원', studyPages: '80-90' },
-			// 넷째 날
-			{ id: '7', sessionId, userId: 'test', date: weekDates[3]?.dateStr || '2025-11-06', subject: '물리', learningContent: '운동량 보존 법칙과 충돌', studyChapters: '7단원', studyPages: '100' },
-			// 다섯째 날
-			{ id: '8', sessionId, userId: 'test', date: weekDates[4]?.dateStr || '2025-11-07', subject: '화학', learningContent: '산과 염기의 중화 반응 및 pH 측정 실험 결과 분석', studyChapters: '8단원', studyPages: '110-120' },
-			// 여섯째 날
-			{ id: '9', sessionId, userId: 'test', date: weekDates[5]?.dateStr || '2025-11-08', subject: '생물', learningContent: '세포', studyChapters: '9단원', studyPages: '130' },
-			// 일곱째 날
-			{ id: '10', sessionId, userId: 'test', date: weekDates[6]?.dateStr || '2025-11-09', subject: '지구과학', learningContent: '판 구조론과 지진 발생 메커니즘의 이해', studyChapters: '10단원', studyPages: '140-150' },
-		];
-
-		setWeeklyData(mockWeeklyData);
-
-		/* 실제 API 호출 (테스트 후 주석 해제)
 		async function fetchData() {
 			if (!sessionId || !weekEndDateParam) return;
 
@@ -97,8 +73,7 @@ function WeeklySectionPrintPageContent() {
 		}
 
 		fetchData();
-		*/
-	}, [sessionId, weekStartDateParam, weekEndDateParam, autoPrint, weekDates]);
+	}, [sessionId, weekStartDateParam, weekEndDateParam, autoPrint]);
 
 	// 텍스트 길이에 따라 폰트 크기 자동 조정
 	React.useEffect(() => {
@@ -129,7 +104,7 @@ function WeeklySectionPrintPageContent() {
 		window.print();
 	};
 
-	// 특정 날짜의 주간 계획 데이터 생성 함수 (항상 7개 행)
+	// 특정 날짜의 주간 계획 데이터 생성 함수 (항상 9개 행)
 	const getMergedDataForDate = React.useCallback((dateStr: string) => {
 		// 해당 날짜의 주간 데이터 필터링
 		const dayWeeklyData = weeklyData.filter(item => {
@@ -137,7 +112,7 @@ function WeeklySectionPrintPageContent() {
 			return itemDate === dateStr;
 		});
 
-		// 항상 7개의 행을 생성
+		// 항상 9개의 행을 생성
 		const result: Array<{
 			order: number;
 			subject: string;
@@ -154,7 +129,7 @@ function WeeklySectionPrintPageContent() {
 			mediaScore: number | null;
 		}> = [];
 
-		for (let i = 0; i < 7; i++) {
+		for (let i = 0; i < 9; i++) {
 			const weekly = dayWeeklyData[i];
 			if (weekly) {
 				result.push({
@@ -197,6 +172,7 @@ function WeeklySectionPrintPageContent() {
 
 	return (
 		<div id="weekly-plan-print-area" className="print-container">
+			<div className="content-wrapper">
 			<style jsx global>{`
         @media print {
           @page {
@@ -238,24 +214,75 @@ function WeeklySectionPrintPageContent() {
 
           .print-container {
             padding: 5mm;
+            display: block;
+            align-items: flex-start;
+            background: white !important;
+          }
+
+          .content-wrapper {
+            border: none !important;
+            padding: 0 !important;
+          }
+
+          .print-title {
+            font-size: 8px !important;
+            color: #000 !important;
+            margin-bottom: 8px !important;
           }
 
           .print-button {
             display: none !important;
           }
+
+          .yaho {
+            gap: 5px !important;
+            margin-bottom: 0 !important;
+            justify-content: flex-start !important;
+          }
+
+          .day-label {
+            font-size: 8px !important;
+            font-weight: bold !important;
+            color: #000 !important;
+            padding: 2px !important;
+            background: none !important;
+          }
+
+          .day-label-empty {
+            padding: 2px !important;
+            background: none !important;
+            border: none !important;
+          }
+
+          .yaho-second {
+            margin-top: 10px !important;
+          }
         }
 
         .print-container {
+          background: #fafafa;
+          padding: 40px 20px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          min-height: 100vh;
+        }
+
+        .content-wrapper {
           background: white;
-          padding: 10px;
+          border: 1px solid #e5e5e5;
+          padding: 40px;
+          max-width: 1400px;
+          width: 100%;
         }
 
         .print-title {
           text-align: center;
-          font-size: 8px;
-          font-weight: bold;
-          margin-bottom: 8px;
-          color: #000;
+          font-size: 24px;
+          font-weight: 600;
+          margin-bottom: 32px;
+          color: #171717;
+          letter-spacing: -0.02em;
         }
 
         .print-table {
@@ -268,12 +295,17 @@ function WeeklySectionPrintPageContent() {
         }
 		  .yaho {
 				display: flex;
-				gap: 5px;
-				align-items: flex-start; /* ← stretch 방지 */
+				gap: 10px;
+				align-items: flex-start;
+				justify-content: center;
+				margin-bottom: 24px;
 		  }
 		  .yaho > div {
 				display: inline-block;
 				width: fit-content;
+		  }
+		  .yaho-second {
+				margin-top: 24px;
 		  }
 		  .time-split {
 				display: flex;
@@ -297,14 +329,41 @@ function WeeklySectionPrintPageContent() {
 				align-self: stretch;
 		  }
 		  .day-label {
-				font-size: 8px;
-				font-weight: bold;
+				font-size: 11px;
+				font-weight: 500;
 				text-align: center;
-				color: #000;
-				padding: 2px;
+				color: #525252;
+				padding: 6px;
+				background: #fafafa;
+				border-right: 1px solid #000;
+				border-top: 1px solid #000;
+				border-left: 1px solid #000;
+		  }
+		  .day-label-empty {
+				font-size: 11px;
+				font-weight: 500;
+				text-align: center;
+				padding: 6px;
+				background: transparent;
+				border: none;
+		  }
+		  .print-button {
+			text-align: center;
+			margin-bottom: 32px;
+		  }
+		  .print-button button {
+			padding: 10px 24px;
+			font-size: 14px;
+			font-weight: 500;
+			background: #16a34a;
+			color: white;
+			border: 1px solid #16a34a;
+			cursor: pointer;
+			transition: all 0.15s ease;
 		  }
 		  .print-button button:hover {
-			background-color: #15803d;
+			background: #15803d;
+			border-color: #15803d;
 		  }
 		  .auto-resize-cell {
 			font-size: 8px;
@@ -317,20 +376,8 @@ function WeeklySectionPrintPageContent() {
 			<div className="print-title">{weekTitle} 주간 계획</div>
 
 			{/* 프린트 버튼 */}
-			<div className="print-button" style={{ textAlign: 'center', marginBottom: '20px' }}>
-				<button
-					onClick={handlePrint}
-					style={{
-						padding: '10px 20px',
-						fontSize: '14px',
-						fontWeight: 'bold',
-						backgroundColor: '#16a34a',
-						color: 'white',
-						border: 'none',
-						borderRadius: '6px',
-						cursor: 'pointer',
-					}}
-				>
+			<div className="print-button">
+				<button onClick={handlePrint}>
 					🖨️ PDF로 출력하기
 				</button>
 			</div>
@@ -340,7 +387,7 @@ function WeeklySectionPrintPageContent() {
 			{/* 첫 번째 줄: 1-3일 */}
 			<div className='yaho'>
 				<div>
-					<div className="day-label">&nbsp;</div>
+					<div className="day-label-empty">&nbsp;</div>
 					<table className="print-table">
 						<thead>
 							<tr>
@@ -488,7 +535,7 @@ function WeeklySectionPrintPageContent() {
 			</div>
 
 			{/* 두 번째 줄: 4-7일 */}
-			<div className='yaho' style={{ marginTop: '10px' }}>
+			<div className='yaho yaho-second'>
 				{weekDates.slice(3, 7).map(({ dateStr, label }) => {
 					const mergedData = getMergedDataForDate(dateStr);
 					return (
@@ -560,6 +607,7 @@ function WeeklySectionPrintPageContent() {
 						</div>
 					);
 				})}
+			</div>
 			</div>
 		</div>
 	);
