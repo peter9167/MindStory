@@ -37,9 +37,10 @@ export async function GET(req: NextRequest) {
         weekStartDate: parseDateString(weekStartDate),
         weekEndDate: parseDateString(weekEndDate)
       },
-      orderBy: {
-        createdAt: 'asc'
-      }
+      orderBy: [
+        { executionOrder: 'asc' },
+        { createdAt: 'asc' }
+      ]
     });
 
     console.log('[GET /weekly-plans] 조회 결과:', weeklyPlans.length, '건');
@@ -131,6 +132,9 @@ export async function PUT(req: NextRequest) {
                 learningContent: item.learningContent?.trim() || null,
                 allocatedDuration: item.allocatedDuration,
                 scheduledStartTime: item.scheduledStartTime,
+                startTime: item.startTime,
+                endTime: item.endTime,
+                executionOrder: item.executionOrder,
                 studyChapters: item.studyChapters?.trim() || null,
                 studyPages: item.studyPages?.trim() || null,
                 sourceDailyStudyId: item.sourceDailyStudyId || null
@@ -148,6 +152,9 @@ export async function PUT(req: NextRequest) {
                 learningContent: item.learningContent?.trim() || null,
                 allocatedDuration: item.allocatedDuration,
                 scheduledStartTime: item.scheduledStartTime,
+                startTime: item.startTime,
+                endTime: item.endTime,
+                executionOrder: item.executionOrder,
                 studyChapters: item.studyChapters?.trim() || null,
                 studyPages: item.studyPages?.trim() || null,
                 sourceSubjectContentId: item.sourceSubjectContentId || null,

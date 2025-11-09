@@ -108,10 +108,12 @@ export default function WeeklyPlanView({
   const getPlansForDate = useCallback(
     (date: string): WeeklyPlan[] => {
       // date 필드로 필터링 (YYYY-MM-DD 형식)
-      return weeklyPlanHandler.data.filter((plan) => {
-        const planDate = typeof plan.date === 'string' ? plan.date.split('T')[0] : plan.date;
-        return planDate === date;
-      });
+      return weeklyPlanHandler.data
+        .filter((plan) => {
+          const planDate = typeof plan.date === 'string' ? plan.date.split('T')[0] : plan.date;
+          return planDate === date;
+        })
+        .sort((a, b) => (a.executionOrder ?? 0) - (b.executionOrder ?? 0));
     },
     [weeklyPlanHandler.data]
   );

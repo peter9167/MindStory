@@ -514,6 +514,9 @@ model WeeklyPlan {
   allocatedDuration      Int?                   @map("allocated_duration")
   publisher              String?                @db.VarChar(200)
   scheduledStartTime     Int?                   @map("scheduled_start_time")
+  startTime              Int?                   @map("start_time")
+  endTime                Int?                   @map("end_time")
+  executionOrder         Int?                   @map("execution_order") @db.SmallInt
   studyChapters          String?                @map("study_chapters")
   studyPages             String?                @map("study_pages")
   sourceDailyStudyId     String?                @map("source_daily_study_id") @db.Uuid

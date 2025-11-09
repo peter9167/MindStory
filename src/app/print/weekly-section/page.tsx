@@ -54,10 +54,10 @@ function WeeklySectionPrintPageContent() {
 	// 주간 계획 데이터 가져오기
 	React.useEffect(() => {
 		async function fetchData() {
-			if (!sessionId || !weekEndDateParam) return;
+			if (!sessionId || !weekEndDateParam || !weekStartDateParam) return;
 
 			try {
-				// 주간 계획 데이터만 가져오기 (DailyPlan 제거)
+				// WeeklyPlan 조회
 				const weekly = await weeklyPlanApi.getAll(sessionId, weekStartDateParam, weekEndDateParam);
 				setWeeklyData(weekly);
 
@@ -138,9 +138,9 @@ function WeeklySectionPrintPageContent() {
 					learningContent: weekly.learningContent || null,
 					studyChapters: weekly.studyChapters || null,
 					studyPages: weekly.studyPages || null,
-					startTime: null,  // 주간 계획에는 시간 데이터 없음
-					endTime: null,
-					previewScore: null,  // 학습태도 점수는 빈 칸 유지
+					startTime: weekly.startTime ?? null,
+					endTime: weekly.endTime ?? null,
+					previewScore: null,  // 학습태도 점수는 빈 칸
 					noteScore: null,
 					reviewScore: null,
 					understandingScore: null,

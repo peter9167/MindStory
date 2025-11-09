@@ -168,9 +168,15 @@ export function useAutoSave<T extends { id: string }>(
       return order > max ? order : max;
     }, -1);
 
+    // executionOrder 계산 (기존 배열의 마지막 순서 + 1)
+    const maxExecutionOrder = dataRef.current.reduce((max, item: any) => {
+      const order = item.executionOrder;
+      return order !== null && order !== undefined && order > max ? order : max;
+    }, -1);
+
     const newItem = isValidCustomData
-      ? { ...defaultItem, ...customData, sortOrder: maxSortOrder + 1 }
-      : { ...defaultItem, sortOrder: maxSortOrder + 1 };
+      ? { ...defaultItem, ...customData, sortOrder: maxSortOrder + 1, executionOrder: maxExecutionOrder + 1 }
+      : { ...defaultItem, sortOrder: maxSortOrder + 1, executionOrder: maxExecutionOrder + 1 };
 
     setData(prev => [...prev, newItem]);
     return newItem; // 생성된 아이템 반환
@@ -192,12 +198,22 @@ export function useAutoSave<T extends { id: string }>(
 
   // 아이템 순서 변경 (드래그 앤 드롭)
   const reorderItems = useCallback((reorderedData: T[]) => {
-    // sortOrder 자동 업데이트 (0부터 시작)
-    const dataWithOrder = reorderedData.map((item, index) => ({
-      ...item,
-      sortOrder: index
-    })) as T[];
-    setData(dataWithOrder);
+    setData(prev => {
+      // 1. reorderedData의 ID 목록 추출
+      const reorderedIds = new Set(reorderedData.map(item => item.id));
+
+      // 2. 기존 데이터에서 reorderedData에 포함되지 않은 항목만 유지
+      const unchangedItems = prev.filter(item => !reorderedIds.has(item.id));
+
+      // 3. reorderedData에 executionOrder 추가
+      const reorderedWithOrder = reorderedData.map((item, index) => ({
+        ...item,
+        executionOrder: index
+      })) as T[];
+
+      // 4. 병합: 변경되지 않은 항목 + 재정렬된 항목
+      return [...unchangedItems, ...reorderedWithOrder];
+    });
   }, []);
 
   // 즉시 저장 (수동 저장)

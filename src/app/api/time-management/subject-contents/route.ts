@@ -103,34 +103,42 @@ export async function PUT(request: NextRequest) {
               update: {
                 subject: item.subject?.trim() || '',
                 textbook: item.textbook?.trim() || null,
+                publisher: item.publisher?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
                 chapter: item.chapter?.trim() || null,
                 pages: item.pages?.trim() || null,
                 allocatedDuration: item.allocatedDuration ?? null,
                 sourceSubjectStudyId: item.sourceSubjectStudyId || null,
                 sourceRoadmapOtherPlanId: item.sourceRoadmapOtherPlanId || null,
-                plan: item.plan?.trim() || null,
-                expectedTime: item.expectedTime?.trim() || null,
+                planContent: item.planContent?.trim() || null,
+                expectedPeriodStartDate: item.expectedPeriodStartDate || null,
+                expectedPeriodEndDate: item.expectedPeriodEndDate || null,
                 focusItems: item.focusItems?.trim() || null,
                 achievementStrategy: item.achievementStrategy?.trim() || null,
-                thingsToGiveUp: item.thingsToGiveUp?.trim() || null
+                thingsToGiveUp: item.thingsToGiveUp?.trim() || null,
+                displayColor: item.displayColor?.trim() || null,
+                date: item.date || null
               },
               create: {
                 id: item.id,
                 monthlyPlanId: item.monthlyPlanId,
                 subject: item.subject?.trim() || '',
                 textbook: item.textbook?.trim() || null,
+                publisher: item.publisher?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
                 chapter: item.chapter?.trim() || null,
                 pages: item.pages?.trim() || null,
                 allocatedDuration: item.allocatedDuration ?? null,
                 sourceSubjectStudyId: item.sourceSubjectStudyId || null,
                 sourceRoadmapOtherPlanId: item.sourceRoadmapOtherPlanId || null,
-                plan: item.plan?.trim() || null,
-                expectedTime: item.expectedTime?.trim() || null,
+                planContent: item.planContent?.trim() || null,
+                expectedPeriodStartDate: item.expectedPeriodStartDate || null,
+                expectedPeriodEndDate: item.expectedPeriodEndDate || null,
                 focusItems: item.focusItems?.trim() || null,
                 achievementStrategy: item.achievementStrategy?.trim() || null,
-                thingsToGiveUp: item.thingsToGiveUp?.trim() || null
+                thingsToGiveUp: item.thingsToGiveUp?.trim() || null,
+                displayColor: item.displayColor?.trim() || null,
+                date: item.date || null
               }
             })
           )

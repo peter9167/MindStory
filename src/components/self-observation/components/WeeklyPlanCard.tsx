@@ -194,6 +194,40 @@ function DraggableSubjectRow({
 				)}
 			</TableCell>
 
+			{/* 시작 시간 */}
+			<TableCell className="text-center">
+				{isEditMode ? (
+					<div className="flex justify-center">
+						<HoursTimePicker
+							date={parseMinutesToDate(plan.startTime)}
+							setDate={(newDate) => {
+								const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+								onUpdatePlan(plan.id, 'startTime', minutes);
+							}}
+						/>
+					</div>
+				) : (
+					<span className="text-center">{plan.startTime !== null ? formatMinutesToTimeString(plan.startTime) : '-'}</span>
+				)}
+			</TableCell>
+
+			{/* 끝 시간 */}
+			<TableCell className="text-center">
+				{isEditMode ? (
+					<div className="flex justify-center">
+						<HoursTimePicker
+							date={parseMinutesToDate(plan.endTime)}
+							setDate={(newDate) => {
+								const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
+								onUpdatePlan(plan.id, 'endTime', minutes);
+							}}
+						/>
+					</div>
+				) : (
+					<span className="text-center">{plan.endTime !== null ? formatMinutesToTimeString(plan.endTime) : '-'}</span>
+				)}
+			</TableCell>
+
 			{/* 삭제 버튼 */}
 			{isEditMode && (
 				<TableCell className="text-center">
@@ -316,6 +350,8 @@ export default function WeeklyPlanCard({
 											<TableHead className="text-center min-w-[80px]">학습쪽 수</TableHead>
 											<TableHead className="text-center min-w-[180px]">할당 시간</TableHead>
 											<TableHead className="text-center min-w-[140px]">공부예정시작시간</TableHead>
+											<TableHead className="text-center min-w-[100px]">시작 시간</TableHead>
+											<TableHead className="text-center min-w-[100px]">끝 시간</TableHead>
 											{isEditMode && <TableHead className="text-center w-[50px]">작업</TableHead>}
 										</TableRow>
 									</TableHeader>
