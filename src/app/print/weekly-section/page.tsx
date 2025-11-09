@@ -75,6 +75,28 @@ function WeeklySectionPrintPageContent() {
 		fetchData();
 	}, [sessionId, weekStartDateParam, weekEndDateParam, autoPrint]);
 
+	// 텍스트 줄 수에 따라 폰트 크기 자동 조정
+	React.useEffect(() => {
+		const adjustFontSize = () => {
+			const cells = document.querySelectorAll('.auto-resize-cell');
+			cells.forEach((cell) => {
+				const element = cell as HTMLElement;
+				// 원래 폰트 크기로 리셋
+				element.style.fontSize = '7px';
+
+				// scrollHeight가 clientHeight보다 크면 두 줄 이상
+				if (element.scrollHeight > element.clientHeight + 2) {
+					element.style.fontSize = '5px';
+				}
+			});
+		};
+
+		// 데이터 로드 후 폰트 크기 조정
+		if (weeklyData.length > 0) {
+			setTimeout(adjustFontSize, 100);
+		}
+	}, [weeklyData]);
+
 	// 프린트 버튼 핸들러
 	const handlePrint = () => {
 		window.print();
@@ -211,7 +233,7 @@ function WeeklySectionPrintPageContent() {
 
         .print-table {
           border-collapse: collapse;
-		  table-layout: auto;
+		  table-layout: fixed;
         }
 
         .plan-table {
@@ -257,8 +279,12 @@ function WeeklySectionPrintPageContent() {
 		  .print-button button:hover {
 			background-color: #15803d;
 		  }
+		  .auto-resize-cell {
+			font-size: 7px;
+			transition: font-size 0.1s ease;
+		  }
 
-		
+
       `}</style>
 
 			<div className="print-title">{weekTitle} 주간 계획</div>
@@ -296,7 +322,7 @@ function WeeklySectionPrintPageContent() {
 						</thead>
 						<tbody>
 							<tr>
-								<td className="w-[277.5px] h-[80px] border-r border-l border-black p-1 text-center text-[7px]"></td>
+								<td className="w-[277.5px] h-[53px] border-r border-l border-black p-1 text-center text-[7px]" />
 							</tr>
 						</tbody>
 					</table>
@@ -308,7 +334,7 @@ function WeeklySectionPrintPageContent() {
 						</thead>
 						<tbody>
 							<tr>
-								<td className="w-[277.5px] h-[96px] border-r border-l border-black p-1 text-center text-[7px]"></td>
+								<td className="w-[277.5px] h-[64px] border-r border-l border-black p-1 text-center text-[7px]" />
 							</tr>
 						</tbody>
 					</table>
@@ -320,7 +346,7 @@ function WeeklySectionPrintPageContent() {
 						</thead>
 						<tbody>
 							<tr>
-								<td className="w-[277.5px] h-[80px] border-r border-l border-black p-1 text-center text-[7px]"></td>
+								<td className="w-[277.5px] h-[53px] border-r border-l border-black p-1 text-center text-[7px]" />
 							</tr>
 						</tbody>
 					</table>
@@ -328,34 +354,34 @@ function WeeklySectionPrintPageContent() {
 					<table className="print-table">
 						<thead>
 							<tr>
-								<th className="w-[20.5px] h-[41px] border-r border-l border-t border-black p-1 text-center bg-gray-100 font-semibold text-[7px]" rowSpan={2}>계획</th>
-								<td className="w-[257px] h-[20.5px] border border-black p-1 text-center text-[7px]" colSpan={7} />
+								<th className="w-[20.5px] h-[34px] border-r border-l border-t border-black p-1 text-center bg-gray-100 font-semibold text-[7px]" rowSpan={2}>계획</th>
+								<td className="w-[257px] h-[17px] border border-black text-center text-[7px]" colSpan={7} />
 							</tr>
 							<tr>
-								<td className="w-[36.7px] h-[20.5px] border-black p-1 text-center text-[7px]">1</td>
-								<td className="w-[36.7px] h-[20.5px] border-black p-1 text-center text-[7px]">2</td>
-								<td className="w-[36.7px] h-[20.5px] border-black p-1 text-center text-[7px]">3</td>
-								<td className="w-[36.7px] h-[20.5px] border-black p-1 text-center text-[7px]">4</td>
-								<td className="w-[36.7px] h-[20.5px] border-black p-1 text-center text-[7px]">5</td>
-								<td className="w-[36.7px] h-[20.5px] border-black p-1 text-center text-[7px]">6</td>
-								<td className="w-[36.7px] h-[20.5px] border-r border-black p-1 text-center text-[7px]">7</td>
+								<td className="w-[36.7px] h-[17px] border-black text-center text-[7px]">1</td>
+								<td className="w-[36.7px] h-[17px] border-black text-center text-[7px]">2</td>
+								<td className="w-[36.7px] h-[17px] border-black text-center text-[7px]">3</td>
+								<td className="w-[36.7px] h-[17px] border-black text-center text-[7px]">4</td>
+								<td className="w-[36.7px] h-[17px] border-black text-center text-[7px]">5</td>
+								<td className="w-[36.7px] h-[17px] border-black text-center text-[7px]">6</td>
+								<td className="w-[36.7px] h-[17px] border-r border-black text-center text-[7px]">7</td>
 							</tr>
 						</thead>
 					</table>
 					<table className="print-table">
 						<thead>
 							<tr>
-								<th className="w-[20.5px] h-[41px] border border-black p-1 text-center bg-gray-100 font-semibold text-[7px]" rowSpan={2}>점검</th>
-								<td className="w-[257px] h-[20.5px] border border-black p-1 text-center text-[7px]" colSpan={7} />
+								<th className="w-[20.5px] h-[27px] border border-black p-1 text-center bg-gray-100 font-semibold text-[7px]" rowSpan={2}>점검</th>
+								<td className="w-[257px] h-[17px] border border-black text-center text-[7px]" colSpan={7} />
 							</tr>
 							<tr>
-								<td className="w-[36.7px] h-[20.5px] border-b border-black p-1 text-center text-[7px]">1</td>
-								<td className="w-[36.7px] h-[20.5px] border-b border-black p-1 text-center text-[7px]">2</td>
-								<td className="w-[36.7px] h-[20.5px] border-b border-black p-1 text-center text-[7px]">3</td>
-								<td className="w-[36.7px] h-[20.5px] border-b border-black p-1 text-center text-[7px]">4</td>
-								<td className="w-[36.7px] h-[20.5px] border-b border-black p-1 text-center text-[7px]">5</td>
-								<td className="w-[36.7px] h-[20.5px] border-b border-black p-1 text-center text-[7px]">6</td>
-								<td className="w-[36.7px] h-[20.5px] border-r border-b border-black p-1 text-center text-[7px]">7</td>
+								<td className="w-[36.7px] h-[17px] border-b border-black text-center text-[7px]">1</td>
+								<td className="w-[36.7px] h-[17px] border-b border-black text-center text-[7px]">2</td>
+								<td className="w-[36.7px] h-[17px] border-b border-black text-center text-[7px]">3</td>
+								<td className="w-[36.7px] h-[17px] border-b border-black text-center text-[7px]">4</td>
+								<td className="w-[36.7px] h-[17px] border-b border-black text-center text-[7px]">5</td>
+								<td className="w-[36.7px] h-[17px] border-b border-black text-center text-[7px]">6</td>
+								<td className="w-[36.7px] h-[17px] border-b border-r border-black text-center text-[7px]">7</td>
 							</tr>
 						</thead>
 					</table>
@@ -380,21 +406,21 @@ function WeeklySectionPrintPageContent() {
 								<tbody>
 									{mergedData.length > 0 && mergedData[0] ? (
 										<tr>
-											<td className="border-r border-l border-black p-1 text-center text-[7px] h-5 ">{mergedData[0].previewScore || ''}</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">{mergedData[0].noteScore || ''}</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">{mergedData[0].reviewScore || ''}</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">{mergedData[0].understandingScore || ''}</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">{mergedData[0].memoryScore || ''}</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">{mergedData[0].mediaScore || ''}</td>
+											<td className="auto-resize-cell border-r border-l border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{mergedData[0].previewScore || ''}</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{mergedData[0].noteScore || ''}</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{mergedData[0].reviewScore || ''}</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{mergedData[0].understandingScore || ''}</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{mergedData[0].memoryScore || ''}</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{mergedData[0].mediaScore || ''}</td>
 										</tr>
 									) : (
 										<tr>
-											<td className="border border-black p-1 text-center text-[7px] h-5 ">{' '}</td>
-											<td className="border border-black p-1 text-center text-[7px] h-5 ">{' '}</td>
-											<td className="border border-black p-1 text-center text-[7px] h-5 ">{' '}</td>
-											<td className="border border-black p-1 text-center text-[7px] h-5 ">{' '}</td>
-											<td className="border border-black p-1 text-center text-[7px] h-5 ">{' '}</td>
-											<td className="border border-black p-1 text-center text-[7px] h-5 ">{' '}</td>
+											<td className="auto-resize-cell border border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{' '}</td>
+											<td className="auto-resize-cell border border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{' '}</td>
+											<td className="auto-resize-cell border border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{' '}</td>
+											<td className="auto-resize-cell border border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{' '}</td>
+											<td className="auto-resize-cell border border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{' '}</td>
+											<td className="auto-resize-cell border border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{' '}</td>
 										</tr>
 									)}
 								</tbody>
@@ -402,28 +428,28 @@ function WeeklySectionPrintPageContent() {
 							<table className="print-table border border-black">
 								<tbody>
 									<tr>
-										<td className="w-[25px] border border-black p-1 text-center text-[7px] h-5 " rowSpan={2}>순서</td>
-										<td className="w-8 border border-black p-1 text-center text-[7px] h-5 " rowSpan={2}>과목</td>
-										<td className="w-[135.5px] border border-black p-1 text-center text-[7px] h-5 " rowSpan={2}>학습내용</td>
-										<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">단원</td>
+										<td className="w-[25px] border border-black text-center text-[7px]" rowSpan={2}>순서</td>
+										<td className="w-8 border border-black text-center text-[7px]" rowSpan={2}>과목</td>
+										<td className="w-[135.5px] border border-black text-center text-[7px]" rowSpan={2}>학습내용</td>
+										<td className="w-[42px] border border-black text-center text-[7px] h-0">단원</td>
 										<td className="w-[42px] border border-black text-center text-[7px] h-0">시작 시간</td>
 									</tr>
 									<tr>
-										<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">쪽</td>
-										<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">끝 시간</td>
+										<td className="w-[42px] border border-black text-center text-[7px] h-0">쪽</td>
+										<td className="w-[42px] border border-black text-center text-[7px] h-0">끝 시간</td>
 									</tr>
 									{mergedData.map((item, index) => (
 										<React.Fragment key={index}>
 											<tr>
-												<td className="w-[25px] border border-black p-1 text-center text-[7px] h-5 " rowSpan={2}>{item.order}</td>
-												<td className="w-8 border border-black p-1 text-center text-[7px] h-5 " rowSpan={2}>{item.subject || ' '}</td>
-												<td className="w-[135.5px] border border-black p-1 text-center text-[7px] h-5 " rowSpan={2}>{item.learningContent || ' '}</td>
-												<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">{item.studyChapters || ' '}</td>
-												<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">{minutesToTime(item.startTime)}</td>
+												<td className="auto-resize-cell w-[25px] border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.order}</td>
+												<td className="auto-resize-cell w-8 border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.subject || ' '}</td>
+												<td className="auto-resize-cell w-[135.5px] border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.learningContent || ' '}</td>
+												<td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{item.studyChapters || ' '}</td>
+												<td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{minutesToTime(item.startTime)}</td>
 											</tr>
 											<tr>
-												<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">{item.studyPages || ' '}</td>
-												<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">{minutesToTime(item.endTime)}</td>
+												<td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{item.studyPages || ' '}</td>
+												<td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{minutesToTime(item.endTime)}</td>
 											</tr>
 										</React.Fragment>
 									))}
@@ -455,21 +481,21 @@ function WeeklySectionPrintPageContent() {
 								<tbody>
 									{mergedData.length > 0 && mergedData[0] ? (
 										<tr>
-											<td className="border-r border-l border-black p-1 text-center text-[7px] h-5 ">{mergedData[0].previewScore || ''}</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">{mergedData[0].noteScore || ''}</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">{mergedData[0].reviewScore || ''}</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">{mergedData[0].understandingScore || ''}</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">{mergedData[0].memoryScore || ''}</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">{mergedData[0].mediaScore || ''}</td>
+											<td className="auto-resize-cell border-r border-l border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{mergedData[0].previewScore || ''}</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{mergedData[0].noteScore || ''}</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{mergedData[0].reviewScore || ''}</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{mergedData[0].understandingScore || ''}</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{mergedData[0].memoryScore || ''}</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">{mergedData[0].mediaScore || ''}</td>
 										</tr>
 									) : (
 										<tr>
-											<td className="border-r border-l border-black p-1 text-center text-[7px] h-5 ">&nbsp;</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">&nbsp;</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">&nbsp;</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">&nbsp;</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">&nbsp;</td>
-											<td className="border-r border-black p-1 text-center text-[7px] h-5 ">&nbsp;</td>
+											<td className="auto-resize-cell border-r border-l border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">&nbsp;</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">&nbsp;</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">&nbsp;</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">&nbsp;</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">&nbsp;</td>
+											<td className="auto-resize-cell border-r border-black p-1 text-center h-5 overflow-hidden break-all leading-tight">&nbsp;</td>
 										</tr>
 									)}
 								</tbody>
@@ -477,28 +503,28 @@ function WeeklySectionPrintPageContent() {
 							<table className="print-table border border-black">
 								<tbody>
 									<tr>
-										<td className="w-[25px] border border-black p-1 text-center text-[7px] h-5 " rowSpan={2}>순서</td>
-										<td className="w-8 border border-black p-1 text-center text-[7px] h-5 " rowSpan={2}>과목</td>
-										<td className="w-[135.5px] border border-black p-1 text-center text-[7px] h-5 " rowSpan={2}>학습내용</td>
-										<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">단원</td>
-										<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">시작 시간</td>
+										<td className="w-[25px] border border-black p-1 text-center text-[7px]" rowSpan={2}>순서</td>
+										<td className="w-8 border border-black p-1 text-center text-[7px]" rowSpan={2}>과목</td>
+										<td className="w-[135.5px] border border-black p-1 text-center text-[7px]" rowSpan={2}>학습내용</td>
+										<td className="w-[42px] border border-black text-center text-[7px] h-0">단원</td>
+										<td className="w-[42px] border border-black text-center text-[7px] h-0">시작 시간</td>
 									</tr>
 									<tr>
-										<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">쪽</td>
-										<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">끝 시간</td>
+										<td className="w-[42px] border border-black text-center text-[7px] h-0">쪽</td>
+										<td className="w-[42px] border border-black text-center text-[7px] h-0">끝 시간</td>
 									</tr>
 									{mergedData.map((item, index) => (
 										<React.Fragment key={index}>
 											<tr>
-												<td className="w-[25px] border border-black p-1 text-center text-[7px] h-5 " rowSpan={2}>{item.order}</td>
-												<td className="w-8 border border-black p-1 text-center text-[7px] h-5 " rowSpan={2}>{item.subject || ' '}</td>
-												<td className="w-[135.5px] border border-black p-1 text-center text-[7px] h-5 " rowSpan={2}>{item.learningContent || ' '}</td>
-												<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">{item.studyChapters || ' '}</td>
-												<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">{minutesToTime(item.startTime)}</td>
+												<td className="auto-resize-cell w-[25px] border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.order}</td>
+												<td className="auto-resize-cell w-8 border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.subject || ' '}</td>
+												<td className="auto-resize-cell w-[135.5px] border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.learningContent || ' '}</td>
+												<td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{item.studyChapters || ' '}</td>
+												<td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{minutesToTime(item.startTime)}</td>
 											</tr>
 											<tr>
-												<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">{item.studyPages || ' '}</td>
-												<td className="w-[42px] border border-black p-1 text-center text-[7px] h-5 ">{minutesToTime(item.endTime)}</td>
+												<td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{item.studyPages || ' '}</td>
+												<td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{minutesToTime(item.endTime)}</td>
 											</tr>
 										</React.Fragment>
 									))}
