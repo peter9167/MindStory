@@ -187,8 +187,10 @@ export default function DateRangePicker({
             <Button
               variant="outline"
               className={cn(
-                "w-full justify-start text-left font-normal",
-                !startDate && "text-muted-foreground"
+                "w-full justify-center text-center font-normal",
+                "border-gray-700",
+                "focus-visible:ring-0",
+                !startDate && "text-gray-500 text-xs"
               )}
               disabled={disabled}
             >
@@ -222,8 +224,10 @@ export default function DateRangePicker({
             <Button
               variant="outline"
               className={cn(
-                "w-full justify-start text-left font-normal",
-                !endDate && "text-muted-foreground"
+                "w-full justify-center text-center font-normal",
+                "border-gray-700",
+                "focus-visible:ring-0",
+                !endDate && "text-gray-500 text-xs"
               )}
               disabled={disabled}
             >

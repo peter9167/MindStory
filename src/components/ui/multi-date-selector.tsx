@@ -77,8 +77,10 @@ export function MultiDateSelector({
       <Button
         variant="outline"
         className={cn(
-          'w-full justify-start text-left font-normal',
-          selectedDates.length === 0 && 'text-muted-foreground'
+          'w-full justify-center text-center font-normal',
+          'border-gray-700',
+          'focus-visible:ring-0',
+          selectedDates.length === 0 && 'text-gray-500 text-xs'
         )}
         onClick={() => setIsOpen(true)}
       >

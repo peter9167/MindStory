@@ -56,7 +56,7 @@ export function SubjectCombobox({
             role="combobox"
             aria-expanded={open}
             disabled={disabled}
-            className="h-10 px-2"
+            className="h-10 px-2 border-gray-700 focus-visible:ring-0"
           >
             <ChevronsUpDown className="h-4 w-4 opacity-50" />
           </Button>

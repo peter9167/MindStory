@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
@@ -13,14 +12,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { SubjectSelect } from '@/components/ui/subject-select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import {
   Dialog,
   DialogContent,
@@ -35,7 +26,6 @@ import { schoolTimetableApi } from '@/lib/api/school-timetable';
 import type { SchoolTimetable, DayOfWeek } from '@/types/time-management/school-timetable.types';
 import { DAY_LABELS, DAYS_OF_WEEK, createEmptySchedule } from '@/types/time-management/school-timetable.types';
 import { v4 as uuidv4 } from 'uuid';
-import DatePicker from '@/components/ui/date-picker';
 
 interface SchoolTimetableSectionProps {
   sessionId: string;
@@ -50,7 +40,6 @@ export function SchoolTimetableSection({
 }: SchoolTimetableSectionProps) {
   const [timetable, setTimetable] = useState<SchoolTimetable | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [tempPeriodsPerDay, setTempPeriodsPerDay] = useState(7);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -64,6 +53,7 @@ export function SchoolTimetableSection({
   // 초기 데이터 로드
   useEffect(() => {
     loadTimetable();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
 
   const loadTimetable = async () => {
@@ -104,17 +94,15 @@ export function SchoolTimetableSection({
       if (!timetableRef.current) return;
 
       try {
-        setIsSaving(true);
         onSavingChange?.(true);
         await schoolTimetableApi.save(sessionId, timetableRef.current);
       } catch (error) {
         console.error('Auto-save failed:', error);
       } finally {
-        setIsSaving(false);
         onSavingChange?.(false);
       }
     }, 1000);
-  }, [sessionId]);
+  }, [sessionId, onSavingChange]);
 
   // 과목명 변경 핸들러
   const handleSubjectChange = (day: DayOfWeek, periodIndex: number, value: string) => {
@@ -183,11 +171,10 @@ export function SchoolTimetableSection({
     <div className="space-y-4">
       {/* 헤더 */}
       {isEditMode && (
-        <div className="flex items-center justify-end gap-2 mb-4">
+        <div className="flex items-center justify-end gap-2">
           <Button variant="outline" size="sm" onClick={handleReset}>
             전체 초기화
           </Button>
-
           <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
             <DialogTrigger asChild>
               <Button variant="ghost" size="sm">
@@ -244,53 +231,73 @@ export function SchoolTimetableSection({
       )}
 
       {/* 데스크톱: 테이블 */}
-      <div className="hidden md:block overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-24 bg-gray-100">교시</TableHead>
-              {DAYS_OF_WEEK.map((day) => (
-                <TableHead key={day} className="text-center bg-primary-50">
-                  {DAY_LABELS[day]}요일
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {Array.from({ length: timetable.periodsPerDay }, (_, index) => (
-              <TableRow key={index}>
-                <TableCell className="font-medium bg-gray-50">
-                  {index + 1}교시
-                </TableCell>
-                {DAYS_OF_WEEK.map((day) => (
-                  <TableCell key={day} className="p-2">
-                    {isEditMode ? (
-                      <SubjectSelect
-                        value={timetable.schedule[day][index] || ''}
-                        onChange={(value) =>
-                          handleSubjectChange(day, index, value)
-                        }
-                        placeholder="과목명"
-                        className="text-center"
-                      />
-                    ) : (
-                      <div className="text-center py-2">
-                        {timetable.schedule[day][index] || '-'}
-                      </div>
-                    )}
-                  </TableCell>
-                ))}
-              </TableRow>
+      <div className="hidden md:block border-r border-l border-t border-gray-200 rounded-md overflow-hidden">
+        <table className="w-full border-collapse table-fixed">
+          <colgroup>
+            <col className="w-[60px]" />
+            {DAYS_OF_WEEK.map((day) => (
+              <col key={day} />
             ))}
-          </TableBody>
-        </Table>
+          </colgroup>
+          <thead>
+            <tr className="bg-gray-50">
+              <th className="border-b border-r border-gray-200 py-2.5 px-3 text-center text-sm font-semibold text-gray-800">
+                교시
+              </th>
+              {DAYS_OF_WEEK.map((day) => (
+                <th
+                  key={day}
+                  className="border-b border-r last:border-r-0 border-gray-200 py-2.5 px-3 text-center text-sm font-semibold text-gray-800"
+                >
+                  {DAY_LABELS[day]}요일
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: timetable.periodsPerDay }, (_, index) => {
+              const isLastRow = index === timetable.periodsPerDay - 1;
+              return (
+                <tr key={index} className="hover:bg-gray-50/40">
+                  <td className={`border-b border-r border-gray-200 py-2 px-3 text-center text-sm font-medium text-gray-800 bg-gray-50/30 ${isLastRow ? 'rounded-bl-md' : ''}`}>
+                    {index + 1}
+                  </td>
+                  {DAYS_OF_WEEK.map((day, dayIndex) => {
+                    const isLastColumn = dayIndex === DAYS_OF_WEEK.length - 1;
+                    return (
+                      <td
+                        key={day}
+                        className={`border-b border-r last:border-r-0 border-gray-200 bg-white ${isLastRow && isLastColumn ? 'rounded-br-md' : ''}`}
+                      >
+                        {isEditMode ? (
+                          <SubjectSelect
+                            value={timetable.schedule[day][index] || ''}
+                            onChange={(value) =>
+                              handleSubjectChange(day, index, value)
+                            }
+                            placeholder="과목을 선택하세요"
+                            className="w-full h-full border-0 bg-transparent shadow-none [&_input]:bg-transparent [&_input]:border-0 [&_input]:text-center [&_input]:shadow-none [&_button]:h-full [&_button]:py-2"
+                          />
+                        ) : (
+                          <div className="text-sm text-gray-800 py-2 px-3 text-center">
+                            {timetable.schedule[day][index] || '-'}
+                          </div>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
 
       {/* 모바일: 카드 */}
       <div className="md:hidden space-y-4">
         {DAYS_OF_WEEK.map((day) => (
           <Card key={day} className="p-4">
-            <h3 className="font-semibold mb-3 text-primary-700">
+            <h3 className="font-semibold mb-3 text-gray-800">
               {DAY_LABELS[day]}요일
             </h3>
             <div className="space-y-2">

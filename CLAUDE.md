@@ -8,6 +8,7 @@
 2. [디자인 시스템](#디자인-시스템)
 3. [코드 컨벤션](#코드-컨벤션)
 4. [주요 아키텍처](#주요-아키텍처)
+5. [UI 최적화 패턴](#ui-최적화-패턴)
 
 ---
 
@@ -234,6 +235,141 @@
   잠김
 </Badge>
 ```
+
+---
+
+### 🎛️ 컴포넌트 표준 스타일
+
+모든 입력 컴포넌트는 일관된 스타일을 사용하여 통일성을 유지합니다.
+
+#### 표준 스타일 규칙
+
+**1. 정렬**
+- 모든 컴포넌트: `text-center` (텍스트 중앙 정렬)
+- Select/Button 컴포넌트: `justify-center` 추가 (flex 아이템 중앙 정렬)
+
+**2. Placeholder 색상**
+- 색상: `placeholder:text-gray-400` (rgb(156 163 175))
+- Select의 경우: `data-[placeholder]:text-gray-400`
+
+**3. Focus Ring**
+- 모든 컴포넌트: `focus-visible:ring-0` (포커스 링 제거)
+- 깔끔한 UI를 위해 기본 ring 제거
+
+**4. Border**
+- 현재 border 색상 유지 (`border-input` 또는 컴포넌트별 설정)
+
+#### 적용된 컴포넌트
+
+**기본 입력 컴포넌트:**
+```tsx
+// Input
+<Input className="text-center placeholder:text-gray-400 focus-visible:ring-0" />
+
+// Textarea
+<Textarea className="text-center placeholder:text-gray-400 focus-visible:ring-0" />
+
+// Select
+<SelectTrigger className="justify-center text-center data-[placeholder]:text-gray-400 focus-visible:ring-0">
+  <SelectValue placeholder="선택하세요" />
+</SelectTrigger>
+```
+
+**Debounced 컴포넌트:**
+```tsx
+// DebouncedInput
+<DebouncedInput className="text-center placeholder:text-gray-400" />
+
+// DebouncedTextarea
+<DebouncedTextarea className="text-center placeholder:text-gray-400" />
+```
+
+**복합 컴포넌트:**
+```tsx
+// DatePicker
+<Button className="justify-center text-center" />
+
+// SubjectSelect
+// Select 모드: data-[placeholder]:text-gray-400
+// Input 모드: placeholder:text-gray-400
+```
+
+**시간관리 컴포넌트:**
+```tsx
+// TimePicker (사용 빈도: 최상 - 10회)
+<Button className="justify-center text-center focus-visible:ring-0 text-gray-400 text-xs" />
+
+// DateRangePicker (사용 빈도: 중 - 2회)
+// 시작일/종료일 버튼 모두 적용
+<Button className="justify-center text-center focus-visible:ring-0 text-gray-400 text-xs" />
+
+// MultiDateSelector (사용 빈도: 중 - 2회)
+<Button className="justify-center text-center focus-visible:ring-0 text-gray-400 text-xs" />
+
+// SubjectCombobox (사용 빈도: 하 - 1회)
+<Button className="focus-visible:ring-0" />
+
+// ActivityCombobox (일정관리/자기관찰 전용)
+<SelectTrigger className="justify-center text-center border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-400 data-[placeholder]:text-xs" />
+```
+
+---
+
+### 📊 테이블 표준 색상
+
+모든 테이블은 회색/흰색/연한 검정색 톤으로 통일합니다.
+
+#### 표준 색상 정의
+
+**1. Header (테이블 헤더)**
+- 배경: `bg-gray-50` (연한 회색)
+- 테두리: `border-gray-200` (회색)
+- 텍스트: `text-gray-800` (약간 연한 검정색)
+
+**2. Border (테두리)**
+- 모든 테두리: `border-gray-200`
+
+**3. Cell (셀)**
+- 배경: `bg-white` (흰색)
+- 텍스트: `text-gray-800` (약간 연한 검정색)
+- Hover: `hover:bg-gray-50/40` (연한 회색 투명)
+
+**4. Row Header (행 헤더)**
+- 배경: `bg-gray-50/30` (연한 회색 투명)
+- 텍스트: `text-gray-800`
+
+#### 적용 예시
+
+```tsx
+// SchoolTimetableSection
+<div className="border-gray-200 rounded-md">
+  <table className="border-collapse">
+    <thead>
+      <tr className="bg-gray-50">
+        <th className="border-gray-200 text-gray-800">교시</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr className="hover:bg-gray-50/40">
+        <td className="border-gray-200 text-gray-800 bg-gray-50/30">1</td>
+        <td className="border-gray-200 bg-white">과목</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+// StudyStatusTable
+<TableRow className="bg-gray-50">
+  <TableHead className="text-gray-800">과목</TableHead>
+</TableRow>
+<TableCell>
+  <div className="text-gray-800">{item.subject}</div>
+</TableCell>
+```
+
+**중요:**
+- Primary 색상 (민트)은 테이블에 사용하지 않음
+- 일관된 회색 톤으로 정보 전달에 집중
 
 ---
 
@@ -972,6 +1108,139 @@ await tx.studySubject.createMany({ data: validatedData });
 
 ---
 
+## 🎨 UI 최적화 패턴
+
+### Placeholder 색상 변경
+
+#### 문제
+기본 placeholder가 검정색으로 표시되어 입력된 값과 구분이 어려움
+
+#### 해결 방법
+
+**1. Select 컴포넌트 (Radix UI 사용)**
+
+```tsx
+// SubjectSelect 예시
+<SelectTrigger className={`
+  justify-center
+  text-center
+  text-sm text-gray-800                    // 값이 있을 때: 검정색, 정상 크기
+  data-[placeholder]:text-xs               // placeholder일 때: 작은 크기
+  data-[placeholder]:text-gray-400         // placeholder일 때: 연한 회색
+  ${className}
+`}>
+  <SelectValue placeholder={placeholder} />
+</SelectTrigger>
+```
+
+**핵심**: Radix UI의 `data-[placeholder]` 속성 타겟팅
+- placeholder 상태일 때만 연한 회색 + 작은 크기
+- 값이 선택되면 자동으로 검정색 + 정상 크기
+
+**2. Input 컴포넌트**
+
+```tsx
+<Input
+  className={`
+    text-center
+    placeholder:text-gray-400    // placeholder 색상
+    placeholder:text-xs          // placeholder 크기
+    ${className}
+  `}
+/>
+```
+
+**핵심**: Tailwind의 `placeholder:` modifier 사용
+
+---
+
+### Debounced Input (입력 렉 방지)
+
+#### 문제
+onChange로 부모 상태를 즉시 업데이트하면 auto-save가 매번 트리거되어 입력이 느려짐
+
+#### 해결 방법: Debounced Input 패턴
+
+**핵심 원리**:
+1. **로컬 state**: 입력을 즉시 화면에 반영 (렉 없음)
+2. **useRef 타이머**: 메모리 효율적으로 debounce 관리
+3. **2초 debounce**: 타이핑 멈춘 후 2초 뒤 부모에 전달
+
+```tsx
+// src/components/ui/debounced-input.tsx
+export function DebouncedInput({ value, onChange, debounceMs = 2000 }) {
+  const [localValue, setLocalValue] = React.useState(value);  // 로컬 state
+  const debounceTimerRef = React.useRef<NodeJS.Timeout | null>(null);  // useRef
+
+  // 외부 value 변경 시 로컬 동기화
+  React.useEffect(() => {
+    setLocalValue(value);
+  }, [value]);
+
+  const handleChange = (e) => {
+    const newValue = e.target.value;
+    setLocalValue(newValue);  // 즉시 화면 업데이트 (렉 없음)
+
+    // 기존 타이머 취소
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // 2초 후 부모에 전달 → auto-save
+    debounceTimerRef.current = setTimeout(() => {
+      onChange(newValue);
+    }, debounceMs);
+  };
+
+  // cleanup
+  React.useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
+
+  return (
+    <Input
+      value={localValue}
+      onChange={handleChange}
+      className="focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+    />
+  );
+}
+```
+
+**동작 흐름**:
+```
+사용자 타이핑
+  ↓
+[로컬 state 즉시 업데이트] ← 화면에 즉시 반영 (빠름!)
+  ↓
+[타이머 시작/리셋]
+  ↓
+2초 대기...
+  ↓
+[부모에 값 전달]
+  ↓
+[auto-save 실행]
+```
+
+**적용 위치**:
+- `SubjectSelect` (직접입력 모드): 2초 debounce
+- `StudyStatusTable` (교재명, 출판사, 목적): `DebouncedInput`, `DebouncedTextarea` 사용
+
+**추가 개선**: Focus Border 제거
+```tsx
+className="
+  focus-visible:outline-none
+  focus-visible:ring-0
+  focus-visible:ring-offset-0
+"
+```
+
+---
+
 ## 📚 참고 자료
 
 - [shadcn/ui 문서](https://ui.shadcn.com/)
@@ -982,4 +1251,4 @@ await tx.studySubject.createMany({ data: validatedData });
 ---
 
 **작성일**: 2025-10-17
-**최종 수정일**: 2025-10-19 (v6 - DB 저장 패턴 Upsert로 통일)
+**최종 수정일**: 2025-11-10 (v8 - 컴포넌트 표준 스타일 및 테이블 색상 표준화)

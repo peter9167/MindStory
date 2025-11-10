@@ -37,7 +37,13 @@ export default function ActivityCombobox({
 }: ActivityComboboxProps) {
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger className={className}>
+      <SelectTrigger className={cn(
+        'justify-center text-center border-gray-700',
+        'focus-visible:ring-0',
+        'data-[placeholder]:text-gray-500',
+        'data-[placeholder]:text-xs',
+        className
+      )}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent className="max-h-[300px]">

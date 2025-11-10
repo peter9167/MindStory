@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -24,30 +25,34 @@ interface SubjectSelectProps {
 export function SubjectSelect({
   value,
   onChange,
-  placeholder = '과목',
+  placeholder = '과목을 선택하세요',
   disabled = false,
   className = '',
 }: SubjectSelectProps) {
   const [mode, setMode] = React.useState<'select' | 'input'>('select');
+  const [localValue, setLocalValue] = React.useState(value);
+  const debounceTimerRef = React.useRef<NodeJS.Timeout | null>(null);
 
   // 초기 로드 시 모드 결정
   React.useEffect(() => {
     if (!value) {
       // 빈 값이면 Select 모드
       setMode('select');
-    } else if (PREDEFINED_SUBJECTS.includes(value as any)) {
+    } else if (PREDEFINED_SUBJECTS.includes(value as typeof PREDEFINED_SUBJECTS[number])) {
       // 정의된 과목이면 Select 모드
       setMode('select');
     } else {
       // 커스텀 과목이면 Input 모드
       setMode('input');
     }
+    setLocalValue(value);
   }, [value]);
 
   const handleSelectChange = (selectedValue: string) => {
     if (selectedValue === DIRECT_INPUT) {
       // "직접입력" 선택 시 Input 모드로 전환
       setMode('input');
+      setLocalValue('');
       onChange(''); // 빈 값으로 초기화
     } else {
       // 정의된 과목 선택
@@ -56,24 +61,44 @@ export function SubjectSelect({
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onChange(e.target.value);
+    const newValue = e.target.value;
+    setLocalValue(newValue);
+
+    // 기존 타이머 취소
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // 2초 후 부모에 전달
+    debounceTimerRef.current = setTimeout(() => {
+      onChange(newValue);
+    }, 2000);
   };
+
+  // cleanup
+  React.useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   if (mode === 'input') {
     return (
       <Input
-        value={value}
+        value={localValue}
         onChange={handleInputChange}
         placeholder={placeholder}
         disabled={disabled}
-        className={className}
+        className={`text-center text-sm text-gray-800 placeholder:text-gray-500 placeholder:text-xs focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 ${className}`}
       />
     );
   }
 
   return (
     <Select value={value} onValueChange={handleSelectChange} disabled={disabled}>
-      <SelectTrigger className={className}>
+      <SelectTrigger className={cn('justify-center text-center text-sm text-gray-800 data-[placeholder]:text-sm data-[placeholder]:text-gray-500', className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

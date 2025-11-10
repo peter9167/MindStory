@@ -1,52 +1,52 @@
 import { createBatchApiHandler } from '@/lib/batch-api-handler';
 
 export const POST = createBatchApiHandler({
-	modelName: 'subjectStudy',
+  modelName: 'subjectStudy',
 
-	validate: (data, operation) => {
-		if (operation === 'create' && !data.subject?.trim()) {
-			return '과목은 필수입니다.';
-		}
-		return null;
-	},
+  validate: (data, operation) => {
+    if (operation === 'create' && !data.subject?.trim()) {
+      return '과목은 필수입니다.';
+    }
+    return null;
+  },
 
-	mapCreateFields: (data, userId, sessionId) => ({
-		userId,
-		sessionId,
-		subject: data.subject?.trim() || '',
-		isCustomSubject: data.isCustomSubject ?? false,
-		studyContent: data.studyContent?.trim() || '',
-		studyAmount: data.studyAmount?.trim() || '',
-		studyTime: data.studyTime?.trim() || '',
-		dailyGoal: data.dailyGoal?.trim() || '',
-		studyDate: data.studyDate?.trim() || ''
-	}),
+  mapCreateFields: (data, userId, sessionId) => ({
+    userId,
+    sessionId,
+    subject: data.subject?.trim() || '',
+    isCustomSubject: data.isCustomSubject ?? false,
+    studyContent: data.studyContent?.trim() || '',
+    studyAmount: data.studyAmount?.trim() || '',
+    studyTime: data.studyTime?.trim() || '',
+    dailyGoal: data.dailyGoal?.trim() || '',
+    studyDate: data.studyDate?.trim() || ''
+  }),
 
-	mapUpdateFields: (data) => {
-		const updateData: any = {};
+  mapUpdateFields: (data) => {
+    const updateData: any = {};
 
-		if (data.subject !== undefined) {
-			updateData.subject = data.subject?.trim?.() || data.subject;
-		}
-		if (data.isCustomSubject !== undefined) {
-			updateData.isCustomSubject = data.isCustomSubject;
-		}
-		if (data.studyContent !== undefined) {
-			updateData.studyContent = data.studyContent?.trim?.() || data.studyContent;
-		}
-		if (data.studyAmount !== undefined) {
-			updateData.studyAmount = data.studyAmount?.trim?.() || data.studyAmount;
-		}
-		if (data.studyTime !== undefined) {
-			updateData.studyTime = data.studyTime?.trim?.() || data.studyTime;
-		}
-		if (data.dailyGoal !== undefined) {
-			updateData.dailyGoal = data.dailyGoal?.trim?.() || data.dailyGoal;
-		}
-		if (data.studyDate !== undefined) {
-			updateData.studyDate = data.studyDate?.trim?.() || data.studyDate;
-		}
+    if (data.subject !== undefined) {
+      updateData.subject = data.subject?.trim?.() || data.subject;
+    }
+    if (data.isCustomSubject !== undefined) {
+      updateData.isCustomSubject = data.isCustomSubject;
+    }
+    if (data.studyContent !== undefined) {
+      updateData.studyContent = data.studyContent?.trim?.() || data.studyContent;
+    }
+    if (data.studyAmount !== undefined) {
+      updateData.studyAmount = data.studyAmount?.trim?.() || data.studyAmount;
+    }
+    if (data.studyTime !== undefined) {
+      updateData.studyTime = data.studyTime?.trim?.() || data.studyTime;
+    }
+    if (data.dailyGoal !== undefined) {
+      updateData.dailyGoal = data.dailyGoal?.trim?.() || data.dailyGoal;
+    }
+    if (data.studyDate !== undefined) {
+      updateData.studyDate = data.studyDate?.trim?.() || data.studyDate;
+    }
 
-		return updateData;
-	}
+    return updateData;
+  }
 });

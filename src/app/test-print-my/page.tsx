@@ -223,63 +223,63 @@ function TestPrintMyPageContent() {
         .print-table td.subject-col-number {
           width: 40px;
         }
-		.print-table td.subject-col-time {
+    .print-table td.subject-col-time {
           width: 84px;
         }
-		.print-table td.subject-col-subject {
+    .print-table td.subject-col-subject {
           width: 32px;
         }
-		.print-table td.subject-col-section {
+    .print-table td.subject-col-section {
           width: 90px;
         }
-		.print-table td.subject-col-page {
+    .print-table td.subject-col-page {
           width: 60.5px;
         }
-		.print-table th.subject-col-media {
+    .print-table th.subject-col-media {
           width: 69.9px;
         }
-		.print-table th.subject-col-next {
+    .print-table th.subject-col-next {
           width: 44.9px;
         }
-		.print-table th.subject-col-write {
+    .print-table th.subject-col-write {
           width: 47.9px;
         }
-		  .yaho {
-				display: flex;
-				gap: 5px;
-		  }
-		  .yaho > div {
-				display: inline-block;
-				width: fit-content;
-		  }
-		  .time-split {
-				display: flex;
-				flex-direction: row;
-				align-items: stretch;
-				justify-content: center;
-				min-height: 15px;
-		  }
-		  .time-start, .time-end {
-				font-size: 7px;
-				text-align: center;
-				flex: 1;
-				display: flex;
-				align-items: center;
-				justify-content: center;
-				min-height: 15px;
-		  }
-		  .time-divider {
-				width: 1px;
-				background-color: #000;
-				align-self: stretch;
-		  }
-		  .day-label {
-				font-size: 8px;
-				font-weight: bold;
-				text-align: center;
-				margin-bottom: 2px;
-				color: #000;
-		  }
+      .yaho {
+        display: flex;
+        gap: 5px;
+      }
+      .yaho > div {
+        display: inline-block;
+        width: fit-content;
+      }
+      .time-split {
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: center;
+        min-height: 15px;
+      }
+      .time-start, .time-end {
+        font-size: 7px;
+        text-align: center;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 15px;
+      }
+      .time-divider {
+        width: 1px;
+        background-color: #000;
+        align-self: stretch;
+      }
+      .day-label {
+        font-size: 8px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 2px;
+        color: #000;
+      }
       `}</style>
 
             <div className="print-title">{weekTitle} 주간 계획</div>

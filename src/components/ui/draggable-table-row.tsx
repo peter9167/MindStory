@@ -7,10 +7,10 @@ import { TableRow } from '@/components/ui/table';
 import type { ReactNode } from 'react';
 
 interface DraggableTableRowProps {
-	id: string;
-	children: ReactNode;
-	isEditMode: boolean;
-	className?: string;
+  id: string;
+  children: ReactNode;
+  isEditMode: boolean;
+  className?: string;
 }
 
 /**
@@ -22,40 +22,40 @@ interface DraggableTableRowProps {
  * - 부드러운 드래그 애니메이션
  */
 export function DraggableTableRow({
-	id,
-	children,
-	isEditMode,
-	className = ''
+  id,
+  children,
+  isEditMode,
+  className = ''
 }: DraggableTableRowProps) {
-	const {
-		attributes,
-		listeners,
-		setNodeRef,
-		transform,
-		transition,
-		isDragging
-	} = useSortable({ id });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({ id });
 
-	const style = {
-		transform: CSS.Transform.toString(transform),
-		transition,
-		opacity: isDragging ? 0.5 : 1
-	};
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1
+  };
 
-	return (
-		<TableRow
-			ref={setNodeRef}
-			style={style}
-			className={`${className} ${isDragging ? 'z-50' : ''}`}
-		>
-			{isEditMode && (
-				<td className="px-2 py-3 cursor-grab active:cursor-grabbing">
-					<div {...attributes} {...listeners}>
-						<GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
-					</div>
-				</td>
-			)}
-			{children}
-		</TableRow>
-	);
+  return (
+    <TableRow
+      ref={setNodeRef}
+      style={style}
+      className={`${className} ${isDragging ? 'z-50' : ''}`}
+    >
+      {isEditMode && (
+        <td className="px-2 py-3 cursor-grab active:cursor-grabbing">
+          <div {...attributes} {...listeners}>
+            <GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+          </div>
+        </td>
+      )}
+      {children}
+    </TableRow>
+  );
 }

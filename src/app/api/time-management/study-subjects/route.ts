@@ -114,24 +114,28 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
                 textbookName: item.textbookName?.trim() || '',
                 publisher: item.publisher?.trim() || null,
                 purpose: item.purpose?.trim() || '',
-                priority: item.priority || '보통',
+                priority: item.priority || null,
                 weeklyHours: item.weeklyHours || null,
-                rolePerformance: item.rolePerformance?.trim() || '스스로',
-                learningPeriod: item.learningPeriod || '1주',
+                rolePerformance: item.rolePerformance?.trim() || null,
+                learningPeriod: item.learningPeriod || null,
                 sortOrder: item.sortOrder ?? index
               },
               create: {
                 id: item.id,  // 클라이언트 UUID 사용
-                userId: authResult.user!.id,
-                sessionId,
+                user: {
+                  connect: { id: authResult.user!.id }
+                },
+                session: sessionId ? {
+                  connect: { id: sessionId }
+                } : undefined,
                 subject: item.subject?.trim() || '',
                 textbookName: item.textbookName?.trim() || '',
                 publisher: item.publisher?.trim() || null,
                 purpose: item.purpose?.trim() || '',
-                priority: item.priority || '보통',
+                priority: item.priority || null,
                 weeklyHours: item.weeklyHours || null,
-                rolePerformance: item.rolePerformance?.trim() || '스스로',
-                learningPeriod: item.learningPeriod || '1주',
+                rolePerformance: item.rolePerformance?.trim() || null,
+                learningPeriod: item.learningPeriod || null,
                 sortOrder: item.sortOrder ?? index
               }
             })

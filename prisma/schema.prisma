@@ -100,12 +100,12 @@ model StudySubject {
   sessionId       String?                @map("session_id") @db.Uuid
   subject         String                 @db.VarChar(100)
   purpose         String
-  priority        Priority               @default(MEDIUM)
-  rolePerformance String                 @map("role_performance") @db.VarChar(50)
+  priority        Priority?
+  rolePerformance String?                @map("role_performance") @db.VarChar(50)
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   weeklyHours     Int?                   @map("weekly_hours")
-  learningPeriod  String?                @default("1주") @map("learning_period") @db.VarChar(20)
+  learningPeriod  String?                @map("learning_period") @db.VarChar(20)
   sortOrder       Int                    @default(0) @map("sort_order")
   publisher       String?                @db.VarChar(100)
   textbookName    String                 @map("textbook_name") @db.VarChar(200)
@@ -604,9 +604,9 @@ enum OAuthProvider {
 }
 
 enum Priority {
-  HIGH   @map("높음")
-  MEDIUM @map("보통")
-  LOW    @map("낮음")
+  높음
+  보통
+  낮음
 }
 
 enum DayOfWeek {

@@ -1,30 +1,30 @@
 'use client';
 
 import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SubjectTypeBadge } from '@/components/ui/subject-type-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import HoursTimePicker from '@/components/ui/hours-time-picker';
+import { TimePicker } from '@/components/ui/time-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MultiDateSelector } from '@/components/ui/multi-date-selector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SubjectSelect } from '@/components/ui/subject-select';
 import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '@/components/ui/table';
 import DateRangePicker from '@/components/ui/date-range-picker';
 import DatePicker from '@/components/ui/date-picker';
@@ -33,1525 +33,1523 @@ import { useSubjectStudySync } from '@/contexts/SubjectStudySyncContext';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import {
-	createDefaultRoadmapOtherPlan,
-	createDefaultSubjectStudy,
-	createDefaultStudyGoal,
-	learningRoadmapApi,
-	roadmapOtherPlanApi,
-	studyGoalApi,
-	subjectStudyApi,
-	validateRoadmapOtherPlans,
-	validateSubjectStudies,
-	validateStudyGoals,
-	type RoadmapOtherPlan,
-	type StudyGoal,
-	type SubjectStudy
+  createDefaultRoadmapOtherPlan,
+  createDefaultSubjectStudy,
+  createDefaultStudyGoal,
+  learningRoadmapApi,
+  roadmapOtherPlanApi,
+  studyGoalApi,
+  subjectStudyApi,
+  validateRoadmapOtherPlans,
+  validateSubjectStudies,
+  validateStudyGoals,
+  type RoadmapOtherPlan,
+  type StudyGoal,
+  type SubjectStudy
 } from '@/lib/api/learning-roadmap';
 import { strategicSubjectPlanApi } from '@/lib/api/strategic-subject-plans';
 import { studyPlansApi, otherPlansApi, type StudyPlan } from '@/lib/api/project-planning';
 import { formatMinutesToDuration, parseMinutesToDate } from '@/lib/time-utils';
 import {
-	BookOpen,
-	Calendar,
-	Clock,
-	Download,
-	Info,
-	Plus,
-	Save,
-	Trash2
+  BookOpen,
+  Calendar,
+  Clock,
+  Download,
+  Info,
+  Plus,
+  Save,
+  Trash2
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 interface StrategicSubjectInfo {
-	subjectName: string;
-	strategicTypes: string[];      // 다중 구분 지원 (배열)
-	isFromStudyPlan: boolean;
+  subjectName: string;
+  strategicTypes: string[];      // 다중 구분 지원 (배열)
+  isFromStudyPlan: boolean;
 }
 
 interface EmbeddedLearningRoadmapProps {
-	isEditMode: boolean;
-	onDataChange: (data: any) => void;
-	sessionId: string;
-	onManualSave?: () => Promise<void>;
-	hasPendingChanges?: boolean;
-	isAutoSaving?: boolean;
-	onHandlerReady?: (handler: any) => void;
+  isEditMode: boolean;
+  onDataChange: (data: any) => void;
+  sessionId: string;
+  onManualSave?: () => Promise<void>;
+  hasPendingChanges?: boolean;
+  isAutoSaving?: boolean;
+  onHandlerReady?: (handler: any) => void;
 }
 
 export default function EmbeddedLearningRoadmap({
-	isEditMode,
-	onDataChange,
-	sessionId,
-	onManualSave,
-	hasPendingChanges = false,
-	isAutoSaving = false,
-	onHandlerReady
+  isEditMode,
+  onDataChange,
+  sessionId,
+  onManualSave,
+  hasPendingChanges = false,
+  isAutoSaving = false,
+  onHandlerReady
 }: EmbeddedLearningRoadmapProps) {
-	// SubjectStudy 동기화 Context
-	const {
-		emitSubjectStudyEvent,
-		emitRoadmapOtherPlanEvent,
-		subscribeToStrategicSubjectEvents
-	} = useSubjectStudySync();
-
-	// 전략과목 목록 상태
-	const [strategicSubjects, setStrategicSubjects] = useState<StrategicSubjectInfo[]>([]);
-
-	// AI 생성 상태
-	const [isGeneratingAI, setIsGeneratingAI] = useState(false);
-
-
-	// 3개의 Auto-save 핸들러
-	const studyGoalsHandler = useAutoSave<StudyGoal>({
-		sessionId,
-		defaultItem: createDefaultStudyGoal,
-		validate: validateStudyGoals,
-		loadData: studyGoalApi.getAll,
-		saveData: studyGoalApi.saveAll
-	});
-
-	const subjectStudiesHandler = useAutoSave<SubjectStudy>({
-		sessionId,
-		defaultItem: createDefaultSubjectStudy,
-		validate: validateSubjectStudies,
-		loadData: subjectStudyApi.getAll,
-		saveData: subjectStudyApi.saveAll
-	});
-
-	const studyPlansHandler = useAutoSave<RoadmapOtherPlan>({
-		sessionId,
-		defaultItem: createDefaultRoadmapOtherPlan,
-		validate: validateRoadmapOtherPlans,
-		loadData: roadmapOtherPlanApi.getAll,
-		saveData: roadmapOtherPlanApi.saveAll
-	});
-
-	// subjectStudiesHandler를 ref로 관리 (이벤트 발행 시 사용)
-	const subjectStudiesHandlerRef = React.useRef(subjectStudiesHandler);
-	React.useEffect(() => {
-		subjectStudiesHandlerRef.current = subjectStudiesHandler;
-	}, [subjectStudiesHandler]);
-
-	// 자동 생성 제거: "학습 계획에서 불러오기" 버튼으로만 동기화
-
-	/**
-	 * SubjectStudy 추가 with 이벤트 발행
-	 */
-	const handleAddSubjectStudy = useCallback((item?: Partial<SubjectStudy>) => {
-		// 데이터에 추가하고 생성된 아이템 가져오기
-		const addedItem = subjectStudiesHandler.addItem(item);
-
-		// 이벤트 발행 (월간 계획 수립에 전달)
-		// addedItem이 실제 생성된 객체 (UUID 포함)
-		if (addedItem) {
-			emitSubjectStudyEvent({
-				type: 'ADD',
-				subjectStudy: addedItem as SubjectStudy
-			});
-		}
-	}, [subjectStudiesHandler, emitSubjectStudyEvent]);
-
-	/**
-	 * SubjectStudy 업데이트 (순방향 연동 제거)
-	 */
-	const handleUpdateSubjectStudy = useCallback((id: string, updates: Partial<SubjectStudy>) => {
-		subjectStudiesHandler.updateItem(id, updates);
-		// 순방향 연동 제거: 수정은 독립적으로 동작
-	}, [subjectStudiesHandler]);
-
-	/**
-	 * SubjectStudy 삭제 (순방향 연동 제거)
-	 */
-	const handleDeleteSubjectStudy = useCallback((id: string) => {
-		subjectStudiesHandler.deleteItem(id);
-		// 순방향 연동 제거: 삭제는 독립적으로 동작
-	}, [subjectStudiesHandler]);
-
-	/**
-	 * RoadmapOtherPlan 추가 with 이벤트 발행
-	 */
-	const handleAddRoadmapOtherPlan = useCallback((item?: Partial<RoadmapOtherPlan>) => {
-		// 데이터에 추가
-		studyPlansHandler.addItem(item);
-
-		// 이벤트 발행을 위해 새로 추가된 아이템 생성
-		const defaultItem = createDefaultRoadmapOtherPlan();
-		const newItem = item ? { ...defaultItem, ...item } : defaultItem;
-
-		emitRoadmapOtherPlanEvent({
-			type: 'ADD',
-			otherPlan: newItem as RoadmapOtherPlan
-		});
-	}, [studyPlansHandler, emitRoadmapOtherPlanEvent]);
-
-	/**
-	 * RoadmapOtherPlan 업데이트 (순방향 연동 제거)
-	 */
-	const handleUpdateRoadmapOtherPlan = useCallback((id: string, updates: Partial<RoadmapOtherPlan>) => {
-		studyPlansHandler.updateItem(id, updates);
-		// 순방향 연동 제거: 수정은 독립적으로 동작
-	}, [studyPlansHandler]);
-
-	/**
-	 * RoadmapOtherPlan 삭제 (순방향 연동 제거)
-	 */
-	const handleDeleteRoadmapOtherPlan = useCallback((id: string) => {
-		studyPlansHandler.deleteItem(id);
-		// 순방향 연동 제거: 삭제는 독립적으로 동작
-	}, [studyPlansHandler]);
-
-
-	// 통합 handler 생성 (3개의 sub-handler 통합)
-	const unifiedHandler = useMemo(() => ({
-		checkSaveStatus: async () => {
-			const goalsValidation = await studyGoalsHandler.checkSaveStatus();
-			const subjectValidation = await subjectStudiesHandler.checkSaveStatus();
-			const plansValidation = await studyPlansHandler.checkSaveStatus();
-
-			const missingItems: string[] = [];
-
-			// 과목별 학습 내용은 필수
-			if (!subjectValidation.hasData) missingItems.push('과목별 학습 내용을 추가해주세요');
-			// 학습 목표와 기타 학습 계획은 선택사항
-
-			missingItems.push(...goalsValidation.missingItems);
-			missingItems.push(...subjectValidation.missingItems);
-			missingItems.push(...plansValidation.missingItems);
-
-			const hasData = goalsValidation.hasData || subjectValidation.hasData || plansValidation.hasData;
-			const isValid = goalsValidation.isValid && subjectValidation.isValid && plansValidation.isValid;
-
-			return {
-				hasData,
-				isValid,
-				missingItems
-			};
-		},
-		hasUnsavedChanges:
-			studyGoalsHandler.hasUnsavedChanges ||
-			subjectStudiesHandler.hasUnsavedChanges ||
-			studyPlansHandler.hasUnsavedChanges,
-		saveAll: async () => {
-			try {
-				// 3개의 자동 저장 핸들러가 이미 저장 중이므로 별도 저장 불필요
-				// 완료 버튼은 검증만 수행
-				return { success: true };
-			} catch (error) {
-				console.error('저장 실패:', error);
-				return {
-					success: false,
-					serverErrors: ['일부 데이터 저장에 실패했습니다.']
-				};
-			}
-		}
-	}), [studyGoalsHandler, subjectStudiesHandler, studyPlansHandler]);
-
-	// 통합 handler를 상위 컴포넌트에 전달
-	useEffect(() => {
-		if (onHandlerReady) {
-			onHandlerReady(unifiedHandler);
-		}
-	}, [onHandlerReady, unifiedHandler]);
-
-	// 역방향 연동 제거: 월간 계획 수정이 학습 로드맵에 영향을 주지 않음
-
-	// 전략과목 목록 로드
-	useEffect(() => {
-		const loadStrategicSubjects = async () => {
-			try {
-				const plans = await strategicSubjectPlanApi.getAll(sessionId);
-
-				// 과목명별로 그룹화
-				const subjectMap = new Map<string, StrategicSubjectInfo>();
-
-				plans.forEach(plan => {
-					if (!plan.subjectName || !plan.subjectName.trim()) return;
-
-					const existing = subjectMap.get(plan.subjectName);
-
-					if (existing) {
-						// 같은 과목이면 strategicTypes 배열에 추가
-						if (!existing.strategicTypes.includes(plan.strategicSubject)) {
-							existing.strategicTypes.push(plan.strategicSubject);
-						}
-						// isFromStudyPlan이 하나라도 true면 true
-						if (plan.isFromStudyPlan) {
-							existing.isFromStudyPlan = true;
-						}
-					} else {
-						// 새 과목이면 생성
-						subjectMap.set(plan.subjectName, {
-							subjectName: plan.subjectName,
-							strategicTypes: [plan.strategicSubject],
-							isFromStudyPlan: plan.isFromStudyPlan ?? false
-						});
-					}
-				});
-
-				setStrategicSubjects(Array.from(subjectMap.values()));
-			} catch (error) {
-				console.error('전략과목 목록 로드 실패:', error);
-			}
-		};
-
-		loadStrategicSubjects();
-	}, [sessionId]);
-
-	// 전략과목 실시간 업데이트 (이벤트 구독)
-	useEffect(() => {
-		const unsubscribe = subscribeToStrategicSubjectEvents((event) => {
-			if (event.type === 'ADD' || event.type === 'UPDATE') {
-				setStrategicSubjects(prev => {
-					const existingIndex = prev.findIndex(s => s.subjectName === event.data.subjectName);
-
-					if (existingIndex >= 0) {
-						// 같은 과목이 있으면 업데이트
-						const updated = [...prev];
-						const existing = updated[existingIndex];
-
-						// strategicType이 배열에 없으면 추가
-						if (!existing.strategicTypes.includes(event.data.strategicType)) {
-							existing.strategicTypes.push(event.data.strategicType);
-						}
-
-						// isFromStudyPlan 업데이트
-						if (event.data.isFromStudyPlan) {
-							existing.isFromStudyPlan = true;
-						}
-
-						return updated;
-					} else {
-						// 새 과목이면 추가
-						return [...prev, {
-							subjectName: event.data.subjectName,
-							strategicTypes: [event.data.strategicType],
-							isFromStudyPlan: event.data.isFromStudyPlan
-						}];
-					}
-				});
-			} else if (event.type === 'DELETE') {
-				// 삭제된 항목의 ID를 기준으로 처리
-				// 실제 구현: 전체 데이터를 다시 로드하거나 ID 기반 삭제
-				// 지금은 간단히 필터링 (추후 최적화 가능)
-				setStrategicSubjects(prev => {
-					// 삭제된 ID에 해당하는 과목명과 strategicType을 제거
-					// 같은 과목의 다른 구분이 있으면 유지
-					return prev; // TODO: 더 정교한 삭제 로직 (나중에 추가 가능)
-				});
-			}
-		});
-
-		return unsubscribe;
-	}, [subscribeToStrategicSubjectEvents]);
-
-	// Study Goals 업데이트
-	const handleStudyGoalsUpdate = useCallback((field: keyof StudyGoal, value: string) => {
-		// 기존 데이터가 없으면 새로 추가
-		if (studyGoalsHandler.data.length === 0) {
-			studyGoalsHandler.addItem();
-		}
-
-		// 첫 번째 항목 업데이트 (단일 객체이므로)
-		const goalId = studyGoalsHandler.data[0]?.id;
-		if (goalId) {
-			studyGoalsHandler.updateItem(goalId, { [field]: value });
-		}
-	}, [studyGoalsHandler]);
-
-	/**
-	 * 세션 정보 가져오기
-	 */
-	const handleImportSessionInfo = useCallback(async () => {
-		try {
-			const sessionData = await timeManagementSessionsApi.get(sessionId);
-
-			if (!sessionData) {
-				toast.error('세션 정보를 불러올 수 없습니다.');
-				return;
-			}
-
-			// 기존 데이터가 없으면 새로 추가
-			if (studyGoalsHandler.data.length === 0) {
-				studyGoalsHandler.addItem();
-			}
-
-			// 세션 정보를 StudyGoal에 업데이트
-			const goalId = studyGoalsHandler.data[0]?.id;
-			if (goalId) {
-				studyGoalsHandler.updateItem(goalId, {
-					sessionName: sessionData.sessionName || '',
-					sessionGoal: sessionData.description || '',
-					sessionStartDate: sessionData.startDate || '',
-					sessionEndDate: sessionData.endDate || ''
-				});
-				toast.success('세션 정보를 가져왔습니다.');
-			}
-		} catch (error) {
-			console.error('세션 정보 가져오기 실패:', error);
-			toast.error('세션 정보를 가져오는데 실패했습니다.');
-		}
-	}, [sessionId, studyGoalsHandler]);
-
-	/**
-	 * 데이터 초기화
-	 */
-	const handleReset = useCallback(async () => {
-		if (!window.confirm('모든 학습 로드맵 데이터를 삭제하시겠습니까?')) {
-			return;
-		}
-
-		try {
-			// DB에서 삭제
-			await learningRoadmapApi.delete(sessionId);
-
-			toast.success('학습 로드맵 데이터가 초기화되었습니다.');
-
-			// 데이터 다시 로드
-			await Promise.all([
-				studyGoalsHandler.reload(),
-				subjectStudiesHandler.reload(),
-				studyPlansHandler.reload()
-			]);
-		} catch (error) {
-			console.error('데이터 초기화 실패:', error);
-			toast.error('초기화에 실패했습니다.');
-		}
-	}, [sessionId, studyGoalsHandler, subjectStudiesHandler, studyPlansHandler]);
-
-	/**
-	 * AI를 사용한 학습 로드맵 자동 생성
-	 */
-	const handleAIGenerate = useCallback(async () => {
-		if (!isEditMode) return;
-
-		setIsGeneratingAI(true);
-
-		try {
-			const response = await fetch('/api/ai/generate-learning-roadmap', {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json'
-				}
-			});
-
-			if (!response.ok) {
-				throw new Error('AI 생성 요청 실패');
-			}
-
-			const result = await response.json();
-
-			if (!result.success) {
-				throw new Error(result.message || 'AI 생성 실패');
-			}
-
-			// AI 생성 결과를 현재 데이터 구조에 맞게 변환
-			const aiData = result.data;
-
-			// Study Goals 업데이트
-			if (aiData.studyGoals) {
-				if (studyGoalsHandler.data.length === 0) {
-					studyGoalsHandler.addItem();
-				}
-				const goalId = studyGoalsHandler.data[0]?.id;
-				if (goalId) {
-					studyGoalsHandler.updateItem(goalId, {
-						targetRank: aiData.studyGoals.targetRank || '',
-						totalSubjectScore: aiData.studyGoals.totalSubjectScore || '',
-						strategicSubjectScore: aiData.studyGoals.strategicSubjectScore || ''
-					});
-				}
-			}
-
-			toast.success('AI가 학습 로드맵을 생성했습니다! 필요에 따라 수정해주세요.');
-
-		} catch (error) {
-			console.error('AI 학습 로드맵 생성 실패:', error);
-			toast.error('AI 생성에 실패했습니다. 다시 시도해주세요.');
-		} finally {
-			setIsGeneratingAI(false);
-		}
-	}, [isEditMode, sessionId, studyGoalsHandler]);
-
-	/**
-	 * 학습 계획에서 불러오기 (명시적 동기화)
-	 * ID가 같으면 업데이트, 없으면 생성 (같은 ID 사용)
-	 */
-	const handleImportFromStudyPlans = useCallback(async () => {
-		if (!isEditMode) return;
-
-		try {
-			// 학습 계획 데이터 불러오기
-			const studyPlans = await studyPlansApi.getAll(sessionId);
-
-			if (studyPlans.length === 0) {
-				toast.info('불러올 학습 계획이 없습니다.');
-				return;
-			}
-
-			let addedCount = 0;
-			let updatedCount = 0;
-
-			studyPlans.forEach((plan) => {
-				// ID로 기존 항목 찾기 (같은 UUID를 사용하므로)
-				const existingItem = subjectStudiesHandler.data.find(
-					(existing) => existing.id === plan.id
-				);
-
-				if (existingItem) {
-					// ID가 같으면 업데이트 (과목명이 달라도 업데이트)
-					subjectStudiesHandler.updateItem(existingItem.id, {
-						subject: plan.subject || '',
-						learningContent: plan.learningContent || '',
-						dailyGoal: plan.targetGoal || '',
-						textbook: plan.resources || ''
-						// studyAmount, allocatedDuration, studyDate는 유지
-					});
-					updatedCount++;
-				} else {
-					// ID가 없으면 새로 생성 (같은 ID 사용)
-					const newSubjectStudy: Partial<SubjectStudy> = {
-						id: plan.id, // 같은 UUID 사용
-						subject: plan.subject || '',
-						learningContent: plan.learningContent || '',
-						dailyGoal: plan.targetGoal || '',
-						textbook: plan.resources || '',
-						studyChapters: '',
-						studyPages: '',
-						allocatedDuration: null,
-						studyDate: []
-					};
-					subjectStudiesHandler.addItem(newSubjectStudy);
-					addedCount++;
-				}
-			});
-
-			// 결과 메시지
-			const messages = [];
-			if (addedCount > 0) messages.push(`${addedCount}개 항목 추가`);
-			if (updatedCount > 0) messages.push(`${updatedCount}개 항목 업데이트`);
-
-			if (messages.length > 0) {
-				toast.success(`학습 계획에서 불러왔습니다: ${messages.join(', ')}`);
-			} else {
-				toast.info('변경된 내용이 없습니다.');
-			}
-		} catch (error) {
-			console.error('학습 계획 불러오기 실패:', error);
-			toast.error('학습 계획을 불러오는데 실패했습니다.');
-		}
-	}, [isEditMode, sessionId, subjectStudiesHandler]);
-
-	/**
-	 * 그 밖의 계획에서 불러오기 (명시적 동기화)
-	 * ID가 같으면 업데이트, 없으면 생성 (같은 ID 사용)
-	 */
-	const handleImportFromOtherPlans = useCallback(async () => {
-		if (!isEditMode) return;
-
-		try {
-			// 프로젝트 계획의 "그 밖의 계획" 불러오기
-			const otherPlans = await otherPlansApi.getAll(sessionId);
-
-			if (otherPlans.length === 0) {
-				toast.info('불러올 그 밖의 계획이 없습니다.');
-				return;
-			}
-
-			let addedCount = 0;
-			let updatedCount = 0;
-
-			otherPlans.forEach((plan) => {
-				// ID로 기존 항목 찾기 (같은 UUID를 사용하므로)
-				const existingItem = studyPlansHandler.data.find(
-					(existing) => existing.id === plan.id
-				);
-
-				if (existingItem) {
-					// ID가 같으면 업데이트 (필드가 같으므로 그대로 복사)
-					studyPlansHandler.updateItem(existingItem.id, {
-						planContent: plan.planContent || '',
-						expectedPeriodStartDate: plan.expectedPeriodStartDate,
-						expectedPeriodEndDate: plan.expectedPeriodEndDate
-						// focusItems 등 나머지 필드는 유지
-					});
-					updatedCount++;
-				} else {
-					// ID가 없으면 새로 생성 (같은 ID 사용, 필드가 같으므로 그대로 복사)
-					const newRoadmapOtherPlan: Partial<RoadmapOtherPlan> = {
-						id: plan.id, // 같은 UUID 사용
-						planContent: plan.planContent || '',
-						expectedPeriodStartDate: plan.expectedPeriodStartDate,
-						expectedPeriodEndDate: plan.expectedPeriodEndDate,
-						focusItems: '',
-						achievementStrategy: '',
-						thingsToGiveUp: '',
-						studyDate: []
-					};
-					studyPlansHandler.addItem(newRoadmapOtherPlan);
-					addedCount++;
-				}
-			});
-
-			// 결과 메시지
-			const messages = [];
-			if (addedCount > 0) messages.push(`${addedCount}개 항목 추가`);
-			if (updatedCount > 0) messages.push(`${updatedCount}개 항목 업데이트`);
-
-			if (messages.length > 0) {
-				toast.success(`그 밖의 계획에서 불러왔습니다: ${messages.join(', ')}`);
-			} else {
-				toast.info('변경된 내용이 없습니다.');
-			}
-		} catch (error) {
-			console.error('그 밖의 계획 불러오기 실패:', error);
-			toast.error('그 밖의 계획을 불러오는데 실패했습니다.');
-		}
-	}, [isEditMode, sessionId, studyPlansHandler]);
-
-	if (studyGoalsHandler.isLoading || subjectStudiesHandler.isLoading || studyPlansHandler.isLoading) {
-		return (
-			<div className="flex items-center justify-center p-8">
-				<div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
-				<span className="ml-3 text-gray-600">데이터를 불러오는 중...</span>
-			</div>
-		);
-	}
-
-	return (
-		<div className="space-y-6">
-			{/* 학습 목표 */}
-			<Card>
-				<CardHeader>
-					<div className="flex items-center justify-between">
-						<CardTitle className="flex items-center space-x-3">
-							<div className="p-1.5 md:p-2 rounded-lg bg-primary-600 text-white">
-								<Clock className="h-4 w-4 md:h-5 md:w-5" />
-							</div>
-							<div>
-								<h3 className="text-base md:text-lg font-semibold">학습 목표</h3>
-								<p className="text-xs md:text-sm text-gray-500 font-normal">세션 정보와 학습 목표를 설정해주세요 (선택사항)</p>
-							</div>
-						</CardTitle>
-						<div className="flex items-center gap-2">
-							{isEditMode && (
-								<Button
-									onClick={handleImportSessionInfo}
-									variant="outline"
-									size="sm"
-									className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50"
-								>
-									<Download className="h-4 w-4" />
-									<span className="hidden sm:inline">세션 정보 가져오기</span>
-									<span className="sm:hidden">가져오기</span>
-								</Button>
-							)}
-							<AutoSaveIndicator isSaving={studyGoalsHandler.isSaving} />
-						</div>
-					</div>
-				</CardHeader>
-				<CardContent>
-
-					<div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-						{/* 왼쪽 블록: 기본 정보 */}
-						<div className="space-y-4">
-							{/* 이름 */}
-							<div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
-								<label className="sm:w-40 text-sm font-medium text-gray-700">이름</label>
-								{isEditMode ? (
-									<Input
-										value={studyGoalsHandler.data[0]?.sessionName || ''}
-										onChange={(e) => handleStudyGoalsUpdate('sessionName', e.target.value)}
-										placeholder="이름"
-										className="flex-1"
-										maxLength={200}
-									/>
-								) : (
-									<div className="flex-1 text-sm text-gray-900">
-										{studyGoalsHandler.data[0]?.sessionName || '-'}
-									</div>
-								)}
-							</div>
-
-							{/* 목표 */}
-							<div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
-								<label className="sm:w-40 text-sm font-medium text-gray-700">목표</label>
-								{isEditMode ? (
-									<Input
-										value={studyGoalsHandler.data[0]?.sessionGoal || ''}
-										onChange={(e) => handleStudyGoalsUpdate('sessionGoal', e.target.value)}
-										placeholder="목표 입력 (선택사항)"
-										className="flex-1"
-									/>
-								) : (
-									<div className="flex-1 text-sm text-gray-900">
-										{studyGoalsHandler.data[0]?.sessionGoal || '-'}
-									</div>
-								)}
-							</div>
-
-							{/* 해당 기간 */}
-							<div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
-								<label className="sm:w-40 text-sm font-medium text-gray-700">해당 기간</label>
-								{isEditMode ? (
-									<div className="flex-1 flex gap-2">
-										<DatePicker
-											value={studyGoalsHandler.data[0]?.sessionStartDate || ''}
-											onChange={(value) => handleStudyGoalsUpdate('sessionStartDate', value)}
-											placeholder="시작일"
-											className="flex-1"
-										/>
-										<span className="self-center text-gray-500">~</span>
-										<DatePicker
-											value={studyGoalsHandler.data[0]?.sessionEndDate || ''}
-											onChange={(value) => handleStudyGoalsUpdate('sessionEndDate', value)}
-											placeholder="종료일"
-											className="flex-1"
-											minDate={studyGoalsHandler.data[0]?.sessionStartDate ? new Date(studyGoalsHandler.data[0].sessionStartDate) : undefined}
-										/>
-									</div>
-								) : (
-									<div className="flex-1 text-sm text-gray-900">
-										{studyGoalsHandler.data[0]?.sessionStartDate && studyGoalsHandler.data[0]?.sessionEndDate
-											? `${studyGoalsHandler.data[0].sessionStartDate} ~ ${studyGoalsHandler.data[0].sessionEndDate}`
-											: studyGoalsHandler.data[0]?.sessionStartDate || studyGoalsHandler.data[0]?.sessionEndDate || '-'}
-									</div>
-								)}
-							</div>
-						</div>
-
-						{/* 오른쪽 블록: 목표 점수 */}
-						<div className="space-y-4">
-							{/* 목표 등수(등급) */}
-							<div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
-								<label className="sm:w-40 text-sm font-medium text-gray-700">목표 등수(등급)</label>
-								{isEditMode ? (
-									<Input
-										value={studyGoalsHandler.data[0]?.targetRank || ''}
-										onChange={(e) => handleStudyGoalsUpdate('targetRank', e.target.value)}
-										placeholder="예: 10등"
-										className="flex-1"
-									/>
-								) : (
-									<div className="flex-1 text-sm text-gray-900">
-										{studyGoalsHandler.data[0]?.targetRank || '-'}
-									</div>
-								)}
-							</div>
-
-							{/* 전체 과목 평균 목표 점수 */}
-							<div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
-								<label className="sm:w-40 text-sm font-medium text-gray-700">전체 과목 평균 목표 점수</label>
-								{isEditMode ? (
-									<Input
-										value={studyGoalsHandler.data[0]?.totalSubjectScore || ''}
-										onChange={(e) => handleStudyGoalsUpdate('totalSubjectScore', e.target.value)}
-										placeholder="예: 80점"
-										className="flex-1"
-									/>
-								) : (
-									<div className="flex-1 text-sm text-gray-900">
-										{studyGoalsHandler.data[0]?.totalSubjectScore || '-'}
-									</div>
-								)}
-							</div>
-
-							{/* 전략 과목 평균 목표 점수 */}
-							<div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
-								<label className="sm:w-40 text-sm font-medium text-gray-700">전략 과목 평균 목표 점수</label>
-								{isEditMode ? (
-									<Input
-										value={studyGoalsHandler.data[0]?.strategicSubjectScore || ''}
-										onChange={(e) => handleStudyGoalsUpdate('strategicSubjectScore', e.target.value)}
-										placeholder="예: 80점"
-										className="flex-1"
-									/>
-								) : (
-									<div className="flex-1 text-sm text-gray-900">
-										{studyGoalsHandler.data[0]?.strategicSubjectScore || '-'}
-									</div>
-								)}
-							</div>
-						</div>
-					</div>
-				</CardContent>
-			</Card>
-
-			{/* 과목별 학습 */}
-			<Card>
-				<CardHeader>
-					<div className="flex items-center justify-between">
-						<div className="flex items-center space-x-3">
-							<CardTitle className="flex items-center space-x-3">
-								<div className="p-1.5 md:p-2 rounded-lg bg-green-500 text-white">
-									<BookOpen className="h-4 w-4 md:h-5 md:w-5" />
-								</div>
-								<div>
-									<h3 className="text-base md:text-lg font-semibold">과목별 학습</h3>
-									<p className="text-xs md:text-sm text-gray-500 font-normal">과목별 학습 내용과 목표를 설정해주세요</p>
-								</div>
-							</CardTitle>
-							<AutoSaveIndicator isSaving={subjectStudiesHandler.isSaving} />
-						</div>
-						{isEditMode && (
-							<div className="hidden md:flex items-center space-x-2">
-								<Button
-									onClick={() => handleAddSubjectStudy()}
-									variant="outline"
-									size="sm"
-									className="flex items-center space-x-2"
-								>
-									<Plus className="h-4 w-4" />
-									<span>과목 추가</span>
-								</Button>
-								<Button
-									onClick={handleImportFromStudyPlans}
-									variant="outline"
-									size="sm"
-									className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50"
-								>
-									<Download className="h-4 w-4" />
-									<span>학습 계획에서 불러오기</span>
-								</Button>
-							</div>
-						)}
-					</div>
-				</CardHeader>
-				<CardContent className="relative">
-					{/* 모바일 전용 버튼 */}
-					{isEditMode && (
-						<div className="flex md:hidden flex-col gap-2 mb-4">
-							<Button
-								onClick={() => handleAddSubjectStudy()}
-								variant="outline"
-								size="sm"
-								className="flex items-center space-x-2"
-							>
-								<Plus className="h-4 w-4" />
-								<span>과목 추가</span>
-							</Button>
-							<Button
-								onClick={handleImportFromStudyPlans}
-								variant="outline"
-								size="sm"
-								className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50 w-full"
-							>
-								<Download className="h-4 w-4" />
-								<span>학습 계획에서 불러오기</span>
-							</Button>
-						</div>
-					)}
-
-					{/* 데스크톱 테이블 뷰 */}
-					<div className="hidden md:block overflow-x-auto border rounded-md">
-						<Table>
-							<TableHeader>
-								<TableRow className="bg-gray-50">
-									<TableHead className="text-center font-semibold min-w-[100px]">과목</TableHead>
-									<TableHead className="text-center font-semibold min-w-[120px]">교재명</TableHead>
-									<TableHead className="text-center font-semibold min-w-[100px]">출판사</TableHead>
-									<TableHead className="text-center font-semibold min-w-[240px]">학습내용</TableHead>
-									<TableHead className="text-center font-semibold min-w-[70px]">학습 단원 개수</TableHead>
-									<TableHead className="text-center font-semibold min-w-[70px]">학습 쪽 수</TableHead>
-									<TableHead className="text-center font-semibold min-w-[120px]">할당 시간</TableHead>
-									<TableHead className="text-center font-semibold min-w-[100px]">하루목표</TableHead>
-									<TableHead className="text-center font-semibold min-w-[130px]">학습 날짜</TableHead>
-									{isEditMode && (
-										<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
-									)}
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{subjectStudiesHandler.data
-									.sort((a, b) => {
-										// 날짜가 없는 경우 맨 뒤로
-										if (!a.studyDate && !b.studyDate) return 0;
-										if (!a.studyDate) return 1;
-										if (!b.studyDate) return -1;
-
-										// 날짜 비교 (낮은 날짜부터 높은 순서로)
-										return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
-									})
-									.map((row) => (
-										<TableRow key={row.id}>
-											{/* 과목 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<div className="space-y-1.5 flex flex-col items-center">
-														<SubjectSelect
-															value={row.subject}
-															onChange={(value) => handleUpdateSubjectStudy(row.id, { subject: value })}
-															placeholder="과목 선택"
-															className="h-9 min-w-[100px]"
-														/>
-													</div>
-												) : (
-													<div className="text-center text-sm font-medium">
-														{row.subject || '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 교재명 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<Input
-														value={row.textbook}
-														onChange={(e) => handleUpdateSubjectStudy(row.id, { textbook: e.target.value })}
-														placeholder="교재명"
-														className="h-9 text-center"
-													/>
-												) : (
-													<div className="text-sm text-center">
-														{row.textbook || '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 출판사 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<Input
-														value={row.publisher}
-														onChange={(e) => handleUpdateSubjectStudy(row.id, { publisher: e.target.value })}
-														placeholder="출판사"
-														className="h-9 text-center"
-													/>
-												) : (
-													<div className="text-sm text-center">
-														{row.publisher || '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 학습내용 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<Input
-														value={row.learningContent}
-														onChange={(e) => handleUpdateSubjectStudy(row.id, { learningContent: e.target.value })}
-														placeholder="학습내용"
-														className="text-center"
-													/>
-												) : (
-													<div className="text-sm text-center">
-														{row.learningContent || '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 학습 단원 개수 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<Input
-														value={row.studyChapters}
-														onChange={(e) => handleUpdateSubjectStudy(row.id, { studyChapters: e.target.value })}
-														placeholder="예: 3"
-														className="text-center h-9 w-16"
-													/>
-												) : (
-													<div className="text-center text-sm">
-														{row.studyChapters || '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 학습 쪽 수 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<Input
-														value={row.studyPages}
-														onChange={(e) => handleUpdateSubjectStudy(row.id, { studyPages: e.target.value })}
-														placeholder="예: 50"
-														className="text-center h-9 w-16"
-													/>
-												) : (
-													<div className="text-center text-sm">
-														{row.studyPages || '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 할당 시간 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<div className="flex justify-center">
-														<HoursTimePicker
-															date={parseMinutesToDate(row.allocatedDuration)}
-															setDate={(newDate) => {
-																const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
-																handleUpdateSubjectStudy(row.id, { allocatedDuration: minutes });
-															}}
-														/>
-													</div>
-												) : (
-													<div className="text-center text-sm">
-														{row.allocatedDuration !== null ? formatMinutesToDuration(row.allocatedDuration) : '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 하루목표 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<div className="flex justify-center">
-														<HoursTimePicker
-															date={parseMinutesToDate(row.dailyGoal)}
-															setDate={(newDate) => {
-																const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
-																handleUpdateSubjectStudy(row.id, { dailyGoal: minutes });
-															}}
-														/>
-													</div>
-												) : (
-													<div className="text-center text-sm">
-														{row.dailyGoal !== null ? formatMinutesToDuration(row.dailyGoal) : '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 학습 날짜 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<MultiDateSelector
-														selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
-														onDatesChange={(dates) => handleUpdateSubjectStudy(row.id, { studyDate: dates })}
-														placeholder="날짜 선택"
-														highlightStartDate={studyGoalsHandler.data[0]?.sessionStartDate}
-														highlightEndDate={studyGoalsHandler.data[0]?.sessionEndDate}
-													/>
-												) : (
-													<div className="text-sm text-center">
-														{Array.isArray(row.studyDate) && row.studyDate.length > 0
-															? row.studyDate.join(', ')
-															: '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 삭제 버튼 */}
-											{isEditMode && (
-												<TableCell className="text-center">
-													<Button
-														onClick={() => handleDeleteSubjectStudy(row.id)}
-														variant="outline"
-														size="sm"
-														className="text-red-600 hover:text-red-700 hover:bg-red-50"
-														disabled={subjectStudiesHandler.data.length <= 1}
-													>
-														<Trash2 className="h-4 w-4" />
-													</Button>
-												</TableCell>
-											)}
-										</TableRow>
-									))}
-							</TableBody>
-						</Table>
-					</div>
-
-					{/* 모바일 카드 뷰 */}
-					<div className="block md:hidden space-y-3 sm:space-y-4">
-						{subjectStudiesHandler.data.length === 0 ? (
-							<div className="text-center py-8 text-gray-500">
-								{isEditMode ? '과목 추가 버튼을 클릭하여 과목을 추가하세요.' : '등록된 과목이 없습니다.'}
-							</div>
-						) : (
-							subjectStudiesHandler.data
-								.sort((a, b) => {
-									if (!a.studyDate && !b.studyDate) return 0;
-									if (!a.studyDate) return 1;
-									if (!b.studyDate) return -1;
-									return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
-								})
-								.map((row) => (
-									<div key={row.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
-										{/* 과목 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">과목</Label>
-											{isEditMode ? (
-												<div className="space-y-1.5">
-													<SubjectSelect
-														value={row.subject}
-														onChange={(value) => handleUpdateSubjectStudy(row.id, { subject: value })}
-														placeholder="과목 선택"
-														className="text-sm w-14"
-													/>
-												</div>
-											) : (
-												<div className="text-sm text-gray-900">
-													{row.subject || '-'}
-												</div>
-											)}
-										</div>
-
-										{/* 교재명 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">교재명</Label>
-											{isEditMode ? (
-												<Input
-													value={row.textbook}
-													onChange={(e) => handleUpdateSubjectStudy(row.id, { textbook: e.target.value })}
-													placeholder="교재명"
-													className="text-sm"
-												/>
-											) : (
-												<div className="text-sm text-gray-900">{row.textbook || '-'}</div>
-											)}
-										</div>
-
-										{/* 출판사 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">출판사</Label>
-											{isEditMode ? (
-												<Input
-													value={row.publisher}
-													onChange={(e) => handleUpdateSubjectStudy(row.id, { publisher: e.target.value })}
-													placeholder="출판사"
-													className="text-sm"
-												/>
-											) : (
-												<div className="text-sm text-gray-900">{row.publisher || '-'}</div>
-											)}
-										</div>
-
-										{/* 학습내용 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">학습내용</Label>
-											{isEditMode ? (
-												<Input
-													value={row.learningContent}
-													onChange={(e) => handleUpdateSubjectStudy(row.id, { learningContent: e.target.value })}
-													placeholder="학습내용"
-													className="text-sm"
-												/>
-											) : (
-												<div className="text-sm text-gray-900">{row.learningContent || '-'}</div>
-											)}
-										</div>
-
-										{/* 학습 단원 개수 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">학습 단원 개수</Label>
-											{isEditMode ? (
-												<Input
-													value={row.studyChapters}
-													onChange={(e) => handleUpdateSubjectStudy(row.id, { studyChapters: e.target.value })}
-													placeholder="예: 3"
-													className="text-sm"
-												/>
-											) : (
-												<div className="text-sm text-gray-900">{row.studyChapters || '-'}</div>
-											)}
-										</div>
-
-										{/* 학습 쪽 수 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">학습 쪽 수</Label>
-											{isEditMode ? (
-												<Input
-													value={row.studyPages}
-													onChange={(e) => handleUpdateSubjectStudy(row.id, { studyPages: e.target.value })}
-													placeholder="예: 50"
-													className="text-sm"
-												/>
-											) : (
-												<div className="text-sm text-gray-900">{row.studyPages || '-'}</div>
-											)}
-										</div>
-
-										{/* 할당 시간 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">할당 시간</Label>
-											{isEditMode ? (
-												<HoursTimePicker
-													date={parseMinutesToDate(row.allocatedDuration)}
-													setDate={(newDate) => {
-														const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
-														handleUpdateSubjectStudy(row.id, { allocatedDuration: minutes });
-													}}
-												/>
-											) : (
-												<div className="text-sm text-gray-900">
-													{row.allocatedDuration !== null ? formatMinutesToDuration(row.allocatedDuration) : '-'}
-												</div>
-											)}
-										</div>
-
-										{/* 하루목표 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">하루목표</Label>
-											{isEditMode ? (
-												<HoursTimePicker
-													date={parseMinutesToDate(row.dailyGoal)}
-													setDate={(newDate) => {
-														const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
-														handleUpdateSubjectStudy(row.id, { dailyGoal: minutes });
-													}}
-												/>
-											) : (
-												<div className="text-sm text-gray-900">
-													{row.dailyGoal !== null ? formatMinutesToDuration(row.dailyGoal) : '-'}
-												</div>
-											)}
-										</div>
-
-										{/* 학습 날짜 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">학습 날짜</Label>
-											{isEditMode ? (
-												<MultiDateSelector
-													selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
-													onDatesChange={(dates) => handleUpdateSubjectStudy(row.id, { studyDate: dates })}
-													placeholder="날짜 선택"
-													highlightStartDate={studyGoalsHandler.data[0]?.sessionStartDate}
-													highlightEndDate={studyGoalsHandler.data[0]?.sessionEndDate}
-												/>
-											) : (
-												<div className="text-sm text-gray-900">
-													{Array.isArray(row.studyDate) && row.studyDate.length > 0
-														? row.studyDate.join(', ')
-														: '-'}
-												</div>
-											)}
-										</div>
-
-										{/* 삭제 버튼 (편집 모드에서만 표시) */}
-										{isEditMode && (
-											<div className="pt-1.5 sm:pt-2 border-t border-border">
-												<Button
-													onClick={() => handleDeleteSubjectStudy(row.id)}
-													variant="secondary"
-													size="sm"
-													className="w-full"
-													disabled={subjectStudiesHandler.data.length <= 1}
-												>
-													<Trash2 className="h-4 w-4 mr-2" />
-													삭제
-												</Button>
-											</div>
-										)}
-									</div>
-								))
-						)}
-					</div>
-				</CardContent>
-			</Card>
-
-			{/* 그 밖의 공부 외의 계획과 메타인지 */}
-			<Card>
-				<CardHeader>
-					<div className="flex items-center justify-between">
-						<div className="flex items-center space-x-3">
-							<CardTitle className="flex items-center space-x-3">
-								<div className="p-1.5 md:p-2 rounded-lg bg-orange-500 text-white">
-									<Calendar className="h-4 w-4 md:h-5 md:w-5" />
-								</div>
-								<div>
-									<h3 className="text-base md:text-lg font-semibold">그 밖의 공부 외의 계획과 메타인지</h3>
-									<p className="text-xs md:text-sm text-gray-500 font-normal">학습 외 계획과 메타인지 전략을 수립해주세요 (선택사항)</p>
-								</div>
-							</CardTitle>
-							<AutoSaveIndicator isSaving={studyPlansHandler.isSaving} />
-						</div>
-						{isEditMode && (
-							<div className="hidden md:flex items-center space-x-2">
-								<Button
-									onClick={() => handleAddRoadmapOtherPlan()}
-									variant="outline"
-									size="sm"
-									className="flex items-center space-x-2"
-								>
-									<Plus className="h-4 w-4" />
-									<span>계획 추가</span>
-								</Button>
-								<Button
-									onClick={handleImportFromOtherPlans}
-									variant="outline"
-									size="sm"
-									className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50"
-								>
-									<Download className="h-4 w-4" />
-									<span>그 밖의 계획에서 불러오기</span>
-								</Button>
-							</div>
-						)}
-					</div>
-				</CardHeader>
-				<CardContent>
-					{/* 모바일 전용 버튼 */}
-					{isEditMode && (
-						<div className="flex md:hidden flex-col gap-2 mb-4">
-							<Button
-								onClick={() => handleAddRoadmapOtherPlan()}
-								variant="outline"
-								size="sm"
-								className="flex items-center space-x-2"
-							>
-								<Plus className="h-4 w-4" />
-								<span>계획 추가</span>
-							</Button>
-							<Button
-								onClick={handleImportFromOtherPlans}
-								variant="outline"
-								size="sm"
-								className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50 w-full"
-							>
-								<Download className="h-4 w-4" />
-								<span>그 밖의 계획에서 불러오기</span>
-							</Button>
-						</div>
-					)}
-
-					{/* 데스크톱 테이블 뷰 */}
-					<div className="hidden md:block overflow-x-auto border rounded-md">
-						<Table>
-							<TableHeader>
-								<TableRow className="bg-gray-50">
-									<TableHead className="text-center font-semibold min-w-[100px]">계획</TableHead>
-									<TableHead className="text-center font-semibold min-w-[120px]">예상시기</TableHead>
-									<TableHead className="text-center font-semibold min-w-[150px]">중점 사항</TableHead>
-									<TableHead className="text-center font-semibold min-w-[130px]">달성 전략</TableHead>
-									<TableHead className="text-center font-semibold min-w-[150px]">내가 버려야 할 것들</TableHead>
-									{isEditMode && (
-										<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
-									)}
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{studyPlansHandler.data
-									.sort((a, b) => {
-										// 날짜가 없는 경우 맨 뒤로
-										if (!a.studyDate && !b.studyDate) return 0;
-										if (!a.studyDate) return 1;
-										if (!b.studyDate) return -1;
-
-										// 날짜 비교 (낮은 날짜부터 높은 순서로)
-										return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
-									})
-									.map((row) => (
-										<TableRow key={row.id}>
-											{/* 계획 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<Input
-														value={row.planContent}
-														onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { planContent: e.target.value })}
-														placeholder="계획"
-														className="h-9 text-center"
-													/>
-												) : (
-													<div className="text-sm text-center">
-														{row.planContent || '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 예상시기 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<DateRangePicker
-														startDate={row.expectedPeriodStartDate}
-														endDate={row.expectedPeriodEndDate}
-														onDateChange={(start, end) => handleUpdateRoadmapOtherPlan(row.id, {
-															expectedPeriodStartDate: start,
-															expectedPeriodEndDate: end
-														})}
-													/>
-												) : (
-													<div className="text-center text-sm">
-														{row.expectedPeriodStartDate && row.expectedPeriodEndDate
-															? `${new Date(row.expectedPeriodStartDate).toLocaleDateString('ko-KR')} ~ ${new Date(row.expectedPeriodEndDate).toLocaleDateString('ko-KR')}`
-															: '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 중점 사항 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<Input
-														value={row.focusItems}
-														onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { focusItems: e.target.value })}
-														placeholder="중점 사항"
-														className="h-9 text-center"
-													/>
-												) : (
-													<div className="text-sm text-center">
-														{row.focusItems || '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 달성 전략 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<Input
-														value={row.achievementStrategy}
-														onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { achievementStrategy: e.target.value })}
-														placeholder="달성 전략"
-														className="h-9 text-center"
-													/>
-												) : (
-													<div className="text-sm text-center">
-														{row.achievementStrategy || '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 내가 버려야 할 것들 */}
-											<TableCell className="text-center">
-												{isEditMode ? (
-													<Input
-														value={row.thingsToGiveUp}
-														onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { thingsToGiveUp: e.target.value })}
-														placeholder="버려야 할 것들"
-														className="h-9 text-center"
-													/>
-												) : (
-													<div className="text-sm text-center">
-														{row.thingsToGiveUp || '-'}
-													</div>
-												)}
-											</TableCell>
-
-											{/* 삭제 버튼 */}
-											{isEditMode && (
-												<TableCell className="text-center">
-													<Button
-														onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
-														variant="outline"
-														size="sm"
-														className="text-red-600 hover:text-red-700 hover:bg-red-50"
-														disabled={studyPlansHandler.data.length <= 1}
-													>
-														<Trash2 className="h-4 w-4" />
-													</Button>
-												</TableCell>
-											)}
-										</TableRow>
-									))}
-							</TableBody>
-						</Table>
-					</div>
-
-					{/* 모바일 카드 뷰 */}
-					<div className="block md:hidden space-y-3 sm:space-y-4">
-						{studyPlansHandler.data.length === 0 ? (
-							<div className="text-center py-8 text-gray-500">
-								{isEditMode ? '계획 추가 버튼을 클릭하여 계획을 추가하세요.' : '등록된 계획이 없습니다.'}
-							</div>
-						) : (
-							studyPlansHandler.data
-								.sort((a, b) => {
-									if (!a.studyDate && !b.studyDate) return 0;
-									if (!a.studyDate) return 1;
-									if (!b.studyDate) return -1;
-									return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
-								})
-								.map((row) => (
-									<div key={row.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
-										{/* 계획 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">계획</Label>
-											{isEditMode ? (
-												<Input
-													value={row.planContent}
-													onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { planContent: e.target.value })}
-													placeholder="계획"
-													className="text-sm"
-												/>
-											) : (
-												<div className="text-sm text-gray-900">{row.planContent || '-'}</div>
-											)}
-										</div>
-
-										{/* 예상시기 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">예상시기</Label>
-											{isEditMode ? (
-												<DateRangePicker
-													startDate={row.expectedPeriodStartDate}
-													endDate={row.expectedPeriodEndDate}
-													onDateChange={(start, end) => handleUpdateRoadmapOtherPlan(row.id, {
-														expectedPeriodStartDate: start,
-														expectedPeriodEndDate: end
-													})}
-												/>
-											) : (
-												<div className="text-sm text-gray-900">
-													{row.expectedPeriodStartDate && row.expectedPeriodEndDate
-														? `${new Date(row.expectedPeriodStartDate).toLocaleDateString('ko-KR')} ~ ${new Date(row.expectedPeriodEndDate).toLocaleDateString('ko-KR')}`
-														: '-'}
-												</div>
-											)}
-										</div>
-
-										{/* 중점 사항 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">중점 사항</Label>
-											{isEditMode ? (
-												<Input
-													value={row.focusItems}
-													onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { focusItems: e.target.value })}
-													placeholder="중점 사항"
-													className="text-sm"
-												/>
-											) : (
-												<div className="text-sm text-gray-900">{row.focusItems || '-'}</div>
-											)}
-										</div>
-
-										{/* 달성 전략 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">달성 전략</Label>
-											{isEditMode ? (
-												<Input
-													value={row.achievementStrategy}
-													onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { achievementStrategy: e.target.value })}
-													placeholder="달성 전략"
-													className="text-sm"
-												/>
-											) : (
-												<div className="text-sm text-gray-900">{row.achievementStrategy || '-'}</div>
-											)}
-										</div>
-
-										{/* 내가 버려야 할 것들 */}
-										<div>
-											<Label className="text-xs text-gray-600 mb-1">내가 버려야 할 것들</Label>
-											{isEditMode ? (
-												<Input
-													value={row.thingsToGiveUp}
-													onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { thingsToGiveUp: e.target.value })}
-													placeholder="버려야 할 것들"
-													className="text-sm"
-												/>
-											) : (
-												<div className="text-sm text-gray-900">{row.thingsToGiveUp || '-'}</div>
-											)}
-										</div>
-
-										{/* 삭제 버튼 (편집 모드에서만 표시) */}
-										{isEditMode && (
-											<div className="pt-1.5 sm:pt-2 border-t border-border">
-												<Button
-													onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
-													variant="secondary"
-													size="sm"
-													className="w-full"
-													disabled={studyPlansHandler.data.length <= 1}
-												>
-													<Trash2 className="h-4 w-4 mr-2" />
-													삭제
-												</Button>
-											</div>
-										)}
-									</div>
-								))
-						)}
-					</div>
-				</CardContent>
-			</Card>
-		</div>
-	);
+  // SubjectStudy 동기화 Context
+  const {
+    emitSubjectStudyEvent,
+    emitRoadmapOtherPlanEvent,
+    subscribeToStrategicSubjectEvents
+  } = useSubjectStudySync();
+
+  // 전략과목 목록 상태
+  const [strategicSubjects, setStrategicSubjects] = useState<StrategicSubjectInfo[]>([]);
+
+  // AI 생성 상태
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+
+
+  // 3개의 Auto-save 핸들러
+  const studyGoalsHandler = useAutoSave<StudyGoal>({
+    sessionId,
+    defaultItem: createDefaultStudyGoal,
+    validate: validateStudyGoals,
+    loadData: studyGoalApi.getAll,
+    saveData: studyGoalApi.saveAll
+  });
+
+  const subjectStudiesHandler = useAutoSave<SubjectStudy>({
+    sessionId,
+    defaultItem: createDefaultSubjectStudy,
+    validate: validateSubjectStudies,
+    loadData: subjectStudyApi.getAll,
+    saveData: subjectStudyApi.saveAll
+  });
+
+  const studyPlansHandler = useAutoSave<RoadmapOtherPlan>({
+    sessionId,
+    defaultItem: createDefaultRoadmapOtherPlan,
+    validate: validateRoadmapOtherPlans,
+    loadData: roadmapOtherPlanApi.getAll,
+    saveData: roadmapOtherPlanApi.saveAll
+  });
+
+  // subjectStudiesHandler를 ref로 관리 (이벤트 발행 시 사용)
+  const subjectStudiesHandlerRef = React.useRef(subjectStudiesHandler);
+  React.useEffect(() => {
+    subjectStudiesHandlerRef.current = subjectStudiesHandler;
+  }, [subjectStudiesHandler]);
+
+  // 자동 생성 제거: "학습 계획에서 불러오기" 버튼으로만 동기화
+
+  /**
+   * SubjectStudy 추가 with 이벤트 발행
+   */
+  const handleAddSubjectStudy = useCallback((item?: Partial<SubjectStudy>) => {
+    // 데이터에 추가하고 생성된 아이템 가져오기
+    const addedItem = subjectStudiesHandler.addItem(item);
+
+    // 이벤트 발행 (월간 계획 수립에 전달)
+    // addedItem이 실제 생성된 객체 (UUID 포함)
+    if (addedItem) {
+      emitSubjectStudyEvent({
+        type: 'ADD',
+        subjectStudy: addedItem as SubjectStudy
+      });
+    }
+  }, [subjectStudiesHandler, emitSubjectStudyEvent]);
+
+  /**
+   * SubjectStudy 업데이트 (순방향 연동 제거)
+   */
+  const handleUpdateSubjectStudy = useCallback((id: string, updates: Partial<SubjectStudy>) => {
+    subjectStudiesHandler.updateItem(id, updates);
+    // 순방향 연동 제거: 수정은 독립적으로 동작
+  }, [subjectStudiesHandler]);
+
+  /**
+   * SubjectStudy 삭제 (순방향 연동 제거)
+   */
+  const handleDeleteSubjectStudy = useCallback((id: string) => {
+    subjectStudiesHandler.deleteItem(id);
+    // 순방향 연동 제거: 삭제는 독립적으로 동작
+  }, [subjectStudiesHandler]);
+
+  /**
+   * RoadmapOtherPlan 추가 with 이벤트 발행
+   */
+  const handleAddRoadmapOtherPlan = useCallback((item?: Partial<RoadmapOtherPlan>) => {
+    // 데이터에 추가
+    studyPlansHandler.addItem(item);
+
+    // 이벤트 발행을 위해 새로 추가된 아이템 생성
+    const defaultItem = createDefaultRoadmapOtherPlan();
+    const newItem = item ? { ...defaultItem, ...item } : defaultItem;
+
+    emitRoadmapOtherPlanEvent({
+      type: 'ADD',
+      otherPlan: newItem as RoadmapOtherPlan
+    });
+  }, [studyPlansHandler, emitRoadmapOtherPlanEvent]);
+
+  /**
+   * RoadmapOtherPlan 업데이트 (순방향 연동 제거)
+   */
+  const handleUpdateRoadmapOtherPlan = useCallback((id: string, updates: Partial<RoadmapOtherPlan>) => {
+    studyPlansHandler.updateItem(id, updates);
+    // 순방향 연동 제거: 수정은 독립적으로 동작
+  }, [studyPlansHandler]);
+
+  /**
+   * RoadmapOtherPlan 삭제 (순방향 연동 제거)
+   */
+  const handleDeleteRoadmapOtherPlan = useCallback((id: string) => {
+    studyPlansHandler.deleteItem(id);
+    // 순방향 연동 제거: 삭제는 독립적으로 동작
+  }, [studyPlansHandler]);
+
+
+  // 통합 handler 생성 (3개의 sub-handler 통합)
+  const unifiedHandler = useMemo(() => ({
+    checkSaveStatus: async () => {
+      const goalsValidation = await studyGoalsHandler.checkSaveStatus();
+      const subjectValidation = await subjectStudiesHandler.checkSaveStatus();
+      const plansValidation = await studyPlansHandler.checkSaveStatus();
+
+      const missingItems: string[] = [];
+
+      // 과목별 학습 내용은 필수
+      if (!subjectValidation.hasData) missingItems.push('과목별 학습 내용을 추가해주세요');
+      // 학습 목표와 기타 학습 계획은 선택사항
+
+      missingItems.push(...goalsValidation.missingItems);
+      missingItems.push(...subjectValidation.missingItems);
+      missingItems.push(...plansValidation.missingItems);
+
+      const hasData = goalsValidation.hasData || subjectValidation.hasData || plansValidation.hasData;
+      const isValid = goalsValidation.isValid && subjectValidation.isValid && plansValidation.isValid;
+
+      return {
+        hasData,
+        isValid,
+        missingItems
+      };
+    },
+    hasUnsavedChanges:
+      studyGoalsHandler.hasUnsavedChanges ||
+      subjectStudiesHandler.hasUnsavedChanges ||
+      studyPlansHandler.hasUnsavedChanges,
+    saveAll: async () => {
+      try {
+        // 3개의 자동 저장 핸들러가 이미 저장 중이므로 별도 저장 불필요
+        // 완료 버튼은 검증만 수행
+        return { success: true };
+      } catch (error) {
+        console.error('저장 실패:', error);
+        return {
+          success: false,
+          serverErrors: ['일부 데이터 저장에 실패했습니다.']
+        };
+      }
+    }
+  }), [studyGoalsHandler, subjectStudiesHandler, studyPlansHandler]);
+
+  // 통합 handler를 상위 컴포넌트에 전달
+  useEffect(() => {
+    if (onHandlerReady) {
+      onHandlerReady(unifiedHandler);
+    }
+  }, [onHandlerReady, unifiedHandler]);
+
+  // 역방향 연동 제거: 월간 계획 수정이 학습 로드맵에 영향을 주지 않음
+
+  // 전략과목 목록 로드
+  useEffect(() => {
+    const loadStrategicSubjects = async () => {
+      try {
+        const plans = await strategicSubjectPlanApi.getAll(sessionId);
+
+        // 과목명별로 그룹화
+        const subjectMap = new Map<string, StrategicSubjectInfo>();
+
+        plans.forEach(plan => {
+          if (!plan.subjectName || !plan.subjectName.trim()) return;
+
+          const existing = subjectMap.get(plan.subjectName);
+
+          if (existing) {
+            // 같은 과목이면 strategicTypes 배열에 추가
+            if (!existing.strategicTypes.includes(plan.strategicSubject)) {
+              existing.strategicTypes.push(plan.strategicSubject);
+            }
+            // isFromStudyPlan이 하나라도 true면 true
+            if (plan.isFromStudyPlan) {
+              existing.isFromStudyPlan = true;
+            }
+          } else {
+            // 새 과목이면 생성
+            subjectMap.set(plan.subjectName, {
+              subjectName: plan.subjectName,
+              strategicTypes: [plan.strategicSubject],
+              isFromStudyPlan: plan.isFromStudyPlan ?? false
+            });
+          }
+        });
+
+        setStrategicSubjects(Array.from(subjectMap.values()));
+      } catch (error) {
+        console.error('전략과목 목록 로드 실패:', error);
+      }
+    };
+
+    loadStrategicSubjects();
+  }, [sessionId]);
+
+  // 전략과목 실시간 업데이트 (이벤트 구독)
+  useEffect(() => {
+    const unsubscribe = subscribeToStrategicSubjectEvents((event) => {
+      if (event.type === 'ADD' || event.type === 'UPDATE') {
+        setStrategicSubjects(prev => {
+          const existingIndex = prev.findIndex(s => s.subjectName === event.data.subjectName);
+
+          if (existingIndex >= 0) {
+            // 같은 과목이 있으면 업데이트
+            const updated = [...prev];
+            const existing = updated[existingIndex];
+
+            // strategicType이 배열에 없으면 추가
+            if (!existing.strategicTypes.includes(event.data.strategicType)) {
+              existing.strategicTypes.push(event.data.strategicType);
+            }
+
+            // isFromStudyPlan 업데이트
+            if (event.data.isFromStudyPlan) {
+              existing.isFromStudyPlan = true;
+            }
+
+            return updated;
+          } else {
+            // 새 과목이면 추가
+            return [...prev, {
+              subjectName: event.data.subjectName,
+              strategicTypes: [event.data.strategicType],
+              isFromStudyPlan: event.data.isFromStudyPlan
+            }];
+          }
+        });
+      } else if (event.type === 'DELETE') {
+        // 삭제된 항목의 ID를 기준으로 처리
+        // 실제 구현: 전체 데이터를 다시 로드하거나 ID 기반 삭제
+        // 지금은 간단히 필터링 (추후 최적화 가능)
+        setStrategicSubjects(prev => {
+          // 삭제된 ID에 해당하는 과목명과 strategicType을 제거
+          // 같은 과목의 다른 구분이 있으면 유지
+          return prev; // TODO: 더 정교한 삭제 로직 (나중에 추가 가능)
+        });
+      }
+    });
+
+    return unsubscribe;
+  }, [subscribeToStrategicSubjectEvents]);
+
+  // Study Goals 업데이트
+  const handleStudyGoalsUpdate = useCallback((field: keyof StudyGoal, value: string) => {
+    // 기존 데이터가 없으면 새로 추가
+    if (studyGoalsHandler.data.length === 0) {
+      studyGoalsHandler.addItem();
+    }
+
+    // 첫 번째 항목 업데이트 (단일 객체이므로)
+    const goalId = studyGoalsHandler.data[0]?.id;
+    if (goalId) {
+      studyGoalsHandler.updateItem(goalId, { [field]: value });
+    }
+  }, [studyGoalsHandler]);
+
+  /**
+   * 세션 정보 가져오기
+   */
+  const handleImportSessionInfo = useCallback(async () => {
+    try {
+      const sessionData = await timeManagementSessionsApi.get(sessionId);
+
+      if (!sessionData) {
+        toast.error('세션 정보를 불러올 수 없습니다.');
+        return;
+      }
+
+      // 기존 데이터가 없으면 새로 추가
+      if (studyGoalsHandler.data.length === 0) {
+        studyGoalsHandler.addItem();
+      }
+
+      // 세션 정보를 StudyGoal에 업데이트
+      const goalId = studyGoalsHandler.data[0]?.id;
+      if (goalId) {
+        studyGoalsHandler.updateItem(goalId, {
+          sessionName: sessionData.sessionName || '',
+          sessionGoal: sessionData.description || '',
+          sessionStartDate: sessionData.startDate || '',
+          sessionEndDate: sessionData.endDate || ''
+        });
+        toast.success('세션 정보를 가져왔습니다.');
+      }
+    } catch (error) {
+      console.error('세션 정보 가져오기 실패:', error);
+      toast.error('세션 정보를 가져오는데 실패했습니다.');
+    }
+  }, [sessionId, studyGoalsHandler]);
+
+  /**
+   * 데이터 초기화
+   */
+  const handleReset = useCallback(async () => {
+    if (!window.confirm('모든 학습 로드맵 데이터를 삭제하시겠습니까?')) {
+      return;
+    }
+
+    try {
+      // DB에서 삭제
+      await learningRoadmapApi.delete(sessionId);
+
+      toast.success('학습 로드맵 데이터가 초기화되었습니다.');
+
+      // 데이터 다시 로드
+      await Promise.all([
+        studyGoalsHandler.reload(),
+        subjectStudiesHandler.reload(),
+        studyPlansHandler.reload()
+      ]);
+    } catch (error) {
+      console.error('데이터 초기화 실패:', error);
+      toast.error('초기화에 실패했습니다.');
+    }
+  }, [sessionId, studyGoalsHandler, subjectStudiesHandler, studyPlansHandler]);
+
+  /**
+   * AI를 사용한 학습 로드맵 자동 생성
+   */
+  const handleAIGenerate = useCallback(async () => {
+    if (!isEditMode) return;
+
+    setIsGeneratingAI(true);
+
+    try {
+      const response = await fetch('/api/ai/generate-learning-roadmap', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('AI 생성 요청 실패');
+      }
+
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error(result.message || 'AI 생성 실패');
+      }
+
+      // AI 생성 결과를 현재 데이터 구조에 맞게 변환
+      const aiData = result.data;
+
+      // Study Goals 업데이트
+      if (aiData.studyGoals) {
+        if (studyGoalsHandler.data.length === 0) {
+          studyGoalsHandler.addItem();
+        }
+        const goalId = studyGoalsHandler.data[0]?.id;
+        if (goalId) {
+          studyGoalsHandler.updateItem(goalId, {
+            targetRank: aiData.studyGoals.targetRank || '',
+            totalSubjectScore: aiData.studyGoals.totalSubjectScore || '',
+            strategicSubjectScore: aiData.studyGoals.strategicSubjectScore || ''
+          });
+        }
+      }
+
+      toast.success('AI가 학습 로드맵을 생성했습니다! 필요에 따라 수정해주세요.');
+
+    } catch (error) {
+      console.error('AI 학습 로드맵 생성 실패:', error);
+      toast.error('AI 생성에 실패했습니다. 다시 시도해주세요.');
+    } finally {
+      setIsGeneratingAI(false);
+    }
+  }, [isEditMode, sessionId, studyGoalsHandler]);
+
+  /**
+   * 학습 계획에서 불러오기 (명시적 동기화)
+   * ID가 같으면 업데이트, 없으면 생성 (같은 ID 사용)
+   */
+  const handleImportFromStudyPlans = useCallback(async () => {
+    if (!isEditMode) return;
+
+    try {
+      // 학습 계획 데이터 불러오기
+      const studyPlans = await studyPlansApi.getAll(sessionId);
+
+      if (studyPlans.length === 0) {
+        toast.info('불러올 학습 계획이 없습니다.');
+        return;
+      }
+
+      let addedCount = 0;
+      let updatedCount = 0;
+
+      studyPlans.forEach((plan) => {
+        // ID로 기존 항목 찾기 (같은 UUID를 사용하므로)
+        const existingItem = subjectStudiesHandler.data.find(
+          (existing) => existing.id === plan.id
+        );
+
+        if (existingItem) {
+          // ID가 같으면 업데이트 (과목명이 달라도 업데이트)
+          subjectStudiesHandler.updateItem(existingItem.id, {
+            subject: plan.subject || '',
+            learningContent: plan.learningContent || '',
+            dailyGoal: plan.targetGoal || '',
+            textbook: plan.resources || ''
+            // studyAmount, allocatedDuration, studyDate는 유지
+          });
+          updatedCount++;
+        } else {
+          // ID가 없으면 새로 생성 (같은 ID 사용)
+          const newSubjectStudy: Partial<SubjectStudy> = {
+            id: plan.id, // 같은 UUID 사용
+            subject: plan.subject || '',
+            learningContent: plan.learningContent || '',
+            dailyGoal: plan.targetGoal || '',
+            textbook: plan.resources || '',
+            studyChapters: '',
+            studyPages: '',
+            allocatedDuration: null,
+            studyDate: []
+          };
+          subjectStudiesHandler.addItem(newSubjectStudy);
+          addedCount++;
+        }
+      });
+
+      // 결과 메시지
+      const messages = [];
+      if (addedCount > 0) messages.push(`${addedCount}개 항목 추가`);
+      if (updatedCount > 0) messages.push(`${updatedCount}개 항목 업데이트`);
+
+      if (messages.length > 0) {
+        toast.success(`학습 계획에서 불러왔습니다: ${messages.join(', ')}`);
+      } else {
+        toast.info('변경된 내용이 없습니다.');
+      }
+    } catch (error) {
+      console.error('학습 계획 불러오기 실패:', error);
+      toast.error('학습 계획을 불러오는데 실패했습니다.');
+    }
+  }, [isEditMode, sessionId, subjectStudiesHandler]);
+
+  /**
+   * 그 밖의 계획에서 불러오기 (명시적 동기화)
+   * ID가 같으면 업데이트, 없으면 생성 (같은 ID 사용)
+   */
+  const handleImportFromOtherPlans = useCallback(async () => {
+    if (!isEditMode) return;
+
+    try {
+      // 프로젝트 계획의 "그 밖의 계획" 불러오기
+      const otherPlans = await otherPlansApi.getAll(sessionId);
+
+      if (otherPlans.length === 0) {
+        toast.info('불러올 그 밖의 계획이 없습니다.');
+        return;
+      }
+
+      let addedCount = 0;
+      let updatedCount = 0;
+
+      otherPlans.forEach((plan) => {
+        // ID로 기존 항목 찾기 (같은 UUID를 사용하므로)
+        const existingItem = studyPlansHandler.data.find(
+          (existing) => existing.id === plan.id
+        );
+
+        if (existingItem) {
+          // ID가 같으면 업데이트 (필드가 같으므로 그대로 복사)
+          studyPlansHandler.updateItem(existingItem.id, {
+            planContent: plan.planContent || '',
+            expectedPeriodStartDate: plan.expectedPeriodStartDate,
+            expectedPeriodEndDate: plan.expectedPeriodEndDate
+            // focusItems 등 나머지 필드는 유지
+          });
+          updatedCount++;
+        } else {
+          // ID가 없으면 새로 생성 (같은 ID 사용, 필드가 같으므로 그대로 복사)
+          const newRoadmapOtherPlan: Partial<RoadmapOtherPlan> = {
+            id: plan.id, // 같은 UUID 사용
+            planContent: plan.planContent || '',
+            expectedPeriodStartDate: plan.expectedPeriodStartDate,
+            expectedPeriodEndDate: plan.expectedPeriodEndDate,
+            focusItems: '',
+            achievementStrategy: '',
+            thingsToGiveUp: '',
+            studyDate: []
+          };
+          studyPlansHandler.addItem(newRoadmapOtherPlan);
+          addedCount++;
+        }
+      });
+
+      // 결과 메시지
+      const messages = [];
+      if (addedCount > 0) messages.push(`${addedCount}개 항목 추가`);
+      if (updatedCount > 0) messages.push(`${updatedCount}개 항목 업데이트`);
+
+      if (messages.length > 0) {
+        toast.success(`그 밖의 계획에서 불러왔습니다: ${messages.join(', ')}`);
+      } else {
+        toast.info('변경된 내용이 없습니다.');
+      }
+    } catch (error) {
+      console.error('그 밖의 계획 불러오기 실패:', error);
+      toast.error('그 밖의 계획을 불러오는데 실패했습니다.');
+    }
+  }, [isEditMode, sessionId, studyPlansHandler]);
+
+  if (studyGoalsHandler.isLoading || subjectStudiesHandler.isLoading || studyPlansHandler.isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+        <span className="ml-3 text-gray-600">데이터를 불러오는 중...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* 학습 목표 */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center space-x-3">
+              <div className="p-1.5 md:p-2 rounded-lg bg-primary-600 text-white">
+                <Clock className="h-4 w-4 md:h-5 md:w-5" />
+              </div>
+              <div>
+                <h3 className="text-base md:text-lg font-semibold">학습 목표</h3>
+                <p className="text-xs md:text-sm text-gray-500 font-normal">세션 정보와 학습 목표를 설정해주세요 (선택사항)</p>
+              </div>
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              {isEditMode && (
+                <Button
+                  onClick={handleImportSessionInfo}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+                >
+                  <Download className="h-4 w-4" />
+                  <span className="hidden sm:inline">세션 정보 가져오기</span>
+                  <span className="sm:hidden">가져오기</span>
+                </Button>
+              )}
+              <AutoSaveIndicator isSaving={studyGoalsHandler.isSaving} />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {/* 왼쪽 블록: 기본 정보 */}
+            <div className="space-y-4">
+              {/* 이름 */}
+              <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
+                <label className="sm:w-40 text-sm font-medium text-gray-700">이름</label>
+                {isEditMode ? (
+                  <Input
+                    value={studyGoalsHandler.data[0]?.sessionName || ''}
+                    onChange={(e) => handleStudyGoalsUpdate('sessionName', e.target.value)}
+                    placeholder="이름"
+                    className="flex-1"
+                    maxLength={200}
+                  />
+                ) : (
+                  <div className="flex-1 text-sm text-gray-900">
+                    {studyGoalsHandler.data[0]?.sessionName || '-'}
+                  </div>
+                )}
+              </div>
+
+              {/* 목표 */}
+              <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
+                <label className="sm:w-40 text-sm font-medium text-gray-700">목표</label>
+                {isEditMode ? (
+                  <Input
+                    value={studyGoalsHandler.data[0]?.sessionGoal || ''}
+                    onChange={(e) => handleStudyGoalsUpdate('sessionGoal', e.target.value)}
+                    placeholder="목표 입력 (선택사항)"
+                    className="flex-1"
+                  />
+                ) : (
+                  <div className="flex-1 text-sm text-gray-900">
+                    {studyGoalsHandler.data[0]?.sessionGoal || '-'}
+                  </div>
+                )}
+              </div>
+
+              {/* 해당 기간 */}
+              <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
+                <label className="sm:w-40 text-sm font-medium text-gray-700">해당 기간</label>
+                {isEditMode ? (
+                  <div className="flex-1 flex gap-2">
+                    <DatePicker
+                      value={studyGoalsHandler.data[0]?.sessionStartDate || ''}
+                      onChange={(value) => handleStudyGoalsUpdate('sessionStartDate', value)}
+                      placeholder="시작일"
+                      className="flex-1"
+                    />
+                    <span className="self-center text-gray-500">~</span>
+                    <DatePicker
+                      value={studyGoalsHandler.data[0]?.sessionEndDate || ''}
+                      onChange={(value) => handleStudyGoalsUpdate('sessionEndDate', value)}
+                      placeholder="종료일"
+                      className="flex-1"
+                      minDate={studyGoalsHandler.data[0]?.sessionStartDate ? new Date(studyGoalsHandler.data[0].sessionStartDate) : undefined}
+                    />
+                  </div>
+                ) : (
+                  <div className="flex-1 text-sm text-gray-900">
+                    {studyGoalsHandler.data[0]?.sessionStartDate && studyGoalsHandler.data[0]?.sessionEndDate
+                      ? `${studyGoalsHandler.data[0].sessionStartDate} ~ ${studyGoalsHandler.data[0].sessionEndDate}`
+                      : studyGoalsHandler.data[0]?.sessionStartDate || studyGoalsHandler.data[0]?.sessionEndDate || '-'}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 오른쪽 블록: 목표 점수 */}
+            <div className="space-y-4">
+              {/* 목표 등수(등급) */}
+              <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
+                <label className="sm:w-40 text-sm font-medium text-gray-700">목표 등수(등급)</label>
+                {isEditMode ? (
+                  <Input
+                    value={studyGoalsHandler.data[0]?.targetRank || ''}
+                    onChange={(e) => handleStudyGoalsUpdate('targetRank', e.target.value)}
+                    placeholder="예: 10등"
+                    className="flex-1"
+                  />
+                ) : (
+                  <div className="flex-1 text-sm text-gray-900">
+                    {studyGoalsHandler.data[0]?.targetRank || '-'}
+                  </div>
+                )}
+              </div>
+
+              {/* 전체 과목 평균 목표 점수 */}
+              <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
+                <label className="sm:w-40 text-sm font-medium text-gray-700">전체 과목 평균 목표 점수</label>
+                {isEditMode ? (
+                  <Input
+                    value={studyGoalsHandler.data[0]?.totalSubjectScore || ''}
+                    onChange={(e) => handleStudyGoalsUpdate('totalSubjectScore', e.target.value)}
+                    placeholder="예: 80점"
+                    className="flex-1"
+                  />
+                ) : (
+                  <div className="flex-1 text-sm text-gray-900">
+                    {studyGoalsHandler.data[0]?.totalSubjectScore || '-'}
+                  </div>
+                )}
+              </div>
+
+              {/* 전략 과목 평균 목표 점수 */}
+              <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
+                <label className="sm:w-40 text-sm font-medium text-gray-700">전략 과목 평균 목표 점수</label>
+                {isEditMode ? (
+                  <Input
+                    value={studyGoalsHandler.data[0]?.strategicSubjectScore || ''}
+                    onChange={(e) => handleStudyGoalsUpdate('strategicSubjectScore', e.target.value)}
+                    placeholder="예: 80점"
+                    className="flex-1"
+                  />
+                ) : (
+                  <div className="flex-1 text-sm text-gray-900">
+                    {studyGoalsHandler.data[0]?.strategicSubjectScore || '-'}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 과목별 학습 */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <CardTitle className="flex items-center space-x-3">
+                <div className="p-1.5 md:p-2 rounded-lg bg-green-500 text-white">
+                  <BookOpen className="h-4 w-4 md:h-5 md:w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base md:text-lg font-semibold">과목별 학습</h3>
+                  <p className="text-xs md:text-sm text-gray-500 font-normal">과목별 학습 내용과 목표를 설정해주세요</p>
+                </div>
+              </CardTitle>
+              <AutoSaveIndicator isSaving={subjectStudiesHandler.isSaving} />
+            </div>
+            {isEditMode && (
+              <div className="hidden md:flex items-center space-x-2">
+                <Button
+                  onClick={() => handleAddSubjectStudy()}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>과목 추가</span>
+                </Button>
+                <Button
+                  onClick={handleImportFromStudyPlans}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>학습 계획에서 불러오기</span>
+                </Button>
+              </div>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="relative">
+          {/* 모바일 전용 버튼 */}
+          {isEditMode && (
+            <div className="flex md:hidden flex-col gap-2 mb-4">
+              <Button
+                onClick={() => handleAddSubjectStudy()}
+                variant="outline"
+                size="sm"
+                className="flex items-center space-x-2"
+              >
+                <Plus className="h-4 w-4" />
+                <span>과목 추가</span>
+              </Button>
+              <Button
+                onClick={handleImportFromStudyPlans}
+                variant="outline"
+                size="sm"
+                className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50 w-full"
+              >
+                <Download className="h-4 w-4" />
+                <span>학습 계획에서 불러오기</span>
+              </Button>
+            </div>
+          )}
+
+          {/* 데스크톱 테이블 뷰 */}
+          <div className="hidden md:block overflow-x-auto border rounded-md">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gray-50">
+                  <TableHead className="text-center font-semibold min-w-[100px]">과목</TableHead>
+                  <TableHead className="text-center font-semibold min-w-[120px]">교재명</TableHead>
+                  <TableHead className="text-center font-semibold min-w-[100px]">출판사</TableHead>
+                  <TableHead className="text-center font-semibold min-w-[240px]">학습내용</TableHead>
+                  <TableHead className="text-center font-semibold min-w-[70px]">학습 단원 개수</TableHead>
+                  <TableHead className="text-center font-semibold min-w-[70px]">학습 쪽 수</TableHead>
+                  <TableHead className="text-center font-semibold min-w-[120px]">할당 시간</TableHead>
+                  <TableHead className="text-center font-semibold min-w-[100px]">하루목표</TableHead>
+                  <TableHead className="text-center font-semibold min-w-[130px]">학습 날짜</TableHead>
+                  {isEditMode && (
+                    <TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
+                  )}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {subjectStudiesHandler.data
+                  .sort((a, b) => {
+                    // 날짜가 없는 경우 맨 뒤로
+                    if (!a.studyDate && !b.studyDate) return 0;
+                    if (!a.studyDate) return 1;
+                    if (!b.studyDate) return -1;
+
+                    // 날짜 비교 (낮은 날짜부터 높은 순서로)
+                    return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
+                  })
+                  .map((row) => (
+                    <TableRow key={row.id}>
+                      {/* 과목 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <div className="space-y-1.5 flex flex-col items-center">
+                            <SubjectSelect
+                              value={row.subject}
+                              onChange={(value) => handleUpdateSubjectStudy(row.id, { subject: value })}
+                              placeholder="과목 선택"
+                              className="h-9 min-w-[100px]"
+                            />
+                          </div>
+                        ) : (
+                          <div className="text-center text-sm font-medium">
+                            {row.subject || '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 교재명 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <Input
+                            value={row.textbook}
+                            onChange={(e) => handleUpdateSubjectStudy(row.id, { textbook: e.target.value })}
+                            placeholder="교재명"
+                            className="h-9 text-center"
+                          />
+                        ) : (
+                          <div className="text-sm text-center">
+                            {row.textbook || '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 출판사 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <Input
+                            value={row.publisher}
+                            onChange={(e) => handleUpdateSubjectStudy(row.id, { publisher: e.target.value })}
+                            placeholder="출판사"
+                            className="h-9 text-center"
+                          />
+                        ) : (
+                          <div className="text-sm text-center">
+                            {row.publisher || '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 학습내용 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <Input
+                            value={row.learningContent}
+                            onChange={(e) => handleUpdateSubjectStudy(row.id, { learningContent: e.target.value })}
+                            placeholder="학습내용"
+                            className="text-center"
+                          />
+                        ) : (
+                          <div className="text-sm text-center">
+                            {row.learningContent || '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 학습 단원 개수 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <Input
+                            value={row.studyChapters}
+                            onChange={(e) => handleUpdateSubjectStudy(row.id, { studyChapters: e.target.value })}
+                            placeholder="예: 3"
+                            className="text-center h-9 w-16"
+                          />
+                        ) : (
+                          <div className="text-center text-sm">
+                            {row.studyChapters || '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 학습 쪽 수 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <Input
+                            value={row.studyPages}
+                            onChange={(e) => handleUpdateSubjectStudy(row.id, { studyPages: e.target.value })}
+                            placeholder="예: 50"
+                            className="text-center h-9 w-16"
+                          />
+                        ) : (
+                          <div className="text-center text-sm">
+                            {row.studyPages || '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 할당 시간 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <div className="flex justify-center">
+                            <TimePicker
+                              value={row.allocatedDuration}
+                              onChange={(value) => handleUpdateSubjectStudy(row.id, { allocatedDuration: value })}
+                              minuteStep={5}
+                              placeholder="시간 선택"
+                            />
+                          </div>
+                        ) : (
+                          <div className="text-center text-sm">
+                            {row.allocatedDuration !== null ? formatMinutesToDuration(row.allocatedDuration) : '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 하루목표 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <div className="flex justify-center">
+                            <TimePicker
+                              value={row.dailyGoal}
+                              onChange={(value) => handleUpdateSubjectStudy(row.id, { dailyGoal: value })}
+                              minuteStep={5}
+                              placeholder="시간 선택"
+                            />
+                          </div>
+                        ) : (
+                          <div className="text-center text-sm">
+                            {row.dailyGoal !== null ? formatMinutesToDuration(row.dailyGoal) : '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 학습 날짜 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <MultiDateSelector
+                            selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
+                            onDatesChange={(dates) => handleUpdateSubjectStudy(row.id, { studyDate: dates })}
+                            placeholder="날짜 선택"
+                            highlightStartDate={studyGoalsHandler.data[0]?.sessionStartDate}
+                            highlightEndDate={studyGoalsHandler.data[0]?.sessionEndDate}
+                          />
+                        ) : (
+                          <div className="text-sm text-center">
+                            {Array.isArray(row.studyDate) && row.studyDate.length > 0
+                              ? row.studyDate.join(', ')
+                              : '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 삭제 버튼 */}
+                      {isEditMode && (
+                        <TableCell className="text-center">
+                          <Button
+                            onClick={() => handleDeleteSubjectStudy(row.id)}
+                            variant="outline"
+                            size="sm"
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            disabled={subjectStudiesHandler.data.length <= 1}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* 모바일 카드 뷰 */}
+          <div className="block md:hidden space-y-3 sm:space-y-4">
+            {subjectStudiesHandler.data.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                {isEditMode ? '과목 추가 버튼을 클릭하여 과목을 추가하세요.' : '등록된 과목이 없습니다.'}
+              </div>
+            ) : (
+              subjectStudiesHandler.data
+                .sort((a, b) => {
+                  if (!a.studyDate && !b.studyDate) return 0;
+                  if (!a.studyDate) return 1;
+                  if (!b.studyDate) return -1;
+                  return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
+                })
+                .map((row) => (
+                  <div key={row.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+                    {/* 과목 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">과목</Label>
+                      {isEditMode ? (
+                        <div className="space-y-1.5">
+                          <SubjectSelect
+                            value={row.subject}
+                            onChange={(value) => handleUpdateSubjectStudy(row.id, { subject: value })}
+                            placeholder="과목 선택"
+                            className="text-sm w-14"
+                          />
+                        </div>
+                      ) : (
+                        <div className="text-sm text-gray-900">
+                          {row.subject || '-'}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 교재명 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">교재명</Label>
+                      {isEditMode ? (
+                        <Input
+                          value={row.textbook}
+                          onChange={(e) => handleUpdateSubjectStudy(row.id, { textbook: e.target.value })}
+                          placeholder="교재명"
+                          className="text-sm"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.textbook || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 출판사 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">출판사</Label>
+                      {isEditMode ? (
+                        <Input
+                          value={row.publisher}
+                          onChange={(e) => handleUpdateSubjectStudy(row.id, { publisher: e.target.value })}
+                          placeholder="출판사"
+                          className="text-sm"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.publisher || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 학습내용 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">학습내용</Label>
+                      {isEditMode ? (
+                        <Input
+                          value={row.learningContent}
+                          onChange={(e) => handleUpdateSubjectStudy(row.id, { learningContent: e.target.value })}
+                          placeholder="학습내용"
+                          className="text-sm"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.learningContent || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 학습 단원 개수 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">학습 단원 개수</Label>
+                      {isEditMode ? (
+                        <Input
+                          value={row.studyChapters}
+                          onChange={(e) => handleUpdateSubjectStudy(row.id, { studyChapters: e.target.value })}
+                          placeholder="예: 3"
+                          className="text-sm"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.studyChapters || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 학습 쪽 수 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">학습 쪽 수</Label>
+                      {isEditMode ? (
+                        <Input
+                          value={row.studyPages}
+                          onChange={(e) => handleUpdateSubjectStudy(row.id, { studyPages: e.target.value })}
+                          placeholder="예: 50"
+                          className="text-sm"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.studyPages || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 할당 시간 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">할당 시간</Label>
+                      {isEditMode ? (
+                        <TimePicker
+                          value={row.allocatedDuration}
+                          onChange={(value) => handleUpdateSubjectStudy(row.id, { allocatedDuration: value })}
+                          minuteStep={5}
+                          placeholder="시간 선택"
+                          className="w-full"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">
+                          {row.allocatedDuration !== null ? formatMinutesToDuration(row.allocatedDuration) : '-'}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 하루목표 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">하루목표</Label>
+                      {isEditMode ? (
+                        <TimePicker
+                          value={row.dailyGoal}
+                          onChange={(value) => handleUpdateSubjectStudy(row.id, { dailyGoal: value })}
+                          minuteStep={5}
+                          placeholder="시간 선택"
+                          className="w-full"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">
+                          {row.dailyGoal !== null ? formatMinutesToDuration(row.dailyGoal) : '-'}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 학습 날짜 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">학습 날짜</Label>
+                      {isEditMode ? (
+                        <MultiDateSelector
+                          selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
+                          onDatesChange={(dates) => handleUpdateSubjectStudy(row.id, { studyDate: dates })}
+                          placeholder="날짜 선택"
+                          highlightStartDate={studyGoalsHandler.data[0]?.sessionStartDate}
+                          highlightEndDate={studyGoalsHandler.data[0]?.sessionEndDate}
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">
+                          {Array.isArray(row.studyDate) && row.studyDate.length > 0
+                            ? row.studyDate.join(', ')
+                            : '-'}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 삭제 버튼 (편집 모드에서만 표시) */}
+                    {isEditMode && (
+                      <div className="pt-1.5 sm:pt-2 border-t border-border">
+                        <Button
+                          onClick={() => handleDeleteSubjectStudy(row.id)}
+                          variant="secondary"
+                          size="sm"
+                          className="w-full"
+                          disabled={subjectStudiesHandler.data.length <= 1}
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          삭제
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 그 밖의 공부 외의 계획과 메타인지 */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <CardTitle className="flex items-center space-x-3">
+                <div className="p-1.5 md:p-2 rounded-lg bg-orange-500 text-white">
+                  <Calendar className="h-4 w-4 md:h-5 md:w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base md:text-lg font-semibold">그 밖의 공부 외의 계획과 메타인지</h3>
+                  <p className="text-xs md:text-sm text-gray-500 font-normal">학습 외 계획과 메타인지 전략을 수립해주세요 (선택사항)</p>
+                </div>
+              </CardTitle>
+              <AutoSaveIndicator isSaving={studyPlansHandler.isSaving} />
+            </div>
+            {isEditMode && (
+              <div className="hidden md:flex items-center space-x-2">
+                <Button
+                  onClick={() => handleAddRoadmapOtherPlan()}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>계획 추가</span>
+                </Button>
+                <Button
+                  onClick={handleImportFromOtherPlans}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>그 밖의 계획에서 불러오기</span>
+                </Button>
+              </div>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
+          {/* 모바일 전용 버튼 */}
+          {isEditMode && (
+            <div className="flex md:hidden flex-col gap-2 mb-4">
+              <Button
+                onClick={() => handleAddRoadmapOtherPlan()}
+                variant="outline"
+                size="sm"
+                className="flex items-center space-x-2"
+              >
+                <Plus className="h-4 w-4" />
+                <span>계획 추가</span>
+              </Button>
+              <Button
+                onClick={handleImportFromOtherPlans}
+                variant="outline"
+                size="sm"
+                className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50 w-full"
+              >
+                <Download className="h-4 w-4" />
+                <span>그 밖의 계획에서 불러오기</span>
+              </Button>
+            </div>
+          )}
+
+          {/* 데스크톱 테이블 뷰 */}
+          <div className="hidden md:block overflow-x-auto border rounded-md">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gray-50">
+                  <TableHead className="text-center font-semibold min-w-[100px]">계획</TableHead>
+                  <TableHead className="text-center font-semibold min-w-[120px]">예상시기</TableHead>
+                  <TableHead className="text-center font-semibold min-w-[150px]">중점 사항</TableHead>
+                  <TableHead className="text-center font-semibold min-w-[130px]">달성 전략</TableHead>
+                  <TableHead className="text-center font-semibold min-w-[150px]">내가 버려야 할 것들</TableHead>
+                  {isEditMode && (
+                    <TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
+                  )}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {studyPlansHandler.data
+                  .sort((a, b) => {
+                    // 날짜가 없는 경우 맨 뒤로
+                    if (!a.studyDate && !b.studyDate) return 0;
+                    if (!a.studyDate) return 1;
+                    if (!b.studyDate) return -1;
+
+                    // 날짜 비교 (낮은 날짜부터 높은 순서로)
+                    return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
+                  })
+                  .map((row) => (
+                    <TableRow key={row.id}>
+                      {/* 계획 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <Input
+                            value={row.planContent}
+                            onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { planContent: e.target.value })}
+                            placeholder="계획"
+                            className="h-9 text-center"
+                          />
+                        ) : (
+                          <div className="text-sm text-center">
+                            {row.planContent || '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 예상시기 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <DateRangePicker
+                            startDate={row.expectedPeriodStartDate}
+                            endDate={row.expectedPeriodEndDate}
+                            onDateChange={(start, end) => handleUpdateRoadmapOtherPlan(row.id, {
+                              expectedPeriodStartDate: start,
+                              expectedPeriodEndDate: end
+                            })}
+                          />
+                        ) : (
+                          <div className="text-center text-sm">
+                            {row.expectedPeriodStartDate && row.expectedPeriodEndDate
+                              ? `${new Date(row.expectedPeriodStartDate).toLocaleDateString('ko-KR')} ~ ${new Date(row.expectedPeriodEndDate).toLocaleDateString('ko-KR')}`
+                              : '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 중점 사항 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <Input
+                            value={row.focusItems}
+                            onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { focusItems: e.target.value })}
+                            placeholder="중점 사항"
+                            className="h-9 text-center"
+                          />
+                        ) : (
+                          <div className="text-sm text-center">
+                            {row.focusItems || '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 달성 전략 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <Input
+                            value={row.achievementStrategy}
+                            onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { achievementStrategy: e.target.value })}
+                            placeholder="달성 전략"
+                            className="h-9 text-center"
+                          />
+                        ) : (
+                          <div className="text-sm text-center">
+                            {row.achievementStrategy || '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 내가 버려야 할 것들 */}
+                      <TableCell className="text-center">
+                        {isEditMode ? (
+                          <Input
+                            value={row.thingsToGiveUp}
+                            onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { thingsToGiveUp: e.target.value })}
+                            placeholder="버려야 할 것들"
+                            className="h-9 text-center"
+                          />
+                        ) : (
+                          <div className="text-sm text-center">
+                            {row.thingsToGiveUp || '-'}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* 삭제 버튼 */}
+                      {isEditMode && (
+                        <TableCell className="text-center">
+                          <Button
+                            onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
+                            variant="outline"
+                            size="sm"
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            disabled={studyPlansHandler.data.length <= 1}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* 모바일 카드 뷰 */}
+          <div className="block md:hidden space-y-3 sm:space-y-4">
+            {studyPlansHandler.data.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                {isEditMode ? '계획 추가 버튼을 클릭하여 계획을 추가하세요.' : '등록된 계획이 없습니다.'}
+              </div>
+            ) : (
+              studyPlansHandler.data
+                .sort((a, b) => {
+                  if (!a.studyDate && !b.studyDate) return 0;
+                  if (!a.studyDate) return 1;
+                  if (!b.studyDate) return -1;
+                  return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
+                })
+                .map((row) => (
+                  <div key={row.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+                    {/* 계획 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">계획</Label>
+                      {isEditMode ? (
+                        <Input
+                          value={row.planContent}
+                          onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { planContent: e.target.value })}
+                          placeholder="계획"
+                          className="text-sm"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.planContent || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 예상시기 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">예상시기</Label>
+                      {isEditMode ? (
+                        <DateRangePicker
+                          startDate={row.expectedPeriodStartDate}
+                          endDate={row.expectedPeriodEndDate}
+                          onDateChange={(start, end) => handleUpdateRoadmapOtherPlan(row.id, {
+                            expectedPeriodStartDate: start,
+                            expectedPeriodEndDate: end
+                          })}
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">
+                          {row.expectedPeriodStartDate && row.expectedPeriodEndDate
+                            ? `${new Date(row.expectedPeriodStartDate).toLocaleDateString('ko-KR')} ~ ${new Date(row.expectedPeriodEndDate).toLocaleDateString('ko-KR')}`
+                            : '-'}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 중점 사항 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">중점 사항</Label>
+                      {isEditMode ? (
+                        <Input
+                          value={row.focusItems}
+                          onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { focusItems: e.target.value })}
+                          placeholder="중점 사항"
+                          className="text-sm"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.focusItems || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 달성 전략 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">달성 전략</Label>
+                      {isEditMode ? (
+                        <Input
+                          value={row.achievementStrategy}
+                          onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { achievementStrategy: e.target.value })}
+                          placeholder="달성 전략"
+                          className="text-sm"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.achievementStrategy || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 내가 버려야 할 것들 */}
+                    <div>
+                      <Label className="text-xs text-gray-600 mb-1">내가 버려야 할 것들</Label>
+                      {isEditMode ? (
+                        <Input
+                          value={row.thingsToGiveUp}
+                          onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { thingsToGiveUp: e.target.value })}
+                          placeholder="버려야 할 것들"
+                          className="text-sm"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-900">{row.thingsToGiveUp || '-'}</div>
+                      )}
+                    </div>
+
+                    {/* 삭제 버튼 (편집 모드에서만 표시) */}
+                    {isEditMode && (
+                      <div className="pt-1.5 sm:pt-2 border-t border-border">
+                        <Button
+                          onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
+                          variant="secondary"
+                          size="sm"
+                          className="w-full"
+                          disabled={studyPlansHandler.data.length <= 1}
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          삭제
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
 }

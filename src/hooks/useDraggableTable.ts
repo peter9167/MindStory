@@ -14,51 +14,51 @@ import { arrayMove } from '@dnd-kit/sortable';
  * @param onReorder - 순서 변경 시 호출될 콜백 함수
  */
 export function useDraggableTable<T extends { id: string }>(
-	initialItems: T[],
-	onReorder?: (items: T[]) => void
+  initialItems: T[],
+  onReorder?: (items: T[]) => void
 ) {
-	const [items, setItems] = useState<T[]>(initialItems);
+  const [items, setItems] = useState<T[]>(initialItems);
 
-	/**
-	 * 드래그 종료 이벤트 핸들러
-	 */
-	const handleDragEnd = useCallback((event: DragEndEvent) => {
-		const { active, over } = event;
+  /**
+   * 드래그 종료 이벤트 핸들러
+   */
+  const handleDragEnd = useCallback((event: DragEndEvent) => {
+    const { active, over } = event;
 
-		if (!over || active.id === over.id) {
-			return;
-		}
+    if (!over || active.id === over.id) {
+      return;
+    }
 
-		let reorderedItems: T[] | null = null;
+    let reorderedItems: T[] | null = null;
 
-		setItems((currentItems) => {
-			const oldIndex = currentItems.findIndex((item) => item.id === active.id);
-			const newIndex = currentItems.findIndex((item) => item.id === over.id);
+    setItems((currentItems) => {
+      const oldIndex = currentItems.findIndex((item) => item.id === active.id);
+      const newIndex = currentItems.findIndex((item) => item.id === over.id);
 
-			if (oldIndex === -1 || newIndex === -1) {
-				return currentItems;
-			}
+      if (oldIndex === -1 || newIndex === -1) {
+        return currentItems;
+      }
 
-			reorderedItems = arrayMove(currentItems, oldIndex, newIndex);
-			return reorderedItems;
-		});
+      reorderedItems = arrayMove(currentItems, oldIndex, newIndex);
+      return reorderedItems;
+    });
 
-		// setState 외부에서 콜백 실행 (렌더 페이즈 외부)
-		if (reorderedItems && onReorder) {
-			onReorder(reorderedItems);
-		}
-	}, [onReorder]);
+    // setState 외부에서 콜백 실행 (렌더 페이즈 외부)
+    if (reorderedItems && onReorder) {
+      onReorder(reorderedItems);
+    }
+  }, [onReorder]);
 
-	/**
-	 * 외부에서 아이템 업데이트 (data prop 변경 시)
-	 */
-	const updateItems = useCallback((newItems: T[]) => {
-		setItems(newItems);
-	}, []);
+  /**
+   * 외부에서 아이템 업데이트 (data prop 변경 시)
+   */
+  const updateItems = useCallback((newItems: T[]) => {
+    setItems(newItems);
+  }, []);
 
-	return {
-		items,
-		handleDragEnd,
-		updateItems
-	};
+  return {
+    items,
+    handleDragEnd,
+    updateItems
+  };
 }

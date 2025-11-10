@@ -234,7 +234,7 @@ export default function SelfTypeExploration() {
       toast.error('먼저 RIASEC 점수를 모두 입력해주세요.');
       return;
     }
-	
+  
     try {
       setIsLoading(true);
       toast.loading('모든 데이터를 저장하고 있습니다...');
