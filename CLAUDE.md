@@ -249,8 +249,8 @@
 - Select/Button 컴포넌트: `justify-center` 추가 (flex 아이템 중앙 정렬)
 
 **2. Placeholder 색상**
-- 색상: `placeholder:text-gray-400` (rgb(156 163 175))
-- Select의 경우: `data-[placeholder]:text-gray-400`
+- 색상: `placeholder:text-gray-500` (rgb(107 114 128))
+- Select의 경우: `data-[placeholder]:text-gray-500`
 
 **3. Focus Ring**
 - 모든 컴포넌트: `focus-visible:ring-0` (포커스 링 제거)
@@ -264,13 +264,13 @@
 **기본 입력 컴포넌트:**
 ```tsx
 // Input
-<Input className="text-center placeholder:text-gray-400 focus-visible:ring-0" />
+<Input className="text-center placeholder:text-gray-500 focus-visible:ring-0" />
 
 // Textarea
-<Textarea className="text-center placeholder:text-gray-400 focus-visible:ring-0" />
+<Textarea className="text-center placeholder:text-gray-500 focus-visible:ring-0" />
 
 // Select
-<SelectTrigger className="justify-center text-center data-[placeholder]:text-gray-400 focus-visible:ring-0">
+<SelectTrigger className="justify-center text-center data-[placeholder]:text-gray-500 focus-visible:ring-0">
   <SelectValue placeholder="선택하세요" />
 </SelectTrigger>
 ```
@@ -278,10 +278,10 @@
 **Debounced 컴포넌트:**
 ```tsx
 // DebouncedInput
-<DebouncedInput className="text-center placeholder:text-gray-400" />
+<DebouncedInput className="text-center placeholder:text-gray-500" />
 
 // DebouncedTextarea
-<DebouncedTextarea className="text-center placeholder:text-gray-400" />
+<DebouncedTextarea className="text-center placeholder:text-gray-500" />
 ```
 
 **복합 컴포넌트:**
@@ -290,8 +290,8 @@
 <Button className="justify-center text-center" />
 
 // SubjectSelect
-// Select 모드: data-[placeholder]:text-gray-400
-// Input 모드: placeholder:text-gray-400
+// Select 모드: data-[placeholder]:text-gray-500
+// Input 모드: placeholder:text-gray-500
 ```
 
 **시간관리 컴포넌트:**
@@ -310,66 +310,98 @@
 <Button className="focus-visible:ring-0" />
 
 // ActivityCombobox (일정관리/자기관찰 전용)
-<SelectTrigger className="justify-center text-center border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-400 data-[placeholder]:text-xs" />
+<SelectTrigger className="justify-center text-center border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500 data-[placeholder]:text-xs" />
 ```
 
 ---
 
 ### 📊 테이블 표준 색상
 
-모든 테이블은 회색/흰색/연한 검정색 톤으로 통일합니다.
+모든 테이블은 민트/흰색/회색 톤으로 통일합니다.
 
 #### 표준 색상 정의
 
 **1. Header (테이블 헤더)**
-- 배경: `bg-gray-50` (연한 회색)
+- 배경: `bg-primary-100` (진한 민트)
+- 높이: `py-3.5`
 - 테두리: `border-gray-200` (회색)
 - 텍스트: `text-gray-800` (약간 연한 검정색)
+- 헤더 아래 구분선: `border-b border-gray-50` (선택사항)
 
 **2. Border (테두리)**
-- 모든 테두리: `border-gray-200`
+- 모든 테두리: `border-gray-200` (회색)
 
-**3. Cell (셀)**
+**3. Cell (데이터 셀)**
 - 배경: `bg-white` (흰색)
 - 텍스트: `text-gray-800` (약간 연한 검정색)
-- Hover: `hover:bg-gray-50/40` (연한 회색 투명)
+- View mode 높이: `py-4`
+- Edit mode: 컴포넌트 기본 padding 사용
 
-**4. Row Header (행 헤더)**
-- 배경: `bg-gray-50/30` (연한 회색 투명)
+**4. Row (행)**
+- Hover: `hover:bg-primary-50/30` (연한 민트 투명)
+
+**5. Row Header (행 헤더)** - 학교 시간표 전용
+- 배경: `bg-primary-50` (연한 민트)
+- 높이: `py-3`
 - 텍스트: `text-gray-800`
 
 #### 적용 예시
 
 ```tsx
-// SchoolTimetableSection
-<div className="border-gray-200 rounded-md">
+// SchoolTimetableSection (행 헤더 있음)
+<div className="border border-gray-200 rounded-md">
   <table className="border-collapse">
     <thead>
-      <tr className="bg-gray-50">
-        <th className="border-gray-200 text-gray-800">교시</th>
+      <tr className="bg-primary-100">
+        <th className="border-b border-r border-gray-200 py-3.5 px-3 text-gray-800">교시</th>
+        <th className="border-b border-r border-gray-200 py-3.5 px-3 text-gray-800">월요일</th>
       </tr>
     </thead>
     <tbody>
-      <tr className="hover:bg-gray-50/40">
-        <td className="border-gray-200 text-gray-800 bg-gray-50/30">1</td>
-        <td className="border-gray-200 bg-white">과목</td>
+      <tr className="hover:bg-primary-50/30">
+        <td className="border-b border-r border-gray-200 py-3 px-3 bg-primary-50 text-gray-800">1</td>
+        <td className="border-b border-r border-gray-200 bg-white">
+          <div className="py-4 px-4 text-gray-800">국어</div>
+        </td>
       </tr>
     </tbody>
   </table>
 </div>
 
-// StudyStatusTable
-<TableRow className="bg-gray-50">
-  <TableHead className="text-gray-800">과목</TableHead>
-</TableRow>
-<TableCell>
-  <div className="text-gray-800">{item.subject}</div>
-</TableCell>
+// StudyStatusTable (shadcn Table 컴포넌트 사용)
+<div className="border border-gray-200 rounded-md">
+  <Table className="border-collapse">
+    <TableHeader>
+      <TableRow className="bg-primary-100 border-b border-gray-50">
+        <TableHead className="text-center px-2 py-3.5 text-gray-800">과목</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      <TableRow className="hover:bg-primary-50/30">
+        <TableCell className="text-center px-2 bg-white">
+          <div className="text-gray-800 py-4">{item.subject}</div>
+        </TableCell>
+      </TableRow>
+    </TableBody>
+  </Table>
+</div>
 ```
 
-**중요:**
-- Primary 색상 (민트)은 테이블에 사용하지 않음
-- 일관된 회색 톤으로 정보 전달에 집중
+#### 모바일 카드 뷰 (반응형)
+
+```tsx
+// 모바일 Label 텍스트도 동일하게 text-gray-800 사용
+<Label className="text-xs text-gray-800 mb-1">
+  과목 <span className="text-red-500">*</span>
+</Label>
+```
+
+**핵심 원칙:**
+- Header는 항상 `bg-primary-100` (진한 민트)
+- Data cell은 항상 `bg-white`
+- Border는 모두 `border-gray-200`
+- Text는 모두 `text-gray-800`
+- Hover는 `hover:bg-primary-50/30` (연한 민트 투명)
 
 ---
 
@@ -1126,7 +1158,7 @@ await tx.studySubject.createMany({ data: validatedData });
   text-center
   text-sm text-gray-800                    // 값이 있을 때: 검정색, 정상 크기
   data-[placeholder]:text-xs               // placeholder일 때: 작은 크기
-  data-[placeholder]:text-gray-400         // placeholder일 때: 연한 회색
+  data-[placeholder]:text-gray-500         // placeholder일 때: 회색
   ${className}
 `}>
   <SelectValue placeholder={placeholder} />
@@ -1134,7 +1166,7 @@ await tx.studySubject.createMany({ data: validatedData });
 ```
 
 **핵심**: Radix UI의 `data-[placeholder]` 속성 타겟팅
-- placeholder 상태일 때만 연한 회색 + 작은 크기
+- placeholder 상태일 때만 회색 + 작은 크기
 - 값이 선택되면 자동으로 검정색 + 정상 크기
 
 **2. Input 컴포넌트**
@@ -1143,8 +1175,8 @@ await tx.studySubject.createMany({ data: validatedData });
 <Input
   className={`
     text-center
-    placeholder:text-gray-400    // placeholder 색상
-    placeholder:text-xs          // placeholder 크기
+    placeholder:text-gray-500    // placeholder 색상
+    placeholder:text-sm          // placeholder 크기
     ${className}
   `}
 />

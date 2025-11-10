@@ -49,7 +49,7 @@ export function DraggableTableRow({
       className={`${className} ${isDragging ? 'z-50' : ''}`}
     >
       {isEditMode && (
-        <td className="px-2 py-3 cursor-grab active:cursor-grabbing">
+        <td className="px-2 py-3 bg-white cursor-grab active:cursor-grabbing">
           <div {...attributes} {...listeners}>
             <GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
           </div>

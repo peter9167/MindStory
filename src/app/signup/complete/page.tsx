@@ -183,14 +183,8 @@ export default function SignupCompletePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4 py-16">
       <div className="w-full max-w-md">
-        {/* 헤더 */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">추가 정보 입력</h1>
-          <p className="text-gray-600">맞춤형 서비스 제공을 위해 몇 가지 정보가 더 필요해요</p>
-        </div>
-
         {/* 로그인 카드 */}
         <Card className="shadow-md">
           <CardHeader className="space-y-2 pb-6">
@@ -234,11 +228,11 @@ export default function SignupCompletePage() {
               {/* 학년 */}
               <div className="space-y-2">
                 <Label htmlFor="grade">학년 *</Label>
-                <Select 
-                  value={formData.grade} 
+                <Select
+                  value={formData.grade}
                   onValueChange={(value) => handleInputChange('grade', value)}
                 >
-                  <SelectTrigger className={errors.grade ? 'border-red-500' : ''}>
+                  <SelectTrigger className={`w-full ${errors.grade ? 'border-red-500' : ''}`}>
                     <SelectValue placeholder="학년을 선택해주세요" />
                   </SelectTrigger>
                   <SelectContent>
@@ -297,11 +291,11 @@ export default function SignupCompletePage() {
               {/* 사용자 유형 */}
               <div className="space-y-2">
                 <Label htmlFor="userType">사용자 유형 *</Label>
-                <Select 
-                  value={formData.userType} 
+                <Select
+                  value={formData.userType}
                   onValueChange={(value) => handleInputChange('userType', value)}
                 >
-                  <SelectTrigger className={errors.userType ? 'border-red-500' : ''}>
+                  <SelectTrigger className={`w-full ${errors.userType ? 'border-red-500' : ''}`}>
                     <SelectValue placeholder="사용자 유형을 선택해주세요" />
                   </SelectTrigger>
                   <SelectContent>

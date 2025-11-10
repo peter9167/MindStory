@@ -240,14 +240,14 @@ export function SchoolTimetableSection({
             ))}
           </colgroup>
           <thead>
-            <tr className="bg-gray-50">
-              <th className="border-b border-r border-gray-200 py-2.5 px-3 text-center text-sm font-semibold text-gray-800">
+            <tr className="bg-[#3d7a5e]">
+              <th className="border-b border-r border-gray-200 py-3.5 px-3 text-center text-sm font-semibold text-white">
                 교시
               </th>
               {DAYS_OF_WEEK.map((day) => (
                 <th
                   key={day}
-                  className="border-b border-r last:border-r-0 border-gray-200 py-2.5 px-3 text-center text-sm font-semibold text-gray-800"
+                  className="border-b border-r last:border-r-0 border-gray-200 py-3.5 px-3 text-center text-sm font-semibold text-white"
                 >
                   {DAY_LABELS[day]}요일
                 </th>
@@ -258,8 +258,8 @@ export function SchoolTimetableSection({
             {Array.from({ length: timetable.periodsPerDay }, (_, index) => {
               const isLastRow = index === timetable.periodsPerDay - 1;
               return (
-                <tr key={index} className="hover:bg-gray-50/40">
-                  <td className={`border-b border-r border-gray-200 py-2 px-3 text-center text-sm font-medium text-gray-800 bg-gray-50/30 ${isLastRow ? 'rounded-bl-md' : ''}`}>
+                <tr key={index} className="hover:bg-primary-50/30">
+                  <td className={`border-b border-r border-gray-200 py-3 px-3 text-center text-sm font-medium text-gray-800 bg-white ${isLastRow ? 'rounded-bl-md' : ''}`}>
                     {index + 1}
                   </td>
                   {DAYS_OF_WEEK.map((day, dayIndex) => {
@@ -276,10 +276,10 @@ export function SchoolTimetableSection({
                               handleSubjectChange(day, index, value)
                             }
                             placeholder="과목을 선택하세요"
-                            className="w-full h-full border-0 bg-transparent shadow-none [&_input]:bg-transparent [&_input]:border-0 [&_input]:text-center [&_input]:shadow-none [&_button]:h-full [&_button]:py-2"
+                            className="w-full h-full border-0 bg-transparent shadow-none [&_input]:bg-transparent [&_input]:border-0 [&_input]:text-center [&_input]:shadow-none [&_button]:h-full [&_button]:py-3"
                           />
                         ) : (
-                          <div className="text-sm text-gray-800 py-2 px-3 text-center">
+                          <div className="text-sm text-gray-800 py-4 px-4 text-center">
                             {timetable.schedule[day][index] || '-'}
                           </div>
                         )}

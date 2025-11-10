@@ -60,8 +60,8 @@ export function AITutorGuide({
               <Image
                 src="/teacher.png"
                 alt="AI 학습 가이드"
-                width={96}
-                height={96}
+                width={64}
+                height={64}
                 className="rounded-full border-4 border-primary-600 shadow-lg"
                 priority
               />
