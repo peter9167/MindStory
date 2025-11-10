@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import HoursTimePicker from '@/components/ui/hours-time-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -21,7 +20,7 @@ import {
 	TableRow
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { parseMinutesToDate } from '@/lib/time-utils';
+import { TimePicker } from '@/components/ui/time-picker';
 import type { StudySubject } from '@/types/time-management';
 import { Trash2 } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
@@ -229,17 +228,17 @@ export default function StudyStatusTable({
 										{/* 주간 평균시간 */}
 										<TableCell className="text-center px-2">
 											{isEditMode ? (
-												<HoursTimePicker
-													date={parseMinutesToDate(item.weeklyHours)}
-													setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null)}
+												<TimePicker
+													value={item.weeklyHours}
+													onChange={(value) => handleEditChange(item.id, 'weeklyHours', value)}
+													minuteStep={5}
+													placeholder="시간 선택"
+													className="w-[140px]"
 												/>
 											) : (
 												<div className="text-sm text-gray-700">
 													{item.weeklyHours
-														? (() => {
-															const time = parseMinutesToDate(item.weeklyHours);
-															return time ? `${time.getHours()}시간 ${time.getMinutes()}분` : '-';
-														})()
+														? `${Math.floor(item.weeklyHours / 60)}시간 ${item.weeklyHours % 60}분`
 														: '-'}
 												</div>
 											)}
@@ -451,17 +450,17 @@ export default function StudyStatusTable({
 								<div>
 									<Label className="text-xs text-gray-600 mb-1">주간 평균시간 <span className="text-red-500">*</span></Label>
 									{isEditMode ? (
-										<HoursTimePicker
-											date={parseMinutesToDate(item.weeklyHours)}
-											setDate={(newDate) => handleEditChange(item.id, 'weeklyHours', newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null)}
+										<TimePicker
+											value={item.weeklyHours}
+											onChange={(value) => handleEditChange(item.id, 'weeklyHours', value)}
+											minuteStep={5}
+											placeholder="시간 선택"
+											className="w-full"
 										/>
 									) : (
 										<div className="text-sm text-gray-700">
 											{item.weeklyHours
-												? (() => {
-													const time = parseMinutesToDate(item.weeklyHours);
-													return time ? `${time.getHours()}시간 ${time.getMinutes()}분` : '-';
-												})()
+												? `${Math.floor(item.weeklyHours / 60)}시간 ${item.weeklyHours % 60}분`
 												: '-'}
 										</div>
 									)}

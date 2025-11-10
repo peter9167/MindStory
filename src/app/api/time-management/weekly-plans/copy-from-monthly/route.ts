@@ -118,8 +118,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         allocatedDuration: item.sourceSubjectStudyId
           ? (allocatedDurationMap.get(item.sourceSubjectStudyId) ?? null)
           : null,
-        // scheduledStartTime은 null로 설정 (사용자가 수동으로 입력)
-        scheduledStartTime: null,
         studyChapters: item.chapter || null, // SubjectContent의 chapter 복사
         studyPages: item.pages || null, // SubjectContent의 pages 복사
         sourceSubjectContentId: item.id, // 출처 추적

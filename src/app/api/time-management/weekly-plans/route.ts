@@ -131,7 +131,6 @@ export async function PUT(req: NextRequest) {
                 publisher: item.publisher?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
                 allocatedDuration: item.allocatedDuration,
-                scheduledStartTime: item.scheduledStartTime,
                 startTime: item.startTime,
                 endTime: item.endTime,
                 executionOrder: item.executionOrder,
@@ -151,7 +150,6 @@ export async function PUT(req: NextRequest) {
                 publisher: item.publisher?.trim() || null,
                 learningContent: item.learningContent?.trim() || null,
                 allocatedDuration: item.allocatedDuration,
-                scheduledStartTime: item.scheduledStartTime,
                 startTime: item.startTime,
                 endTime: item.endTime,
                 executionOrder: item.executionOrder,
@@ -275,7 +273,6 @@ export async function POST(req: NextRequest) {
         publisher: item.publisher,
         learningContent: item.learningContent,
         allocatedDuration: item.allocatedDuration,
-        scheduledStartTime: null,
         studyChapters: item.chapter || null, // SubjectContent의 chapter를 복사
         studyPages: item.pages || null, // SubjectContent의 pages를 복사
         sourceSubjectContentId: item.id,

@@ -53,8 +53,6 @@ export default function WeeklyPlanView({
   const [showCopyModal, setShowCopyModal] = useState(false);
   const [copiedCount, setCopiedCount] = useState(0);
 
-  // 프린트 선택 모달 상태
-  const [showPrintSelectModal, setShowPrintSelectModal] = useState(false);
 
   // WeeklyPlan 핸들러
   const weeklyPlanHandler = useAutoSave<WeeklyPlan>({
@@ -190,23 +188,15 @@ export default function WeeklyPlanView({
     }
   }, [weeklyPlanHandler.data.length, handleCopyConfirm]);
 
-  // 프린트 버튼 클릭 핸들러 (선택 모달 표시)
+  // 프린트 버튼 클릭 핸들러 (바로 weekly-section으로 이동)
   const handlePrint = useCallback(() => {
     if (weeklyPlanHandler.data.length === 0) {
       toast.error('프린트할 주간 계획이 없습니다.');
       return;
     }
-    setShowPrintSelectModal(true);
-  }, [weeklyPlanHandler.data]);
-
-  // 프린트 버전 선택 핸들러
-  const handleSelectPrintVersion = useCallback((version: 'section' | 'content') => {
-    const url = version === 'section'
-      ? `/print/weekly-section?sessionId=${sessionId}&weekStartDate=${weekStartDate}&weekEndDate=${weekEndDate}&autoPrint=true`
-      : `/print/weekly-content?sessionId=${sessionId}&weekStartDate=${weekStartDate}`;
+    const url = `/print/weekly-section?sessionId=${sessionId}&weekStartDate=${weekStartDate}&weekEndDate=${weekEndDate}&autoPrint=true`;
     window.open(url, '_blank');
-    setShowPrintSelectModal(false);
-  }, [sessionId, weekStartDate, weekEndDate]);
+  }, [weeklyPlanHandler.data, sessionId, weekStartDate, weekEndDate]);
 
   return (
     <>
@@ -348,49 +338,6 @@ export default function WeeklyPlanView({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* 프린트 버전 선택 모달 */}
-      <AlertDialog open={showPrintSelectModal} onOpenChange={setShowPrintSelectModal}>
-        <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-secondary-600">
-              프린트 버전 선택
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              출력할 주간 계획 형식을 선택해주세요
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <div className="space-y-4 px-6 pb-2">
-            <button
-              onClick={() => handleSelectPrintVersion('section')}
-              className="w-full p-4 border-2 border-primary-600 rounded-lg hover:bg-primary-50 transition-colors text-left"
-            >
-              <div className="font-semibold text-primary-700 mb-1">
-                📚 단원/쪽 포함 버전
-              </div>
-              <div className="text-sm text-gray-600">
-                단원과 쪽 정보를 포함한 상세 계획표
-              </div>
-            </button>
-
-            <button
-              onClick={() => handleSelectPrintVersion('content')}
-              className="w-full p-4 border-2 border-primary-600 rounded-lg hover:bg-primary-50 transition-colors text-left"
-            >
-              <div className="font-semibold text-primary-700 mb-1">
-                📝 학습내용 버전
-              </div>
-              <div className="text-sm text-gray-600">
-                학습내용을 중심으로 한 간결한 계획표
-              </div>
-            </button>
-          </div>
-
-          <AlertDialogFooter>
-            <AlertDialogCancel>취소</AlertDialogCancel>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

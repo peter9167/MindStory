@@ -64,58 +64,58 @@ function DraggableSubjectRow({
 	return (
 		<tr ref={setNodeRef} style={style} className={`hover:bg-gray-50 ${isDragging ? 'z-50' : ''}`}>
 			{isEditMode && (
-				<TableCell className="w-12 cursor-grab active:cursor-grabbing">
+				<TableCell className="w-8 p-1 cursor-grab active:cursor-grabbing">
 					<div {...attributes} {...listeners}>
-						<GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+						<GripVertical className="h-3 w-3 text-gray-400 hover:text-gray-600" />
 					</div>
 				</TableCell>
 			)}
-			<TableCell className="text-center">{index + 1}</TableCell>
+			<TableCell className="text-center p-1">{index + 1}</TableCell>
 
 			{/* 과목 */}
-			<TableCell className="text-center">
+			<TableCell className="text-center p-1">
 				{isEditMode ? (
 					<SubjectSelect
 						value={plan.subject}
 						onChange={(value) => onUpdatePlan(plan.id, 'subject', value)}
 						placeholder="과목"
-						className="min-w-[50px] text-center"
+						className="w-14 text-center text-xs h-7"
 					/>
 				) : (
-					<span className="text-center">{plan.subject}</span>
+					<span className="text-xs">{plan.subject}</span>
 				)}
 			</TableCell>
 
 			{/* 교재명 */}
-			<TableCell className="text-center">
+			<TableCell className="text-center p-1">
 				{isEditMode ? (
 					<Input
 						value={plan.textbook || ''}
 						onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
 						placeholder="교재명"
-						className="min-w-[60px] text-center"
+						className="w-20 text-center text-xs h-7"
 					/>
 				) : (
-					<span className="text-center">{plan.textbook || '-'}</span>
+					<span className="text-xs">{plan.textbook || '-'}</span>
 				)}
 			</TableCell>
 
 			{/* 출판사 */}
-			<TableCell className="text-center">
+			<TableCell className="text-center p-1">
 				{isEditMode ? (
 					<Input
 						value={plan.publisher || ''}
 						onChange={(e) => onUpdatePlan(plan.id, 'publisher', e.target.value)}
 						placeholder="출판사"
-						className="min-w-[50px] text-center"
+						className="w-16 text-center text-xs h-7"
 					/>
 				) : (
-					<span className="text-center">{plan.publisher || '-'}</span>
+					<span className="text-xs">{plan.publisher || '-'}</span>
 				)}
 			</TableCell>
 
 			{/* 학습내용 */}
-			<TableCell className="text-center">
+			<TableCell className="text-center p-1">
 				{isEditMode ? (
 					<Input
 						value={plan.learningContent || ''}
@@ -123,43 +123,43 @@ function DraggableSubjectRow({
 							onUpdatePlan(plan.id, 'learningContent', e.target.value)
 						}
 						placeholder="학습내용"
-						className="min-w-[150px] text-center"
+						className="w-32 text-center text-xs h-7"
 					/>
 				) : (
-					<span className="text-center">{plan.learningContent || '-'}</span>
+					<span className="text-xs">{plan.learningContent || '-'}</span>
 				)}
 			</TableCell>
 
 			{/* 학습단원 수 */}
-			<TableCell className="text-center">
+			<TableCell className="text-center p-1">
 				{isEditMode ? (
 					<Input
 						value={plan.studyChapters || ''}
 						onChange={(e) => onUpdatePlan(plan.id, 'studyChapters', e.target.value)}
 						placeholder="단원"
-						className="min-w-[80px] text-center"
+						className="w-16 text-center text-xs h-7"
 					/>
 				) : (
-					<span className="text-center">{plan.studyChapters || '-'}</span>
+					<span className="text-xs">{plan.studyChapters || '-'}</span>
 				)}
 			</TableCell>
 
 			{/* 학습쪽 수 */}
-			<TableCell className="text-center">
+			<TableCell className="text-center p-1">
 				{isEditMode ? (
 					<Input
 						value={plan.studyPages || ''}
 						onChange={(e) => onUpdatePlan(plan.id, 'studyPages', e.target.value)}
 						placeholder="쪽"
-						className="min-w-[80px] text-center"
+						className="w-16 text-center text-xs h-7"
 					/>
 				) : (
-					<span className="text-center">{plan.studyPages || '-'}</span>
+					<span className="text-xs">{plan.studyPages || '-'}</span>
 				)}
 			</TableCell>
 
 			{/* 할당 시간 */}
-			<TableCell className="text-center">
+			<TableCell className="text-center p-1">
 				{isEditMode ? (
 					<div className="flex justify-center">
 						<HoursTimePicker
@@ -171,31 +171,14 @@ function DraggableSubjectRow({
 						/>
 					</div>
 				) : (
-					<div className="text-center text-sm">
+					<div className="text-xs">
 						{plan.allocatedDuration !== null ? formatMinutesToDuration(plan.allocatedDuration) : '-'}
 					</div>
 				)}
 			</TableCell>
 
-			{/* 공부예정시작시간 */}
-			<TableCell className="text-center">
-				{isEditMode ? (
-					<div className="flex justify-center">
-						<HoursTimePicker
-							date={parseMinutesToDate(plan.scheduledStartTime)}
-							setDate={(newDate) => {
-								const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
-								onUpdatePlan(plan.id, 'scheduledStartTime', minutes);
-							}}
-						/>
-					</div>
-				) : (
-					<span className="text-center">{plan.scheduledStartTime !== null ? formatMinutesToTimeString(plan.scheduledStartTime) : '-'}</span>
-				)}
-			</TableCell>
-
 			{/* 시작 시간 */}
-			<TableCell className="text-center">
+			<TableCell className="text-center p-1">
 				{isEditMode ? (
 					<div className="flex justify-center">
 						<HoursTimePicker
@@ -207,12 +190,12 @@ function DraggableSubjectRow({
 						/>
 					</div>
 				) : (
-					<span className="text-center">{plan.startTime !== null ? formatMinutesToTimeString(plan.startTime) : '-'}</span>
+					<span className="text-xs">{plan.startTime !== null ? formatMinutesToTimeString(plan.startTime) : '-'}</span>
 				)}
 			</TableCell>
 
 			{/* 끝 시간 */}
-			<TableCell className="text-center">
+			<TableCell className="text-center p-1">
 				{isEditMode ? (
 					<div className="flex justify-center">
 						<HoursTimePicker
@@ -224,20 +207,20 @@ function DraggableSubjectRow({
 						/>
 					</div>
 				) : (
-					<span className="text-center">{plan.endTime !== null ? formatMinutesToTimeString(plan.endTime) : '-'}</span>
+					<span className="text-xs">{plan.endTime !== null ? formatMinutesToTimeString(plan.endTime) : '-'}</span>
 				)}
 			</TableCell>
 
 			{/* 삭제 버튼 */}
 			{isEditMode && (
-				<TableCell className="text-center">
+				<TableCell className="text-center p-1">
 					<Button
 						variant="ghost"
 						size="sm"
 						onClick={() => onRemoveSubject(plan.id)}
-						className="text-red-600 hover:text-red-700 hover:bg-red-50"
+						className="text-red-600 hover:text-red-700 hover:bg-red-50 h-7 w-7 p-0"
 					>
-						<Trash2 className="h-4 w-4" />
+						<Trash2 className="h-3 w-3" />
 					</Button>
 				</TableCell>
 			)}
@@ -337,22 +320,21 @@ export default function WeeklyPlanCard({
 								collisionDetection={closestCenter}
 								onDragEnd={handleDragEnd}
 							>
-								<Table>
+								<Table className="text-xs">
 									<TableHeader>
 										<TableRow>
-											{isEditMode && <TableHead className="w-12" />}
-											<TableHead className="text-center w-[50px]">순서</TableHead>
-											<TableHead className="text-center min-w-[50px]">과목</TableHead>
-											<TableHead className="text-center min-w-[60px]">교재명</TableHead>
-											<TableHead className="text-center min-w-[50px]">출판사</TableHead>
-											<TableHead className="text-center min-w-[150px]">학습내용</TableHead>
-											<TableHead className="text-center min-w-[80px]">학습단원 수</TableHead>
-											<TableHead className="text-center min-w-[80px]">학습쪽 수</TableHead>
-											<TableHead className="text-center min-w-[180px]">할당 시간</TableHead>
-											<TableHead className="text-center min-w-[140px]">공부예정시작시간</TableHead>
-											<TableHead className="text-center min-w-[100px]">시작 시간</TableHead>
-											<TableHead className="text-center min-w-[100px]">끝 시간</TableHead>
-											{isEditMode && <TableHead className="text-center w-[50px]">작업</TableHead>}
+											{isEditMode && <TableHead className="w-8 p-1" />}
+											<TableHead className="text-center w-[40px] p-1">순서</TableHead>
+											<TableHead className="text-center p-1">과목</TableHead>
+											<TableHead className="text-center p-1">교재명</TableHead>
+											<TableHead className="text-center p-1">출판사</TableHead>
+											<TableHead className="text-center p-1">학습내용</TableHead>
+											<TableHead className="text-center p-1">단원</TableHead>
+											<TableHead className="text-center p-1">쪽</TableHead>
+											<TableHead className="text-center p-1">할당시간</TableHead>
+											<TableHead className="text-center p-1">시작</TableHead>
+											<TableHead className="text-center p-1">끝</TableHead>
+											{isEditMode && <TableHead className="text-center w-[40px] p-1">작업</TableHead>}
 										</TableRow>
 									</TableHeader>
 									<TableBody>
@@ -497,22 +479,6 @@ export default function WeeklyPlanCard({
 												<div className="text-sm">
 													{plan.allocatedDuration !== null ? formatMinutesToDuration(plan.allocatedDuration) : '-'}
 												</div>
-											)}
-										</div>
-
-										{/* 공부예정시작시간 */}
-										<div>
-											<label className="text-xs text-gray-600 block mb-1">공부예정시작시간</label>
-											{isEditMode ? (
-												<HoursTimePicker
-													date={parseMinutesToDate(plan.scheduledStartTime)}
-													setDate={(newDate) => {
-														const minutes = newDate ? (newDate.getHours() * 60 + newDate.getMinutes()) : null;
-														onUpdatePlan(plan.id, 'scheduledStartTime', minutes);
-													}}
-												/>
-											) : (
-												<div className="text-sm">{plan.scheduledStartTime !== null ? formatMinutesToTimeString(plan.scheduledStartTime) : '-'}</div>
 											)}
 										</div>
 									</div>

@@ -513,7 +513,6 @@ model WeeklyPlan {
   updatedAt              DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   allocatedDuration      Int?                   @map("allocated_duration")
   publisher              String?                @db.VarChar(200)
-  scheduledStartTime     Int?                   @map("scheduled_start_time")
   startTime              Int?                   @map("start_time")
   endTime                Int?                   @map("end_time")
   executionOrder         Int?                   @map("execution_order") @db.SmallInt
