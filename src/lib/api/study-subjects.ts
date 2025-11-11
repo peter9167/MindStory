@@ -58,8 +58,7 @@ export const createDefaultStudySubject = (): StudySubject => ({
   priority: null,
   weeklyHours: null,
   learningPeriod: null,
-  rolePerformance: null,
-  sortOrder: 0
+  rolePerformance: null
 });
 
 // Zod 검증 함수 re-export

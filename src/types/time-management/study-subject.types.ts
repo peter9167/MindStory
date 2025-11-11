@@ -19,7 +19,6 @@ export interface StudySubject {
   weeklyHours: number | null; // 분 단위
   learningPeriod: LearningPeriod | null;
   rolePerformance: string | null;
-  sortOrder?: number; // 드래그 앤 드롭 순서
 }
 
 // Prisma DB 타입 (백엔드 API에서 필요시 사용)

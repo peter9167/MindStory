@@ -28,6 +28,35 @@ async function main() {
     console.log(JSON.stringify(session, null, 2));
     console.log('\n');
 
+    // 세션 완료 상태 확인
+    const sessionDetails = await prisma.timeManagementSession.findUnique({
+      where: { id: session.id },
+      select: {
+        currentStep: true,
+        isCompleted: true,
+        timeManagementCompleted: true,
+        projectPlanningCompleted: true,
+        fixedScheduleCompleted: true,
+        selfObservationCompleted: true,
+        strategicSubjectsCompleted: true,
+        learningRoadmapCompleted: true,
+        monthlyPlanningCompleted: true
+      }
+    });
+
+    console.log('📋 세션 완료 상태:');
+    console.log(`현재 단계: ${sessionDetails.currentStep}`);
+    console.log(`전체 완료: ${sessionDetails.isCompleted ? '✅' : '❌'}`);
+    console.log(`\n섹션별 완료 상태:`);
+    console.log(`  1. 시간관리 (개인 학습자의 공부 현황): ${sessionDetails.timeManagementCompleted ? '✅ 완료' : '❌ 미완료'}`);
+    console.log(`  2. 프로젝트 계획: ${sessionDetails.projectPlanningCompleted ? '✅ 완료' : '❌ 미완료'}`);
+    console.log(`  3. 고정 시간표: ${sessionDetails.fixedScheduleCompleted ? '✅ 완료' : '❌ 미완료'}`);
+    console.log(`  4. 자기관찰: ${sessionDetails.selfObservationCompleted ? '✅ 완료' : '❌ 미완료'}`);
+    console.log(`  5. 전략과목 선정: ${sessionDetails.strategicSubjectsCompleted ? '✅ 완료' : '❌ 미완료'}`);
+    console.log(`  6. 학습로드맵: ${sessionDetails.learningRoadmapCompleted ? '✅ 완료' : '❌ 미완료'}`);
+    console.log(`  7. 월간 계획: ${sessionDetails.monthlyPlanningCompleted ? '✅ 완료' : '❌ 미완료'}`);
+    console.log('\n');
+
     // 2. 해당 세션의 학교 시간표 조회
     const timetables = await prisma.schoolTimetable.findMany({
       where: {
@@ -70,7 +99,7 @@ async function main() {
         sessionId: session.id
       },
       orderBy: {
-        sortOrder: 'asc'
+        createdAt: 'asc'
       }
     });
 
@@ -87,9 +116,8 @@ async function main() {
         console.log(`목적: ${subject.purpose || '(없음)'}`);
         console.log(`우선순위: ${subject.priority || '(없음)'}`);
         console.log(`역할수행: ${subject.rolePerformance || '(없음)'}`);
-        console.log(`주당 학습 시간: ${subject.weeklyHours ? subject.weeklyHours + '시간' : '(없음)'}`);
+        console.log(`주당 학습 시간: ${subject.weeklyHours ? subject.weeklyHours + '분' : '(없음)'}`);
         console.log(`학습 기간: ${subject.learningPeriod || '(없음)'}`);
-        console.log(`정렬 순서: ${subject.sortOrder}`);
         console.log(`생성일: ${subject.createdAt}`);
         console.log(`수정일: ${subject.updatedAt}`);
       });

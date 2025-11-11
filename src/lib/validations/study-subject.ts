@@ -41,8 +41,7 @@ export const studySubjectSchema = z.object({
     z.null()
   ]).refine(val => val !== null && val !== undefined && val.trim() !== '', {
     message: '역할 수행이 선택되지 않았습니다'
-  }),
-  sortOrder: z.number().optional()
+  })
 });
 
 /**

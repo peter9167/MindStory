@@ -71,32 +71,32 @@ export default function StudyStatusTable({
 
       {/* 데스크톱 테이블 뷰 */}
       <div className="hidden lg:block">
-        <div className="border border-gray-200 rounded-md overflow-hidden">
+        <div className="border border-gray-300 rounded-md overflow-hidden">
             <Table className="border-collapse">
               <TableHeader>
-                <TableRow className="bg-[#3d7a5e] border-b border-gray-50">
-                  <TableHead className="text-center px-2 py-3.5 text-white rounded-tl-md">
+                <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
+                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300 rounded-tl-md">
                     과목 <span className="text-yellow-400">*</span>
                   </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white">
+                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
                     교재명 <span className="text-yellow-400">*</span>
                   </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white">
+                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
                     출판사
                   </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white">
+                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
                     목적 <span className="text-yellow-400">*</span>
                   </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white">
+                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
                     우선순위 <span className="text-yellow-400">*</span>
                   </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white">
+                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
                     주간 평균시간 <span className="text-yellow-400">*</span>
                   </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white">
+                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
                     역할 수행 <span className="text-yellow-400">*</span>
                   </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white">
+                  <TableHead className={`text-center px-2 py-3.5 text-white ${isEditMode ? 'border-r border-gray-300' : ''}`}>
                     학습기간 <span className="text-yellow-400">*</span>
                   </TableHead>
                   {isEditMode && (
@@ -109,7 +109,7 @@ export default function StudyStatusTable({
               <TableBody>
                   {data.map((item) => {
                     return (
-                      <TableRow key={item.id} className="hover:bg-primary-50/30">
+                      <TableRow key={item.id} className="hover:bg-primary-50/30 border-b border-gray-300">
                     {/* 과목 */}
                     <TableCell className="text-center px-2 bg-white">
                       {isEditMode ? (
@@ -222,11 +222,11 @@ export default function StudyStatusTable({
                         <RolePerformanceSelect
                           value={item.rolePerformance || ''}
                           onChange={(value) => handleEditChange(item.id, 'rolePerformance', value)}
-                          className="min-w-[90px]"
+                          className="w-[120px]"
                           placeholder="역할 수행"
                         />
                       ) : (
-                        <div className="text-sm text-gray-800 py-4">
+                        <div className="text-sm text-gray-800 py-4 truncate" title={item.rolePerformance || '-'}>
                           {item.rolePerformance || '-'}
                         </div>
                       )}
@@ -452,7 +452,7 @@ export default function StudyStatusTable({
                       placeholder="역할 수행"
                     />
                   ) : (
-                    <div className="text-sm text-gray-800">
+                    <div className="text-sm text-gray-800 truncate" title={item.rolePerformance || '-'}>
                       {item.rolePerformance || '-'}
                     </div>
                   )}

@@ -322,64 +322,78 @@
 #### 표준 색상 정의
 
 **1. Header (테이블 헤더)**
-- 배경: `bg-primary-100` (진한 민트)
+- 배경: `bg-[#3d7a5e]` (진한 녹색/틸)
 - 높이: `py-3.5`
-- 테두리: `border-gray-200` (회색)
-- 텍스트: `text-gray-800` (약간 연한 검정색)
-- 헤더 아래 구분선: `border-b border-gray-50` (선택사항)
+- 테두리: `border-gray-300` (회색)
+- 텍스트: `text-white` (흰색)
+- 헤더 셀 사이 세로 border: `border-r border-gray-300` (마지막 셀 제외)
 
 **2. Border (테두리)**
-- 모든 테두리: `border-gray-200` (회색)
+- 모든 테두리: `border-gray-300` (회색)
 
 **3. Cell (데이터 셀)**
 - 배경: `bg-white` (흰색)
 - 텍스트: `text-gray-800` (약간 연한 검정색)
 - View mode 높이: `py-4`
 - Edit mode: 컴포넌트 기본 padding 사용
+- **세로 border**: 기본적으로 없음 (표준)
+  - ✅ **표준 (과목별 학습 현황)**: Body 셀에 세로 border 없음 - 깔끔한 느낌
+  - ⚠️ **예외 (학교 시간표)**: Body 셀에도 세로 border 있음 (`border-l border-r`) - 그리드 형태
 
 **4. Row (행)**
 - Hover: `hover:bg-primary-50/30` (연한 민트 투명)
 
 **5. Row Header (행 헤더)** - 학교 시간표 전용
-- 배경: `bg-primary-50` (연한 민트)
+- 배경: `bg-white` (흰색)
 - 높이: `py-3`
 - 텍스트: `text-gray-800`
 
 #### 적용 예시
 
 ```tsx
-// SchoolTimetableSection (행 헤더 있음)
-<div className="border border-gray-200 rounded-md">
+// ⚠️ 예외 케이스: SchoolTimetableSection (Body 셀에도 세로 border 있음)
+<div className="border-r border-l border-t border-gray-300 rounded-md">
   <table className="border-collapse">
     <thead>
-      <tr className="bg-primary-100">
-        <th className="border-b border-r border-gray-200 py-3.5 px-3 text-gray-800">교시</th>
-        <th className="border-b border-r border-gray-200 py-3.5 px-3 text-gray-800">월요일</th>
+      <tr className="bg-[#3d7a5e]">
+        <th className="border-b border-r border-gray-300 py-3.5 px-3 text-center text-sm font-semibold text-white">교시</th>
+        <th className="border-b border-r border-gray-300 py-3.5 px-3 text-center text-sm font-semibold text-white">월요일</th>
+        <th className="border-b border-gray-300 py-3.5 px-3 text-center text-sm font-semibold text-white">화요일</th>
       </tr>
     </thead>
     <tbody>
       <tr className="hover:bg-primary-50/30">
-        <td className="border-b border-r border-gray-200 py-3 px-3 bg-primary-50 text-gray-800">1</td>
-        <td className="border-b border-r border-gray-200 bg-white">
-          <div className="py-4 px-4 text-gray-800">국어</div>
+        <td className="border-b border-r border-gray-300 py-3 px-3 text-center text-sm font-medium text-gray-800 bg-white">1</td>
+        {/* 예외: Body 셀에도 border-l border-r 있음 (그리드 형태) */}
+        <td className="border-b border-l border-r border-gray-300 bg-white">
+          <div className="py-4 px-4 text-sm text-gray-800 text-center">국어</div>
+        </td>
+        <td className="border-b border-r border-gray-300 bg-white">
+          <div className="py-4 px-4 text-sm text-gray-800 text-center">수학</div>
         </td>
       </tr>
     </tbody>
   </table>
 </div>
 
-// StudyStatusTable (shadcn Table 컴포넌트 사용)
-<div className="border border-gray-200 rounded-md">
+// ✅ 표준: StudyStatusTable (Body 셀에는 세로 border 없음)
+<div className="border border-gray-300 rounded-md">
   <Table className="border-collapse">
     <TableHeader>
-      <TableRow className="bg-primary-100 border-b border-gray-50">
-        <TableHead className="text-center px-2 py-3.5 text-gray-800">과목</TableHead>
+      <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
+        {/* Header에만 세로 border */}
+        <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">과목</TableHead>
+        <TableHead className="text-center px-2 py-3.5 text-white">교재명</TableHead>
       </TableRow>
     </TableHeader>
     <TableBody>
-      <TableRow className="hover:bg-primary-50/30">
+      <TableRow className="hover:bg-primary-50/30 border-b border-gray-300">
+        {/* Body에는 세로 border 없음 (표준) */}
         <TableCell className="text-center px-2 bg-white">
-          <div className="text-gray-800 py-4">{item.subject}</div>
+          <div className="text-sm text-gray-800 py-4">{item.subject}</div>
+        </TableCell>
+        <TableCell className="text-center px-2 bg-white">
+          <div className="text-sm text-gray-800 py-4">{item.textbookName}</div>
         </TableCell>
       </TableRow>
     </TableBody>
@@ -397,10 +411,12 @@
 ```
 
 **핵심 원칙:**
-- Header는 항상 `bg-primary-100` (진한 민트)
-- Data cell은 항상 `bg-white`
-- Border는 모두 `border-gray-200`
-- Text는 모두 `text-gray-800`
+- Header는 항상 `bg-[#3d7a5e]` (진한 녹색/틸) + `text-white` (흰색 텍스트)
+- Header 셀 사이: `border-r border-gray-300` (마지막 셀 제외)
+- Data cell은 항상 `bg-white` + `text-gray-800`
+- **Body 셀 세로 border**: 기본적으로 없음 (표준 = 과목별 학습 현황)
+  - 예외: 학교 시간표만 Body에도 세로 border 사용 (그리드 형태)
+- Border는 모두 `border-gray-300`
 - Hover는 `hover:bg-primary-50/30` (연한 민트 투명)
 
 ---
@@ -1283,4 +1299,4 @@ className="
 ---
 
 **작성일**: 2025-10-17
-**최종 수정일**: 2025-11-10 (v8 - 컴포넌트 표준 스타일 및 테이블 색상 표준화)
+**최종 수정일**: 2025-11-11 (v9 - 테이블 헤더 디자인 업데이트: 진한 녹색 배경 + 흰색 텍스트)

@@ -106,7 +106,6 @@ model StudySubject {
   updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   weeklyHours     Int?                   @map("weekly_hours")
   learningPeriod  String?                @map("learning_period") @db.VarChar(20)
-  sortOrder       Int                    @default(0) @map("sort_order")
   publisher       String?                @db.VarChar(100)
   textbookName    String                 @map("textbook_name") @db.VarChar(200)
   session         TimeManagementSession? @relation(fields: [sessionId], references: [id])
@@ -115,7 +114,6 @@ model StudySubject {
   @@index([userId])
   @@index([sessionId])
   @@index([userId, sessionId])
-  @@index([userId, sessionId, sortOrder])
   @@map("study_subjects")
 }
 

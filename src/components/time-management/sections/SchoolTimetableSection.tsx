@@ -231,7 +231,7 @@ export function SchoolTimetableSection({
       )}
 
       {/* 데스크톱: 테이블 */}
-      <div className="hidden md:block border-r border-l border-t border-gray-200 rounded-md overflow-hidden">
+      <div className="hidden md:block border-r border-l border-t border-gray-300 rounded-md overflow-hidden">
         <table className="w-full border-collapse table-fixed">
           <colgroup>
             <col className="w-[60px]" />
@@ -241,13 +241,13 @@ export function SchoolTimetableSection({
           </colgroup>
           <thead>
             <tr className="bg-[#3d7a5e]">
-              <th className="border-b border-r border-gray-200 py-3.5 px-3 text-center text-sm font-semibold text-white">
+              <th className="border-b border-r border-gray-300 py-3.5 px-3 text-center text-sm font-semibold text-white">
                 교시
               </th>
-              {DAYS_OF_WEEK.map((day) => (
+              {DAYS_OF_WEEK.map((day, dayIndex) => (
                 <th
                   key={day}
-                  className="border-b border-r last:border-r-0 border-gray-200 py-3.5 px-3 text-center text-sm font-semibold text-white"
+                  className={`border-b ${dayIndex < DAYS_OF_WEEK.length - 1 ? 'border-r' : ''} border-gray-300 py-3.5 px-3 text-center text-sm font-semibold text-white`}
                 >
                   {DAY_LABELS[day]}요일
                 </th>
@@ -259,15 +259,16 @@ export function SchoolTimetableSection({
               const isLastRow = index === timetable.periodsPerDay - 1;
               return (
                 <tr key={index} className="hover:bg-primary-50/30">
-                  <td className={`border-b border-r border-gray-200 py-3 px-3 text-center text-sm font-medium text-gray-800 bg-white ${isLastRow ? 'rounded-bl-md' : ''}`}>
+                  <td className={`border-b border-gray-300 py-3 px-3 text-center text-sm font-medium text-gray-800 bg-white ${isLastRow ? 'rounded-bl-md' : ''}`}>
                     {index + 1}
                   </td>
                   {DAYS_OF_WEEK.map((day, dayIndex) => {
                     const isLastColumn = dayIndex === DAYS_OF_WEEK.length - 1;
+                    const isFirstColumn = dayIndex === 0;
                     return (
                       <td
                         key={day}
-                        className={`border-b border-r last:border-r-0 border-gray-200 bg-white ${isLastRow && isLastColumn ? 'rounded-br-md' : ''}`}
+                        className={`border-b ${isFirstColumn ? 'border-l' : ''} ${!isLastColumn ? 'border-r' : ''} border-gray-300 bg-white ${isLastRow && isLastColumn ? 'rounded-br-md' : ''}`}
                       >
                         {isEditMode ? (
                           <SubjectSelect
