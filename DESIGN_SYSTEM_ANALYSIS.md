@@ -40,17 +40,17 @@
 
 ## 🎨 확정된 색상 규칙
 
-### Primary (민트 그린) - 기본/긍정적 액션
+### Primary (민트 그린) - 기본/긍정적 작업
 - **용도**: 추가, 생성, 계속하기, 진입 등
 - **색상**: `--color-primary-600` (#16a34a)
 - **적용**: default variant
 
-### Secondary (레드) - 중요/완료 액션
+### Secondary (레드) - 중요/완료 작업
 - **용도**: 저장, 확인, 완료, 제출 등
 - **색상**: `--color-secondary-600` (#ae2620)
 - **적용**: `bg-secondary-600 hover:bg-secondary-700`
 
-### Destructive (강한 레드) - 파괴적 액션
+### Destructive (강한 레드) - 파괴적 작업
 - **용도**: 삭제
 - **색상**: destructive color
 - **적용**: variant="destructive"
@@ -60,8 +60,8 @@
 - **스타일**: border + bg-background
 - **적용**: variant="outline"
 
-### Ghost (투명) - 보조 액션
-- **용도**: 네비게이션, 서브 액션
+### Ghost (투명) - 보조 작업
+- **용도**: 네비게이션, 서브 작업
 - **스타일**: 투명 배경 + hover 효과
 - **적용**: variant="ghost"
 
@@ -148,9 +148,9 @@
 
 ## 📌 참고사항
 
-- **primary-600** (#16a34a): 민트 그린, 기본 액션
-- **secondary-600** (#ae2620): 레드, 중요 액션
+- **primary-600** (#16a34a): 민트 그린, 기본 작업
+- **secondary-600** (#ae2620): 레드, 중요 작업
 - **primary-50** (#f0fdf7): 부드러운 민트 배경 (모달)
-- **destructive**: 파괴적 액션 (삭제 등)
+- **destructive**: 파괴적 작업 (삭제 등)
 
 이 규칙은 전체 프로젝트의 UI 일관성을 위해 엄격히 준수되어야 합니다.

@@ -6,7 +6,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Clock } from 'lucide-react';
 import * as React from 'react';
@@ -58,7 +57,7 @@ export function TimePicker({
         <Button
           variant="outline"
           className={cn(
-            'justify-center text-center font-normal text-sm h-9 w-[90px]',
+            'justify-center text-center font-normal text-sm h-9',
             'border-gray-700',
             'focus-visible:ring-0',
             !value && 'text-gray-500 text-xs',
@@ -69,19 +68,26 @@ export function TimePicker({
           {displayValue}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[130px] p-0" align="center">
-        <div className="flex w-full">
+      <PopoverContent
+        className="p-0 overflow-hidden"
+        align="center"
+        style={{ width: 'var(--radix-popover-trigger-width)' }}
+      >
+        <div className="flex w-full max-h-[320px]">
           {/* 시간 선택 */}
           <div className="flex flex-col w-1/2 border-r">
-            <div className="px-2 py-1 text-xs font-semibold border-b text-center">시</div>
-            <ScrollArea className="h-[280px] ">
-              <div className="p-0.5">
+            <div className="px-2 py-1 text-sm font-semibold border-b text-center bg-gray-50">시</div>
+            <div
+              className="overflow-y-auto max-h-[280px] hide-scrollbar"
+              onWheel={(e) => e.stopPropagation()}
+            >
+              <div className="p-1">
                 {hourOptions.map((hour) => (
                   <button
                     key={hour}
                     onClick={() => handleHourSelect(hour)}
                     className={cn(
-                      'w-full px-2 py-1 text-xs rounded-sm text-center transition-colors duration-150',
+                      'w-full px-2 py-1 text-sm rounded-sm text-center transition-colors duration-150',
                       'hover:bg-primary-100',
                       hours === hour && 'bg-primary text-primary-foreground hover:bg-primary'
                     )}
@@ -90,20 +96,23 @@ export function TimePicker({
                   </button>
                 ))}
               </div>
-            </ScrollArea>
+            </div>
           </div>
 
           {/* 분 선택 */}
           <div className="flex flex-col w-1/2">
-            <div className="px-2 py-1 text-xs font-semibold border-b text-center">분</div>
-            <ScrollArea className="h-[280px]">
-              <div className="p-0.5">
+            <div className="px-2 py-1 text-sm font-semibold border-b text-center bg-gray-50">분</div>
+            <div
+              className="overflow-y-auto max-h-[280px] hide-scrollbar"
+              onWheel={(e) => e.stopPropagation()}
+            >
+              <div className="p-1">
                 {minuteOptions.map((minute) => (
                   <button
                     key={minute}
                     onClick={() => handleMinuteSelect(minute)}
                     className={cn(
-                      'w-full px-2 py-1 text-xs rounded-sm text-center transition-colors duration-150',
+                      'w-full px-2 py-1 text-sm rounded-sm text-center transition-colors duration-150',
                       'hover:bg-primary-100',
                       minutes === minute && 'bg-primary text-primary-foreground hover:bg-primary'
                     )}
@@ -112,7 +121,7 @@ export function TimePicker({
                   </button>
                 ))}
               </div>
-            </ScrollArea>
+            </div>
           </div>
         </div>
       </PopoverContent>

@@ -28,10 +28,12 @@ import ProjectGoalTable from '../../project-planning/ProjectGoalTable';
 import StudyPlanTable from '../../project-planning/StudyPlanTable';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { AITutorGuide } from '../AITutorGuide';
+import type { TimeManagementSessionData } from '@/lib/api/sessions';
 
 interface ProjectPlanningSectionProps {
   isEditMode: boolean;
   sessionId: string;
+  sessionData: TimeManagementSessionData | null;
   isCompleted?: boolean;
   onHandlerReady?: (handler: any) => void;
 }
@@ -39,6 +41,7 @@ interface ProjectPlanningSectionProps {
 export default function ProjectPlanningSection({
   isEditMode,
   sessionId,
+  sessionData,
   isCompleted = false,
   onHandlerReady
 }: ProjectPlanningSectionProps) {
@@ -242,7 +245,17 @@ export default function ProjectPlanningSection({
             <div className="flex items-center gap-2">
               {isEditMode && (
                 <Button
-                  onClick={() => otherPlanHandler.addItem()}
+                  onClick={() => {
+                    // 세션 기간이 있으면 자동으로 채우기
+                    if (sessionData?.startDate && sessionData?.endDate) {
+                      otherPlanHandler.addItem({
+                        expectedPeriodStartDate: new Date(sessionData.startDate),
+                        expectedPeriodEndDate: new Date(sessionData.endDate)
+                      });
+                    } else {
+                      otherPlanHandler.addItem();
+                    }
+                  }}
                   className="flex items-center space-x-2"
                   size="sm"
                 >
@@ -265,6 +278,7 @@ export default function ProjectPlanningSection({
               isEditMode={isEditMode}
               onUpdate={otherPlanHandler.updateItem}
               onDelete={otherPlanHandler.deleteItem}
+              sessionData={sessionData}
             />
           )}
         </CardContent>

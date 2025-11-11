@@ -47,6 +47,14 @@ interface DateRangePickerProps {
    * 추가 CSS 클래스
    */
   className?: string;
+  /**
+   * 세션 기간 강조 시작일 (노란색 배경)
+   */
+  highlightStartDate?: Date | null;
+  /**
+   * 세션 기간 강조 종료일 (노란색 배경)
+   */
+  highlightEndDate?: Date | null;
 }
 
 /**
@@ -67,7 +75,9 @@ export default function DateRangePicker({
   onDateChange,
   placeholder = "날짜 범위 선택",
   disabled = false,
-  className
+  className,
+  highlightStartDate,
+  highlightEndDate
 }: DateRangePickerProps) {
   const [internalStartDate, setInternalStartDate] = React.useState<Date | undefined>();
   const [internalEndDate, setInternalEndDate] = React.useState<Date | undefined>();
@@ -89,6 +99,24 @@ export default function DateRangePicker({
     date.setHours(0, 0, 0, 0);
     return date;
   }, []);
+
+  // 세션 기간 날짜 배열 생성 (노란색 강조용)
+  const sessionPeriodDates = React.useMemo(() => {
+    if (!highlightStartDate || !highlightEndDate) return [];
+
+    const dates: Date[] = [];
+    const start = new Date(highlightStartDate);
+    const end = new Date(highlightEndDate);
+    start.setHours(0, 0, 0, 0);
+    end.setHours(0, 0, 0, 0);
+
+    // 시작일부터 종료일까지 모든 날짜 생성
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      dates.push(new Date(d));
+    }
+
+    return dates;
+  }, [highlightStartDate, highlightEndDate]);
 
   // value prop에서 날짜 범위 파싱 (문자열 모드)
   React.useEffect(() => {
@@ -135,7 +163,7 @@ export default function DateRangePicker({
     setIsStartOpen(false);
 
     if (isControlled) {
-      // Controlled 모드: onDateChange 호출
+      // Controlled 모드: onDateChange 호출 (즉시)
       if (onDateChange) {
         onDateChange(newDate || null, endDate || null);
       }
@@ -158,7 +186,7 @@ export default function DateRangePicker({
     setIsEndOpen(false);
 
     if (isControlled) {
-      // Controlled 모드: onDateChange 호출
+      // Controlled 모드: onDateChange 호출 (즉시)
       if (onDateChange) {
         onDateChange(startDate || null, newDate || null);
       }
@@ -210,6 +238,12 @@ export default function DateRangePicker({
                 normalizedDate.setHours(0, 0, 0, 0);
                 return normalizedDate < today;
               }}
+              modifiers={{
+                sessionPeriod: sessionPeriodDates
+              }}
+              modifiersClassNames={{
+                sessionPeriod: 'bg-yellow-50 hover:bg-yellow-100'
+              }}
             />
           </PopoverContent>
         </Popover>
@@ -252,6 +286,12 @@ export default function DateRangePicker({
                   return normalizedDate < normalizedStart;
                 }
                 return normalizedDate < today;
+              }}
+              modifiers={{
+                sessionPeriod: sessionPeriodDates
+              }}
+              modifiersClassNames={{
+                sessionPeriod: 'bg-yellow-50 hover:bg-yellow-100'
               }}
             />
           </PopoverContent>

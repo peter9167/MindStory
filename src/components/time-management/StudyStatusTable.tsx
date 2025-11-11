@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { DebouncedInput, DebouncedTextarea } from '@/components/ui/debounced-input';
 import { Label } from '@/components/ui/label';
+import { RolePerformanceSelect } from '@/components/ui/role-performance-select';
 import {
   Select,
   SelectContent,
@@ -11,7 +12,6 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import { SubjectSelect } from '@/components/ui/subject-select';
-import { RolePerformanceSelect } from '@/components/ui/role-performance-select';
 import {
   Table,
   TableBody,
@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/table';
 import { TimePicker } from '@/components/ui/time-picker';
 import type { StudySubject } from '@/types/time-management';
-import { Trash2, ArrowUp } from 'lucide-react';
+import { ArrowUp, Trash2 } from 'lucide-react';
 
 /**
  * StudyStatusTable 컴포넌트 Props
@@ -72,44 +72,44 @@ export default function StudyStatusTable({
       {/* 데스크톱 테이블 뷰 */}
       <div className="hidden lg:block">
         <div className="border border-gray-300 rounded-md overflow-hidden">
-            <Table className="border-collapse">
-              <TableHeader>
-                <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
-                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300 rounded-tl-md">
-                    과목 <span className="text-yellow-400">*</span>
+          <Table className="border-collapse">
+            <TableHeader>
+              <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
+                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300 rounded-tl-md">
+                  과목 <span className="text-yellow-400">*</span>
+                </TableHead>
+                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
+                  교재명 <span className="text-yellow-400">*</span>
+                </TableHead>
+                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
+                  출판사
+                </TableHead>
+                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
+                  목적 <span className="text-yellow-400">*</span>
+                </TableHead>
+                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
+                  우선순위 <span className="text-yellow-400">*</span>
+                </TableHead>
+                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
+                  주간 평균시간 <span className="text-yellow-400">*</span>
+                </TableHead>
+                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
+                  역할 수행 <span className="text-yellow-400">*</span>
+                </TableHead>
+                <TableHead className={`text-center px-2 py-3.5 text-white ${isEditMode ? 'border-r border-gray-300' : ''}`}>
+                  학습기간 <span className="text-yellow-400">*</span>
+                </TableHead>
+                {isEditMode && (
+                  <TableHead className="text-center min-w-[80px] px-2 py-3.5 text-white rounded-tr-md">
+                    작업
                   </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
-                    교재명 <span className="text-yellow-400">*</span>
-                  </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
-                    출판사
-                  </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
-                    목적 <span className="text-yellow-400">*</span>
-                  </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
-                    우선순위 <span className="text-yellow-400">*</span>
-                  </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
-                    주간 평균시간 <span className="text-yellow-400">*</span>
-                  </TableHead>
-                  <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
-                    역할 수행 <span className="text-yellow-400">*</span>
-                  </TableHead>
-                  <TableHead className={`text-center px-2 py-3.5 text-white ${isEditMode ? 'border-r border-gray-300' : ''}`}>
-                    학습기간 <span className="text-yellow-400">*</span>
-                  </TableHead>
-                  {isEditMode && (
-                    <TableHead className="text-center min-w-[80px] px-2 py-3.5 text-white rounded-tr-md">
-                      액션
-                    </TableHead>
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                  {data.map((item) => {
-                    return (
-                      <TableRow key={item.id} className="hover:bg-primary-50/30 border-b border-gray-300">
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.map((item) => {
+                return (
+                  <TableRow key={item.id} className="hover:bg-primary-50/30 border-b border-gray-300">
                     {/* 과목 */}
                     <TableCell className="text-center px-2 bg-white">
                       {isEditMode ? (
@@ -277,7 +277,7 @@ export default function StudyStatusTable({
                       )}
                     </TableCell>
 
-                    {/* 액션 버튼들 (편집 모드에서만 표시) */}
+                    {/* 작업 버튼들 (편집 모드에서만 표시) */}
                     {isEditMode && (
                       <TableCell className="text-center px-2 bg-white">
                         <div className="flex justify-center">
@@ -295,8 +295,8 @@ export default function StudyStatusTable({
                   </TableRow>
                 );
               })}
-              </TableBody>
-            </Table>
+            </TableBody>
+          </Table>
 
           {/* 데이터가 없을 때 표시할 메시지 */}
           {data.length === 0 && (

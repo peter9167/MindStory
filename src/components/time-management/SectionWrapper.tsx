@@ -24,6 +24,7 @@ interface SectionWrapperProps {
   section: SectionStatus;
   isEditMode: boolean;
   onToggleEditMode: () => void;
+  onToggleSection?: () => void; // 헤더 클릭 시 섹션 펼침/접힘 (선택사항)
   onComplete: (data?: any) => void;
   autoSaveStatus?: {
     isSaving: boolean;
@@ -45,6 +46,7 @@ export default function SectionWrapper({
   section,
   isEditMode,
   onToggleEditMode,
+  onToggleSection,
   onComplete,
   autoSaveStatus,
   completionTip,
@@ -75,8 +77,12 @@ export default function SectionWrapper({
   const handleToggleExpand = () => {
     // 비활성화되거나 잠긴 섹션은 펼칠 수 없음
     if (!section.isLocked && !isDisabled) {
+      // 외부에서 섹션 토글 함수를 제공한 경우 (SessionBasedTimeManagement)
+      if (onToggleSection) {
+        onToggleSection();
+      }
       // 외부 제어인 경우 onToggleEditMode 호출, 내부 제어인 경우 상태 변경
-      if (externalIsExpanded !== undefined) {
+      else if (externalIsExpanded !== undefined) {
         onToggleEditMode();
       } else {
         setInternalIsExpanded(!internalIsExpanded);

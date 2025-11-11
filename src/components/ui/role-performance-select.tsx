@@ -53,7 +53,7 @@ export function RolePerformanceSelect({
       // "직접입력" 선택 시 Input 모드로 전환
       setMode('input');
       setLocalValue('');
-      onChange(''); // 빈 값으로 초기화
+      // onChange 호출하지 않음 - 사용자가 직접 입력할 때 호출됨
     } else {
       // 정의된 역할 선택
       onChange(selectedValue);

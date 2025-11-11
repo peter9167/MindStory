@@ -20,8 +20,8 @@ interface MultiDateSelectorProps {
   onDatesChange: (dates: string[]) => void;
   placeholder?: string;
   className?: string;
-  highlightStartDate?: string; // YYYY-MM-DD 형식 (세션 시작일)
-  highlightEndDate?: string;   // YYYY-MM-DD 형식 (세션 종료일)
+  highlightStartDate?: Date | null; // 세션 시작일
+  highlightEndDate?: Date | null;   // 세션 종료일
 }
 
 export function MultiDateSelector({
@@ -41,6 +41,8 @@ export function MultiDateSelector({
     const dates: Date[] = [];
     const start = new Date(highlightStartDate);
     const end = new Date(highlightEndDate);
+    start.setHours(0, 0, 0, 0);
+    end.setHours(0, 0, 0, 0);
 
     // 시작일부터 종료일까지 모든 날짜 생성
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
@@ -105,7 +107,7 @@ export function MultiDateSelector({
                 sessionPeriod: sessionPeriodDates
               }}
               modifiersClassNames={{
-                sessionPeriod: 'bg-yellow-50 border border-yellow-300 hover:bg-yellow-100'
+                sessionPeriod: 'bg-yellow-50 hover:bg-yellow-100'
               }}
             />
           </div>

@@ -756,3 +756,13 @@ input[type="number"] {
 .animate-fadeInSlide {
   animation: fadeInSlide 0.4s ease-out;
 }
+
+/* 스크롤바 숨김 유틸리티 */
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;  /* Chrome, Safari, Opera */
+}

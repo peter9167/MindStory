@@ -75,7 +75,7 @@
 ```
 
 #### 2. 저장/확인/완료 버튼 → Secondary (레드)
-**용도**: 데이터 저장, 확인, 섹션 완료, 제출, 삭제 등 중요한 액션
+**용도**: 데이터 저장, 확인, 섹션 완료, 제출, 삭제 등 중요한 작업
 **스타일**: `className="bg-secondary-600 hover:bg-secondary-700"`
 **예시**:
 ```tsx
@@ -96,7 +96,7 @@
 ```
 
 #### 3. 삭제 버튼 → Secondary (레드)
-**용도**: 항목 삭제, 세션 삭제 등 파괴적 액션
+**용도**: 항목 삭제, 세션 삭제 등 파괴적 작업
 **스타일**: `className="bg-secondary-600 hover:bg-secondary-700"`
 **예시**:
 ```tsx
@@ -127,7 +127,7 @@
 ```
 
 #### 5. 네비게이션/보조 버튼 → Ghost
-**용도**: 섹션 네비게이션, 서브 액션 등
+**용도**: 섹션 네비게이션, 서브 작업 등
 **스타일**: `variant="ghost"`
 **예시**:
 ```tsx
@@ -257,20 +257,21 @@
 - 깔끔한 UI를 위해 기본 ring 제거
 
 **4. Border**
-- 현재 border 색상 유지 (`border-input` 또는 컴포넌트별 설정)
+- 모든 폼 컴포넌트: `border-gray-700` (진한 회색)
+- Input, Textarea, Select 모두 동일한 border 색상 사용
 
 #### 적용된 컴포넌트
 
 **기본 입력 컴포넌트:**
 ```tsx
 // Input
-<Input className="text-center placeholder:text-gray-500 focus-visible:ring-0" />
+<Input className="border-gray-700 text-center placeholder:text-gray-500 focus-visible:ring-0" />
 
 // Textarea
-<Textarea className="text-center placeholder:text-gray-500 focus-visible:ring-0" />
+<Textarea className="border-gray-700 text-center placeholder:text-gray-500 focus-visible:ring-0" />
 
 // Select
-<SelectTrigger className="justify-center text-center data-[placeholder]:text-gray-500 focus-visible:ring-0">
+<SelectTrigger className="border-gray-700 justify-center text-center data-[placeholder]:text-gray-500 focus-visible:ring-0">
   <SelectValue placeholder="선택하세요" />
 </SelectTrigger>
 ```
@@ -1287,6 +1288,245 @@ className="
 "
 ```
 
+**⚠️ 중요**: DateRangePicker는 debounce를 적용하지 않습니다. 날짜 선택 시 즉시 onChange가 호출되어야 UI가 즉각 업데이트됩니다.
+
+---
+
+### Auto-save 날짜 필드 처리 (ISO 형식 지원)
+
+DateRangePicker나 다른 날짜 컴포넌트에서 Date 객체를 JSON으로 전송할 때 발생하는 ISO 형식 처리 방법입니다.
+
+#### 문제
+- 프론트엔드에서 `Date` 객체를 JSON으로 전송 → ISO 8601 형식(`2025-11-15T00:00:00.000Z`)
+- 서버의 `parseDateString()`은 `YYYY-MM-DD` 형식만 처리
+- ISO 형식 파싱 시 오류 발생 → 날짜 저장 실패
+
+**해결 방법**:
+
+```typescript
+// API 라우트에서 날짜 파싱 헬퍼 (YYYY-MM-DD 및 ISO 형식 모두 지원)
+const safeParseDateOrNull = (dateStr: any): Date | null => {
+  if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
+    return null;
+  }
+  try {
+    // ISO 형식 (YYYY-MM-DDTHH:mm:ss.sssZ)인 경우 Date로 변환 후 YYYY-MM-DD 추출
+    if (dateStr.includes('T')) {
+      const isoDate = new Date(dateStr);
+      if (isNaN(isoDate.getTime())) return null;
+
+      // ISO Date를 YYYY-MM-DD 문자열로 변환 후 parseDateString 사용
+      const year = isoDate.getUTCFullYear();
+      const month = String(isoDate.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(isoDate.getUTCDate()).padStart(2, '0');
+      const dateOnly = `${year}-${month}-${day}`;
+
+      return parseDateString(dateOnly);
+    }
+
+    // YYYY-MM-DD 형식은 기존 로직 사용
+    const parsed = parseDateString(dateStr);
+    return isNaN(parsed.getTime()) ? null : parsed;
+  } catch {
+    return null;
+  }
+};
+
+// Upsert 시 사용
+await tx.otherPlan.upsert({
+  where: { id: item.id },
+  update: {
+    expectedPeriodStartDate: safeParseDateOrNull(item.expectedPeriodStartDate),
+    expectedPeriodEndDate: safeParseDateOrNull(item.expectedPeriodEndDate)
+  },
+  create: {
+    id: item.id,
+    expectedPeriodStartDate: safeParseDateOrNull(item.expectedPeriodStartDate),
+    expectedPeriodEndDate: safeParseDateOrNull(item.expectedPeriodEndDate)
+  }
+});
+```
+
+**적용 위치**:
+- `/api/time-management/other-plans/route.ts` ✅
+- 날짜 필드가 있는 모든 Auto-save API
+
+**핵심 원칙**:
+- 프론트엔드: `Date` 객체를 그대로 JSON.stringify → ISO 형식 자동 변환
+- 서버: ISO 형식과 YYYY-MM-DD 형식 모두 처리
+- 깔끔하고 간단한 해결책
+
+---
+
+### 세션 기간 강조 기능 (날짜 컴포넌트)
+
+모든 날짜 선택 컴포넌트는 세션 기간을 **노란색 배경**으로 강조 표시할 수 있습니다.
+
+#### 지원 컴포넌트
+
+**1. DatePicker** - 단일 날짜 선택
+**2. DateRangePicker** - 기간 선택 (시작일~종료일)
+**3. MultiDateSelector** - 여러 날짜 선택
+
+#### 공통 Props
+
+모든 날짜 컴포넌트는 동일한 인터페이스를 사용합니다:
+
+```tsx
+interface DateComponentProps {
+  // ... 기존 props
+  highlightStartDate?: Date | null;  // 세션 시작일
+  highlightEndDate?: Date | null;    // 세션 종료일
+}
+```
+
+#### 사용 예시
+
+**1. DatePicker (단일 날짜 선택)**
+
+```tsx
+import DatePicker from '@/components/ui/date-picker';
+
+<DatePicker
+  value={selectedDate}
+  onChange={handleDateChange}
+  placeholder="날짜 선택"
+  // 세션 기간 강조
+  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : null}
+  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
+/>
+```
+
+**2. DateRangePicker (기간 선택)**
+
+```tsx
+import DateRangePicker from '@/components/ui/date-range-picker';
+
+<DateRangePicker
+  startDate={startDate}
+  endDate={endDate}
+  onDateChange={(start, end) => {
+    setStartDate(start);
+    setEndDate(end);
+  }}
+  placeholder="기간 선택"
+  // 세션 기간 강조
+  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : null}
+  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
+/>
+```
+
+**3. MultiDateSelector (여러 날짜 선택)**
+
+```tsx
+import { MultiDateSelector } from '@/components/ui/multi-date-selector';
+
+<MultiDateSelector
+  selectedDates={selectedDates}
+  onDatesChange={setSelectedDates}
+  placeholder="날짜 선택"
+  // 세션 기간 강조
+  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : null}
+  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
+/>
+```
+
+#### 스타일 사양
+
+모든 날짜 컴포넌트는 동일한 스타일을 사용합니다:
+
+```css
+/* 세션 기간 내 날짜 */
+.sessionPeriod {
+  background-color: #fefce8;  /* bg-yellow-50 */
+}
+
+.sessionPeriod:hover {
+  background-color: #fef9c3;  /* hover:bg-yellow-100 */
+}
+```
+
+**특징**:
+- **배경색**: 연한 노란색 (`bg-yellow-50`)
+- **Hover**: 약간 진한 노란색 (`hover:bg-yellow-100`)
+- **Border**: 없음 (깔끔한 느낌)
+
+#### 적용 위치
+
+세션 기간 강조는 다음과 같은 곳에서 사용합니다:
+
+**필수 적용**:
+- ✅ 프로젝트 계획 수립 > 그 밖의 계획 > 예상 시기 (DateRangePicker)
+- ✅ 고정 시간표 설정 > 시작일/종료일 (DatePicker)
+- ✅ 학습 로드맵 > 학습 날짜 (MultiDateSelector)
+
+**선택적 적용**:
+- 세션 기간 내에서 날짜를 선택해야 하는 모든 곳
+- 사용자에게 세션 기간을 시각적으로 안내하는 것이 도움이 되는 곳
+
+#### 구현 원리
+
+1. **날짜 배열 생성**: 시작일~종료일 사이의 모든 날짜를 생성
+2. **시간 정규화**: `setHours(0, 0, 0, 0)`로 시간 정보 제거
+3. **Calendar modifier**: react-day-picker의 `modifiers` 기능 사용
+4. **스타일 적용**: `modifiersClassNames`로 커스텀 스타일 적용
+
+```tsx
+// 내부 구현 (참고용)
+const sessionPeriodDates = React.useMemo(() => {
+  if (!highlightStartDate || !highlightEndDate) return [];
+
+  const dates: Date[] = [];
+  const start = new Date(highlightStartDate);
+  const end = new Date(highlightEndDate);
+  start.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+
+  // 시작일부터 종료일까지 모든 날짜 생성
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    dates.push(new Date(d));
+  }
+
+  return dates;
+}, [highlightStartDate, highlightEndDate]);
+
+<Calendar
+  modifiers={{
+    sessionPeriod: sessionPeriodDates
+  }}
+  modifiersClassNames={{
+    sessionPeriod: 'bg-yellow-50 hover:bg-yellow-100'
+  }}
+/>
+```
+
+#### 주의사항
+
+**1. Props 형식**
+- ✅ `Date | null` 형식 사용
+- ❌ `string` 형식 사용 금지
+- 변환 필요 시: `new Date(sessionData.startDate)`
+
+**2. Null 처리**
+- sessionData가 없을 때 `null` 전달
+- props를 전달하지 않으면 강조 없이 일반 달력으로 작동
+
+**3. 시간 정보**
+- 날짜 비교 시 시간 정보는 무시됨
+- `Date` 객체는 자동으로 시간이 정규화됨 (00:00:00)
+
+**4. 성능**
+- 날짜 배열은 `useMemo`로 캐싱되어 효율적
+- 세션 기간이 변경되지 않으면 재계산하지 않음
+
+#### 통일된 UX
+
+모든 날짜 컴포넌트에서 세션 기간 강조를 통일함으로써:
+- ✅ 사용자에게 일관된 시각적 가이드 제공
+- ✅ 세션 기간 내에서 계획을 수립하도록 유도
+- ✅ 직관적이고 명확한 UI/UX
+- ✅ 코드 일관성 및 유지보수성 향상
+
 ---
 
 ## 📚 참고 자료
@@ -1299,4 +1539,4 @@ className="
 ---
 
 **작성일**: 2025-10-17
-**최종 수정일**: 2025-11-11 (v9 - 테이블 헤더 디자인 업데이트: 진한 녹색 배경 + 흰색 텍스트)
+**최종 수정일**: 2025-11-11 (v12 - 모든 날짜 컴포넌트에 세션 기간 강조 기능 추가)

@@ -317,7 +317,7 @@ export default function TimeManagementDashboard() {
 											})}
 										</div>
 
-										{/* 액션 버튼 */}
+										{/* 작업 버튼 */}
 										<div className="flex justify-end pt-2 border-t">
 											<Button
 												onClick={() => router.push(`/time-management/${session.id}`)}

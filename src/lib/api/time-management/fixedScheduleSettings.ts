@@ -8,17 +8,13 @@ import type {
 // 기본 항목 생성 함수
 //===========================================
 export const createDefaultFixedScheduleSettings = (): FixedScheduleSettings => {
-  const today = new Date();
-  const oneWeekLater = new Date(today);
-  oneWeekLater.setDate(today.getDate() + 7);
-
   return {
     id: uuidv4(),
     userId: '',
     sessionId: '',
     name: '',
-    startDate: today,
-    endDate: oneWeekLater,
+    startDate: null,
+    endDate: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     timeSlots: []

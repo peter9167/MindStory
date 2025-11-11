@@ -58,6 +58,14 @@ interface DatePickerProps {
    * 최대 선택 가능 날짜
    */
   maxDate?: Date;
+  /**
+   * 세션 기간 강조 시작일 (노란색 배경)
+   */
+  highlightStartDate?: Date | null;
+  /**
+   * 세션 기간 강조 종료일 (노란색 배경)
+   */
+  highlightEndDate?: Date | null;
 }
 
 /**
@@ -77,11 +85,31 @@ export default function DatePicker({
   className,
   minDate,
   maxDate,
+  highlightStartDate,
+  highlightEndDate,
 }: DatePickerProps) {
   const [isOpen, setIsOpen] = React.useState(false);
 
   // 문자열 날짜를 Date 객체로 변환 (유효한 날짜인지 확인)
   const dateValue = value && isValidDateString(value) ? new Date(value) : undefined;
+
+  // 세션 기간 날짜 배열 생성 (노란색 강조용)
+  const sessionPeriodDates = React.useMemo(() => {
+    if (!highlightStartDate || !highlightEndDate) return [];
+
+    const dates: Date[] = [];
+    const start = new Date(highlightStartDate);
+    const end = new Date(highlightEndDate);
+    start.setHours(0, 0, 0, 0);
+    end.setHours(0, 0, 0, 0);
+
+    // 시작일부터 종료일까지 모든 날짜 생성
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      dates.push(new Date(d));
+    }
+
+    return dates;
+  }, [highlightStartDate, highlightEndDate]);
 
   // minDate가 제공되면 시간 정보 제거하여 날짜만 비교하도록 설정
   let effectiveMinDate: Date | undefined;
@@ -138,6 +166,12 @@ export default function DatePicker({
               if (date > normalizedMaxDate) return true;
             }
             return false;
+          }}
+          modifiers={{
+            sessionPeriod: sessionPeriodDates
+          }}
+          modifiersClassNames={{
+            sessionPeriod: 'bg-yellow-50 hover:bg-yellow-100'
           }}
         />
       </PopoverContent>

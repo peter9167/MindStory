@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 import type { ActivityCategory } from '@/lib/constants/activity-categories';
 
 interface ActivityComboboxProps {
@@ -48,23 +49,35 @@ export default function ActivityCombobox({
       </SelectTrigger>
       <SelectContent className="max-h-[300px]">
         {/* 카테고리별 그룹핑 */}
-        {categories.map((category) => (
-          <SelectGroup key={category.id}>
-            <SelectLabel className="px-3 py-2 text-xs font-semibold text-primary-700 bg-primary-50 border-b border-primary-100">
-              {category.label}
-            </SelectLabel>
-            {category.activities.map((activity) => (
-              <SelectItem
-                key={activity}
-                value={activity === '직접입력' ? 'custom' : activity}
-                title={activity}  // Tooltip으로 전체 내용 표시
-                className="px-3 py-2"
-              >
-                {truncateActivity(activity, 8)}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        ))}
+        {categories.map((category) => {
+          // 카테고리별 색상 결정
+          const categoryStyle =
+            category.id === 'fixed'
+              ? 'text-secondary-700 bg-secondary-50 border-b border-secondary-100'
+              : category.id === 'netStudy'
+              ? 'text-purple-700 bg-purple-50 border-b border-purple-100'
+              : category.id === 'available'
+              ? 'text-primary-700 bg-primary-50 border-b border-primary-100'
+              : 'text-gray-700 bg-gray-50 border-b border-gray-100';  // 기타
+
+          return (
+            <SelectGroup key={category.id}>
+              <SelectLabel className={cn('px-3 py-2 text-xs font-semibold', categoryStyle)}>
+                {category.label}
+              </SelectLabel>
+              {category.activities.map((activity) => (
+                <SelectItem
+                  key={activity}
+                  value={activity === '직접 입력' ? 'custom' : activity}
+                  title={activity}  // Tooltip으로 전체 내용 표시
+                  className="px-3 py-2"
+                >
+                  {truncateActivity(activity, 8)}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          );
+        })}
       </SelectContent>
     </Select>
   );

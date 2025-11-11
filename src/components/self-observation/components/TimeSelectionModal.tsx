@@ -1,5 +1,3 @@
-import React, { useState } from 'react';
-import { Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -7,6 +5,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Clock } from 'lucide-react';
+import { useState } from 'react';
 
 interface TimeSelectionModalProps {
   isOpen: boolean;
@@ -24,10 +24,10 @@ export default function TimeSelectionModal({
   const [selectedHour, setSelectedHour] = useState('09');
   const [selectedMinute, setSelectedMinute] = useState('00');
 
-  const hours = Array.from({ length: 24 }, (_, i) => 
+  const hours = Array.from({ length: 24 }, (_, i) =>
     i.toString().padStart(2, '0')
   );
-  
+
   const minutes = Array.from({ length: 6 }, (_, i) =>
     (i * 10).toString().padStart(2, '0')
   );
@@ -101,7 +101,7 @@ export default function TimeSelectionModal({
             </p>
           </div>
 
-          {/* 액션 버튼 */}
+          {/* 작업 버튼 */}
           <div className="flex justify-end space-x-2">
             <Button onClick={onClose} variant="outline">
               취소

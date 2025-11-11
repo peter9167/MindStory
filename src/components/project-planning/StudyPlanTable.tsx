@@ -2,14 +2,12 @@
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { TimePicker } from '@/components/ui/time-picker';
-import { Input } from '@/components/ui/input';
+import { DebouncedTextarea } from '@/components/ui/debounced-input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
+import { SubjectSelect } from '@/components/ui/subject-select';
+import { TimePicker } from '@/components/ui/time-picker';
 import { parseMinutesToDate } from '@/lib/time-utils';
 import { CheckCircle, Trash2 } from 'lucide-react';
-import { SubjectSelect } from '@/components/ui/subject-select';
 
 /**
  * 학습 계획 데이터 구조
@@ -47,9 +45,9 @@ function PlanRow({
   onDelete: (id: string) => void;
 }) {
   return (
-    <tr className="hover">
+    <tr className="hover:bg-primary-50/30 border-b border-gray-300">
       {/* 과목 */}
-      <td className="px-2 py-3 text-center w-[100px]">
+      <td className="px-2 py-3 text-center w-[100px] bg-white">
         {isEditMode ? (
           <SubjectSelect
             value={plan.subject}
@@ -58,62 +56,62 @@ function PlanRow({
             placeholder="과목"
           />
         ) : (
-          <span className="text-sm text-gray-900 font-medium">
+          <span className="text-sm text-gray-800 font-medium">
             {plan.subject}
           </span>
         )}
       </td>
 
       {/* 학습 내용 */}
-      <td className="px-4 py-3 text-center">
+      <td className="px-4 py-3 text-center bg-white">
         {isEditMode ? (
-          <Textarea
+          <DebouncedTextarea
             value={plan.learningContent}
-            onChange={(e) => onUpdate(plan.id, { learningContent: e.target.value })}
-            className="w-full min-h-[80px] resize-none text-center"
+            onChange={(value) => onUpdate(plan.id, { learningContent: value })}
+            className="w-full min-h-[80px] resize-none placeholder:text-gray-500 focus-visible:ring-0"
             placeholder="구체적인 학습 내용"
           />
         ) : (
-          <span className="text-sm text-gray-700 whitespace-pre-wrap">
+          <span className="text-sm text-gray-800 whitespace-pre-wrap">
             {plan.learningContent}
           </span>
         )}
       </td>
 
       {/* 도달 목표 */}
-      <td className="px-4 py-3 text-center">
+      <td className="px-4 py-3 text-center bg-white">
         {isEditMode ? (
-          <Textarea
+          <DebouncedTextarea
             value={plan.targetGoal}
-            onChange={(e) => onUpdate(plan.id, { targetGoal: e.target.value })}
-            className="w-full min-h-[80px] resize-none text-center"
+            onChange={(value) => onUpdate(plan.id, { targetGoal: value })}
+            className="w-full min-h-[80px] resize-none placeholder:text-gray-500 focus-visible:ring-0"
             placeholder="달성하고자 하는 목표"
           />
         ) : (
-          <span className="text-sm text-gray-700 whitespace-pre-wrap">
+          <span className="text-sm text-gray-800 whitespace-pre-wrap">
             {plan.targetGoal}
           </span>
         )}
       </td>
 
       {/* 활용 자원 */}
-      <td className="px-4 py-3 text-center">
+      <td className="px-4 py-3 text-center bg-white">
         {isEditMode ? (
-          <Textarea
+          <DebouncedTextarea
             value={plan.resources}
-            onChange={(e) => onUpdate(plan.id, { resources: e.target.value })}
-            className="w-full min-h-[80px] resize-none text-center"
+            onChange={(value) => onUpdate(plan.id, { resources: value })}
+            className="w-full min-h-[80px] resize-none placeholder:text-gray-500 focus-visible:ring-0"
             placeholder="교재, 도구 등"
           />
         ) : (
-          <span className="text-sm text-gray-700 whitespace-pre-wrap">
+          <span className="text-sm text-gray-800 whitespace-pre-wrap">
             {plan.resources}
           </span>
         )}
       </td>
 
       {/* 예상시간 */}
-      <td className="px-4 py-3 text-center">
+      <td className="px-4 py-3 text-center bg-white">
         {isEditMode ? (
           <div className="flex justify-center">
             <TimePicker
@@ -124,7 +122,7 @@ function PlanRow({
             />
           </div>
         ) : (
-          <span className="text-sm text-gray-700">
+          <span className="text-sm text-gray-800">
             {plan.expectedHours
               ? (() => {
                 const time = parseMinutesToDate(plan.expectedHours);
@@ -136,7 +134,7 @@ function PlanRow({
       </td>
 
       {/* 확인 */}
-      <td className="px-4 py-3 text-center w-[80px]">
+      <td className="px-4 py-3 text-center w-[80px] bg-white">
         {isEditMode ? (
           <div className="flex items-center justify-center">
             <Checkbox
@@ -156,9 +154,9 @@ function PlanRow({
         )}
       </td>
 
-      {/* 액션 버튼 */}
+      {/* 작업 버튼 */}
       {isEditMode && (
-        <td className="px-4 py-3 text-center w-[80px]">
+        <td className="px-4 py-3 text-center w-[80px] bg-white">
           <Button
             onClick={() => onDelete(plan.id)}
             size="sm"
@@ -191,39 +189,30 @@ export default function StudyPlanTable({
   return (
     <div className="space-y-4 px-6 rounded-lg">
       {/* 데스크톱 테이블 뷰 */}
-      <div className="hidden lg:block overflow-hidden rounded-lg border border-border">
-        <table className="w-full border-separate border-spacing-0">
-          <colgroup>
-            <col className="w-[12%]" />
-            <col className="w-[28%]" />
-            <col className="w-[28%]" />
-            <col className="w-[20%]" />
-            <col className="w-[10%]" />
-            <col className="w-[4%]" />
-            {isEditMode && <col className="w-[4%]" />}
-          </colgroup>
-          <thead className="bg-gray-50 border-b">
-            <tr>
-              <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tl-md">
-                과목 <span className="text-red-500">*</span>
+      <div className="hidden lg:block overflow-hidden rounded-lg border border-gray-300">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="bg-[#3d7a5e] border-b border-gray-300">
+              <th className="px-4 py-3.5 text-center text-sm font-semibold text-white border-r border-gray-300 rounded-tl-md">
+                과목 <span className="text-yellow-400">*</span>
               </th>
-              <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                학습 내용 <span className="text-red-500">*</span>
+              <th className="px-4 py-3.5 text-center text-sm font-semibold text-white border-r border-gray-300">
+                학습 내용 <span className="text-yellow-400">*</span>
               </th>
-              <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                도달 목표 <span className="text-red-500">*</span>
+              <th className="px-4 py-3.5 text-center text-sm font-semibold text-white border-r border-gray-300">
+                도달 목표 <span className="text-yellow-400">*</span>
               </th>
-              <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                활용 자원 <span className="text-red-500">*</span>
+              <th className="px-4 py-3.5 text-center text-sm font-semibold text-white border-r border-gray-300">
+                활용 자원 <span className="text-yellow-400">*</span>
               </th>
-              <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                예상시간 <span className="text-red-500">*</span>
+              <th className="px-4 py-3.5 text-center text-sm font-semibold text-white border-r border-gray-300 w-[120px]">
+                예상시간 <span className="text-yellow-400">*</span>
               </th>
-              <th className={`px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider ${!isEditMode ? 'rounded-tr-md' : ''}`}>
+              <th className={`px-4 py-3.5 text-center text-sm font-semibold text-white ${isEditMode ? 'border-r border-gray-300' : ''} ${!isEditMode ? 'rounded-tr-md' : ''}`}>
                 확인
               </th>
               {isEditMode && (
-                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tr-md">
+                <th className="px-4 py-3.5 text-center text-sm font-semibold text-white rounded-tr-md">
                   작업
                 </th>
               )}
@@ -263,10 +252,10 @@ export default function StudyPlanTable({
           </div>
         ) : (
           data.map((plan) => (
-            <div key={plan.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+            <div key={plan.id} className="border border-gray-300 rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
               {/* 과목 */}
               <div>
-                <Label className="text-xs text-gray-600 mb-1">
+                <Label className="text-xs text-gray-800 mb-1">
                   과목 <span className="text-red-500">*</span>
                 </Label>
                 {isEditMode ? (
@@ -277,64 +266,64 @@ export default function StudyPlanTable({
                     placeholder="과목"
                   />
                 ) : (
-                  <div className="text-sm text-gray-900 font-medium">{plan.subject}</div>
+                  <div className="text-sm text-gray-800 font-medium">{plan.subject}</div>
                 )}
               </div>
 
               {/* 학습 내용 */}
               <div>
-                <Label className="text-xs text-gray-600 mb-1">
+                <Label className="text-xs text-gray-800 mb-1">
                   학습 내용 <span className="text-red-500">*</span>
                 </Label>
                 {isEditMode ? (
-                  <Textarea
+                  <DebouncedTextarea
                     value={plan.learningContent}
-                    onChange={(e) => onUpdate(plan.id, { learningContent: e.target.value })}
-                    className="min-h-[60px] sm:min-h-[80px] resize-none text-sm"
+                    onChange={(value) => onUpdate(plan.id, { learningContent: value })}
+                    className="min-h-[60px] sm:min-h-[80px] resize-none text-sm placeholder:text-gray-500 focus-visible:ring-0"
                     placeholder="구체적인 학습 내용"
                   />
                 ) : (
-                  <div className="text-sm text-gray-700 whitespace-pre-wrap">{plan.learningContent}</div>
+                  <div className="text-sm text-gray-800 whitespace-pre-wrap">{plan.learningContent}</div>
                 )}
               </div>
 
               {/* 도달 목표 */}
               <div>
-                <Label className="text-xs text-gray-600 mb-1">
+                <Label className="text-xs text-gray-800 mb-1">
                   도달 목표 <span className="text-red-500">*</span>
                 </Label>
                 {isEditMode ? (
-                  <Textarea
+                  <DebouncedTextarea
                     value={plan.targetGoal}
-                    onChange={(e) => onUpdate(plan.id, { targetGoal: e.target.value })}
-                    className="min-h-[60px] sm:min-h-[80px] resize-none text-sm"
+                    onChange={(value) => onUpdate(plan.id, { targetGoal: value })}
+                    className="min-h-[60px] sm:min-h-[80px] resize-none text-sm placeholder:text-gray-500 focus-visible:ring-0"
                     placeholder="달성하고자 하는 목표"
                   />
                 ) : (
-                  <div className="text-sm text-gray-700 whitespace-pre-wrap">{plan.targetGoal}</div>
+                  <div className="text-sm text-gray-800 whitespace-pre-wrap">{plan.targetGoal}</div>
                 )}
               </div>
 
               {/* 활용 자원 */}
               <div>
-                <Label className="text-xs text-gray-600 mb-1">
+                <Label className="text-xs text-gray-800 mb-1">
                   활용 자원 <span className="text-red-500">*</span>
                 </Label>
                 {isEditMode ? (
-                  <Textarea
+                  <DebouncedTextarea
                     value={plan.resources}
-                    onChange={(e) => onUpdate(plan.id, { resources: e.target.value })}
-                    className="min-h-[60px] sm:min-h-[80px] resize-none text-sm"
+                    onChange={(value) => onUpdate(plan.id, { resources: value })}
+                    className="min-h-[60px] sm:min-h-[80px] resize-none text-sm placeholder:text-gray-500 focus-visible:ring-0"
                     placeholder="교재, 도구 등"
                   />
                 ) : (
-                  <div className="text-sm text-gray-700 whitespace-pre-wrap">{plan.resources}</div>
+                  <div className="text-sm text-gray-800 whitespace-pre-wrap">{plan.resources}</div>
                 )}
               </div>
 
-{/* 예상시간 */}
+              {/* 예상시간 */}
               <div>
-                <Label className="text-xs text-gray-600 mb-1">
+                <Label className="text-xs text-gray-800 mb-1">
                   예상시간 <span className="text-red-500">*</span>
                 </Label>
                 {isEditMode ? (
@@ -346,7 +335,7 @@ export default function StudyPlanTable({
                     className="w-full"
                   />
                 ) : (
-                  <div className="text-sm text-gray-700">
+                  <div className="text-sm text-gray-800">
                     {plan.expectedHours
                       ? (() => {
                         const time = parseMinutesToDate(plan.expectedHours);
@@ -377,7 +366,7 @@ export default function StudyPlanTable({
 
               {/* 삭제 버튼 (편집 모드에서만 표시) */}
               {isEditMode && (
-                <div className="pt-1.5 sm:pt-2 border-t border-border">
+                <div className="pt-1.5 sm:pt-2 border-t border-gray-300">
                   <Button
                     onClick={() => handleDelete(plan.id)}
                     size="sm"

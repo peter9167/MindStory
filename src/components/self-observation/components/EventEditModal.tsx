@@ -360,7 +360,7 @@ export default function EventEditModal({
             </div>
           )}
 
-          {/* 액션 버튼 */}
+          {/* 작업 버튼 */}
           <div className="flex justify-between pt-4 border-t">
             <div>
               {selectedEvent && (

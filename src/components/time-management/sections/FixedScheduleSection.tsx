@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from 'uuid';
 // UI 컴포넌트
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import DatePicker from '@/components/ui/date-picker';
-import { Input } from '@/components/ui/input';
+import { DebouncedInput } from '@/components/ui/debounced-input';
 import {
   Table,
   TableBody,
@@ -36,7 +36,7 @@ import {
 } from '@/lib/api/time-management/netStudyTimes';
 
 // Time utils
-import { formatMinutesToDuration, parseMinutesToDate } from '@/lib/time-utils';
+import { formatMinutesToDuration } from '@/lib/time-utils';
 
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
@@ -50,10 +50,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import TimeSlotCalendar, { TimeSlotCalendarRef } from '../../schedule/TimeSlotCalendar';
 import { AITutorGuide } from '../AITutorGuide';
+import type { TimeManagementSessionData } from '@/lib/api/sessions';
+import BatchTimeSlotModal, { BatchTimeSlotData } from '../BatchTimeSlotModal';
+import { Button } from '@/components/ui/button';
 
 interface FixedScheduleSectionProps {
   isEditMode: boolean;
   sessionId: string;
+  sessionData: TimeManagementSessionData | null;
   isCompleted?: boolean;
   onHandlerReady?: (handler: any) => void;
 }
@@ -61,6 +65,7 @@ interface FixedScheduleSectionProps {
 export default function FixedScheduleSection({
   isEditMode,
   sessionId,
+  sessionData,
   isCompleted = false,
   onHandlerReady
 }: FixedScheduleSectionProps) {
@@ -69,6 +74,9 @@ export default function FixedScheduleSection({
 
   // TimeSlotCalendar ref (loadCustomActivities 호출용)
   const timeSlotCalendarRef = useRef<TimeSlotCalendarRef>(null);
+
+  // 일괄 입력 모달 상태
+  const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
 
   // Auto-save 핸들러로 고정 스케줄 설정 관리
   const settingsHandler = useAutoSave({
@@ -201,12 +209,21 @@ export default function FixedScheduleSection({
     }
   }, [sessionId]);
 
-  // 데이터 초기화 - settingsHandler가 자동으로 처리
+  // 데이터 초기화 - 세션 기간으로 자동 채우기
   useEffect(() => {
-    if (settingsHandler.data.length === 0 && settingsHandler.isLoading == false) {
-      settingsHandler.addItem(); // 조용히 기본 데이터 추가
+    if (settingsHandler.data.length === 0 && !settingsHandler.isLoading) {
+      // 세션 기간이 있으면 자동으로 채우기
+      if (sessionData?.startDate && sessionData?.endDate) {
+        settingsHandler.addItem({
+          startDate: new Date(sessionData.startDate),
+          endDate: new Date(sessionData.endDate)
+        });
+      } else {
+        // 세션 기간이 없으면 빈 데이터 추가
+        settingsHandler.addItem();
+      }
     }
-  }, []);
+  }, [settingsHandler.data.length, settingsHandler.isLoading, settingsHandler.addItem, sessionData?.startDate, sessionData?.endDate]);
 
   // 고정 스케줄 설정 정보 로딩
   useEffect(() => {
@@ -227,6 +244,13 @@ export default function FixedScheduleSection({
     }
   }, [onHandlerReady, unifiedHandler]);
 
+  // 시작일 변경 시 주간 시간표 자동 이동
+  useEffect(() => {
+    const startDate = settingsHandler.data[0]?.startDate;
+    if (startDate && timeSlotCalendarRef.current) {
+      timeSlotCalendarRef.current.gotoDate(new Date(startDate));
+    }
+  }, [settingsHandler.data[0]?.startDate]);
 
   // 역방향 동기화: 자기 관찰 → 주간 시간표
   useEffect(() => {
@@ -370,6 +394,140 @@ export default function FixedScheduleSection({
   };
 
   /**
+   * 일괄 입력 처리 핸들러
+   */
+  const handleBatchCreate = useCallback(async (data: BatchTimeSlotData) => {
+    // 스케줄 이름 검증
+    if (!settingsHandler.data[0]?.name?.trim()) {
+      toast.error('먼저 스케줄 이름을 입력해주세요.');
+      return;
+    }
+
+    // 시작일 검증
+    const startDate = settingsHandler.data[0]?.startDate;
+    if (!startDate) {
+      toast.error('먼저 시작일을 선택해주세요.');
+      return;
+    }
+
+    let currentScheduleSettings = fixedScheduleSettings;
+
+    // fixedScheduleSettings가 없으면 먼저 settings를 저장하고 로드
+    if (!currentScheduleSettings) {
+      try {
+        await settingsHandler.saveNow();
+        currentScheduleSettings = await loadFixedScheduleInfo();
+
+        if (!currentScheduleSettings) {
+          toast.error('스케줄 설정을 저장하는 중 오류가 발생했습니다.');
+          return;
+        }
+      } catch (error) {
+        toast.error('스케줄 설정을 저장하는 중 오류가 발생했습니다.');
+        return;
+      }
+    }
+
+    const fixedScheduleId = currentScheduleSettings.id;
+
+    if (!fixedScheduleId) {
+      toast.error('스케줄 설정을 먼저 저장해주세요.');
+      return;
+    }
+
+    // 선택된 요일별로 TimeSlot 생성
+    const baseDate = new Date(startDate);
+    const baseDayOfWeek = baseDate.getDay(); // 0=일요일, 1=월요일, ..., 6=토요일
+
+    // 충돌할 TimeSlot ID 목록
+    const conflictingIds: string[] = [];
+
+    // 새로 생성할 TimeSlot 목록
+    const newTimeSlots: any[] = [];
+
+    data.selectedDays.forEach(targetDayOfWeek => {
+      // 해당 요일의 날짜 계산
+      let dayOffset = targetDayOfWeek - baseDayOfWeek;
+      if (dayOffset < 0) dayOffset += 7; // 다음 주로 넘어가는 경우
+
+      const targetDate = new Date(baseDate);
+      targetDate.setDate(baseDate.getDate() + dayOffset);
+
+      // 시작 시간과 끝 시간 DateTime 생성
+      const startHours = Math.floor(data.startTime / 60);
+      const startMinutes = data.startTime % 60;
+      const endHours = Math.floor(data.endTime / 60);
+      const endMinutes = data.endTime % 60;
+
+      const startDateTime = new Date(targetDate);
+      startDateTime.setHours(startHours, startMinutes, 0, 0);
+
+      const endDateTime = new Date(targetDate);
+      endDateTime.setHours(endHours, endMinutes, 0, 0);
+
+      // 충돌 검사: 같은 요일, 시간 범위 겹침
+      timeSlotsHandler.data.forEach(existingSlot => {
+        const existingDate = new Date(existingSlot.startDateTime);
+        const existingDayOfWeek = existingDate.getDay();
+
+        if (existingDayOfWeek === targetDayOfWeek) {
+          const existingStart = new Date(existingSlot.startDateTime);
+          const existingEnd = new Date(existingSlot.endDateTime);
+
+          // 시간 범위 겹침 체크
+          if (startDateTime < existingEnd && endDateTime > existingStart) {
+            conflictingIds.push(existingSlot.id);
+          }
+        }
+      });
+
+      // duration 계산
+      const durationMinutes = (endDateTime.getTime() - startDateTime.getTime()) / (1000 * 60);
+
+      // 새 TimeSlot 생성
+      const uniqueId = uuidv4();
+      newTimeSlots.push({
+        id: uniqueId,
+        fixedScheduleId,
+        startDateTime,
+        endDateTime,
+        activity: data.activity,
+        isFixed: data.isFixed,
+        isNetStudy: data.isNetStudy,
+        studyHours: durationMinutes,
+        netStudyTimeId: null,
+        netStudyTime: null,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      });
+    });
+
+    // 충돌하는 TimeSlot 삭제 (덮어쓰기)
+    conflictingIds.forEach(id => {
+      timeSlotsHandler.deleteItem(id);
+      // 자기 관찰 섹션에 삭제 이벤트 발행
+      emitTimeSlotEvent({
+        type: 'DELETE',
+        id
+      });
+    });
+
+    // 새 TimeSlot 추가
+    newTimeSlots.forEach(timeSlot => {
+      timeSlotsHandler.addItem(timeSlot);
+      // 자기 관찰 섹션에 이벤트 발행
+      emitTimeSlotEvent({
+        type: 'ADD',
+        timeSlot
+      });
+    });
+
+    toast.success(`${newTimeSlots.length}개의 시간 슬롯이 일괄 추가되었습니다.`);
+
+    // 커스텀 활동 목록은 각 컴포넌트가 열릴 때 자동으로 로드됨
+  }, [settingsHandler, fixedScheduleSettings, loadFixedScheduleInfo, timeSlotsHandler, emitTimeSlotEvent]);
+
+  /**
    * 순공시간 Auto-save (pendingNetTimeChanges 변경 시 자동 저장)
    */
   const saveNetStudyTimesDebounced = useCallback(async () => {
@@ -493,68 +651,62 @@ export default function FixedScheduleSection({
       {/* 기간 설정 */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
             <CardTitle className="text-xl font-semibold text-gray-800">
               고정 시간표 설정
             </CardTitle>
-
-            {/* Auto-save 상태 표시 */}
+            {/* Auto-save 상태 표시: 통합 */}
             {isEditMode && (
-              <AutoSaveIndicator isSaving={settingsHandler.isSaving} />
+              <AutoSaveIndicator isSaving={settingsHandler.isSaving || timeSlotsHandler.isSaving} />
             )}
           </div>
         </CardHeader>
-        <CardContent className="space-y-6">
-          {/* 스케줄 이름 */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              스케줄 이름 <span className="text-red-500">*</span>
-            </label>
-            {/* TODO(human): 디버깅 로그 추가 - isEditMode, settingsHandler 상태 확인 */}
-            {isEditMode ? (
-              <Input
-                value={settingsHandler.data[0]?.name || ''}
-                onChange={(e) => {
-                  const firstItem = settingsHandler.data[0];
-                  if (firstItem) {
-                    settingsHandler.updateItem(firstItem.id, { name: e.target.value });
-                  } else {
-                    // 데이터가 없는 경우 새로 추가
-                    settingsHandler.addItem({ name: e.target.value });
-                  }
-                }}
-                placeholder="나의 고정 시간 관리"
-                className="w-full"
-              />
-            ) : (
-              <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
-                {settingsHandler.data[0]?.name || '스케줄 이름이 설정되지 않았습니다'}
-              </div>
-            )}
-          </div>
+        <CardContent>
+          {/* 스케줄 이름(50%), 시작일(25%), 종료일(25%) - 한 줄 배치 */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {/* 스케줄 이름 - 50% (2칸) */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                스케줄 이름 <span className="text-red-500">*</span>
+              </label>
+              {isEditMode ? (
+                <DebouncedInput
+                  value={settingsHandler.data[0]?.name || ''}
+                  onChange={(value) => {
+                    const firstItem = settingsHandler.data[0];
+                    if (firstItem) {
+                      settingsHandler.updateItem(firstItem.id, { name: value });
+                    }
+                  }}
+                  placeholder="나의 고정 시간 관리"
+                  className="text-center placeholder:text-gray-500 w-full"
+                />
+              ) : (
+                <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
+                  {settingsHandler.data[0]?.name || '스케줄 이름이 설정되지 않았습니다'}
+                </div>
+              )}
+            </div>
 
-          {/* 기간 설정 */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* 시작일 - 25% (1칸) */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 시작일 <span className="text-red-500">*</span>
               </label>
               {isEditMode ? (
-                <div>
-                  <DatePicker
-                    value={settingsHandler.data[0]?.startDate ? dayjs(settingsHandler.data[0].startDate).format('YYYY-MM-DD') : ''}
-                    onChange={(date) => {
-                      const firstItem = settingsHandler.data[0];
-                      if (firstItem) {
-                        settingsHandler.updateItem(firstItem.id, { startDate: new Date(date) });
-                      } else {
-                        // 데이터가 없는 경우 새로 추가
-                        settingsHandler.addItem({ startDate: new Date(date) });
-                      }
-                    }}
-                    placeholder="시작일 선택"
-                  />
-                </div>
+                <DatePicker
+                  value={settingsHandler.data[0]?.startDate ? dayjs(settingsHandler.data[0].startDate).format('YYYY-MM-DD') : undefined}
+                  onChange={(date) => {
+                    const firstItem = settingsHandler.data[0];
+                    if (firstItem && date) {
+                      settingsHandler.updateItem(firstItem.id, { startDate: new Date(date) });
+                    }
+                  }}
+                  placeholder="시작일 선택"
+                  className="w-full"
+                  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : null}
+                  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
+                />
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
                   {settingsHandler.data[0]?.startDate ? new Date(settingsHandler.data[0].startDate).toLocaleDateString() : '시작일이 설정되지 않았습니다'}
@@ -562,27 +714,26 @@ export default function FixedScheduleSection({
               )}
             </div>
 
+            {/* 종료일 - 25% (1칸) */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 종료일 <span className="text-red-500">*</span>
               </label>
               {isEditMode ? (
-                <div>
-                  <DatePicker
-                    value={settingsHandler.data[0]?.endDate ? dayjs(settingsHandler.data[0].endDate).format('YYYY-MM-DD') : ''}
-                    onChange={(date) => {
-                      const firstItem = settingsHandler.data[0];
-                      if (firstItem) {
-                        settingsHandler.updateItem(firstItem.id, { endDate: new Date(date) });
-                      } else {
-                        // 데이터가 없는 경우 새로 추가
-                        settingsHandler.addItem({ endDate: new Date(date) });
-                      }
-                    }}
-                    placeholder="종료일 선택"
-                    minDate={settingsHandler.data[0]?.startDate}
-                  />
-                </div>
+                <DatePicker
+                  value={settingsHandler.data[0]?.endDate ? dayjs(settingsHandler.data[0].endDate).format('YYYY-MM-DD') : undefined}
+                  onChange={(date) => {
+                    const firstItem = settingsHandler.data[0];
+                    if (firstItem && date) {
+                      settingsHandler.updateItem(firstItem.id, { endDate: new Date(date) });
+                    }
+                  }}
+                  placeholder="종료일 선택"
+                  minDate={settingsHandler.data[0]?.startDate ?? undefined}
+                  className="w-full"
+                  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : null}
+                  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
+                />
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
                   {settingsHandler.data[0]?.endDate ? new Date(settingsHandler.data[0].endDate).toLocaleDateString() : '종료일이 설정되지 않았습니다'}
@@ -597,21 +748,25 @@ export default function FixedScheduleSection({
       {/* 주간 시간표 */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Calendar className="h-5 w-5 text-gray-600" />
-              <CardTitle className="text-xl font-semibold text-gray-800">
-                주간 시간표
-              </CardTitle>
-            </div>
-
-            {/* Auto-save 상태 표시 */}
-            {isEditMode && (
-              <AutoSaveIndicator isSaving={timeSlotsHandler.isSaving} />
-            )}
+          <div className="flex items-center gap-3">
+            <Calendar className="h-5 w-5 text-gray-600" />
+            <CardTitle className="text-xl font-semibold text-gray-800">
+              주간 시간표
+            </CardTitle>
           </div>
         </CardHeader>
         <CardContent>
+          {/* 일괄 입력 버튼 */}
+          {isEditMode && (
+            <div className="mb-4">
+              <Button
+                onClick={() => setIsBatchModalOpen(true)}
+              >
+                일괄 입력
+              </Button>
+            </div>
+          )}
+
           <TimeSlotCalendar
             ref={timeSlotCalendarRef}
             timeSlots={timeSlotsHandler.data}
@@ -641,6 +796,7 @@ export default function FixedScheduleSection({
             onAddTimeSlot={handleAddTimeSlotToCalendar}
             onViewChange={setCurrentView}
             onDateRangeChange={(start, end) => setCurrentDateRange({ start, end })}
+            initialDate={settingsHandler.data[0]?.startDate ? new Date(settingsHandler.data[0].startDate) : undefined}
           />
 
           {/* 주간 시간 통계 (Week 뷰에서만 표시) */}
@@ -661,9 +817,6 @@ export default function FixedScheduleSection({
                   </TableHeader>
                   <TableBody>
                     {dailyTimeStats.map((stat, idx) => {
-                      const dateStr = dayjs(stat.date).format('YYYY-MM-DD');
-                      const currentNetStudyDate = pendingNetTimeChanges[dateStr] ?? parseMinutesToDate(stat.netStudyMinutes);
-
                       return (
                         <TableRow key={idx}>
                           <TableCell className="font-medium">
@@ -684,9 +837,6 @@ export default function FixedScheduleSection({
               {/* 모바일: 카드 형태 */}
               <div className="md:hidden space-y-3 ">
                 {dailyTimeStats.map((stat, idx) => {
-                  const dateStr = dayjs(stat.date).format('YYYY-MM-DD');
-                  const currentNetStudyDate = pendingNetTimeChanges[dateStr] ?? parseMinutesToDate(stat.netStudyMinutes);
-
                   return (
                     <div key={idx} className="rounded-lg p-4 bg-white shadow-sm">
                       <div className="font-semibold text-gray-900 mb-3">
@@ -714,6 +864,14 @@ export default function FixedScheduleSection({
           )}
         </CardContent>
       </Card>
+
+      {/* 일괄 입력 모달 */}
+      <BatchTimeSlotModal
+        open={isBatchModalOpen}
+        onOpenChange={setIsBatchModalOpen}
+        onBatchCreate={handleBatchCreate}
+        sessionId={sessionId}
+      />
     </div>
   );
 }

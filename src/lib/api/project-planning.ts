@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
+import { formatDateFromLocal } from '@/utils/dayjs';
 
 // ProjectBasicInfo 타입 정의
 export interface ProjectBasicInfo {
@@ -143,13 +144,24 @@ export const otherPlansApi = {
 
   // 전체 저장 (Auto-save용)
   saveAll: async (sessionId: string, data: OtherPlan[]): Promise<void> => {
+    // Date 객체를 YYYY-MM-DD 문자열로 변환
+    const serializedData = data.map(item => ({
+      ...item,
+      expectedPeriodStartDate: item.expectedPeriodStartDate
+        ? formatDateFromLocal(item.expectedPeriodStartDate)
+        : null,
+      expectedPeriodEndDate: item.expectedPeriodEndDate
+        ? formatDateFromLocal(item.expectedPeriodEndDate)
+        : null
+    }));
+
     const response = await fetch('/api/time-management/other-plans', {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ sessionId, data }),
+      body: JSON.stringify({ sessionId, data: serializedData }),
     });
 
     if (!response.ok) {

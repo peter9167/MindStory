@@ -192,8 +192,8 @@ model FixedScheduleSettings {
   userId    String                 @map("user_id") @db.Uuid
   sessionId String?                @map("session_id") @db.Uuid
   name      String                 @db.VarChar(100)
-  startDate DateTime               @map("start_date") @db.Date
-  endDate   DateTime               @map("end_date") @db.Date
+  startDate DateTime?              @map("start_date") @db.Date
+  endDate   DateTime?              @map("end_date") @db.Date
   createdAt DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   session   TimeManagementSession? @relation(fields: [sessionId], references: [id], map: "weekly_schedules_session_id_fkey")

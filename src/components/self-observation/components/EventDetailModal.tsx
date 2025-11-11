@@ -1,5 +1,3 @@
-import React from 'react';
-import { Calendar, Clock, CheckCircle, Circle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -7,7 +5,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { MonthlyPlanEvent, DailyStudyPlan } from '../types/monthlyPlanning.types';
+import { Calendar, CheckCircle, Circle } from 'lucide-react';
+import { DailyStudyPlan, MonthlyPlanEvent } from '../types/monthlyPlanning.types';
 
 interface EventDetailModalProps {
   isOpen: boolean;
@@ -26,19 +25,19 @@ export default function EventDetailModal({
   event,
   onToggleComplete
 }: EventDetailModalProps) {
-  
+
   if (!event) return null;
 
   const getModalTitle = () => {
     if (event.id.startsWith('table-event-')) {
       return '주차별 계획';
-    } else if (event.id.startsWith('weekly-plan-') || 
-               event.extendedProps?.isWeeklyPlan || 
-               event.description?.includes('주차 계획')) {
+    } else if (event.id.startsWith('weekly-plan-') ||
+      event.extendedProps?.isWeeklyPlan ||
+      event.description?.includes('주차 계획')) {
       return '주차별 계획';
-    } else if (event.dailyPlan || 
-               event.description === '일일 학습 계획' || 
-               event.id.startsWith('daily-plan-')) {
+    } else if (event.dailyPlan ||
+      event.description === '일일 학습 계획' ||
+      event.id.startsWith('daily-plan-')) {
       return '일일 학습 계획';
     } else {
       return '추가 계획';
@@ -57,8 +56,8 @@ export default function EventDetailModal({
   };
 
   const iconColor = getModalIcon();
-  const iconBgClass = iconColor === 'emerald' ? 'bg-emerald-400' : 
-                      iconColor === 'blue' ? 'bg-blue-500' : 'bg-purple-500';
+  const iconBgClass = iconColor === 'emerald' ? 'bg-emerald-400' :
+    iconColor === 'blue' ? 'bg-blue-500' : 'bg-purple-500';
 
   const renderDailyPlanDetails = (dailyPlan: DailyStudyPlan) => {
     return (
@@ -77,7 +76,7 @@ export default function EventDetailModal({
             ].map(({ key, label, color }) => {
               const item = dailyPlan.attitude[key];
               if (!item.checked) return null;
-              
+
               return (
                 <div key={key} className="flex items-center space-x-2">
                   <CheckCircle className={`h-4 w-4 ${color}`} />
@@ -169,7 +168,7 @@ export default function EventDetailModal({
             </div>
           )}
 
-          {/* 액션 버튼 */}
+          {/* 작업 버튼 */}
           <div className="flex justify-between pt-4 border-t">
             <div className="flex gap-2">
               {onToggleComplete && event.id.startsWith('weekly-plan-') && (

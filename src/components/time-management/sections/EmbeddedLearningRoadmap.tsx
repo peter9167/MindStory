@@ -1015,8 +1015,8 @@ export default function EmbeddedLearningRoadmap({
                             selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
                             onDatesChange={(dates) => handleUpdateSubjectStudy(row.id, { studyDate: dates })}
                             placeholder="날짜 선택"
-                            highlightStartDate={studyGoalsHandler.data[0]?.sessionStartDate}
-                            highlightEndDate={studyGoalsHandler.data[0]?.sessionEndDate}
+                            highlightStartDate={studyGoalsHandler.data[0]?.sessionStartDate ? new Date(studyGoalsHandler.data[0].sessionStartDate) : null}
+                            highlightEndDate={studyGoalsHandler.data[0]?.sessionEndDate ? new Date(studyGoalsHandler.data[0].sessionEndDate) : null}
                           />
                         ) : (
                           <div className="text-sm text-center">
@@ -1201,8 +1201,8 @@ export default function EmbeddedLearningRoadmap({
                           selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
                           onDatesChange={(dates) => handleUpdateSubjectStudy(row.id, { studyDate: dates })}
                           placeholder="날짜 선택"
-                          highlightStartDate={studyGoalsHandler.data[0]?.sessionStartDate}
-                          highlightEndDate={studyGoalsHandler.data[0]?.sessionEndDate}
+                          highlightStartDate={studyGoalsHandler.data[0]?.sessionStartDate ? new Date(studyGoalsHandler.data[0].sessionStartDate) : null}
+                          highlightEndDate={studyGoalsHandler.data[0]?.sessionEndDate ? new Date(studyGoalsHandler.data[0].sessionEndDate) : null}
                         />
                       ) : (
                         <div className="text-sm text-gray-900">

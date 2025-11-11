@@ -4,12 +4,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import DatePicker from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
-import DatePicker from '@/components/ui/date-picker';
 import { timeManagementSessionsApi, type TimeManagementSessionData } from '@/lib/api/time-management';
 import { Calendar, CheckCircle, Edit3, Plus, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -303,20 +303,20 @@ export default function TimeManagementDashboard() {
                       <Badge className={getSessionStatusColor(session)}>
                         {getSessionStatusText(session)}
                       </Badge>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setEditingSession(session);
-                        setEditSessionName(session.sessionName);
-                        setEditSessionDescription(session.description || '');
-                        setEditStartDate(session.startDate || '');
-                        setEditEndDate(session.endDate || '');
-                        setIsEditDialogOpen(true);
-                      }}
-                    >
-                      <Edit3 className="h-4 w-4" />
-                    </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setEditingSession(session);
+                          setEditSessionName(session.sessionName);
+                          setEditSessionDescription(session.description || '');
+                          setEditStartDate(session.startDate || '');
+                          setEditEndDate(session.endDate || '');
+                          setIsEditDialogOpen(true);
+                        }}
+                      >
+                        <Edit3 className="h-4 w-4" />
+                      </Button>
                       <Button
                         variant="secondary"
                         size="sm"
@@ -392,7 +392,7 @@ export default function TimeManagementDashboard() {
                       })}
                     </div>
 
-                    {/* 액션 버튼 */}
+                    {/* 작업 버튼 */}
                     <div className="flex justify-end pt-2 border-t">
                       <Button
                         onClick={() => router.push(`/time-management/${session.id}`)}
