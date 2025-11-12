@@ -24,17 +24,17 @@ interface DateRangePickerProps {
    */
   onChange?: (value: string) => void;
   /**
-   * 시작 날짜 (Date 객체)
+   * 시작 날짜 (Date 객체 또는 YYYY-MM-DD 문자열)
    */
-  startDate?: Date | null;
+  startDate?: Date | string | null;
   /**
-   * 종료 날짜 (Date 객체)
+   * 종료 날짜 (Date 객체 또는 YYYY-MM-DD 문자열)
    */
-  endDate?: Date | null;
+  endDate?: Date | string | null;
   /**
-   * 날짜 범위 변경 핸들러 (Date 객체)
+   * 날짜 범위 변경 핸들러 (YYYY-MM-DD 문자열)
    */
-  onDateChange?: (startDate: Date | null, endDate: Date | null) => void;
+  onDateChange?: (startDate: string | null, endDate: string | null) => void;
   /**
    * 플레이스홀더 텍스트
    */
@@ -163,9 +163,11 @@ export default function DateRangePicker({
     setIsStartOpen(false);
 
     if (isControlled) {
-      // Controlled 모드: onDateChange 호출 (즉시)
+      // Controlled 모드: onDateChange 호출 (YYYY-MM-DD 문자열 전달)
       if (onDateChange) {
-        onDateChange(newDate || null, endDate || null);
+        const startStr = newDate ? format(newDate, 'yyyy-MM-dd') : null;
+        const endStr = endDate ? format(endDate, 'yyyy-MM-dd') : null;
+        onDateChange(startStr, endStr);
       }
     } else {
       // Uncontrolled 모드: 내부 상태 업데이트
@@ -186,9 +188,11 @@ export default function DateRangePicker({
     setIsEndOpen(false);
 
     if (isControlled) {
-      // Controlled 모드: onDateChange 호출 (즉시)
+      // Controlled 모드: onDateChange 호출 (YYYY-MM-DD 문자열 전달)
       if (onDateChange) {
-        onDateChange(startDate || null, newDate || null);
+        const startStr = startDate ? format(startDate, 'yyyy-MM-dd') : null;
+        const endStr = newDate ? format(newDate, 'yyyy-MM-dd') : null;
+        onDateChange(startStr, endStr);
       }
     } else {
       // Uncontrolled 모드: 내부 상태 업데이트

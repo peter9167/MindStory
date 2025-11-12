@@ -206,6 +206,8 @@ export default function StudyStatusTable({
                           onChange={(value) => handleEditChange(item.id, 'weeklyHours', value)}
                           minuteStep={5}
                           placeholder="시간"
+                          size="md"
+                          width="w-full"
                         />
                       ) : (
                         <div className="text-sm text-gray-800 py-4">
@@ -431,6 +433,8 @@ export default function StudyStatusTable({
                       onChange={(value) => handleEditChange(item.id, 'weeklyHours', value)}
                       minuteStep={5}
                       placeholder="시간"
+                      size="md"
+                      width="w-full"
                       className="w-full"
                     />
                   ) : (

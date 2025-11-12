@@ -14,8 +14,8 @@ import type { TimeManagementSessionData } from '@/lib/api/sessions';
 interface OtherPlan {
   id: string;
   planContent: string;
-  expectedPeriodStartDate: Date | null;
-  expectedPeriodEndDate: Date | null;
+  expectedPeriodStartDate: string | null;
+  expectedPeriodEndDate: string | null;
   confirmed: boolean;
 }
 
@@ -82,7 +82,7 @@ function OtherPlanRow({
         ) : (
           <span className="text-sm text-gray-800">
             {plan.expectedPeriodStartDate && plan.expectedPeriodEndDate
-              ? `${new Date(plan.expectedPeriodStartDate).toISOString().split('T')[0].replace(/-/g, '.')} ~ ${new Date(plan.expectedPeriodEndDate).toISOString().split('T')[0].replace(/-/g, '.')}`
+              ? `${plan.expectedPeriodStartDate.replace(/-/g, '.')} ~ ${plan.expectedPeriodEndDate.replace(/-/g, '.')}`
               : '-'
             }
           </span>
@@ -244,7 +244,7 @@ export default function OtherPlanTable({
                 ) : (
                   <div className="text-sm text-gray-800">
                     {plan.expectedPeriodStartDate && plan.expectedPeriodEndDate
-                      ? `${new Date(plan.expectedPeriodStartDate).toISOString().split('T')[0].replace(/-/g, '.')} ~ ${new Date(plan.expectedPeriodEndDate).toISOString().split('T')[0].replace(/-/g, '.')}`
+                      ? `${plan.expectedPeriodStartDate.replace(/-/g, '.')} ~ ${plan.expectedPeriodEndDate.replace(/-/g, '.')}`
                       : '-'
                     }
                   </div>

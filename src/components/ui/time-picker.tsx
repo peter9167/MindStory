@@ -16,15 +16,51 @@ export interface TimePickerProps {
   minuteStep?: number;
   placeholder?: string;
   className?: string;
+
+  // 필수 props (default 값 없음 - 타입 에러 강제)
+  size: 'sm' | 'md' | 'lg';  // 전체 크기 통합 조정
+  width: string;              // 너비 (예: 'w-full', 'w-[200px]')
 }
+
+// Size별 스타일 매핑
+const SIZE_STYLES = {
+  sm: {
+    buttonText: 'text-xs',
+    buttonHeight: 'h-8',
+    icon: 'h-3 w-3',
+    modalText: 'text-xs',
+    placeholderText: 'text-[10px]',
+  },
+  md: {
+    buttonText: 'text-sm',
+    buttonHeight: 'h-9',
+    icon: 'h-4 w-4',
+    modalText: 'text-sm',
+    placeholderText: 'text-xs',
+  },
+  lg: {
+    buttonText: 'text-base',
+    buttonHeight: 'h-10',
+    icon: 'h-5 w-5',
+    modalText: 'text-base',
+    placeholderText: 'text-sm',
+  },
+} as const;
 
 export function TimePicker({
   value,
   onChange,
+  size,
+  width,
   minuteStep = 5,
   placeholder = '시간 선택',
   className,
 }: TimePickerProps) {
+  // 런타임 기본값 (TypeScript 타입 에러는 유지)
+  const actualSize = size || 'md';
+  const actualWidth = width || 'w-full';
+  const styles = SIZE_STYLES[actualSize];
+
   const [open, setOpen] = React.useState(false);
 
   const hours = value !== null && value !== undefined ? Math.floor(value / 60) : null;
@@ -57,14 +93,17 @@ export function TimePicker({
         <Button
           variant="outline"
           className={cn(
-            'justify-center text-center font-normal text-sm h-9',
+            'justify-center text-center font-normal',
+            styles.buttonText,
+            styles.buttonHeight,
+            actualWidth,
             'border-gray-700',
             'focus-visible:ring-0',
-            !value && 'text-gray-500 text-xs',
+            !value && cn('text-gray-500', styles.placeholderText),
             className
           )}
         >
-          <Clock className="h-4 w-4" />
+          <Clock className={styles.icon} />
           {displayValue}
         </Button>
       </PopoverTrigger>
@@ -76,7 +115,7 @@ export function TimePicker({
         <div className="flex w-full max-h-[320px]">
           {/* 시간 선택 */}
           <div className="flex flex-col w-1/2 border-r">
-            <div className="px-2 py-1 text-sm font-semibold border-b text-center bg-gray-50">시</div>
+            <div className={cn('px-2 py-1 font-semibold border-b text-center bg-gray-50', styles.modalText)}>시</div>
             <div
               className="overflow-y-auto max-h-[280px] hide-scrollbar"
               onWheel={(e) => e.stopPropagation()}
@@ -87,7 +126,8 @@ export function TimePicker({
                     key={hour}
                     onClick={() => handleHourSelect(hour)}
                     className={cn(
-                      'w-full px-2 py-1 text-sm rounded-sm text-center transition-colors duration-150',
+                      'w-full px-2 py-1 rounded-sm text-center transition-colors duration-150',
+                      styles.modalText,
                       'hover:bg-primary-100',
                       hours === hour && 'bg-primary text-primary-foreground hover:bg-primary'
                     )}
@@ -101,7 +141,7 @@ export function TimePicker({
 
           {/* 분 선택 */}
           <div className="flex flex-col w-1/2">
-            <div className="px-2 py-1 text-sm font-semibold border-b text-center bg-gray-50">분</div>
+            <div className={cn('px-2 py-1 font-semibold border-b text-center bg-gray-50', styles.modalText)}>분</div>
             <div
               className="overflow-y-auto max-h-[280px] hide-scrollbar"
               onWheel={(e) => e.stopPropagation()}
@@ -112,7 +152,8 @@ export function TimePicker({
                     key={minute}
                     onClick={() => handleMinuteSelect(minute)}
                     className={cn(
-                      'w-full px-2 py-1 text-sm rounded-sm text-center transition-colors duration-150',
+                      'w-full px-2 py-1 rounded-sm text-center transition-colors duration-150',
+                      styles.modalText,
                       'hover:bg-primary-100',
                       minutes === minute && 'bg-primary text-primary-foreground hover:bg-primary'
                     )}

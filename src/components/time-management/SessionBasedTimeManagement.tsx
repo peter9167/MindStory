@@ -452,6 +452,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               [nextSection]: true
             }));
 
+            // 다음 섹션을 열린 상태로 설정 (accordion)
+            setExpandedSection(nextSection);
+
             // 다음 섹션으로 스크롤
             setTimeout(() => {
               const element = document.getElementById(`section-${nextSection}`);

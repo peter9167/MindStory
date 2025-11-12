@@ -43,8 +43,8 @@ export interface RoadmapOtherPlan {
   sessionId: string;
   userId: string;
   planContent: string;
-  expectedPeriodStartDate: Date | null;
-  expectedPeriodEndDate: Date | null;
+  expectedPeriodStartDate: string | null;
+  expectedPeriodEndDate: string | null;
   focusItems: string;
   achievementStrategy: string;
   thingsToGiveUp: string;
@@ -320,12 +320,8 @@ export const roadmapOtherPlanApi = {
 
     const result = await response.json();
     const data = result.data || [];
-    // 날짜 필드를 Date 객체로 변환
-    return data.map((item: any) => ({
-      ...item,
-      expectedPeriodStartDate: item.expectedPeriodStartDate ? new Date(item.expectedPeriodStartDate) : null,
-      expectedPeriodEndDate: item.expectedPeriodEndDate ? new Date(item.expectedPeriodEndDate) : null
-    }));
+    // 날짜는 이미 YYYY-MM-DD 문자열 형식이므로 변환 불필요
+    return data;
   },
 
   /**
@@ -382,11 +378,9 @@ export function validateRoadmapOtherPlans(items: RoadmapOtherPlan[]): {
     if (!item.expectedPeriodStartDate) missingItems.push(`${index + 1}번째 계획: 시작일이 비어있습니다`);
     if (!item.expectedPeriodEndDate) missingItems.push(`${index + 1}번째 계획: 종료일이 비어있습니다`);
 
-    // 날짜 유효성 체크
+    // 날짜 유효성 체크 (YYYY-MM-DD 형식은 문자열 비교 가능)
     if (item.expectedPeriodStartDate && item.expectedPeriodEndDate) {
-      const startDate = new Date(item.expectedPeriodStartDate);
-      const endDate = new Date(item.expectedPeriodEndDate);
-      if (startDate > endDate) {
+      if (item.expectedPeriodStartDate > item.expectedPeriodEndDate) {
         missingItems.push(`${index + 1}번째 계획: 시작일이 종료일보다 늦습니다`);
       }
     }

@@ -1358,7 +1358,7 @@ export default function EmbeddedLearningRoadmap({
                         ) : (
                           <div className="text-center text-sm">
                             {row.expectedPeriodStartDate && row.expectedPeriodEndDate
-                              ? `${new Date(row.expectedPeriodStartDate).toLocaleDateString('ko-KR')} ~ ${new Date(row.expectedPeriodEndDate).toLocaleDateString('ko-KR')}`
+                              ? `${row.expectedPeriodStartDate.replace(/-/g, '.')} ~ ${row.expectedPeriodEndDate.replace(/-/g, '.')}`
                               : '-'}
                           </div>
                         )}
@@ -1478,7 +1478,7 @@ export default function EmbeddedLearningRoadmap({
                       ) : (
                         <div className="text-sm text-gray-900">
                           {row.expectedPeriodStartDate && row.expectedPeriodEndDate
-                            ? `${new Date(row.expectedPeriodStartDate).toLocaleDateString('ko-KR')} ~ ${new Date(row.expectedPeriodEndDate).toLocaleDateString('ko-KR')}`
+                            ? `${row.expectedPeriodStartDate.replace(/-/g, '.')} ~ ${row.expectedPeriodEndDate.replace(/-/g, '.')}`
                             : '-'}
                         </div>
                       )}

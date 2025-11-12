@@ -1292,69 +1292,253 @@ className="
 
 ---
 
-### Auto-save 날짜 필드 처리 (ISO 형식 지원)
+### 날짜 처리 표준화 (문자열 기반)
 
-DateRangePicker나 다른 날짜 컴포넌트에서 Date 객체를 JSON으로 전송할 때 발생하는 ISO 형식 처리 방법입니다.
+**모든 날짜 필드는 `YYYY-MM-DD` 문자열 형식으로 통일합니다.** Date 객체를 사용하지 않습니다.
 
-#### 문제
-- 프론트엔드에서 `Date` 객체를 JSON으로 전송 → ISO 8601 형식(`2025-11-15T00:00:00.000Z`)
-- 서버의 `parseDateString()`은 `YYYY-MM-DD` 형식만 처리
-- ISO 형식 파싱 시 오류 발생 → 날짜 저장 실패
-
-**해결 방법**:
+#### 문제 (Date 객체 사용 시)
 
 ```typescript
-// API 라우트에서 날짜 파싱 헬퍼 (YYYY-MM-DD 및 ISO 형식 모두 지원)
-const safeParseDateOrNull = (dateStr: any): Date | null => {
-  if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
-    return null;
-  }
-  try {
-    // ISO 형식 (YYYY-MM-DDTHH:mm:ss.sssZ)인 경우 Date로 변환 후 YYYY-MM-DD 추출
-    if (dateStr.includes('T')) {
-      const isoDate = new Date(dateStr);
-      if (isNaN(isoDate.getTime())) return null;
+// ❌ 문제가 있는 방식
+interface OtherPlan {
+  expectedPeriodStartDate: Date | null;  // Date 객체
+  expectedPeriodEndDate: Date | null;
+}
 
-      // ISO Date를 YYYY-MM-DD 문자열로 변환 후 parseDateString 사용
-      const year = isoDate.getUTCFullYear();
-      const month = String(isoDate.getUTCMonth() + 1).padStart(2, '0');
-      const day = String(isoDate.getUTCDate()).padStart(2, '0');
-      const dateOnly = `${year}-${month}-${day}`;
+// 클라이언트에서 서버로 전송 시
+const date = new Date('2024-12-25');  // 로컬 타임존
+JSON.stringify({ date });  // "2024-12-24T15:00:00.000Z" (UTC로 변환, 9시간 빼짐)
 
-      return parseDateString(dateOnly);
-    }
+// 서버에서 클라이언트로 전송 시
+const data = await response.json();
+new Date(data.expectedPeriodStartDate);  // 타임존 변환 발생
 
-    // YYYY-MM-DD 형식은 기존 로직 사용
-    const parsed = parseDateString(dateStr);
-    return isNaN(parsed.getTime()) ? null : parsed;
-  } catch {
-    return null;
-  }
-};
-
-// Upsert 시 사용
-await tx.otherPlan.upsert({
-  where: { id: item.id },
-  update: {
-    expectedPeriodStartDate: safeParseDateOrNull(item.expectedPeriodStartDate),
-    expectedPeriodEndDate: safeParseDateOrNull(item.expectedPeriodEndDate)
-  },
-  create: {
-    id: item.id,
-    expectedPeriodStartDate: safeParseDateOrNull(item.expectedPeriodStartDate),
-    expectedPeriodEndDate: safeParseDateOrNull(item.expectedPeriodEndDate)
-  }
-});
+문제점:
+❌ 타임존 변환으로 날짜가 하루 바뀔 수 있음
+❌ Date 객체 변환 오버헤드
+❌ 서버 ↔ 클라이언트 간 변환 로직 중복
+❌ formatDateFromLocal 같은 헬퍼 함수 필요
 ```
 
-**적용 위치**:
-- `/api/time-management/other-plans/route.ts` ✅
-- 날짜 필드가 있는 모든 Auto-save API
+#### 해결 방법 (문자열 기반)
 
-**핵심 원칙**:
-- 프론트엔드: `Date` 객체를 그대로 JSON.stringify → ISO 형식 자동 변환
-- 서버: ISO 형식과 YYYY-MM-DD 형식 모두 처리
-- 깔끔하고 간단한 해결책
+```typescript
+// ✅ 올바른 방식
+interface OtherPlan {
+  expectedPeriodStartDate: string | null;  // YYYY-MM-DD 문자열
+  expectedPeriodEndDate: string | null;
+}
+
+// 클라이언트에서 서버로 전송 시
+const dateString = '2024-12-25';  // YYYY-MM-DD 문자열
+JSON.stringify({ dateString });  // "2024-12-25" (변환 없음)
+
+// 서버에서 클라이언트로 전송 시
+const data = await response.json();
+data.expectedPeriodStartDate;  // "2024-12-25" (변환 없음)
+
+장점:
+✅ 타임존 안전 (한국 시간 보장)
+✅ Date 변환 불필요 (성능 향상)
+✅ 서버 ↔ 클라이언트 간 변환 로직 제거
+✅ 문자열 비교 가능 ('2024-01-01' < '2024-12-31' → true)
+✅ 간단하고 명확한 코드
+```
+
+#### DateRangePicker 사용 (표준 패턴)
+
+**1. Props 타입 정의**
+
+```typescript
+interface DateRangePickerProps {
+  // 문자열 또는 Date 객체 모두 허용 (유연성)
+  startDate?: Date | string | null;
+  endDate?: Date | string | null;
+
+  // 반환값은 항상 문자열 (YYYY-MM-DD)
+  onDateChange?: (startDate: string | null, endDate: string | null) => void;
+}
+```
+
+**2. 컴포넌트 사용**
+
+```tsx
+import DateRangePicker from '@/components/ui/date-range-picker';
+
+<DateRangePicker
+  startDate={plan.expectedPeriodStartDate}  // string | null
+  endDate={plan.expectedPeriodEndDate}      // string | null
+  onDateChange={(start, end) => {
+    // start, end는 YYYY-MM-DD 문자열 또는 null
+    onUpdate(plan.id, {
+      expectedPeriodStartDate: start,  // string | null
+      expectedPeriodEndDate: end       // string | null
+    });
+  }}
+  placeholder="예상 시기 선택"
+/>
+```
+
+#### 데이터 타입 정의
+
+**클라이언트 타입:**
+
+```typescript
+// src/components/project-planning/OtherPlanTable.tsx
+interface OtherPlan {
+  id: string;
+  planContent: string;
+  expectedPeriodStartDate: string | null;  // YYYY-MM-DD
+  expectedPeriodEndDate: string | null;    // YYYY-MM-DD
+  confirmed: boolean;
+}
+
+// src/lib/api/learning-roadmap.ts
+export interface RoadmapOtherPlan {
+  id: string;
+  planContent: string;
+  expectedPeriodStartDate: string | null;  // YYYY-MM-DD
+  expectedPeriodEndDate: string | null;    // YYYY-MM-DD
+  // ...
+}
+```
+
+#### API 레이어 처리
+
+**1. getAll (서버 → 클라이언트)**
+
+```typescript
+// ❌ 과거 방식 (Date 변환)
+async getAll(sessionId: string): Promise<OtherPlan[]> {
+  const data = await response.json();
+  return data.map(item => ({
+    ...item,
+    expectedPeriodStartDate: item.expectedPeriodStartDate
+      ? new Date(item.expectedPeriodStartDate)
+      : null,
+    expectedPeriodEndDate: item.expectedPeriodEndDate
+      ? new Date(item.expectedPeriodEndDate)
+      : null
+  }));
+}
+
+// ✅ 현재 방식 (문자열 그대로)
+async getAll(sessionId: string): Promise<OtherPlan[]> {
+  const data = await response.json();
+  return data;  // 날짜는 이미 YYYY-MM-DD 문자열
+}
+```
+
+**2. saveAll (클라이언트 → 서버)**
+
+```typescript
+// ❌ 과거 방식 (Date 변환)
+async saveAll(sessionId: string, data: OtherPlan[]): Promise<void> {
+  const serializedData = data.map(item => ({
+    ...item,
+    expectedPeriodStartDate: item.expectedPeriodStartDate
+      ? formatDateFromLocal(item.expectedPeriodStartDate)
+      : null,
+    expectedPeriodEndDate: item.expectedPeriodEndDate
+      ? formatDateFromLocal(item.expectedPeriodEndDate)
+      : null
+  }));
+  await fetch('/api/...', { body: JSON.stringify(serializedData) });
+}
+
+// ✅ 현재 방식 (문자열 그대로)
+async saveAll(sessionId: string, data: OtherPlan[]): Promise<void> {
+  const serializedData = data.map(item => ({
+    ...item,
+    expectedPeriodStartDate: item.expectedPeriodStartDate || null,
+    expectedPeriodEndDate: item.expectedPeriodEndDate || null
+  }));
+  await fetch('/api/...', { body: JSON.stringify(serializedData) });
+}
+```
+
+**3. 검증 로직 (날짜 비교)**
+
+```typescript
+// ❌ 과거 방식 (Date 변환)
+function validateOtherPlans(items: OtherPlan[]): ValidationResult {
+  items.forEach((item, index) => {
+    if (item.expectedPeriodStartDate && item.expectedPeriodEndDate) {
+      const startDate = new Date(item.expectedPeriodStartDate);
+      const endDate = new Date(item.expectedPeriodEndDate);
+      if (startDate > endDate) {
+        missingItems.push(`${index + 1}번째 계획: 시작일이 종료일보다 늦습니다`);
+      }
+    }
+  });
+}
+
+// ✅ 현재 방식 (문자열 비교)
+function validateOtherPlans(items: OtherPlan[]): ValidationResult {
+  items.forEach((item, index) => {
+    // YYYY-MM-DD 형식은 사전순 비교 가능
+    if (item.expectedPeriodStartDate && item.expectedPeriodEndDate) {
+      if (item.expectedPeriodStartDate > item.expectedPeriodEndDate) {
+        missingItems.push(`${index + 1}번째 계획: 시작일이 종료일보다 늦습니다`);
+      }
+    }
+  });
+}
+```
+
+**💡 핵심**: YYYY-MM-DD 형식은 사전순(lexicographic) 비교가 날짜 순서와 일치합니다.
+- `'2024-01-01' < '2024-12-31'` → `true`
+- `'2024-12-25' > '2024-01-01'` → `true`
+
+#### UI 표시 로직
+
+```typescript
+// ❌ 과거 방식 (Date 변환)
+<span>
+  {plan.expectedPeriodStartDate && plan.expectedPeriodEndDate
+    ? `${new Date(plan.expectedPeriodStartDate).toLocaleDateString('ko-KR')} ~
+       ${new Date(plan.expectedPeriodEndDate).toLocaleDateString('ko-KR')}`
+    : '-'
+  }
+</span>
+
+// ✅ 현재 방식 (문자열 처리)
+<span>
+  {plan.expectedPeriodStartDate && plan.expectedPeriodEndDate
+    ? `${plan.expectedPeriodStartDate.replace(/-/g, '.')} ~
+       ${plan.expectedPeriodEndDate.replace(/-/g, '.')}`
+    : '-'
+  }
+</span>
+// "2024-12-25" → "2024.12.25"
+```
+
+#### 적용 위치
+
+**✅ 완료된 파일:**
+- `src/components/ui/date-range-picker.tsx` - Props 타입 확장
+- `src/components/project-planning/OtherPlanTable.tsx` - 타입 및 표시 로직
+- `src/lib/api/project-planning.ts` - getAll, saveAll, validate
+- `src/lib/api/learning-roadmap.ts` - getAll, validate
+- `src/components/time-management/sections/EmbeddedLearningRoadmap.tsx` - 표시 로직
+- `src/components/time-management/sections/FixedScheduleSection.tsx` - onChange 핸들러
+
+**⚠️ 주의사항:**
+
+1. **자기관찰 섹션**: 이미 문자열 기반으로 구현되어 있음 (표준)
+2. **고정 시간표**: DatePicker를 사용하며 문자열로 통일됨
+3. **새로운 날짜 필드 추가 시**: 반드시 `string | null` 타입 사용
+
+#### 체크리스트
+
+새로운 날짜 필드를 추가할 때 다음을 확인하세요:
+
+- [ ] 타입 정의: `string | null` (❌ `Date | null`)
+- [ ] DateRangePicker 사용: `onDateChange` 콜백 사용
+- [ ] getAll: 문자열 그대로 반환 (❌ `new Date()` 변환)
+- [ ] saveAll: 문자열 그대로 전송 (❌ `formatDateFromLocal()`)
+- [ ] 검증: 문자열 비교 사용 (❌ `new Date()` 변환)
+- [ ] 표시: `.replace(/-/g, '.')` 사용 (❌ `toLocaleDateString()`)
 
 ---
 

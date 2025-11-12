@@ -129,13 +129,9 @@ export const otherPlansApi = {
       }
 
       // 독립적인 other-plans API에서 직접 데이터 반환
-      // 날짜 필드를 Date 객체로 변환
+      // 날짜는 이미 YYYY-MM-DD 문자열 형식이므로 변환 불필요
       const data = response.data || [];
-      return data.map(item => ({
-        ...item,
-        expectedPeriodStartDate: item.expectedPeriodStartDate ? new Date(item.expectedPeriodStartDate) : null,
-        expectedPeriodEndDate: item.expectedPeriodEndDate ? new Date(item.expectedPeriodEndDate) : null
-      }));
+      return data;
     } catch (error) {
       console.error('OtherPlan 로드 실패:', error);
       return [];
@@ -144,15 +140,11 @@ export const otherPlansApi = {
 
   // 전체 저장 (Auto-save용)
   saveAll: async (sessionId: string, data: OtherPlan[]): Promise<void> => {
-    // Date 객체를 YYYY-MM-DD 문자열로 변환
+    // 날짜는 이미 YYYY-MM-DD 문자열 형식이므로 변환 불필요
     const serializedData = data.map(item => ({
       ...item,
-      expectedPeriodStartDate: item.expectedPeriodStartDate
-        ? formatDateFromLocal(item.expectedPeriodStartDate)
-        : null,
-      expectedPeriodEndDate: item.expectedPeriodEndDate
-        ? formatDateFromLocal(item.expectedPeriodEndDate)
-        : null
+      expectedPeriodStartDate: item.expectedPeriodStartDate || null,
+      expectedPeriodEndDate: item.expectedPeriodEndDate || null
     }));
 
     const response = await fetch('/api/time-management/other-plans', {
@@ -243,11 +235,9 @@ export const validateOtherPlans = (items: OtherPlan[]) => {
     if (!item.expectedPeriodStartDate) missingItems.push(`${index + 1}번째 계획: 시작일이 비어있습니다`);
     if (!item.expectedPeriodEndDate) missingItems.push(`${index + 1}번째 계획: 종료일이 비어있습니다`);
 
-    // 날짜 유효성 체크
+    // 날짜 유효성 체크 (YYYY-MM-DD 형식은 문자열 비교 가능)
     if (item.expectedPeriodStartDate && item.expectedPeriodEndDate) {
-      const startDate = new Date(item.expectedPeriodStartDate);
-      const endDate = new Date(item.expectedPeriodEndDate);
-      if (startDate > endDate) {
+      if (item.expectedPeriodStartDate > item.expectedPeriodEndDate) {
         missingItems.push(`${index + 1}번째 계획: 시작일이 종료일보다 늦습니다`);
       }
     }

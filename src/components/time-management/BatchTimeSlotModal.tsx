@@ -206,12 +206,12 @@ export default function BatchTimeSlotModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>일괄 입력</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
+        <div className="space-y-4 py-4">
           {/* 활동 내용 - Select 또는 직접입력 Input */}
           <div className="space-y-2">
             <Label htmlFor="activity">활동내용</Label>
@@ -314,6 +314,8 @@ export default function BatchTimeSlotModal({
                 onChange={setStartTime}
                 minuteStep={5}
                 placeholder="시작 시간"
+                size="md"
+                width="w-full"
                 className="w-full"
               />
             </div>
@@ -325,6 +327,8 @@ export default function BatchTimeSlotModal({
                 onChange={setEndTime}
                 minuteStep={5}
                 placeholder="끝 시간"
+                size="md"
+                width="w-full"
                 className="w-full"
               />
             </div>

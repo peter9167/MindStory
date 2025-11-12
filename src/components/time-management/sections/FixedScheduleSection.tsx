@@ -44,7 +44,8 @@ import { useAutoSave } from '@/hooks/useAutoSave';
 import type { TimeSlotUpdateFields } from '@/types/time-management';
 import { FixedScheduleSettings } from '@/types/time-management';
 import {
-  Calendar
+  Calendar,
+  Grid3x3
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -655,9 +656,9 @@ export default function FixedScheduleSection({
             <CardTitle className="text-xl font-semibold text-gray-800">
               고정 시간표 설정
             </CardTitle>
-            {/* Auto-save 상태 표시: 통합 */}
+            {/* Auto-save 상태 표시 */}
             {isEditMode && (
-              <AutoSaveIndicator isSaving={settingsHandler.isSaving || timeSlotsHandler.isSaving} />
+              <AutoSaveIndicator isSaving={settingsHandler.isSaving} />
             )}
           </div>
         </CardHeader>
@@ -699,7 +700,7 @@ export default function FixedScheduleSection({
                   onChange={(date) => {
                     const firstItem = settingsHandler.data[0];
                     if (firstItem && date) {
-                      settingsHandler.updateItem(firstItem.id, { startDate: new Date(date) });
+                      settingsHandler.updateItem(firstItem.id, { startDate: date });
                     }
                   }}
                   placeholder="시작일 선택"
@@ -725,7 +726,7 @@ export default function FixedScheduleSection({
                   onChange={(date) => {
                     const firstItem = settingsHandler.data[0];
                     if (firstItem && date) {
-                      settingsHandler.updateItem(firstItem.id, { endDate: new Date(date) });
+                      settingsHandler.updateItem(firstItem.id, { endDate: date });
                     }
                   }}
                   placeholder="종료일 선택"
@@ -748,25 +749,30 @@ export default function FixedScheduleSection({
       {/* 주간 시간표 */}
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-3">
-            <Calendar className="h-5 w-5 text-gray-600" />
-            <CardTitle className="text-xl font-semibold text-gray-800">
-              주간 시간표
-            </CardTitle>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Calendar className="h-5 w-5 text-gray-600" />
+              <CardTitle className="text-xl font-semibold text-gray-800">
+                주간 시간표
+              </CardTitle>
+              {/* Auto-save 상태 표시 */}
+              {isEditMode && (
+                <AutoSaveIndicator isSaving={timeSlotsHandler.isSaving} />
+              )}
+            </div>
+            {/* 일괄 입력 버튼 - 오른쪽 맨 끝 */}
+            {isEditMode && (
+              <Button
+                onClick={() => setIsBatchModalOpen(true)}
+                className="px-6"
+              >
+                <Grid3x3 className="h-4 w-4 mr-2" />
+                일괄 입력
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent>
-          {/* 일괄 입력 버튼 */}
-          {isEditMode && (
-            <div className="mb-4">
-              <Button
-                onClick={() => setIsBatchModalOpen(true)}
-              >
-                일괄 입력
-              </Button>
-            </div>
-          )}
-
           <TimeSlotCalendar
             ref={timeSlotCalendarRef}
             timeSlots={timeSlotsHandler.data}
