@@ -11,6 +11,8 @@ import {
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 
+const PREDEFINED_SUBJECTS = ['국어', '수학', '영어', '사회', '과학', '역사'] as const;
+
 interface SubjectComboboxProps {
   value: string;
   onChange: (value: string) => void;
@@ -62,36 +64,55 @@ export function SubjectCombobox({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[300px] p-0" align="start">
-          {studyPlanSubjects.length > 0 ? (
-            <div className="max-h-[300px] overflow-y-auto">
-              <div className="px-3 py-2 text-xs font-semibold text-primary-700 bg-primary-50 border-b border-primary-100 sticky top-0">
-                학습계획의 과목
-              </div>
-              <div className="p-1">
-                {studyPlanSubjects.map((subject) => (
-                  <button
-                    key={subject}
-                    onClick={() => handleSelectSubject(subject)}
-                    className={cn(
-                      'w-full text-left px-3 py-2 text-sm rounded hover:bg-primary-50 transition-colors flex items-center justify-between',
-                      value === subject && 'bg-primary-50'
-                    )}
-                  >
-                    <span>{subject}</span>
-                    {value === subject && (
-                      <Check className="h-4 w-4 text-primary-600" />
-                    )}
-                  </button>
-                ))}
-              </div>
+          <div className="max-h-[300px] overflow-y-auto">
+            {/* 섹션 1: 학습계획의 과목 */}
+            {studyPlanSubjects.length > 0 && (
+              <>
+                <div className="px-3 py-2 text-xs font-semibold text-primary-700 bg-primary-50 border-b border-primary-100 sticky top-0">
+                  학습계획의 과목
+                </div>
+                <div className="p-1">
+                  {studyPlanSubjects.map((subject) => (
+                    <button
+                      key={subject}
+                      onClick={() => handleSelectSubject(subject)}
+                      className={cn(
+                        'w-full text-left px-3 py-2 text-sm rounded hover:bg-primary-50 transition-colors flex items-center justify-between',
+                        value === subject && 'bg-primary-50'
+                      )}
+                    >
+                      <span>{subject}</span>
+                      {value === subject && (
+                        <Check className="h-4 w-4 text-primary-600" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {/* 섹션 2: 기본 과목 */}
+            <div className="px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-50 border-b border-gray-200 sticky top-0">
+              기본 과목
             </div>
-          ) : (
-            <div className="px-3 py-6 text-center text-sm text-gray-500">
-              학습계획에 과목이 없습니다.
-              <br />
-              직접 입력해주세요.
+            <div className="p-1">
+              {PREDEFINED_SUBJECTS.map((subject) => (
+                <button
+                  key={subject}
+                  onClick={() => handleSelectSubject(subject)}
+                  className={cn(
+                    'w-full text-left px-3 py-2 text-sm rounded hover:bg-gray-50 transition-colors flex items-center justify-between',
+                    value === subject && 'bg-gray-50'
+                  )}
+                >
+                  <span>{subject}</span>
+                  {value === subject && (
+                    <Check className="h-4 w-4 text-gray-600" />
+                  )}
+                </button>
+              ))}
             </div>
-          )}
+          </div>
         </PopoverContent>
       </Popover>
     </div>

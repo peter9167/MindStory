@@ -169,6 +169,22 @@ export default function SelfObservationTable({
   }, []);
 
   /**
+   * 시간 유형별 색상 스타일 가져오기 (고정시간표와 동일한 색상 시스템)
+   */
+  const getTimeTypeStyle = useCallback((isFixed?: boolean, isNetStudy?: boolean): string => {
+    if (isFixed) {
+      // 고정시간: 레드 계열
+      return 'bg-secondary-50 text-secondary-700 border border-secondary-500';
+    }
+    if (isNetStudy) {
+      // 순공시간: 퍼플 계열
+      return 'bg-purple-50 text-purple-700 border border-purple-600';
+    }
+    // 가용시간: 민트 그린 계열
+    return 'bg-primary-50 text-primary-600 border border-primary-500';
+  }, []);
+
+  /**
    * 날짜와 시간을 함께 포맷 (MM/DD(HH:mm~HH:mm))
    */
   const formatDateTimeSlot = useCallback((activityDate: Date | null | undefined, startTime: number | null, endTime: number | null): string => {
@@ -415,15 +431,15 @@ export default function SelfObservationTable({
     return (
       <>
         {/* 데스크톱 테이블 뷰 */}
-        <div className="hidden md:block overflow-hidden border rounded-lg">
+        <div className="hidden md:block overflow-hidden border border-gray-300 rounded-lg">
           <Table>
             <TableHeader>
-              <TableRow className="bg-gray-50">
-                <TableHead className="text-center font-semibold min-w-[120px]">활동</TableHead>
-                <TableHead className="text-center font-semibold min-w-[250px]">시간</TableHead>
-                <TableHead className="text-center font-semibold min-w-[100px]">만족</TableHead>
-                <TableHead className="text-center font-semibold min-w-[200px]">요인 분석</TableHead>
-                <TableHead className="text-center font-semibold min-w-[200px]">개선 방법</TableHead>
+              <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
+                <TableHead className="text-center font-semibold min-w-[120px] text-white py-3.5 border-r border-gray-300">활동</TableHead>
+                <TableHead className="text-center font-semibold min-w-[250px] text-white py-3.5 border-r border-gray-300">시간</TableHead>
+                <TableHead className="text-center font-semibold min-w-[100px] text-white py-3.5 border-r border-gray-300">만족</TableHead>
+                <TableHead className="text-center font-semibold min-w-[200px] text-white py-3.5 border-r border-gray-300">요인 분석</TableHead>
+                <TableHead className="text-center font-semibold min-w-[200px] text-white py-3.5">개선 방법</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -431,19 +447,20 @@ export default function SelfObservationTable({
                 return (
                   <TableRow
                     key={group.activity}
+                    className="hover:bg-primary-50/30 border-b border-gray-300"
                   >
                     {/* 활동 컬럼 */}
-                    <TableCell className="text-center align-middle font-medium">
+                    <TableCell className="text-center align-middle font-medium bg-white text-gray-800 py-4">
                       <div className="flex flex-col items-center gap-1">
                         <span>{group.activity}</span>
-                        <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+                        <span className={`text-xs px-2 py-0.5 rounded ${getTimeTypeStyle(group.isFixed, group.isNetStudy)}`}>
                           {getTimeTypeLabel(group.isFixed, group.isNetStudy)}
                         </span>
                       </div>
                     </TableCell>
 
                     {/* 시간 컬럼 - 아코디언 방식 */}
-                    <TableCell className="align-middle text-center">
+                    <TableCell className="align-middle text-center bg-white text-gray-800 py-4">
                       {group.timeSlots.length > 1 ? (
                         <div>
                           {/* 종합시간 헤더 (클릭 가능) */}
@@ -483,15 +500,15 @@ export default function SelfObservationTable({
                     </TableCell>
 
                     {/* 만족도 컬럼 - 그룹당 1개 */}
-                    <TableCell className="text-center align-middle">
+                    <TableCell className="text-center align-middle bg-white text-gray-800 py-4">
                       {group.interruption ? getSatisfactionText(group.interruption) : '-'}
                     </TableCell>
 
                     {/* 요인 분석 컬럼 - 만족도 선택 시에만 표시 */}
-                    <TableCell className="align-middle text-center">
+                    <TableCell className="align-middle text-center bg-white text-gray-800 py-4">
                       {group.interruption ? (
                         <>
-                          <div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
+                          <div className="text-sm text-white mb-2 text-center font-semibold bg-primary-600 rounded px-2 py-1">
                             {getObstacleLabel(group.interruption)}
                           </div>
                           <div className="text-center">{group.obstacleFactors || '-'}</div>
@@ -502,10 +519,10 @@ export default function SelfObservationTable({
                     </TableCell>
 
                     {/* 개선 방법 컬럼 - 만족도 선택 시에만 표시 */}
-                    <TableCell className="align-middle text-center">
+                    <TableCell className="align-middle text-center bg-white text-gray-800 py-4">
                       {group.interruption ? (
                         <>
-                          <div className="text-sm text-primary-700 mb-2 text-center font-semibold bg-primary-50 rounded px-2 py-1">
+                          <div className="text-sm text-white mb-2 text-center font-semibold bg-primary-600 rounded px-2 py-1">
                             {getConversionLabel(group.interruption)}
                           </div>
                           <div className="text-center">{group.method || '-'}</div>
@@ -532,7 +549,7 @@ export default function SelfObservationTable({
                     <div className="text-xs text-gray-500 mb-1">활동</div>
                     <div className="flex items-center gap-2">
                       <div className="text-sm font-medium text-gray-900">{group.activity}</div>
-                      <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+                      <span className={`text-xs px-2 py-0.5 rounded ${getTimeTypeStyle(group.isFixed, group.isNetStudy)}`}>
                         {getTimeTypeLabel(group.isFixed, group.isNetStudy)}
                       </span>
                     </div>
@@ -584,7 +601,7 @@ export default function SelfObservationTable({
                   </div>
                   {group.interruption && (
                     <div>
-                      <div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
+                      <div className="text-sm text-white mb-2 font-semibold bg-primary-600 rounded px-2 py-1">
                         {getObstacleLabel(group.interruption)}
                       </div>
                       <div className="text-sm text-gray-700 whitespace-pre-wrap">{group.obstacleFactors || '-'}</div>
@@ -592,7 +609,7 @@ export default function SelfObservationTable({
                   )}
                   {group.interruption && (
                     <div>
-                      <div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
+                      <div className="text-sm text-white mb-2 font-semibold bg-primary-600 rounded px-2 py-1">
                         {getConversionLabel(group.interruption)}
                       </div>
                       <div className="text-sm text-gray-700 whitespace-pre-wrap">{group.method || '-'}</div>
@@ -611,15 +628,15 @@ export default function SelfObservationTable({
   return (
     <div className="space-y-4">
       {/* 데스크톱 테이블 뷰 */}
-      <div className="hidden md:block overflow-hidden border rounded-lg">
+      <div className="hidden md:block overflow-hidden border border-gray-300 rounded-lg">
         <Table>
           <TableHeader>
-            <TableRow className="bg-gray-50">
-              <TableHead className="text-center font-semibold min-w-[150px]">활동</TableHead>
-              <TableHead className="text-center font-semibold min-w-[300px]">시간</TableHead>
-              <TableHead className="text-center font-semibold min-w-[100px]">만족</TableHead>
-              <TableHead className="text-center font-semibold min-w-[200px]">요인 분석</TableHead>
-              <TableHead className="text-center font-semibold min-w-[200px]">개선 방법</TableHead>
+            <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
+              <TableHead className="text-center font-semibold min-w-[150px] text-white py-3.5 border-r border-gray-300">활동</TableHead>
+              <TableHead className="text-center font-semibold min-w-[300px] text-white py-3.5 border-r border-gray-300">시간</TableHead>
+              <TableHead className="text-center font-semibold min-w-[100px] text-white py-3.5 border-r border-gray-300">만족</TableHead>
+              <TableHead className="text-center font-semibold min-w-[200px] text-white py-3.5 border-r border-gray-300">요인 분석</TableHead>
+              <TableHead className="text-center font-semibold min-w-[200px] text-white py-3.5">개선 방법</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -628,21 +645,21 @@ export default function SelfObservationTable({
               const firstRecord = sortedData.find(r => r.id === group.timeSlots[0]?.id);
 
               return (
-                <TableRow key={group.id}>
+                <TableRow key={group.id} className="hover:bg-primary-50/30 border-b border-gray-300">
                   {/* 활동 내용 - 보기 모드처럼 텍스트로 표시 */}
-                  <TableCell className="align-middle text-center">
+                  <TableCell className="align-middle text-center bg-white text-gray-800">
                     <div className="flex flex-col items-center gap-1">
                       <div className="text-base font-medium">
                         {group.activity}
                       </div>
-                      <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+                      <span className={`text-xs px-2 py-0.5 rounded ${getTimeTypeStyle(group.isFixed, group.isNetStudy)}`}>
                         {getTimeTypeLabel(group.isFixed, group.isNetStudy)}
                       </span>
                     </div>
                   </TableCell>
 
                   {/* 시간 - 아코디언 방식 */}
-                  <TableCell className="align-middle text-center">
+                  <TableCell className="align-middle text-center bg-white text-gray-800">
                     {group.timeSlots.length > 1 ? (
                       <div>
                         {/* 종합시간 헤더 (클릭 가능) */}
@@ -682,7 +699,7 @@ export default function SelfObservationTable({
                   </TableCell>
 
                   {/* 만족도 - 그룹 전체 동기화 */}
-                  <TableCell className="align-middle text-center">
+                  <TableCell className="align-middle text-center bg-white text-gray-800">
                     <Select
                       value={group.interruption || undefined}
                       onValueChange={(value) => handleGroupInterruptionUpdate(group.activity, value)}
@@ -701,11 +718,11 @@ export default function SelfObservationTable({
                   </TableCell>
 
                   {/* 요인 분석 - 만족도 선택 시에만 표시 */}
-                  <TableCell className="align-middle text-center">
+                  <TableCell className="align-middle text-center bg-white text-gray-800">
                     {group.interruption && (
                       <div className="flex flex-col">
                         {/* 라벨 */}
-                        <div className="text-sm text-primary-700 text-center font-semibold bg-primary-50 rounded px-2 py-2 mb-2">
+                        <div className="text-sm text-white text-center font-semibold bg-primary-600 rounded px-2 py-2 mb-2">
                           {getObstacleLabel(group.interruption)}
                         </div>
                         {/* Textarea - useAutoSave의 debounce 사용 */}
@@ -724,11 +741,11 @@ export default function SelfObservationTable({
                   </TableCell>
 
                   {/* 개선 방법 - 만족도 선택 시에만 표시 */}
-                  <TableCell className="align-middle text-center">
+                  <TableCell className="align-middle text-center bg-white text-gray-800">
                     {group.interruption && (
                       <div className="flex flex-col">
                         {/* 라벨 */}
-                        <div className="text-sm text-primary-700 text-center font-semibold bg-primary-50 rounded px-2 py-2 mb-2">
+                        <div className="text-sm text-white text-center font-semibold bg-primary-600 rounded px-2 py-2 mb-2">
                           {getConversionLabel(group.interruption)}
                         </div>
                         {/* Textarea - useAutoSave의 debounce 사용 */}
@@ -773,7 +790,7 @@ export default function SelfObservationTable({
                   <Label className="text-xs text-gray-600 mb-1">활동</Label>
                   <div className="flex items-center gap-2">
                     <div className="text-base font-medium">{group.activity}</div>
-                    <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+                    <span className={`text-xs px-2 py-0.5 rounded ${getTimeTypeStyle(group.isFixed, group.isNetStudy)}`}>
                       {getTimeTypeLabel(group.isFixed, group.isNetStudy)}
                     </span>
                   </div>
@@ -843,7 +860,7 @@ export default function SelfObservationTable({
                 {/* 요인 분석 - 만족도 선택 시에만 표시 */}
                 {group.interruption && (
                   <div>
-                    <div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
+                    <div className="text-sm text-white mb-2 font-semibold bg-primary-600 rounded px-2 py-1">
                       {getObstacleLabel(group.interruption)}
                     </div>
                     <Textarea
@@ -862,7 +879,7 @@ export default function SelfObservationTable({
                 {/* 개선 방법 - 만족도 선택 시에만 표시 */}
                 {group.interruption && (
                   <div>
-                    <div className="text-sm text-primary-700 mb-2 font-semibold bg-primary-50 rounded px-2 py-1">
+                    <div className="text-sm text-white mb-2 font-semibold bg-primary-600 rounded px-2 py-1">
                       {getConversionLabel(group.interruption)}
                     </div>
                     <Textarea

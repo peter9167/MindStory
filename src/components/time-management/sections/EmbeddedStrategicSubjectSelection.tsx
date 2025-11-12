@@ -14,7 +14,6 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { SubjectCombobox } from '@/components/ui/subject-combobox';
 import { SubjectSelect } from '@/components/ui/subject-select';
 import {
   Table,
@@ -120,7 +119,7 @@ function GradeRow({
             value={subject.subjectName}
             onChange={(value) => onUpdate(subject.id, { subjectName: value })}
             placeholder="과목"
-            className="w-full max-w-[190px] text-sm text-center h-8 mx-auto"
+            className="w-full text-sm text-center h-9"
           />
         ) : (
           <div className="text-sm">{subject.subjectName || '-'}</div>
@@ -137,7 +136,7 @@ function GradeRow({
               score: e.target.value || null
             })}
             placeholder="점수"
-            className="w-full max-w-[80px] text-sm text-center h-8 mx-auto"
+            className="w-full text-sm text-center h-9 border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
             maxLength={3}
           />
         ) : (
@@ -148,25 +147,23 @@ function GradeRow({
       {/* 등급 */}
       <TableCell className="text-center">
         {isEditMode ? (
-          <div className="flex justify-center">
-            <Select
-              value={subject.gradeLevel || undefined}
-              onValueChange={(value) => {
-                onUpdate(subject.id, { gradeLevel: value });
-              }}
-            >
-              <SelectTrigger className="h-8 w-[100px]">
-                <SelectValue placeholder="선택" />
-              </SelectTrigger>
-              <SelectContent>
-                {currentGradeOptions.map((grade) => (
-                  <SelectItem key={grade} value={grade}>
-                    {grade}등급
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <Select
+            value={subject.gradeLevel || undefined}
+            onValueChange={(value) => {
+              onUpdate(subject.id, { gradeLevel: value });
+            }}
+          >
+            <SelectTrigger className="h-8 w-full">
+              <SelectValue placeholder="선택" />
+            </SelectTrigger>
+            <SelectContent>
+              {currentGradeOptions.map((grade) => (
+                <SelectItem key={grade} value={grade}>
+                  {grade}등급
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         ) : (
           <div className="text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
         )}
@@ -174,7 +171,7 @@ function GradeRow({
 
       {/* 삭제 버튼 */}
       {isEditMode && (
-        <TableCell className="text-center">
+        <TableCell className="text-center whitespace-nowrap w-auto px-2">
           <div className="flex justify-center">
             <Button
               onClick={() => onDelete(subject.id)}
@@ -213,7 +210,7 @@ function OtherSubjectRow({
             value={subject.subjectName}
             onChange={(value) => onUpdate(subject.id, { subjectName: value })}
             placeholder="과목"
-            className="w-full max-w-[190px] text-sm text-center h-8 mx-auto"
+            className="w-full text-sm text-center h-9"
           />
         ) : (
           <div className="text-sm">{subject.subjectName || '-'}</div>
@@ -230,7 +227,7 @@ function OtherSubjectRow({
               score: e.target.value ? parseInt(e.target.value) : null
             })}
             placeholder="점수"
-            className="w-full max-w-[80px] text-sm text-center h-8 mx-auto"
+            className="w-full text-sm text-center h-9 border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
             maxLength={3}
           />
         ) : (
@@ -241,23 +238,21 @@ function OtherSubjectRow({
       {/* 등급 */}
       <TableCell className="text-center">
         {isEditMode ? (
-          <div className="flex justify-center">
-            <Select
-              value={subject.gradeLevel || undefined}
-              onValueChange={(value) => onUpdate(subject.id, { gradeLevel: value })}
-            >
-              <SelectTrigger className="h-8 w-[100px]">
-                <SelectValue placeholder="선택" />
-              </SelectTrigger>
-              <SelectContent>
-                {currentGradeOptions.map((grade) => (
-                  <SelectItem key={grade} value={grade}>
-                    {grade}등급
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <Select
+            value={subject.gradeLevel || undefined}
+            onValueChange={(value) => onUpdate(subject.id, { gradeLevel: value })}
+          >
+            <SelectTrigger className="h-8 w-full">
+              <SelectValue placeholder="선택" />
+            </SelectTrigger>
+            <SelectContent>
+              {currentGradeOptions.map((grade) => (
+                <SelectItem key={grade} value={grade}>
+                  {grade}등급
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         ) : (
           <div className="text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
         )}
@@ -265,7 +260,7 @@ function OtherSubjectRow({
 
       {/* 삭제 버튼 */}
       {isEditMode && (
-        <TableCell className="text-center">
+        <TableCell className="text-center whitespace-nowrap w-auto px-2">
           <div className="flex justify-center">
             <Button
               onClick={() => onDelete(subject.id)}
@@ -302,7 +297,7 @@ function ExamScopeRow({
             value={scope.subjectName}
             onChange={(value) => onUpdate(scope.id, { subjectName: value })}
             placeholder="과목"
-            className="w-full max-w-[80px] text-sm text-center h-9 mx-auto"
+            className="w-full text-sm text-center h-9"
           />
         ) : (
           <div className="text-sm font-medium">{scope.subjectName || '-'}</div>
@@ -316,7 +311,7 @@ function ExamScopeRow({
             value={scope.expectedScope}
             onChange={(e) => onUpdate(scope.id, { expectedScope: e.target.value })}
             placeholder="예: 1단원~3단원"
-            className="h-9 text-center"
+            className="w-full h-9 text-center"
           />
         ) : (
           <div className="text-sm">{scope.expectedScope || '-'}</div>
@@ -333,7 +328,7 @@ function ExamScopeRow({
               pageCount: e.target.value ? parseInt(e.target.value) : null
             })}
             placeholder="쪽 수"
-            className="text-center h-9"
+            className="w-full text-center h-9"
             min="0"
           />
         ) : (
@@ -348,7 +343,7 @@ function ExamScopeRow({
             value={scope.studyMaterials ?? ''}
             onChange={(e) => onUpdate(scope.id, { studyMaterials: e.target.value })}
             placeholder="활용자료"
-            className="h-9 text-center"
+            className="w-full h-9 text-center"
           />
         ) : (
           <div className="text-sm">{scope.studyMaterials || '-'}</div>
@@ -400,7 +395,7 @@ function StrategicRow({
             value={plan.strategicSubject}
             onValueChange={(value) => onUpdate(plan.id, { strategicSubject: value })}
           >
-            <SelectTrigger className="h-9">
+            <SelectTrigger className="h-9 w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -434,7 +429,7 @@ function StrategicRow({
             value={plan.rankOrder.toString()}
             onValueChange={(value) => onUpdate(plan.id, { rankOrder: parseInt(value) })}
           >
-            <SelectTrigger className="h-9">
+            <SelectTrigger className="h-9 w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -454,14 +449,16 @@ function StrategicRow({
       <TableCell className="text-center">
         {isEditMode ? (
           <div className="flex items-center justify-center gap-1">
-            <SubjectCombobox
-              value={plan.subjectName}
-              onChange={(value) => onUpdate(plan.id, { subjectName: value, isFromStudyPlan: false })}
-              onSelectFromStudyPlan={(subject) => onSelectFromStudyPlan(plan.id, subject)}
-              studyPlanSubjects={studyPlanSubjects}
-              placeholder="과목"
-              className="w-full max-w-[120px]"
-            />
+            <div className="flex-1">
+              <SubjectSelect
+                value={plan.subjectName}
+                onChange={(value) => onUpdate(plan.id, { subjectName: value, isFromStudyPlan: false })}
+                onSelectFromStudyPlan={(subject) => onSelectFromStudyPlan(plan.id, subject)}
+                studyPlanSubjects={studyPlanSubjects}
+                placeholder="과목"
+                className="w-full h-9"
+              />
+            </div>
             {plan.isFromStudyPlan && (
               <Link2 className="h-3.5 w-3.5 text-primary-600 flex-shrink-0" title="학습계획에서 가져온 과목" />
             )}
@@ -486,7 +483,7 @@ function StrategicRow({
               targetScore: e.target.value ? parseInt(e.target.value) : null
             })}
             placeholder="목표점수"
-            className="w-full max-w-[80px] text-sm text-center h-9 mx-auto"
+            className="w-full text-sm text-center h-9"
             maxLength={3}
           />
         ) : (
@@ -497,23 +494,21 @@ function StrategicRow({
       {/* 등급 목표 */}
       <TableCell className="text-center">
         {isEditMode ? (
-          <div className="flex justify-center">
-            <Select
-              value={plan.gradeTarget || undefined}
-              onValueChange={(value) => onUpdate(plan.id, { gradeTarget: value })}
-            >
-              <SelectTrigger className="h-9 w-[100px]">
-                <SelectValue placeholder="선택" />
-              </SelectTrigger>
-              <SelectContent>
-                {currentGradeOptions.map((grade) => (
-                  <SelectItem key={grade} value={`${grade}등급`}>
-                    {grade}등급
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <Select
+            value={plan.gradeTarget || undefined}
+            onValueChange={(value) => onUpdate(plan.id, { gradeTarget: value })}
+          >
+            <SelectTrigger className="h-9 w-full">
+              <SelectValue placeholder="선택" />
+            </SelectTrigger>
+            <SelectContent>
+              {currentGradeOptions.map((grade) => (
+                <SelectItem key={grade} value={`${grade}등급`}>
+                  {grade}등급
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         ) : (
           <div className="text-sm font-medium">{plan.gradeTarget || '-'}</div>
         )}
@@ -526,7 +521,7 @@ function StrategicRow({
             value={plan.studyMaterials ?? ''}
             onChange={(e) => onUpdate(plan.id, { studyMaterials: e.target.value })}
             placeholder="활용자료"
-            className="h-9 text-center"
+            className="w-full h-9 text-center"
           />
         ) : (
           <div className="text-sm">{plan.studyMaterials || '-'}</div>
@@ -540,7 +535,7 @@ function StrategicRow({
             value={plan.supportResources ?? ''}
             onChange={(e) => onUpdate(plan.id, { supportResources: e.target.value })}
             placeholder="활용지원"
-            className="h-9 text-center"
+            className="w-full h-9 text-center"
           />
         ) : (
           <div className="text-sm">{plan.supportResources || '-'}</div>
@@ -1069,11 +1064,11 @@ export default function EmbeddedStrategicSubjectSelection({
               <Table>
                 <TableHeader>
                   <TableRow className="bg-white">
-                    <TableHead className="text-center font-semibold">과목</TableHead>
-                    <TableHead className="text-center font-semibold">점수</TableHead>
-                    <TableHead className="text-center font-semibold">등급</TableHead>
+                    <TableHead className="text-center font-semibold w-1/3">과목</TableHead>
+                    <TableHead className="text-center font-semibold w-1/3">점수</TableHead>
+                    <TableHead className="text-center font-semibold w-1/3">등급</TableHead>
                     {isEditMode && (
-                      <TableHead className="text-center font-semibold">작업</TableHead>
+                      <TableHead className="text-center font-semibold w-auto">작업</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
@@ -1099,11 +1094,11 @@ export default function EmbeddedStrategicSubjectSelection({
               <Table>
                 <TableHeader>
                   <TableRow className="bg-white">
-                    <TableHead className="text-center font-semibold">과목</TableHead>
-                    <TableHead className="text-center font-semibold">점수</TableHead>
-                    <TableHead className="text-center font-semibold">등급</TableHead>
+                    <TableHead className="text-center font-semibold w-1/3">과목</TableHead>
+                    <TableHead className="text-center font-semibold w-1/3">점수</TableHead>
+                    <TableHead className="text-center font-semibold w-1/3">등급</TableHead>
                     {isEditMode && (
-                      <TableHead className="text-center font-semibold">작업</TableHead>
+                      <TableHead className="text-center font-semibold w-auto">작업</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
@@ -1137,7 +1132,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       value={subject.subjectName}
                       onChange={(value) => strategicSubjectsHandler.updateItem(subject.id, { subjectName: value })}
                       placeholder="과목"
-                      className="w-full max-w-[190px] text-sm text-center h-8"
+                      className="w-full max-w-[190px] text-sm text-center h-9"
                     />
                   ) : (
                     <div className="text-sm font-medium">{subject.subjectName || '-'}</div>
@@ -1155,7 +1150,7 @@ export default function EmbeddedStrategicSubjectSelection({
                         score: e.target.value || null
                       })}
                       placeholder="점수"
-                      className="w-full max-w-[80px] text-sm text-center h-8"
+                      className="w-full max-w-[190px] text-sm text-center h-9 border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
                       maxLength={3}
                     />
                   ) : (
@@ -1285,7 +1280,7 @@ export default function EmbeddedStrategicSubjectSelection({
                   {isEditMode ? (
                     <Select
                       value={plan.strategicSubject}
-                      onValueChange={(value) => strategicPlansHandler.updateItem(plan.id, { strategicSubject: value })}
+                      onValueChange={(value) => handleStrategicPlanUpdate(plan.id, { strategicSubject: value })}
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -1320,7 +1315,7 @@ export default function EmbeddedStrategicSubjectSelection({
                   {isEditMode ? (
                     <Select
                       value={plan.rankOrder.toString()}
-                      onValueChange={(value) => strategicPlansHandler.updateItem(plan.id, { rankOrder: parseInt(value) })}
+                      onValueChange={(value) => handleStrategicPlanUpdate(plan.id, { rankOrder: parseInt(value) })}
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -1342,14 +1337,28 @@ export default function EmbeddedStrategicSubjectSelection({
                 <div>
                   <div className="text-xs text-gray-500 mb-1">과목</div>
                   {isEditMode ? (
-                    <SubjectSelect
-                      value={plan.subjectName}
-                      onChange={(value) => strategicPlansHandler.updateItem(plan.id, { subjectName: value })}
-                      placeholder="과목"
-                      className="h-9 w-14"
-                    />
+                    <div className="flex items-center gap-1">
+                      <div className="flex-1">
+                        <SubjectSelect
+                          value={plan.subjectName}
+                          onChange={(value) => handleStrategicPlanUpdate(plan.id, { subjectName: value, isFromStudyPlan: false })}
+                          onSelectFromStudyPlan={(subject) => handleSelectFromStudyPlan(plan.id, subject)}
+                          studyPlanSubjects={studyPlanSubjects}
+                          placeholder="과목"
+                          className="w-full h-9"
+                        />
+                      </div>
+                      {plan.isFromStudyPlan && (
+                        <Link2 className="h-3.5 w-3.5 text-primary-600 flex-shrink-0" title="학습계획에서 가져온 과목" />
+                      )}
+                    </div>
                   ) : (
-                    <div className="text-sm">{plan.subjectName || '-'}</div>
+                    <div className="flex items-center gap-1">
+                      <span className="text-sm">{plan.subjectName || '-'}</span>
+                      {plan.isFromStudyPlan && (
+                        <Link2 className="h-3.5 w-3.5 text-primary-600 flex-shrink-0" title="학습계획에서 가져온 과목" />
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -1420,7 +1429,7 @@ export default function EmbeddedStrategicSubjectSelection({
                 {isEditMode && (
                   <div className="pt-2 border-t border-border">
                     <Button
-                      onClick={() => strategicPlansHandler.deleteItem(plan.id)}
+                      onClick={() => handleStrategicPlanDelete(plan.id)}
                       variant="secondary"
                       size="sm"
                       className="w-full"
@@ -1475,11 +1484,11 @@ export default function EmbeddedStrategicSubjectSelection({
               <Table>
                 <TableHeader>
                   <TableRow className="bg-white">
-                    <TableHead className="text-center font-semibold">과목</TableHead>
-                    <TableHead className="text-center font-semibold">점수</TableHead>
-                    <TableHead className="text-center font-semibold">등급</TableHead>
+                    <TableHead className="text-center font-semibold w-1/3">과목</TableHead>
+                    <TableHead className="text-center font-semibold w-1/3">점수</TableHead>
+                    <TableHead className="text-center font-semibold w-1/3">등급</TableHead>
                     {isEditMode && (
-                      <TableHead className="text-center font-semibold">작업</TableHead>
+                      <TableHead className="text-center font-semibold w-auto">작업</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
@@ -1505,11 +1514,11 @@ export default function EmbeddedStrategicSubjectSelection({
               <Table>
                 <TableHeader>
                   <TableRow className="bg-white">
-                    <TableHead className="text-center font-semibold">과목</TableHead>
-                    <TableHead className="text-center font-semibold">점수</TableHead>
-                    <TableHead className="text-center font-semibold">등급</TableHead>
+                    <TableHead className="text-center font-semibold w-1/3">과목</TableHead>
+                    <TableHead className="text-center font-semibold w-1/3">점수</TableHead>
+                    <TableHead className="text-center font-semibold w-1/3">등급</TableHead>
                     {isEditMode && (
-                      <TableHead className="text-center font-semibold">작업</TableHead>
+                      <TableHead className="text-center font-semibold w-auto">작업</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
@@ -1543,7 +1552,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       value={subject.subjectName}
                       onChange={(e) => otherSubjectsHandler.updateItem(subject.id, { subjectName: e.target.value })}
                       placeholder="과목"
-                      className="w-full max-w-[80px] text-sm text-center h-8"
+                      className="w-full max-w-[80px] text-sm text-center h-9 border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
                     />
                   ) : (
                     <div className="text-sm font-medium">{subject.subjectName || '-'}</div>
@@ -1561,7 +1570,7 @@ export default function EmbeddedStrategicSubjectSelection({
                         score: e.target.value ? parseInt(e.target.value) : null
                       })}
                       placeholder="점수"
-                      className="w-full max-w-[80px] text-sm text-center h-8"
+                      className="w-full max-w-[80px] text-sm text-center h-9 border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
                       maxLength={3}
                     />
                   ) : (

@@ -214,11 +214,11 @@ export default function SelfObservationSection({
         });
 
         if (uniqueAutoRecords.length > 0) {
-          toast.success(`고정시간표에서 ${uniqueAutoRecords.length}개의 활동을 불러왔습니다.`);
+          toast.success(`고정 시간표에서 ${uniqueAutoRecords.length}개의 활동을 불러왔습니다.`);
         }
       }
     } catch (error) {
-      toast.error('고정시간표 데이터를 불러오는데 실패했습니다.');
+      toast.error('고정 시간표 데이터를 불러오는데 실패했습니다.');
     }
   }, [sessionId, convertTimeSlotsToRecords]);
 
@@ -576,7 +576,7 @@ export default function SelfObservationSection({
     }
   };
 
-  // 고정시간표에서 다시 불러오기 (활동/시간만 덮어쓰기, 만족도/요인/개선방법 유지)
+  // 고정 시간표에서 다시 불러오기 (활동/시간만 덮어쓰기, 만족도/요인/개선방법 유지)
   const handleReloadFromFixedSchedule = async () => {
     if (!currentSettings?.observationStartDate || !currentSettings?.observationEndDate) {
       toast.error('먼저 관찰 날짜 범위를 설정해주세요.');
@@ -584,7 +584,7 @@ export default function SelfObservationSection({
     }
 
     // 확인 다이얼로그 (경고 메시지 수정)
-    if (!window.confirm('고정시간표에서 활동명과 시간을 다시 불러오시겠습니까?\n\n✅ 만족도, 저해 요인, 개선 방법은 그대로 유지됩니다.')) {
+    if (!window.confirm('고정 시간표에서 활동명과 시간을 다시 불러오시겠습니까?\n\n✅ 만족도, 저해 요인, 개선 방법은 그대로 유지됩니다.')) {
       return;
     }
 
@@ -592,14 +592,14 @@ export default function SelfObservationSection({
       // 1. 기존 레코드 가져오기
       const existingRecords = recordsHandlerRef.current.data;
 
-      // 2. 고정시간표에서 TimeSlots 가져오기
+      // 2. 고정 시간표에서 TimeSlots 가져오기
       const startDate = new Date(currentSettings.observationStartDate);
       const endDate = new Date(currentSettings.observationEndDate);
 
       const timeSlots = await timeSlotsApi.getByDateRange(sessionId, startDate, endDate);
 
       if (!timeSlots || timeSlots.length === 0) {
-        toast.info('선택한 날짜 범위에 고정시간표 데이터가 없습니다.');
+        toast.info('선택한 날짜 범위에 고정 시간표 데이터가 없습니다.');
         return;
       }
 
@@ -675,10 +675,10 @@ export default function SelfObservationSection({
       // 5. 클라이언트 상태 업데이트 (reload 없이 부드럽게)
       await recordsHandler.reload();
 
-      toast.success(`고정시간표에서 ${timeSlots.length}개의 활동을 반영했습니다.`);
+      toast.success(`고정 시간표에서 ${timeSlots.length}개의 활동을 반영했습니다.`);
 
     } catch (error) {
-      console.error('[고정시간표 다시 불러오기] 오류:', error);
+      console.error('[고정 시간표 다시 불러오기] 오류:', error);
       toast.error('데이터를 불러오는데 실패했습니다.');
     }
   };
@@ -764,10 +764,10 @@ export default function SelfObservationSection({
               <div className="text-2xl">📅</div>
               <div className="flex-1">
                 <p className="text-base font-bold text-secondary-900">
-                  고정시간표 연동
+                  고정 시간표 연동
                 </p>
                 <p className="text-sm font-medium text-secondary-800 mt-1">
-                  선택한 날짜 범위 ({new Date(currentSettings.observationStartDate).toLocaleDateString('ko-KR')} ~ {new Date(currentSettings.observationEndDate).toLocaleDateString('ko-KR')})의 고정시간표 데이터를 불러옵니다.
+                  선택한 날짜 범위 ({new Date(currentSettings.observationStartDate).toLocaleDateString('ko-KR')} ~ {new Date(currentSettings.observationEndDate).toLocaleDateString('ko-KR')})의 고정 시간표 데이터를 불러옵니다.
                 </p>
               </div>
             </div>
@@ -779,33 +779,29 @@ export default function SelfObservationSection({
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center gap-3">
               <BarChart3 className="h-5 w-5 text-gray-600" />
               <CardTitle className="text-xl font-semibold text-gray-800">
                 시간대별 자기 관찰 기록
               </CardTitle>
-            </div>
-
-            <div className="flex items-center gap-3">
-              {/* 고정시간표에서 다시 불러오기 버튼 */}
-              {isEditMode && currentSettings?.observationStartDate && currentSettings?.observationEndDate && (
-                <Button
-                  onClick={handleReloadFromFixedSchedule}
-                  disabled={recordsHandler.isSaving}
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  <span>고정시간표에서 다시 불러오기</span>
-                </Button>
-              )}
-
               {/* Auto-save 상태 표시 */}
               {isEditMode && (
                 <AutoSaveIndicator isSaving={recordsHandler.isSaving} />
               )}
             </div>
+
+            {/* 고정 시간표에서 다시 불러오기 버튼 - 오른쪽 맨 끝 */}
+            {isEditMode && currentSettings?.observationStartDate && currentSettings?.observationEndDate && (
+              <Button
+                onClick={handleReloadFromFixedSchedule}
+                disabled={recordsHandler.isSaving}
+                size="sm"
+                className="gap-2 bg-primary-600 hover:bg-primary-700 text-white"
+              >
+                <RefreshCw className="h-4 w-4" />
+                <span>고정 시간표에서 다시 불러오기</span>
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent>
