@@ -9,9 +9,9 @@ export interface SelfObservation {
   id: string;
   sessionId: string;
   userId: string;
-  observationDate: Date;
-  observationStartDate: Date | null;
-  observationEndDate: Date | null;
+  observationDate: string;  // YYYY-MM-DD 형식
+  observationStartDate: string | null;  // YYYY-MM-DD 형식
+  observationEndDate: string | null;  // YYYY-MM-DD 형식
   createdAt: Date;
   updatedAt: Date;
   selfObservationRecords?: SelfObservationRecord[];
@@ -31,7 +31,7 @@ export interface SelfObservationRecord {
   sourceTimeSlotId: string | null;
   isFixed: boolean;        // 고정 시간 여부
   isNetStudy: boolean;     // 순공시간 여부
-  activityDate: Date | null; // 활동 날짜
+  activityDate: string | null;  // YYYY-MM-DD 형식
   createdAt: Date;
   updatedAt: Date;
 }

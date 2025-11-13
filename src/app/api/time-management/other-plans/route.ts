@@ -41,9 +41,20 @@ export async function GET(request: NextRequest) {
 
     const otherPlans = projectPlan?.otherPlans || [];
 
+    // 날짜 필드를 YYYY-MM-DD 문자열로 변환
+    const formattedPlans = otherPlans.map(plan => ({
+      ...plan,
+      expectedPeriodStartDate: plan.expectedPeriodStartDate
+        ? plan.expectedPeriodStartDate.toISOString().split('T')[0]
+        : null,
+      expectedPeriodEndDate: plan.expectedPeriodEndDate
+        ? plan.expectedPeriodEndDate.toISOString().split('T')[0]
+        : null,
+    }));
+
     return NextResponse.json({
       success: true,
-      data: otherPlans,
+      data: formattedPlans,
     });
 
   } catch (error) {

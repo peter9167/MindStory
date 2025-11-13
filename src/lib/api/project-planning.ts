@@ -1,5 +1,4 @@
 import { v4 as uuidv4 } from 'uuid';
-import { formatDateFromLocal } from '@/utils/dayjs';
 
 // ProjectBasicInfo 타입 정의
 export interface ProjectBasicInfo {
@@ -31,8 +30,8 @@ export interface StudyPlan {
 export interface OtherPlan {
   id: string;
   planContent: string;
-  expectedPeriodStartDate: Date | null;
-  expectedPeriodEndDate: Date | null;
+  expectedPeriodStartDate: string | null;  // YYYY-MM-DD 형식
+  expectedPeriodEndDate: string | null;    // YYYY-MM-DD 형식
   confirmed: boolean;
 }
 

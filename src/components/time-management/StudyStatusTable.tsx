@@ -35,7 +35,7 @@ const COLUMN_WIDTHS = {
   priority: 'w-[90px]',
   weeklyHours: 'w-[115px]',
   rolePerformance: 'w-[120px]',
-  learningPeriod: 'w-[110px]',
+  learningPeriod: 'w-[120px]',
   actions: 'w-[55px]',
 };
 
@@ -271,7 +271,7 @@ export default function StudyStatusTable({
                             </SelectItem>
                             <SelectItem value="6개월이상">
                               <span className="flex items-center justify-center gap-1 w-full">
-                                6개월 <ArrowUp className="h-3 w-3" />
+                                6개월 이상
                               </span>
                             </SelectItem>
                           </SelectContent>
@@ -284,7 +284,7 @@ export default function StudyStatusTable({
                             </span>
                           ) : item.learningPeriod === '6개월이상' ? (
                             <span className="flex items-center justify-center gap-1">
-                              6개월 <ArrowUp className="h-3 w-3" />
+                              6개월 이상
                             </span>
                           ) : (
                             item.learningPeriod || '-'
@@ -500,7 +500,7 @@ export default function StudyStatusTable({
                         </SelectItem>
                         <SelectItem value="6개월이상">
                           <span className="flex items-center justify-center gap-1 w-full">
-                            6개월 <ArrowUp className="h-3 w-3" />
+                            6개월 이상
                           </span>
                         </SelectItem>
                       </SelectContent>
@@ -513,7 +513,7 @@ export default function StudyStatusTable({
                         </span>
                       ) : item.learningPeriod === '6개월이상' ? (
                         <span className="flex items-center gap-1">
-                          6개월 <ArrowUp className="h-3 w-3" />
+                          6개월 이상
                         </span>
                       ) : (
                         item.learningPeriod || '-'
