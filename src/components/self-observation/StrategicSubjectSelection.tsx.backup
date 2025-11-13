@@ -78,7 +78,7 @@ export interface StrategicSubjectRow {
 	targetScore: string; // 목표점수
 	grade: string; // 등급
 	resources: string; // 활용자료
-	support: string; // 활용지원
+	support: string; // 활용 자원
 }
 
 // 예상 시험 범위 데이터 타입
@@ -912,7 +912,7 @@ export default function StrategicSubjectSelection({
 									<TableHead className="text-center font-semibold min-w-[100px]">목표점수</TableHead>
 									<TableHead className="text-center font-semibold min-w-[120px]">등급</TableHead>
 									<TableHead className="text-center font-semibold min-w-[150px]">활용자료</TableHead>
-									<TableHead className="text-center font-semibold min-w-[150px]">활용지원</TableHead>
+									<TableHead className="text-center font-semibold min-w-[150px]">활용 자원</TableHead>
 									{isEditMode && (
 										<TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
 									)}
@@ -1051,13 +1051,13 @@ export default function StrategicSubjectSelection({
 											)}
 										</TableCell>
 
-										{/* 활용지원 */}
+										{/* 활용 자원 */}
 										<TableCell>
 											{isEditMode ? (
 												<Input
 													value={row.support}
 													onChange={(e) => handleStrategicSubjectUpdate(row.id, 'support', e.target.value)}
-													placeholder="활용지원"
+													placeholder="활용 자원"
 													className="h-9"
 												/>
 											) : (
@@ -1216,14 +1216,14 @@ export default function StrategicSubjectSelection({
 									)}
 								</div>
 
-								{/* 활용지원 */}
+								{/* 활용 자원 */}
 								<div>
-									<div className="text-xs text-gray-500 mb-1">활용지원</div>
+									<div className="text-xs text-gray-500 mb-1">활용 자원</div>
 									{isEditMode ? (
 										<Input
 											value={row.support}
 											onChange={(e) => handleStrategicSubjectUpdate(row.id, 'support', e.target.value)}
-											placeholder="활용지원"
+											placeholder="활용 자원"
 											className="h-9"
 										/>
 									) : (

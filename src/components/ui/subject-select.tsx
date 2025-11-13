@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -20,8 +21,6 @@ interface SubjectSelectProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
-  studyPlanSubjects?: string[];
-  onSelectFromStudyPlan?: (subject: string) => void;
 }
 
 export function SubjectSelect({
@@ -30,45 +29,44 @@ export function SubjectSelect({
   placeholder = '과목을 선택하세요',
   disabled = false,
   className = '',
-  studyPlanSubjects = [],
-  onSelectFromStudyPlan,
 }: SubjectSelectProps) {
   const [mode, setMode] = React.useState<'select' | 'input'>('select');
   const [localValue, setLocalValue] = React.useState(value);
   const debounceTimerRef = React.useRef<NodeJS.Timeout | null>(null);
+  const directInputClickedRef = React.useRef(false);
 
   // 초기 로드 시 모드 결정
   React.useEffect(() => {
+    // 직접입력을 클릭했으면 input 모드 유지
+    if (directInputClickedRef.current && !value) {
+      setMode('input');
+      setLocalValue('');
+      return;
+    }
+
     if (!value) {
       // 빈 값이면 Select 모드
       setMode('select');
     } else if (PREDEFINED_SUBJECTS.includes(value as typeof PREDEFINED_SUBJECTS[number])) {
       // 정의된 과목이면 Select 모드
       setMode('select');
-    } else if (studyPlanSubjects.includes(value)) {
-      // 학습계획 과목이면 Select 모드
-      setMode('select');
     } else {
       // 커스텀 과목이면 Input 모드
       setMode('input');
     }
     setLocalValue(value);
-  }, [value, studyPlanSubjects]);
+  }, [value]);
 
   const handleSelectChange = (selectedValue: string) => {
     if (selectedValue === DIRECT_INPUT) {
       // "직접입력" 선택 시 Input 모드로 전환
+      directInputClickedRef.current = true;
       setMode('input');
       setLocalValue('');
       onChange(''); // 부모 상태를 빈 값으로 업데이트
-    } else if (studyPlanSubjects.includes(selectedValue)) {
-      // 학습계획 과목 선택
-      onChange(selectedValue);
-      if (onSelectFromStudyPlan) {
-        onSelectFromStudyPlan(selectedValue);
-      }
     } else {
       // 기본 과목 선택
+      directInputClickedRef.current = false;
       onChange(selectedValue);
     }
   };
@@ -114,18 +112,20 @@ export function SubjectSelect({
       <SelectTrigger className={cn('justify-center text-center text-sm text-gray-800 data-[placeholder]:text-sm data-[placeholder]:text-gray-500', className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={DIRECT_INPUT}>{DIRECT_INPUT}</SelectItem>
-        {PREDEFINED_SUBJECTS.map((subject) => (
-          <SelectItem key={subject} value={subject}>
-            {subject}
+      <SelectContent className="max-h-[300px] w-[150px]" align="center">
+        <SelectGroup>
+          {/* 직접 입력 */}
+          <SelectItem value={DIRECT_INPUT} className="px-3 py-2">
+            {DIRECT_INPUT}
           </SelectItem>
-        ))}
-        {studyPlanSubjects.length > 0 && studyPlanSubjects.map((subject) => (
-          <SelectItem key={subject} value={subject}>
-            {subject}
-          </SelectItem>
-        ))}
+
+          {/* 기본 과목들 */}
+          {PREDEFINED_SUBJECTS.map((subject) => (
+            <SelectItem key={subject} value={subject} className="px-3 py-2">
+              {subject}
+            </SelectItem>
+          ))}
+        </SelectGroup>
       </SelectContent>
     </Select>
   );

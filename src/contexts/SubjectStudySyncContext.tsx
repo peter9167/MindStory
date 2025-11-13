@@ -35,8 +35,8 @@ export type StudyPlanEvent =
  * 전략과목 선정 → 학습 로드맵 실시간 연동 (순방향)
  */
 export type StrategicSubjectEvent =
-  | { type: 'ADD'; data: { id: string; subjectName: string; strategicType: string; isFromStudyPlan: boolean } }
-  | { type: 'UPDATE'; data: { id: string; subjectName: string; strategicType: string; isFromStudyPlan: boolean } }
+  | { type: 'ADD'; data: { id: string; subjectName: string; strategicType: string } }
+  | { type: 'UPDATE'; data: { id: string; subjectName: string; strategicType: string } }
   | { type: 'DELETE'; data: { id: string } };
 
 /**

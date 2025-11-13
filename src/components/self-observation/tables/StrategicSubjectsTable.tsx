@@ -234,13 +234,13 @@ function DraggableRow({
         )}
       </TableCell>
 
-      {/* 활용지원 */}
+      {/* 활용 자원 */}
       <TableCell>
         {isEditMode ? (
           <Input
             value={row.support}
             onChange={(e) => onUpdate(row.id, { support: e.target.value })}
-            placeholder="활용지원"
+            placeholder="활용 자원"
             className="h-9"
           />
         ) : (
@@ -338,7 +338,7 @@ export default function StrategicSubjectsTable({
                 <TableHead className="text-center font-semibold min-w-[100px]">목표점수</TableHead>
                 <TableHead className="text-center font-semibold min-w-[120px]">등급</TableHead>
                 <TableHead className="text-center font-semibold min-w-[150px]">활용자료</TableHead>
-                <TableHead className="text-center font-semibold min-w-[150px]">활용지원</TableHead>
+                <TableHead className="text-center font-semibold min-w-[150px]">활용 자원</TableHead>
                 {isEditMode && (
                   <TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
                 )}
@@ -496,14 +496,14 @@ export default function StrategicSubjectsTable({
               )}
             </div>
 
-            {/* 활용지원 */}
+            {/* 활용 자원 */}
             <div>
-              <div className="text-xs text-gray-500 mb-1">활용지원</div>
+              <div className="text-xs text-gray-500 mb-1">활용 자원</div>
               {isEditMode ? (
                 <Input
                   value={row.support}
                   onChange={(e) => onUpdate(row.id, { support: e.target.value })}
-                  placeholder="활용지원"
+                  placeholder="활용 자원"
                   className="h-9"
                 />
               ) : (

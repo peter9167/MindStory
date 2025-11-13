@@ -1,72 +1,20 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import React from 'react';
 import EmbeddedStrategicSubjectSelection from './EmbeddedStrategicSubjectSelection';
 import { AITutorGuide } from '../AITutorGuide';
 
-interface StrategicSubjectData {
-  educationLevel: string;
-  currentGrades: {
-    rows: Array<{
-      id: string;
-      grade: string;
-      semester: string;
-      exam: string;
-      subjectScores: Array<{
-        id: string;
-        subject: string;
-        score: string;
-        grade: string;
-      }>;
-    }>;
-  };
-  strategicSubjects: Array<{
-    id: string;
-    rank: '1순위' | '2순위';
-    subjectType: '전략과목1' | '전략과목2' | '취약과목1' | '취약과목2' | '주요과목1' | '주요과목2';
-    subjectName: string;
-    targetScore: string;
-    grade: string;
-    resources: string;
-    support: string;
-  }>;
-  otherSubjects: Array<{
-    id: string;
-    subjectName: string;
-    score: string;
-    grade: string;
-    note: string;
-  }>;
-  totalScore: string;
-  examScopes: Array<{
-    id: string;
-    subject: string;
-    scope: string;
-    count: number | string;
-    resources: string;
-  }>;
-}
-
 interface StrategicSubjectSelectionSectionProps {
   isEditMode: boolean;
-  onDataChange: (data: StrategicSubjectData) => void;
   sessionId: string;
   isCompleted?: boolean;
-  onManualSave?: () => Promise<void>;
-  hasPendingChanges?: boolean;
-  isAutoSaving?: boolean;
   onHandlerReady?: (handler: any) => void;
 }
 
 export default function StrategicSubjectSelectionSection({
   isEditMode,
-  onDataChange,
   sessionId,
   isCompleted = false,
-  onManualSave,
-  hasPendingChanges = false,
-  isAutoSaving = false,
   onHandlerReady
 }: StrategicSubjectSelectionSectionProps) {
   // AI 가이드 초기 펼침 상태 계산
@@ -90,11 +38,7 @@ export default function StrategicSubjectSelectionSection({
       {/* 전략과목 선정 - 임베디드 컴포넌트 */}
       <EmbeddedStrategicSubjectSelection
         isEditMode={isEditMode}
-        onDataChange={onDataChange}
         sessionId={sessionId}
-        onManualSave={onManualSave}
-        hasPendingChanges={hasPendingChanges}
-        isAutoSaving={isAutoSaving}
         onHandlerReady={onHandlerReady}
       />
     </div>

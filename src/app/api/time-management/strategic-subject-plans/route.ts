@@ -133,8 +133,7 @@ export async function PUT(request: NextRequest) {
                 targetScore: item.targetScore || null,
                 gradeTarget: item.gradeTarget?.trim() || '',
                 studyMaterials: item.studyMaterials?.trim() || null,
-                supportResources: item.supportResources?.trim() || null,
-                isFromStudyPlan: item.isFromStudyPlan ?? false
+                supportResources: item.supportResources?.trim() || null
               },
               create: {
                 id: item.id,
@@ -145,8 +144,7 @@ export async function PUT(request: NextRequest) {
                 targetScore: item.targetScore || null,
                 gradeTarget: item.gradeTarget?.trim() || '',
                 studyMaterials: item.studyMaterials?.trim() || null,
-                supportResources: item.supportResources?.trim() || null,
-                isFromStudyPlan: item.isFromStudyPlan ?? false
+                supportResources: item.supportResources?.trim() || null
               }
             })
           )

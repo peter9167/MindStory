@@ -65,7 +65,10 @@ import { toast } from 'sonner';
 
 interface StrategicSubjectInfo {
   subjectName: string;
-  strategicTypes: string[];      // 다중 구분 지원 (배열)
+  strategicTypes: Array<{
+    type: string;       // 전략과목 구분 (전략과목1, 전략과목2 등)
+    rankOrder: number;  // 순위 (1순위, 2순위 등)
+  }>;
   isFromStudyPlan: boolean;
 }
 
@@ -271,9 +274,16 @@ export default function EmbeddedLearningRoadmap({
           const existing = subjectMap.get(plan.subjectName);
 
           if (existing) {
-            // 같은 과목이면 strategicTypes 배열에 추가
-            if (!existing.strategicTypes.includes(plan.strategicSubject)) {
-              existing.strategicTypes.push(plan.strategicSubject);
+            // 같은 과목이면 strategicTypes 배열에 추가 (순위까지 비교)
+            const isDuplicate = existing.strategicTypes.some(
+              item => item.type === plan.strategicSubject && item.rankOrder === plan.rankOrder
+            );
+
+            if (!isDuplicate) {
+              existing.strategicTypes.push({
+                type: plan.strategicSubject,
+                rankOrder: plan.rankOrder
+              });
             }
             // isFromStudyPlan이 하나라도 true면 true
             if (plan.isFromStudyPlan) {
@@ -283,7 +293,10 @@ export default function EmbeddedLearningRoadmap({
             // 새 과목이면 생성
             subjectMap.set(plan.subjectName, {
               subjectName: plan.subjectName,
-              strategicTypes: [plan.strategicSubject],
+              strategicTypes: [{
+                type: plan.strategicSubject,
+                rankOrder: plan.rankOrder
+              }],
               isFromStudyPlan: plan.isFromStudyPlan ?? false
             });
           }
@@ -310,9 +323,16 @@ export default function EmbeddedLearningRoadmap({
             const updated = [...prev];
             const existing = updated[existingIndex];
 
-            // strategicType이 배열에 없으면 추가
-            if (!existing.strategicTypes.includes(event.data.strategicType)) {
-              existing.strategicTypes.push(event.data.strategicType);
+            // strategicType + rankOrder 조합이 배열에 없으면 추가
+            const isDuplicate = existing.strategicTypes.some(
+              item => item.type === event.data.strategicType && item.rankOrder === event.data.rankOrder
+            );
+
+            if (!isDuplicate) {
+              existing.strategicTypes.push({
+                type: event.data.strategicType,
+                rankOrder: event.data.rankOrder
+              });
             }
 
             // isFromStudyPlan 업데이트
@@ -325,7 +345,10 @@ export default function EmbeddedLearningRoadmap({
             // 새 과목이면 추가
             return [...prev, {
               subjectName: event.data.subjectName,
-              strategicTypes: [event.data.strategicType],
+              strategicTypes: [{
+                type: event.data.strategicType,
+                rankOrder: event.data.rankOrder
+              }],
               isFromStudyPlan: event.data.isFromStudyPlan
             }];
           }
@@ -358,6 +381,37 @@ export default function EmbeddedLearningRoadmap({
       studyGoalsHandler.updateItem(goalId, { [field]: value });
     }
   }, [studyGoalsHandler]);
+
+  /**
+   * 과목명으로 전략과목 구분 배열 조회
+   */
+  const getStrategicTypesForSubject = useCallback((subjectName: string): Array<{ type: string; rankOrder: number }> => {
+    if (!subjectName) return [];
+    const info = strategicSubjects.find(s => s.subjectName === subjectName);
+    return info?.strategicTypes || [];
+  }, [strategicSubjects]);
+
+  /**
+   * 전략과목 뱃지 렌더링
+   */
+  const renderStrategicTypeBadges = useCallback((strategicTypes: Array<{ type: string; rankOrder: number }>) => {
+    if (strategicTypes.length === 0) return null;
+
+    // 순위 순으로 정렬
+    const sortedTypes = [...strategicTypes].sort((a, b) => a.rankOrder - b.rankOrder);
+
+    return (
+      <div className="flex flex-wrap gap-1 justify-center mt-1">
+        {sortedTypes.map((item, index) => (
+          <SubjectTypeBadge
+            key={`${item.type}-${item.rankOrder}-${index}`}
+            strategicType={item.type}
+            rankOrder={item.rankOrder}
+          />
+        ))}
+      </div>
+    );
+  }, []);
 
   /**
    * 세션 정보 가져오기
@@ -499,26 +553,26 @@ export default function EmbeddedLearningRoadmap({
         );
 
         if (existingItem) {
-          // ID가 같으면 업데이트 (과목명이 달라도 업데이트)
+          // ID가 같으면 업데이트 (과목과 학습 내용만 가져옴)
           subjectStudiesHandler.updateItem(existingItem.id, {
             subject: plan.subject || '',
-            learningContent: plan.learningContent || '',
-            dailyGoal: plan.targetGoal || '',
-            textbook: plan.resources || ''
-            // studyAmount, allocatedDuration, studyDate는 유지
+            learningContent: plan.learningContent || ''
+            // 나머지 필드는 기존 값 유지
           });
           updatedCount++;
         } else {
-          // ID가 없으면 새로 생성 (같은 ID 사용)
+          // ID가 없으면 새로 생성 (과목과 학습 내용만 가져옴)
           const newSubjectStudy: Partial<SubjectStudy> = {
             id: plan.id, // 같은 UUID 사용
             subject: plan.subject || '',
             learningContent: plan.learningContent || '',
-            dailyGoal: plan.targetGoal || '',
-            textbook: plan.resources || '',
+            // 나머지 필드는 기본값 (사용자가 직접 입력)
+            textbook: '',
+            publisher: '',
             studyChapters: '',
             studyPages: '',
             allocatedDuration: null,
+            dailyGoal: null,
             studyDate: []
           };
           subjectStudiesHandler.addItem(newSubjectStudy);
@@ -857,7 +911,7 @@ export default function EmbeddedLearningRoadmap({
                   <TableHead className="text-center font-semibold min-w-[100px]">하루목표</TableHead>
                   <TableHead className="text-center font-semibold min-w-[130px]">학습 날짜</TableHead>
                   {isEditMode && (
-                    <TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
+                    <TableHead className="text-center font-semibold w-[40px]">작업</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
@@ -884,10 +938,14 @@ export default function EmbeddedLearningRoadmap({
                               placeholder="과목 선택"
                               className="h-9 min-w-[100px]"
                             />
+                            {/* 전략과목 뱃지 */}
+                            {renderStrategicTypeBadges(getStrategicTypesForSubject(row.subject))}
                           </div>
                         ) : (
                           <div className="text-center text-sm font-medium">
                             {row.subject || '-'}
+                            {/* 전략과목 뱃지 */}
+                            {renderStrategicTypeBadges(getStrategicTypesForSubject(row.subject))}
                           </div>
                         )}
                       </TableCell>
@@ -1074,10 +1132,16 @@ export default function EmbeddedLearningRoadmap({
                             placeholder="과목 선택"
                             className="text-sm w-14"
                           />
+                          {/* 전략과목 뱃지 */}
+                          {renderStrategicTypeBadges(getStrategicTypesForSubject(row.subject))}
                         </div>
                       ) : (
-                        <div className="text-sm text-gray-900">
-                          {row.subject || '-'}
+                        <div>
+                          <div className="text-sm text-gray-900">
+                            {row.subject || '-'}
+                          </div>
+                          {/* 전략과목 뱃지 */}
+                          {renderStrategicTypeBadges(getStrategicTypesForSubject(row.subject))}
                         </div>
                       )}
                     </div>
@@ -1311,7 +1375,7 @@ export default function EmbeddedLearningRoadmap({
                   <TableHead className="text-center font-semibold min-w-[130px]">달성 전략</TableHead>
                   <TableHead className="text-center font-semibold min-w-[150px]">내가 버려야 할 것들</TableHead>
                   {isEditMode && (
-                    <TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
+                    <TableHead className="text-center font-semibold w-[40px]">작업</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
