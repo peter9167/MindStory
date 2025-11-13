@@ -22,7 +22,7 @@ export function generateAccessToken(user: User): string {
   }
 
   return jwt.sign(payload, secret, {
-    expiresIn: process.env.JWT_ACCESS_TOKEN_EXPIRY || '4h'
+    expiresIn: '4h'
   } as SignOptions)
 }
 

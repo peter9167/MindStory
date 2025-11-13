@@ -29,12 +29,16 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner';
 import { DEFAULT_CATEGORIES } from '@/lib/constants/activity-categories';
 import SelfObservationTable, { ObservationRow } from '../../self-observation/SelfObservationTable';
-import type { SelfObservation, SelfObservationRecord } from '@/types/time-management';
+import type { SelfObservation, SelfObservationRecord, FixedScheduleSettings } from '@/types/time-management';
 import { AITutorGuide } from '../AITutorGuide';
+import type { TimeManagementSessionData } from '@/lib/api/sessions';
+import { getHighlightDates } from '@/lib/utils/highlight-dates';
 
 interface SelfObservationSectionProps {
   isEditMode: boolean;
   sessionId: string;
+  sessionData: TimeManagementSessionData | null;
+  fixedScheduleData: FixedScheduleSettings | null;
   isCompleted?: boolean;
   onHandlerReady?: (handler: any) => void;
 }
@@ -42,6 +46,8 @@ interface SelfObservationSectionProps {
 export default function SelfObservationSection({
   isEditMode,
   sessionId,
+  sessionData,
+  fixedScheduleData,
   isCompleted = false,
   onHandlerReady
 }: SelfObservationSectionProps) {
@@ -725,6 +731,7 @@ export default function SelfObservationSection({
                   onChange={(date) => handleDateChange('observationStartDate', date)}
                   placeholder="시작일을 선택해주세요"
                   className="w-full"
+                  {...getHighlightDates(sessionData, fixedScheduleData)}
                 />
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
@@ -747,6 +754,7 @@ export default function SelfObservationSection({
                   placeholder="종료일을 선택해주세요"
                   minDate={currentSettings?.observationStartDate ? new Date(currentSettings.observationStartDate).toISOString().split('T')[0] : undefined}
                   className="w-full"
+                  {...getHighlightDates(sessionData, fixedScheduleData)}
                 />
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">

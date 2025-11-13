@@ -53,6 +53,35 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+// 현재 내신 성적 / 수능 등급 테이블 컬럼 너비
+const GRADE_TABLE_COLUMN_WIDTHS = {
+  subject: 'w-1/3',
+  score: 'w-1/3',
+  grade: 'w-1/3',
+  actions: 'w-auto',
+};
+
+// 전략과목 선정 테이블 컬럼 너비
+const STRATEGIC_SUBJECT_COLUMN_WIDTHS = {
+  type: 'w-[130px]',
+  rank: 'w-[100px]',
+  subject: 'w-[160px]',
+  targetScore: 'w-[80px]',
+  targetGrade: 'w-[80px]',
+  materials: 'w-[150px]',
+  resources: 'w-[150px]',
+  actions: 'w-[40px]',
+};
+
+// 시험 범위 테이블 컬럼 너비
+const EXAM_SCOPE_COLUMN_WIDTHS = {
+  subject: 'w-[120px]',
+  expectedRange: 'w-[200px]',
+  countOrPages: 'w-[100px]',
+  materials: 'w-[150px]',
+  actions: 'w-[40px]',
+};
+
 // 교육 단계별 등급 옵션 (모든 단계 고정 5등급)
 const GRADE_OPTIONS = {
   'elementary': ['1', '2', '3', '4', '5'], // 초등학생 (5등급제)
@@ -955,14 +984,14 @@ export default function EmbeddedStrategicSubjectSelection({
           <div className="hidden md:grid md:grid-cols-2 gap-4">
             {/* 왼쪽 테이블 */}
             <div className="overflow-x-auto border rounded-md">
-              <Table>
+              <Table className="table-fixed">
                 <TableHeader>
                   <TableRow className="bg-white">
-                    <TableHead className="text-center font-semibold w-1/3">과목</TableHead>
-                    <TableHead className="text-center font-semibold w-1/3">점수</TableHead>
-                    <TableHead className="text-center font-semibold w-1/3">등급</TableHead>
+                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.subject}`}>과목</TableHead>
+                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.score}`}>점수</TableHead>
+                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.grade}`}>등급</TableHead>
                     {isEditMode && (
-                      <TableHead className="text-center font-semibold w-auto">작업</TableHead>
+                      <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
@@ -985,14 +1014,14 @@ export default function EmbeddedStrategicSubjectSelection({
 
             {/* 오른쪽 테이블 */}
             <div className="overflow-x-auto border rounded-md">
-              <Table>
+              <Table className="table-fixed">
                 <TableHeader>
                   <TableRow className="bg-white">
-                    <TableHead className="text-center font-semibold w-1/3">과목</TableHead>
-                    <TableHead className="text-center font-semibold w-1/3">점수</TableHead>
-                    <TableHead className="text-center font-semibold w-1/3">등급</TableHead>
+                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.subject}`}>과목</TableHead>
+                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.score}`}>점수</TableHead>
+                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.grade}`}>등급</TableHead>
                     {isEditMode && (
-                      <TableHead className="text-center font-semibold w-auto">작업</TableHead>
+                      <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
@@ -1132,18 +1161,18 @@ export default function EmbeddedStrategicSubjectSelection({
         <CardContent>
           {/* 데스크톱 테이블 뷰 */}
           <div className="hidden md:block overflow-x-auto rounded-md border">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-gray-50">
-                  <TableHead className="text-center font-semibold min-w-[130px]">구분</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[100px]">순위</TableHead>
-                  <TableHead className="text-center font-semibold w-[160px]">과목</TableHead>
-                  <TableHead className="text-center font-semibold w-[80px]">목표점수</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[80px]">등급 목표</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[150px]">활용자료</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[150px]">활용 자원</TableHead>
+                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.type}`}>구분</TableHead>
+                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.rank}`}>순위</TableHead>
+                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.subject}`}>과목</TableHead>
+                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.targetScore}`}>목표점수</TableHead>
+                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.targetGrade}`}>등급 목표</TableHead>
+                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.materials}`}>활용자료</TableHead>
+                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.resources}`}>활용 자원</TableHead>
                   {isEditMode && (
-                    <TableHead className="text-center font-semibold w-[40px]">작업</TableHead>
+                    <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
@@ -1359,14 +1388,14 @@ export default function EmbeddedStrategicSubjectSelection({
           <div className="hidden md:grid md:grid-cols-2 gap-4">
             {/* 왼쪽 테이블 */}
             <div className="overflow-x-auto border rounded-md">
-              <Table>
+              <Table className="table-fixed">
                 <TableHeader>
                   <TableRow className="bg-white">
-                    <TableHead className="text-center font-semibold w-1/3">과목</TableHead>
-                    <TableHead className="text-center font-semibold w-1/3">점수</TableHead>
-                    <TableHead className="text-center font-semibold w-1/3">등급</TableHead>
+                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.subject}`}>과목</TableHead>
+                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.score}`}>점수</TableHead>
+                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.grade}`}>등급</TableHead>
                     {isEditMode && (
-                      <TableHead className="text-center font-semibold w-auto">작업</TableHead>
+                      <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
@@ -1389,14 +1418,14 @@ export default function EmbeddedStrategicSubjectSelection({
 
             {/* 오른쪽 테이블 */}
             <div className="overflow-x-auto border rounded-md">
-              <Table>
+              <Table className="table-fixed">
                 <TableHeader>
                   <TableRow className="bg-white">
-                    <TableHead className="text-center font-semibold w-1/3">과목</TableHead>
-                    <TableHead className="text-center font-semibold w-1/3">점수</TableHead>
-                    <TableHead className="text-center font-semibold w-1/3">등급</TableHead>
+                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.subject}`}>과목</TableHead>
+                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.score}`}>점수</TableHead>
+                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.grade}`}>등급</TableHead>
                     {isEditMode && (
-                      <TableHead className="text-center font-semibold w-auto">작업</TableHead>
+                      <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
@@ -1534,15 +1563,15 @@ export default function EmbeddedStrategicSubjectSelection({
         <CardContent>
           {/* 데스크톱 테이블 뷰 */}
           <div className="hidden md:block overflow-x-auto rounded-md border">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-gray-50">
-                  <TableHead className="text-center font-semibold min-w-[120px]">과목</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[200px]">예상 범위</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[100px]">개수(쪽)</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[150px]">활용자료</TableHead>
+                  <TableHead className={`text-center font-semibold ${EXAM_SCOPE_COLUMN_WIDTHS.subject}`}>과목</TableHead>
+                  <TableHead className={`text-center font-semibold ${EXAM_SCOPE_COLUMN_WIDTHS.expectedRange}`}>예상 범위</TableHead>
+                  <TableHead className={`text-center font-semibold ${EXAM_SCOPE_COLUMN_WIDTHS.countOrPages}`}>개수(쪽)</TableHead>
+                  <TableHead className={`text-center font-semibold ${EXAM_SCOPE_COLUMN_WIDTHS.materials}`}>활용자료</TableHead>
                   {isEditMode && (
-                    <TableHead className="text-center font-semibold w-[40px]">작업</TableHead>
+                    <TableHead className={`text-center font-semibold ${EXAM_SCOPE_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                   )}
                 </TableRow>
               </TableHeader>

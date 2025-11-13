@@ -28,8 +28,10 @@ import {
 } from '@/components/ui/table';
 import DateRangePicker from '@/components/ui/date-range-picker';
 import DatePicker from '@/components/ui/date-picker';
-import { timeManagementSessionsApi } from '@/lib/api/sessions';
+import { timeManagementSessionsApi, type TimeManagementSessionData } from '@/lib/api/sessions';
 import { useSubjectStudySync } from '@/contexts/SubjectStudySyncContext';
+import { getHighlightDates } from '@/lib/utils/highlight-dates';
+import type { FixedScheduleSettings } from '@/types/time-management';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import {
@@ -63,6 +65,30 @@ import {
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+// 과목별 학습 테이블 컬럼 너비
+const SUBJECT_STUDIES_COLUMN_WIDTHS = {
+  subject: 'w-[100px]',
+  textbook: 'w-[120px]',
+  publisher: 'w-[100px]',
+  learningContent: 'w-[240px]',
+  studyChapters: 'w-[70px]',
+  studyPages: 'w-[70px]',
+  allocatedDuration: 'w-[120px]',
+  dailyGoal: 'w-[100px]',
+  studyDate: 'w-[130px]',
+  actions: 'w-[40px]',
+};
+
+// 그 밖의 계획 테이블 컬럼 너비
+const OTHER_PLANS_COLUMN_WIDTHS = {
+  planContent: 'w-[100px]',
+  expectedPeriod: 'w-[120px]',
+  focusItems: 'w-[150px]',
+  achievementStrategy: 'w-[130px]',
+  thingsToGiveUp: 'w-[150px]',
+  actions: 'w-[40px]',
+};
+
 interface StrategicSubjectInfo {
   subjectName: string;
   strategicTypes: Array<{
@@ -76,6 +102,8 @@ interface EmbeddedLearningRoadmapProps {
   isEditMode: boolean;
   onDataChange: (data: any) => void;
   sessionId: string;
+  sessionData: TimeManagementSessionData | null;
+  fixedScheduleData: FixedScheduleSettings | null;
   onManualSave?: () => Promise<void>;
   hasPendingChanges?: boolean;
   isAutoSaving?: boolean;
@@ -86,6 +114,8 @@ export default function EmbeddedLearningRoadmap({
   isEditMode,
   onDataChange,
   sessionId,
+  sessionData,
+  fixedScheduleData,
   onManualSave,
   hasPendingChanges = false,
   isAutoSaving = false,
@@ -754,6 +784,7 @@ export default function EmbeddedLearningRoadmap({
                       onChange={(value) => handleStudyGoalsUpdate('sessionStartDate', value)}
                       placeholder="시작일"
                       className="flex-1"
+                      {...getHighlightDates(sessionData, fixedScheduleData)}
                     />
                     <span className="self-center text-gray-500">~</span>
                     <DatePicker
@@ -762,6 +793,7 @@ export default function EmbeddedLearningRoadmap({
                       placeholder="종료일"
                       className="flex-1"
                       minDate={studyGoalsHandler.data[0]?.sessionStartDate ? new Date(studyGoalsHandler.data[0].sessionStartDate) : undefined}
+                      {...getHighlightDates(sessionData, fixedScheduleData)}
                     />
                   </div>
                 ) : (
@@ -898,20 +930,20 @@ export default function EmbeddedLearningRoadmap({
 
           {/* 데스크톱 테이블 뷰 */}
           <div className="hidden md:block overflow-x-auto border rounded-md">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-gray-50">
-                  <TableHead className="text-center font-semibold min-w-[100px]">과목</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[120px]">교재명</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[100px]">출판사</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[240px]">학습내용</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[70px]">학습 단원 개수</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[70px]">학습 쪽 수</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[120px]">할당 시간</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[100px]">하루목표</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[130px]">학습 날짜</TableHead>
+                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.subject}`}>과목</TableHead>
+                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.textbook}`}>교재명</TableHead>
+                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.publisher}`}>출판사</TableHead>
+                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.learningContent}`}>학습내용</TableHead>
+                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyChapters}`}>학습 단원 개수</TableHead>
+                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyPages}`}>학습 쪽 수</TableHead>
+                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.allocatedDuration}`}>할당 시간</TableHead>
+                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.dailyGoal}`}>하루목표</TableHead>
+                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyDate}`}>학습 날짜</TableHead>
                   {isEditMode && (
-                    <TableHead className="text-center font-semibold w-[40px]">작업</TableHead>
+                    <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
@@ -929,14 +961,14 @@ export default function EmbeddedLearningRoadmap({
                   .map((row) => (
                     <TableRow key={row.id}>
                       {/* 과목 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.subject}`}>
                         {isEditMode ? (
                           <div className="space-y-1.5 flex flex-col items-center">
                             <SubjectSelect
                               value={row.subject}
                               onChange={(value) => handleUpdateSubjectStudy(row.id, { subject: value })}
                               placeholder="과목 선택"
-                              className="h-9 min-w-[100px]"
+                              className="h-9 w-full"
                             />
                             {/* 전략과목 뱃지 */}
                             {renderStrategicTypeBadges(getStrategicTypesForSubject(row.subject))}
@@ -951,13 +983,13 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 교재명 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.textbook}`}>
                         {isEditMode ? (
                           <Input
                             value={row.textbook}
                             onChange={(e) => handleUpdateSubjectStudy(row.id, { textbook: e.target.value })}
                             placeholder="교재명"
-                            className="h-9 text-center"
+                            className="h-9 text-center w-full"
                           />
                         ) : (
                           <div className="text-sm text-center">
@@ -967,13 +999,13 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 출판사 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.publisher}`}>
                         {isEditMode ? (
                           <Input
                             value={row.publisher}
                             onChange={(e) => handleUpdateSubjectStudy(row.id, { publisher: e.target.value })}
                             placeholder="출판사"
-                            className="h-9 text-center"
+                            className="h-9 text-center w-full"
                           />
                         ) : (
                           <div className="text-sm text-center">
@@ -983,13 +1015,13 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 학습내용 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.learningContent}`}>
                         {isEditMode ? (
                           <Input
                             value={row.learningContent}
                             onChange={(e) => handleUpdateSubjectStudy(row.id, { learningContent: e.target.value })}
                             placeholder="학습내용"
-                            className="text-center"
+                            className="text-center w-full"
                           />
                         ) : (
                           <div className="text-sm text-center">
@@ -999,13 +1031,13 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 학습 단원 개수 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyChapters}`}>
                         {isEditMode ? (
                           <Input
                             value={row.studyChapters}
                             onChange={(e) => handleUpdateSubjectStudy(row.id, { studyChapters: e.target.value })}
                             placeholder="예: 3"
-                            className="text-center h-9 w-16"
+                            className="text-center h-9 w-full"
                           />
                         ) : (
                           <div className="text-center text-sm">
@@ -1015,13 +1047,13 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 학습 쪽 수 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyPages}`}>
                         {isEditMode ? (
                           <Input
                             value={row.studyPages}
                             onChange={(e) => handleUpdateSubjectStudy(row.id, { studyPages: e.target.value })}
                             placeholder="예: 50"
-                            className="text-center h-9 w-16"
+                            className="text-center h-9 w-full"
                           />
                         ) : (
                           <div className="text-center text-sm">
@@ -1031,7 +1063,7 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 할당 시간 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.allocatedDuration}`}>
                         {isEditMode ? (
                           <div className="flex justify-center">
                             <TimePicker
@@ -1049,7 +1081,7 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 하루목표 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.dailyGoal}`}>
                         {isEditMode ? (
                           <div className="flex justify-center">
                             <TimePicker
@@ -1067,14 +1099,13 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 학습 날짜 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyDate}`}>
                         {isEditMode ? (
                           <MultiDateSelector
                             selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
                             onDatesChange={(dates) => handleUpdateSubjectStudy(row.id, { studyDate: dates })}
                             placeholder="날짜 선택"
-                            highlightStartDate={studyGoalsHandler.data[0]?.sessionStartDate ? new Date(studyGoalsHandler.data[0].sessionStartDate) : null}
-                            highlightEndDate={studyGoalsHandler.data[0]?.sessionEndDate ? new Date(studyGoalsHandler.data[0].sessionEndDate) : null}
+                            {...getHighlightDates(sessionData, fixedScheduleData)}
                           />
                         ) : (
                           <div className="text-sm text-center">
@@ -1087,7 +1118,7 @@ export default function EmbeddedLearningRoadmap({
 
                       {/* 삭제 버튼 */}
                       {isEditMode && (
-                        <TableCell className="text-center">
+                        <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.actions}`}>
                           <Button
                             onClick={() => handleDeleteSubjectStudy(row.id)}
                             variant="outline"
@@ -1265,8 +1296,7 @@ export default function EmbeddedLearningRoadmap({
                           selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
                           onDatesChange={(dates) => handleUpdateSubjectStudy(row.id, { studyDate: dates })}
                           placeholder="날짜 선택"
-                          highlightStartDate={studyGoalsHandler.data[0]?.sessionStartDate ? new Date(studyGoalsHandler.data[0].sessionStartDate) : null}
-                          highlightEndDate={studyGoalsHandler.data[0]?.sessionEndDate ? new Date(studyGoalsHandler.data[0].sessionEndDate) : null}
+                          {...getHighlightDates(sessionData, fixedScheduleData)}
                         />
                       ) : (
                         <div className="text-sm text-gray-900">
@@ -1366,16 +1396,16 @@ export default function EmbeddedLearningRoadmap({
 
           {/* 데스크톱 테이블 뷰 */}
           <div className="hidden md:block overflow-x-auto border rounded-md">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-gray-50">
-                  <TableHead className="text-center font-semibold min-w-[100px]">계획</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[120px]">예상시기</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[150px]">중점 사항</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[130px]">달성 전략</TableHead>
-                  <TableHead className="text-center font-semibold min-w-[150px]">내가 버려야 할 것들</TableHead>
+                  <TableHead className={`text-center font-semibold ${OTHER_PLANS_COLUMN_WIDTHS.planContent}`}>계획</TableHead>
+                  <TableHead className={`text-center font-semibold ${OTHER_PLANS_COLUMN_WIDTHS.expectedPeriod}`}>예상시기</TableHead>
+                  <TableHead className={`text-center font-semibold ${OTHER_PLANS_COLUMN_WIDTHS.focusItems}`}>중점 사항</TableHead>
+                  <TableHead className={`text-center font-semibold ${OTHER_PLANS_COLUMN_WIDTHS.achievementStrategy}`}>달성 전략</TableHead>
+                  <TableHead className={`text-center font-semibold ${OTHER_PLANS_COLUMN_WIDTHS.thingsToGiveUp}`}>내가 버려야 할 것들</TableHead>
                   {isEditMode && (
-                    <TableHead className="text-center font-semibold w-[40px]">작업</TableHead>
+                    <TableHead className={`text-center font-semibold ${OTHER_PLANS_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
@@ -1393,13 +1423,13 @@ export default function EmbeddedLearningRoadmap({
                   .map((row) => (
                     <TableRow key={row.id}>
                       {/* 계획 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.planContent}`}>
                         {isEditMode ? (
                           <Input
                             value={row.planContent}
                             onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { planContent: e.target.value })}
                             placeholder="계획"
-                            className="h-9 text-center"
+                            className="h-9 text-center w-full"
                           />
                         ) : (
                           <div className="text-sm text-center">
@@ -1409,7 +1439,7 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 예상시기 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.expectedPeriod}`}>
                         {isEditMode ? (
                           <DateRangePicker
                             startDate={row.expectedPeriodStartDate}
@@ -1418,24 +1448,25 @@ export default function EmbeddedLearningRoadmap({
                               expectedPeriodStartDate: start,
                               expectedPeriodEndDate: end
                             })}
+                            {...getHighlightDates(sessionData, fixedScheduleData)}
                           />
                         ) : (
                           <div className="text-center text-sm">
                             {row.expectedPeriodStartDate && row.expectedPeriodEndDate
-                              ? `${row.expectedPeriodStartDate.replace(/-/g, '.')} ~ ${row.expectedPeriodEndDate.replace(/-/g, '.')}`
+                              ? `${row.expectedPeriodStartDate.split('T')[0].replace(/-/g, '.')} ~ ${row.expectedPeriodEndDate.split('T')[0].replace(/-/g, '.')}`
                               : '-'}
                           </div>
                         )}
                       </TableCell>
 
                       {/* 중점 사항 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.focusItems}`}>
                         {isEditMode ? (
                           <Input
                             value={row.focusItems}
                             onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { focusItems: e.target.value })}
                             placeholder="중점 사항"
-                            className="h-9 text-center"
+                            className="h-9 text-center w-full"
                           />
                         ) : (
                           <div className="text-sm text-center">
@@ -1445,13 +1476,13 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 달성 전략 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.achievementStrategy}`}>
                         {isEditMode ? (
                           <Input
                             value={row.achievementStrategy}
                             onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { achievementStrategy: e.target.value })}
                             placeholder="달성 전략"
-                            className="h-9 text-center"
+                            className="h-9 text-center w-full"
                           />
                         ) : (
                           <div className="text-sm text-center">
@@ -1461,13 +1492,13 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 내가 버려야 할 것들 */}
-                      <TableCell className="text-center">
+                      <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.thingsToGiveUp}`}>
                         {isEditMode ? (
                           <Input
                             value={row.thingsToGiveUp}
                             onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { thingsToGiveUp: e.target.value })}
                             placeholder="버려야 할 것들"
-                            className="h-9 text-center"
+                            className="h-9 text-center w-full"
                           />
                         ) : (
                           <div className="text-sm text-center">
@@ -1478,7 +1509,7 @@ export default function EmbeddedLearningRoadmap({
 
                       {/* 삭제 버튼 */}
                       {isEditMode && (
-                        <TableCell className="text-center">
+                        <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.actions}`}>
                           <Button
                             onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
                             variant="outline"
@@ -1538,11 +1569,12 @@ export default function EmbeddedLearningRoadmap({
                             expectedPeriodStartDate: start,
                             expectedPeriodEndDate: end
                           })}
+                          {...getHighlightDates(sessionData, fixedScheduleData)}
                         />
                       ) : (
                         <div className="text-sm text-gray-900">
                           {row.expectedPeriodStartDate && row.expectedPeriodEndDate
-                            ? `${row.expectedPeriodStartDate.replace(/-/g, '.')} ~ ${row.expectedPeriodEndDate.replace(/-/g, '.')}`
+                            ? `${row.expectedPeriodStartDate.split('T')[0]?.replace(/-/g, '.') || '-'} ~ ${row.expectedPeriodEndDate.split('T')[0]?.replace(/-/g, '.') || '-'}`
                             : '-'}
                         </div>
                       )}

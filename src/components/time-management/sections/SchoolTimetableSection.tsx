@@ -27,6 +27,12 @@ import type { SchoolTimetable, DayOfWeek } from '@/types/time-management/school-
 import { DAY_LABELS, DAYS_OF_WEEK, createEmptySchedule } from '@/types/time-management/school-timetable.types';
 import { v4 as uuidv4 } from 'uuid';
 
+// 학교 시간표 테이블 컬럼 너비
+const SCHOOL_TIMETABLE_COLUMN_WIDTHS = {
+  period: 'w-[60px]',
+  day: 'w-auto', // 5개 요일이 균등하게 분배
+};
+
 interface SchoolTimetableSectionProps {
   sessionId: string;
   isEditMode: boolean;
@@ -233,21 +239,15 @@ export function SchoolTimetableSection({
       {/* 데스크톱: 테이블 */}
       <div className="hidden md:block border-r border-l border-t border-gray-300 rounded-md overflow-hidden">
         <table className="w-full border-collapse table-fixed">
-          <colgroup>
-            <col className="w-[60px]" />
-            {DAYS_OF_WEEK.map((day) => (
-              <col key={day} />
-            ))}
-          </colgroup>
           <thead>
             <tr className="bg-[#3d7a5e]">
-              <th className="border-b border-r border-gray-300 py-3.5 px-3 text-center text-sm font-semibold text-white">
+              <th className={`border-b border-r border-gray-300 py-3.5 px-3 text-center text-sm font-semibold text-white ${SCHOOL_TIMETABLE_COLUMN_WIDTHS.period}`}>
                 교시
               </th>
               {DAYS_OF_WEEK.map((day, dayIndex) => (
                 <th
                   key={day}
-                  className={`border-b ${dayIndex < DAYS_OF_WEEK.length - 1 ? 'border-r' : ''} border-gray-300 py-3.5 px-3 text-center text-sm font-semibold text-white`}
+                  className={`border-b ${dayIndex < DAYS_OF_WEEK.length - 1 ? 'border-r' : ''} border-gray-300 py-3.5 px-3 text-center text-sm font-semibold text-white ${SCHOOL_TIMETABLE_COLUMN_WIDTHS.day}`}
                 >
                   {DAY_LABELS[day]}요일
                 </th>
@@ -259,7 +259,7 @@ export function SchoolTimetableSection({
               const isLastRow = index === timetable.periodsPerDay - 1;
               return (
                 <tr key={index} className="hover:bg-primary-50/30">
-                  <td className={`border-b border-gray-300 py-3 px-3 text-center text-sm font-medium text-gray-800 bg-white ${isLastRow ? 'rounded-bl-md' : ''}`}>
+                  <td className={`border-b border-gray-300 py-3 px-3 text-center text-sm font-medium text-gray-800 bg-white ${isLastRow ? 'rounded-bl-md' : ''} ${SCHOOL_TIMETABLE_COLUMN_WIDTHS.period}`}>
                     {index + 1}
                   </td>
                   {DAYS_OF_WEEK.map((day, dayIndex) => {
@@ -268,7 +268,7 @@ export function SchoolTimetableSection({
                     return (
                       <td
                         key={day}
-                        className={`border-b ${isFirstColumn ? 'border-l' : ''} ${!isLastColumn ? 'border-r' : ''} border-gray-300 bg-white ${isLastRow && isLastColumn ? 'rounded-br-md' : ''}`}
+                        className={`border-b ${isFirstColumn ? 'border-l' : ''} ${!isLastColumn ? 'border-r' : ''} border-gray-300 bg-white ${isLastRow && isLastColumn ? 'rounded-br-md' : ''} ${SCHOOL_TIMETABLE_COLUMN_WIDTHS.day}`}
                       >
                         {isEditMode ? (
                           <SubjectSelect

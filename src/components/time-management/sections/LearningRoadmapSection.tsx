@@ -4,11 +4,15 @@ import { Card, CardContent } from '@/components/ui/card';
 import EmbeddedLearningRoadmap, { LearningRoadmapData } from './EmbeddedLearningRoadmap';
 import { AITutorGuide } from '../AITutorGuide';
 import { useState, useEffect } from 'react';
+import type { TimeManagementSessionData } from '@/lib/api/sessions';
+import type { FixedScheduleSettings } from '@/types/time-management';
 
 interface LearningRoadmapSectionProps {
   isEditMode: boolean;
   onDataChange: (data: LearningRoadmapData) => void;
   sessionId: string;
+  sessionData: TimeManagementSessionData | null;
+  fixedScheduleData: FixedScheduleSettings | null;
   isCompleted?: boolean;
   onManualSave?: () => Promise<void>;
   hasPendingChanges?: boolean;
@@ -20,6 +24,8 @@ export default function LearningRoadmapSection({
   isEditMode,
   onDataChange,
   sessionId,
+  sessionData,
+  fixedScheduleData,
   isCompleted = false,
   onManualSave,
   hasPendingChanges = false,
@@ -49,6 +55,8 @@ export default function LearningRoadmapSection({
         isEditMode={isEditMode}
         onDataChange={onDataChange}
         sessionId={sessionId}
+        sessionData={sessionData}
+        fixedScheduleData={fixedScheduleData}
         onManualSave={onManualSave}
         hasPendingChanges={hasPendingChanges}
         isAutoSaving={isAutoSaving}

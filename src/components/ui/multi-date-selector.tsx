@@ -4,14 +4,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog';
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import dayjs, { formatDateFromLocal, parseDateStringsLocal } from '@/utils/dayjs';
+import { ko } from 'date-fns/locale';
 import { Calendar as CalendarIcon, X } from 'lucide-react';
 import { useState, useMemo } from 'react';
 
@@ -76,54 +75,39 @@ export function MultiDateSelector({
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       {/* 날짜 선택 버튼 */}
-      <Button
-        variant="outline"
-        className={cn(
-          'w-full justify-center text-center font-normal',
-          'border-gray-700',
-          'focus-visible:ring-0',
-          selectedDates.length === 0 && 'text-gray-500 text-xs'
-        )}
-        onClick={() => setIsOpen(true)}
-      >
-        <CalendarIcon className="mr-2 h-4 w-4" />
-        {selectedDates.length > 0
-          ? `${selectedDates.length}개 날짜 선택됨`
-          : placeholder}
-      </Button>
-
-      {/* 날짜 선택 Dialog */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>날짜 선택</DialogTitle>
-          </DialogHeader>
-          <div className="flex justify-center">
-            <Calendar
-              mode="multiple"
-              selected={selectedDateObjects}
-              onSelect={handleDateSelect}
-              modifiers={{
-                sessionPeriod: sessionPeriodDates
-              }}
-              modifiersClassNames={{
-                sessionPeriod: 'bg-yellow-50 hover:bg-yellow-100'
-              }}
-            />
-          </div>
-          <div className="text-center text-xs text-gray-500">
-            * 날짜를 클릭하면 추가/제거됩니다
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setIsOpen(false)}
-            >
-              닫기
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            className={cn(
+              'w-full justify-center text-center font-normal',
+              'border-gray-700',
+              'focus-visible:ring-0',
+              selectedDates.length === 0 && 'text-gray-500 text-xs'
+            )}
+          >
+            <CalendarIcon className="mr-2 h-4 w-4" />
+            {selectedDates.length > 0
+              ? `${selectedDates.length}개 날짜 선택됨`
+              : placeholder}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-0" align="start">
+          <Calendar
+            mode="multiple"
+            selected={selectedDateObjects}
+            onSelect={handleDateSelect}
+            locale={ko}
+            initialFocus
+            modifiers={{
+              sessionPeriod: sessionPeriodDates
+            }}
+            modifiersClassNames={{
+              sessionPeriod: 'bg-yellow-50 hover:bg-yellow-100'
+            }}
+          />
+        </PopoverContent>
+      </Popover>
 
       {/* 선택된 날짜 목록 (Badge) */}
       {selectedDates.length > 0 && (

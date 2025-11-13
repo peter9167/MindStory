@@ -109,7 +109,7 @@ export function SubjectSelect({
 
   return (
     <Select value={value} onValueChange={handleSelectChange} disabled={disabled}>
-      <SelectTrigger className={cn('justify-center text-center text-sm text-gray-800 data-[placeholder]:text-sm data-[placeholder]:text-gray-500', className)}>
+      <SelectTrigger className={cn('justify-center text-center text-sm text-gray-800 data-[placeholder]:text-sm data-[placeholder]:text-gray-500 !px-2 !gap-1', className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent className="max-h-[300px] w-[150px]" align="center">

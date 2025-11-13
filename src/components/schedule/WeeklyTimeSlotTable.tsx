@@ -18,6 +18,14 @@ import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrate
 import { CSS } from '@dnd-kit/utilities';
 import { arrayMove } from '@dnd-kit/sortable';
 
+// 주간 시간표 테이블 컬럼 너비
+const WEEKLY_TIMESLOT_COLUMN_WIDTHS = {
+  drag: 'w-[50px]',
+  time: 'w-[100px]',
+  day: 'w-[140px]',
+  actions: 'w-[60px]',
+};
+
 interface WeeklyTimeSlotTableProps {
   timeSlots: TimeSlot[];
   isEditMode: boolean;
@@ -65,13 +73,13 @@ function DraggableTimeSlotRow({
   return (
     <TableRow ref={setNodeRef} style={style} className={`${isDragging ? 'z-50' : ''}`}>
       {isEditMode && (
-        <TableCell className="px-2 py-4 cursor-grab active:cursor-grabbing w-[50px]">
+        <TableCell className={`px-2 py-4 cursor-grab active:cursor-grabbing ${WEEKLY_TIMESLOT_COLUMN_WIDTHS.drag}`}>
           <div {...attributes} {...listeners}>
             <GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
           </div>
         </TableCell>
       )}
-      <TableCell className="font-medium text-center text-sm bg-gray-50/50">
+      <TableCell className={`font-medium text-center text-sm bg-gray-50/50 ${WEEKLY_TIMESLOT_COLUMN_WIDTHS.time}`}>
         {row.timeSlot}
       </TableCell>
       {dayFields.map((day) => (
@@ -383,16 +391,16 @@ export default function WeeklyTimeSlotTable({
             <TableHeader>
               <TableRow className="bg-gray-50">
                 {isEditMode && (
-                  <TableHead className="w-[50px]"></TableHead>
+                  <TableHead className={WEEKLY_TIMESLOT_COLUMN_WIDTHS.drag}></TableHead>
                 )}
-                <TableHead className="w-[100px] font-semibold text-center">시간</TableHead>
+                <TableHead className={`${WEEKLY_TIMESLOT_COLUMN_WIDTHS.time} font-semibold text-center`}>시간</TableHead>
                 {dayFields.map((day) => (
-                  <TableHead key={day.key} className="text-center font-semibold min-w-[140px]">
+                  <TableHead key={day.key} className={`text-center font-semibold ${WEEKLY_TIMESLOT_COLUMN_WIDTHS.day}`}>
                     {day.label}
                   </TableHead>
                 ))}
                 {isEditMode && (
-                  <TableHead className="w-[60px] text-center">관리</TableHead>
+                  <TableHead className={`${WEEKLY_TIMESLOT_COLUMN_WIDTHS.actions} text-center`}>관리</TableHead>
                 )}
               </TableRow>
             </TableHeader>

@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { DebouncedInput, DebouncedTextarea } from '@/components/ui/debounced-input';
+import { DebouncedInput } from '@/components/ui/debounced-input';
 import { Label } from '@/components/ui/label';
 import { RolePerformanceSelect } from '@/components/ui/role-performance-select';
 import {
@@ -23,6 +23,21 @@ import {
 import { TimePicker } from '@/components/ui/time-picker';
 import type { StudySubject } from '@/types/time-management';
 import { ArrowUp, Trash2 } from 'lucide-react';
+
+/**
+ * 컬럼 너비 상수 (한 곳에서 관리)
+ */
+const COLUMN_WIDTHS = {
+  subject: 'w-[90px]',
+  textbookName: 'w-[135px]',
+  publisher: 'w-[135px]',
+  purpose: 'w-auto', // 남은 공간을 차지
+  priority: 'w-[90px]',
+  weeklyHours: 'w-[115px]',
+  rolePerformance: 'w-[120px]',
+  learningPeriod: 'w-[110px]',
+  actions: 'w-[55px]',
+};
 
 /**
  * StudyStatusTable 컴포넌트 Props
@@ -72,35 +87,35 @@ export default function StudyStatusTable({
       {/* 데스크톱 테이블 뷰 */}
       <div className="hidden lg:block">
         <div className="border border-gray-300 rounded-md overflow-hidden">
-          <Table className="border-collapse">
+          <Table className="border-collapse w-full table-fixed">
             <TableHeader>
               <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
-                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300 rounded-tl-md">
+                <TableHead className={`text-center ${COLUMN_WIDTHS.subject} px-2 py-3.5 text-white border-r border-gray-300 rounded-tl-md`}>
                   과목 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
+                <TableHead className={`text-center ${COLUMN_WIDTHS.textbookName} px-2 py-3.5 text-white border-r border-gray-300`}>
                   교재명 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
+                <TableHead className={`text-center ${COLUMN_WIDTHS.publisher} px-2 py-3.5 text-white border-r border-gray-300`}>
                   출판사
                 </TableHead>
-                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
+                <TableHead className={`text-center ${COLUMN_WIDTHS.purpose} px-2 py-3.5 text-white border-r border-gray-300`}>
                   목적 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
+                <TableHead className={`text-center ${COLUMN_WIDTHS.priority} px-2 py-3.5 text-white border-r border-gray-300`}>
                   우선순위 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
+                <TableHead className={`text-center ${COLUMN_WIDTHS.weeklyHours} px-2 py-3.5 text-white border-r border-gray-300`}>
                   주간 평균시간 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className="text-center px-2 py-3.5 text-white border-r border-gray-300">
+                <TableHead className={`text-center ${COLUMN_WIDTHS.rolePerformance} px-2 py-3.5 text-white border-r border-gray-300`}>
                   역할 수행 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center px-2 py-3.5 text-white ${isEditMode ? 'border-r border-gray-300' : ''}`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.learningPeriod} px-2 py-3.5 text-white ${isEditMode ? 'border-r border-gray-300' : ''}`}>
                   학습기간 <span className="text-yellow-400">*</span>
                 </TableHead>
                 {isEditMode && (
-                  <TableHead className="text-center min-w-[80px] px-2 py-3.5 text-white rounded-tr-md">
+                  <TableHead className={`text-center ${COLUMN_WIDTHS.actions} px-2 py-3.5 text-white rounded-tr-md`}>
                     작업
                   </TableHead>
                 )}
@@ -111,12 +126,12 @@ export default function StudyStatusTable({
                 return (
                   <TableRow key={item.id} className="hover:bg-primary-50/30 border-b border-gray-300">
                     {/* 과목 */}
-                    <TableCell className="text-center px-2 bg-white">
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.subject} px-2 bg-white`}>
                       {isEditMode ? (
                         <SubjectSelect
                           value={item.subject}
                           onChange={(value) => handleEditChange(item.id, 'subject', value)}
-                          className="w-full max-w-[80px]"
+                          className="!w-full"
                           placeholder="과목"
                         />
                       ) : (
@@ -127,12 +142,12 @@ export default function StudyStatusTable({
                     </TableCell>
 
                     {/* 교재명 */}
-                    <TableCell className="text-center px-2 bg-white">
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.textbookName} px-2 bg-white`}>
                       {isEditMode ? (
                         <DebouncedInput
                           value={item.textbookName}
                           onChange={(value) => handleEditChange(item.id, 'textbookName', value)}
-                          className="min-w-[110px]"
+                          className="w-full"
                           placeholder="교재명"
                         />
                       ) : (
@@ -143,12 +158,12 @@ export default function StudyStatusTable({
                     </TableCell>
 
                     {/* 출판사 */}
-                    <TableCell className="text-center px-2 bg-white">
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.publisher} px-2 bg-white`}>
                       {isEditMode ? (
                         <DebouncedInput
                           value={item.publisher || ''}
                           onChange={(value) => handleEditChange(item.id, 'publisher', value)}
-                          className="min-w-[110px]"
+                          className="w-full"
                           placeholder="출판사"
                         />
                       ) : (
@@ -159,14 +174,13 @@ export default function StudyStatusTable({
                     </TableCell>
 
                     {/* 목적 */}
-                    <TableCell className="text-center px-2 bg-white">
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.purpose} px-2 bg-white`}>
                       {isEditMode ? (
-                        <DebouncedTextarea
+                        <DebouncedInput
                           value={item.purpose}
                           onChange={(value) => handleEditChange(item.id, 'purpose', value)}
-                          className="min-w-[200px] resize-none"
+                          className="w-full"
                           placeholder="학습 목적"
-                          rows={2}
                         />
                       ) : (
                         <div className="text-sm text-gray-800 whitespace-pre-wrap text-center py-4">
@@ -176,13 +190,13 @@ export default function StudyStatusTable({
                     </TableCell>
 
                     {/* 우선순위 */}
-                    <TableCell className="text-center px-2 bg-white">
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.priority} px-2 bg-white`}>
                       {isEditMode ? (
                         <Select
                           value={item.priority || undefined}
                           onValueChange={(value) => handleEditChange(item.id, 'priority', value as '높음' | '보통' | '낮음')}
                         >
-                          <SelectTrigger className="min-w-[90px]">
+                          <SelectTrigger className="w-full">
                             <SelectValue placeholder="순위" />
                           </SelectTrigger>
                           <SelectContent>
@@ -199,7 +213,7 @@ export default function StudyStatusTable({
                     </TableCell>
 
                     {/* 주간 평균시간 */}
-                    <TableCell className="text-center px-2 bg-white">
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.weeklyHours} px-2 bg-white`}>
                       {isEditMode ? (
                         <TimePicker
                           value={item.weeklyHours}
@@ -219,12 +233,12 @@ export default function StudyStatusTable({
                     </TableCell>
 
                     {/* 역할 수행 */}
-                    <TableCell className="text-center px-2 bg-white">
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.rolePerformance} px-2 bg-white`}>
                       {isEditMode ? (
                         <RolePerformanceSelect
                           value={item.rolePerformance || ''}
                           onChange={(value) => handleEditChange(item.id, 'rolePerformance', value)}
-                          className="w-[120px]"
+                          className="w-full"
                           placeholder="역할 수행"
                         />
                       ) : (
@@ -235,13 +249,13 @@ export default function StudyStatusTable({
                     </TableCell>
 
                     {/* 학습기간 */}
-                    <TableCell className="text-center px-2 bg-white">
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.learningPeriod} px-2 bg-white`}>
                       {isEditMode ? (
                         <Select
                           value={item.learningPeriod || undefined}
                           onValueChange={(value) => handleEditChange(item.id, 'learningPeriod', value as '1주' | '2주' | '3주' | '1개월' | '2개월' | '3개월이상' | '6개월이상')}
                         >
-                          <SelectTrigger className="w-[115px]">
+                          <SelectTrigger className="w-full">
                             <SelectValue placeholder="학습기간" />
                           </SelectTrigger>
                           <SelectContent>
@@ -281,7 +295,7 @@ export default function StudyStatusTable({
 
                     {/* 작업 버튼들 (편집 모드에서만 표시) */}
                     {isEditMode && (
-                      <TableCell className="text-center px-2 bg-white">
+                      <TableCell className={`text-center ${COLUMN_WIDTHS.actions} px-2 bg-white`}>
                         <div className="flex justify-center">
                           {/* 삭제 버튼 */}
                           <Button
@@ -386,12 +400,10 @@ export default function StudyStatusTable({
                     목적 <span className="text-yellow-400">*</span>
                   </Label>
                   {isEditMode ? (
-                    <DebouncedTextarea
+                    <DebouncedInput
                       value={item.purpose}
                       onChange={(value) => handleEditChange(item.id, 'purpose', value)}
-                      className="resize-none"
                       placeholder="학습 목적"
-                      rows={3}
                     />
                   ) : (
                     <div className="text-sm text-gray-800 whitespace-pre-wrap text-center">

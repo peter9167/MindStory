@@ -37,6 +37,7 @@ import {
 
 // Time utils
 import { formatMinutesToDuration } from '@/lib/time-utils';
+import { getHighlightDates } from '@/lib/utils/highlight-dates';
 
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
@@ -55,10 +56,19 @@ import type { TimeManagementSessionData } from '@/lib/api/sessions';
 import BatchTimeSlotModal, { BatchTimeSlotData } from '../BatchTimeSlotModal';
 import { Button } from '@/components/ui/button';
 
+// 주간 시간 통계 테이블 컬럼 너비
+const WEEKLY_STATS_COLUMN_WIDTHS = {
+  date: 'w-[150px]',
+  fixedTime: 'w-[100px]',
+  availableTime: 'w-[100px]',
+  netStudyTime: 'w-[100px]',
+};
+
 interface FixedScheduleSectionProps {
   isEditMode: boolean;
   sessionId: string;
   sessionData: TimeManagementSessionData | null;
+  fixedScheduleData: FixedScheduleSettings | null;
   isCompleted?: boolean;
   onHandlerReady?: (handler: any) => void;
 }
@@ -67,6 +77,7 @@ export default function FixedScheduleSection({
   isEditMode,
   sessionId,
   sessionData,
+  fixedScheduleData,
   isCompleted = false,
   onHandlerReady
 }: FixedScheduleSectionProps) {
@@ -705,8 +716,7 @@ export default function FixedScheduleSection({
                   }}
                   placeholder="시작일 선택"
                   className="w-full"
-                  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : null}
-                  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
+                  {...getHighlightDates(sessionData, fixedScheduleData)}
                 />
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
@@ -732,8 +742,7 @@ export default function FixedScheduleSection({
                   placeholder="종료일 선택"
                   minDate={settingsHandler.data[0]?.startDate ?? undefined}
                   className="w-full"
-                  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : null}
-                  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
+                  {...getHighlightDates(sessionData, fixedScheduleData)}
                 />
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
@@ -812,25 +821,25 @@ export default function FixedScheduleSection({
 
               {/* 데스크톱: 테이블 형태 */}
               <div className="hidden md:block">
-                <Table className="border rounded-md">
+                <Table className="border rounded-md table-fixed">
                   <TableHeader>
                     <TableRow>
-                      <TableHead>날짜</TableHead>
-                      <TableHead className="text-center">고정시간</TableHead>
-                      <TableHead className="text-center">가용시간</TableHead>
-                      <TableHead className="text-center">순공시간</TableHead>
+                      <TableHead className={WEEKLY_STATS_COLUMN_WIDTHS.date}>날짜</TableHead>
+                      <TableHead className={`text-center ${WEEKLY_STATS_COLUMN_WIDTHS.fixedTime}`}>고정시간</TableHead>
+                      <TableHead className={`text-center ${WEEKLY_STATS_COLUMN_WIDTHS.availableTime}`}>가용시간</TableHead>
+                      <TableHead className={`text-center ${WEEKLY_STATS_COLUMN_WIDTHS.netStudyTime}`}>순공시간</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {dailyTimeStats.map((stat, idx) => {
                       return (
                         <TableRow key={idx}>
-                          <TableCell className="font-medium">
+                          <TableCell className={`font-medium ${WEEKLY_STATS_COLUMN_WIDTHS.date}`}>
                             {stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
                           </TableCell>
-                          <TableCell className="text-center">{formatMinutesToDuration(stat.fixedMinutes)}</TableCell>
-                          <TableCell className="text-center">{formatMinutesToDuration(stat.availableMinutes)}</TableCell>
-                          <TableCell className="text-center">
+                          <TableCell className={`text-center ${WEEKLY_STATS_COLUMN_WIDTHS.fixedTime}`}>{formatMinutesToDuration(stat.fixedMinutes)}</TableCell>
+                          <TableCell className={`text-center ${WEEKLY_STATS_COLUMN_WIDTHS.availableTime}`}>{formatMinutesToDuration(stat.availableMinutes)}</TableCell>
+                          <TableCell className={`text-center ${WEEKLY_STATS_COLUMN_WIDTHS.netStudyTime}`}>
                             {formatMinutesToDuration(stat.netStudyMinutes)}
                           </TableCell>
                         </TableRow>

@@ -10,6 +10,8 @@ import {
   TimeManagementSessionData,
   timeManagementSessionsApi
 } from '@/lib/api/time-management';
+import { fixedScheduleSettingsApi } from '@/lib/api/time-management/fixedScheduleSettings';
+import type { FixedScheduleSettings } from '@/types/time-management';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -73,6 +75,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
   // 세션 데이터 상태
   const [sessionData, setSessionData] = useState<TimeManagementSessionData | null>(null);
   const [isSessionLoading, setIsSessionLoading] = useState(true);
+
+  // 고정 시간표 데이터 상태 (달력 강조용)
+  const [fixedScheduleData, setFixedScheduleData] = useState<FixedScheduleSettings | null>(null);
 
   // 검증 모달 상태
   const [validationModal, setValidationModal] = useState<{
@@ -148,6 +153,19 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
       // 세션 정보만 로드 (배치 API 제거)
       const session = await timeManagementSessionsApi.get(sessionId);
       setSessionData(session);
+
+      // 고정 시간표 데이터 로드 (달력 강조용)
+      try {
+        const fixedSchedules = await fixedScheduleSettingsApi.getAll(sessionId);
+        if (fixedSchedules && fixedSchedules.length > 0) {
+          setFixedScheduleData(fixedSchedules[0]); // 첫 번째 고정 시간표 사용
+        } else {
+          setFixedScheduleData(null);
+        }
+      } catch (error) {
+        console.error('고정 시간표 데이터 로드 실패:', error);
+        setFixedScheduleData(null);
+      }
 
       // 세션 데이터로부터 섹션 상태 복원
       const completedSections = {
@@ -651,6 +669,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
                   isEditMode={editModes.fixedSchedule}
                   sessionId={sessionId}
                   sessionData={sessionData}
+                  fixedScheduleData={fixedScheduleData}
                   isCompleted={sections.fixedSchedule.isCompleted}
                   onHandlerReady={(handler) => {
                     sectionHandlersRef.current.fixedSchedule = handler;
@@ -676,6 +695,8 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
                 <SelfObservationSection
                   isEditMode={editModes.selfObservation}
                   sessionId={sessionId}
+                  sessionData={sessionData}
+                  fixedScheduleData={fixedScheduleData}
                   isCompleted={sections.selfObservation.isCompleted}
                   onHandlerReady={(handler) => {
                     sectionHandlersRef.current.selfObservation = handler;
@@ -728,6 +749,8 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
                   isEditMode={editModes.learningRoadmap}
                   onDataChange={(data) => handleSectionDataChange('learningRoadmap', data)}
                   sessionId={sessionId}
+                  sessionData={sessionData}
+                  fixedScheduleData={fixedScheduleData}
                   isCompleted={sections.learningRoadmap.isCompleted}
                   onHandlerReady={(handler) => {
                     sectionHandlersRef.current.learningRoadmap = handler;

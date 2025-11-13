@@ -17,6 +17,19 @@ import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
+// 전략과목 테이블 컬럼 너비
+const STRATEGIC_SUBJECTS_COLUMN_WIDTHS = {
+  drag: 'w-12',
+  rank: 'w-[100px]',
+  subjectType: 'w-[130px]',
+  subjectName: 'w-[120px]',
+  targetScore: 'w-[100px]',
+  grade: 'w-[120px]',
+  resources: 'w-[150px]',
+  support: 'w-[150px]',
+  actions: 'w-[80px]',
+};
+
 export type EducationLevel = 'middle-high' | 'university';
 
 export interface StrategicSubjectRow {
@@ -97,7 +110,7 @@ function DraggableRow({
     <tr ref={setNodeRef} style={style} className={`hover:bg-gray-50 ${isDragging ? 'z-50' : ''}`}>
       {/* 드래그 핸들 */}
       {isEditMode && (
-        <TableCell className="w-12 cursor-grab active:cursor-grabbing">
+        <TableCell className={`${STRATEGIC_SUBJECTS_COLUMN_WIDTHS.drag} cursor-grab active:cursor-grabbing`}>
           <div {...attributes} {...listeners}>
             <GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
           </div>
@@ -328,19 +341,19 @@ export default function StrategicSubjectsTable({
           collisionDetection={closestCenter}
           onDragEnd={handleDragEnd}
         >
-          <Table>
+          <Table className="table-fixed">
             <TableHeader>
               <TableRow className="bg-gray-50">
-                {isEditMode && <TableHead className="w-12" />}
-                <TableHead className="text-center font-semibold min-w-[100px]">순위</TableHead>
-                <TableHead className="text-center font-semibold min-w-[130px]">전략 과목</TableHead>
-                <TableHead className="text-center font-semibold min-w-[120px]">과목</TableHead>
-                <TableHead className="text-center font-semibold min-w-[100px]">목표점수</TableHead>
-                <TableHead className="text-center font-semibold min-w-[120px]">등급</TableHead>
-                <TableHead className="text-center font-semibold min-w-[150px]">활용자료</TableHead>
-                <TableHead className="text-center font-semibold min-w-[150px]">활용 자원</TableHead>
+                {isEditMode && <TableHead className={STRATEGIC_SUBJECTS_COLUMN_WIDTHS.drag} />}
+                <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECTS_COLUMN_WIDTHS.rank}`}>순위</TableHead>
+                <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECTS_COLUMN_WIDTHS.subjectType}`}>전략 과목</TableHead>
+                <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECTS_COLUMN_WIDTHS.subjectName}`}>과목</TableHead>
+                <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECTS_COLUMN_WIDTHS.targetScore}`}>목표점수</TableHead>
+                <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECTS_COLUMN_WIDTHS.grade}`}>등급</TableHead>
+                <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECTS_COLUMN_WIDTHS.resources}`}>활용자료</TableHead>
+                <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECTS_COLUMN_WIDTHS.support}`}>활용 자원</TableHead>
                 {isEditMode && (
-                  <TableHead className="text-center font-semibold min-w-[80px]">작업</TableHead>
+                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECTS_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                 )}
               </TableRow>
             </TableHeader>
