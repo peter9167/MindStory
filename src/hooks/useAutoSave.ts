@@ -31,6 +31,7 @@ interface AutoSaveOperations<T> {
 
   // 데이터 조작
   addItem: (customData?: Partial<T>) => T;
+  addItems: (items: T[]) => void;
   updateItem: (id: string, updates: Partial<T>) => void;
   deleteItem: (id: string) => void;
   reorderItems: (reorderedData: T[]) => void;
@@ -182,6 +183,11 @@ export function useAutoSave<T extends { id: string }>(
     return newItem; // 생성된 아이템 반환
   }, []); // dependency 제거 - ref 사용
 
+  // 여러 아이템 한 번에 추가
+  const addItems = useCallback((items: T[]) => {
+    setData(prev => [...prev, ...items]);
+  }, []);
+
   // 아이템 수정
   const updateItem = useCallback((id: string, updates: Partial<T>) => {
     setData(prev =>
@@ -248,6 +254,7 @@ export function useAutoSave<T extends { id: string }>(
     isLoading,
     isSaving,
     addItem,
+    addItems,
     updateItem,
     deleteItem,
     reorderItems,

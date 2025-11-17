@@ -65,16 +65,6 @@ export const validateTimeSlots = (items: TimeSlot[]) => {
       }
     }
 
-    // 시간 순서 검증
-    if (item.startDateTime && item.endDateTime) {
-      const startDate = new Date(item.startDateTime);
-      const endDate = new Date(item.endDateTime);
-      if (startDate >= endDate) {
-        missingItems.push(`${index + 1}번째 시간슬롯의 종료 시간은 시작 시간보다 늦어야 합니다`);
-        isValid = false;
-      }
-    }
-
     // fixedScheduleId 검증
     if (!item.fixedScheduleId?.trim()) {
       missingItems.push(`${index + 1}번째 시간슬롯의 고정 스케줄 ID`);

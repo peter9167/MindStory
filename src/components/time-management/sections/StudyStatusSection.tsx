@@ -196,7 +196,7 @@ export default function StudyStatusSection({
                 <Button
                   variant="outline"
                   onClick={() => setIsImportDialogOpen(true)}
-                  className="flex items-center gap-1.5 w-full md:w-auto bg-white hover:bg-gray-50"
+                  className="flex items-center gap-1.5 w-full md:w-auto bg-white hover:bg-gray-50 justify-start md:justify-center"
                   size="sm"
                 >
                   <Download className="h-4 w-4" />
@@ -205,7 +205,7 @@ export default function StudyStatusSection({
 
                 <Button
                   onClick={() => studyHandler.addItem()}
-                  className="flex items-center gap-1.5 w-full md:w-auto"
+                  className="flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-center"
                   size="sm"
                 >
                   <Plus className="h-4 w-4" />

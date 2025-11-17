@@ -12,15 +12,8 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
 import { TimePicker } from '@/components/ui/time-picker';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { ActivitySelect } from '@/components/ui/activity-select';
 import { toast } from 'sonner';
 
 // 활동 목록 (시간 유형별 분류)
@@ -94,10 +87,7 @@ export default function BatchTimeSlotModal({
   const [startTime, setStartTime] = React.useState<number | null>(null);
   const [endTime, setEndTime] = React.useState<number | null>(null);
   const [selectedDays, setSelectedDays] = React.useState<number[]>([]);
-
-  // 직접입력 모드
-  const [isCustomInput, setIsCustomInput] = React.useState(false);
-  const [customInputValue, setCustomInputValue] = React.useState('');
+  const [customTimeType, setCustomTimeType] = React.useState<{ isFixed: boolean; isNetStudy: boolean }>({ isFixed: false, isNetStudy: false });
 
   // 커스텀 활동 목록
   const [customActivities, setCustomActivities] = React.useState<string[]>([]);
@@ -128,8 +118,7 @@ export default function BatchTimeSlotModal({
       setStartTime(null);
       setEndTime(null);
       setSelectedDays([]);
-      setIsCustomInput(false);
-      setCustomInputValue('');
+      setCustomTimeType({ isFixed: false, isNetStudy: false });
     }
   }, [open]);
 
@@ -153,10 +142,9 @@ export default function BatchTimeSlotModal({
 
   // 검증 및 일괄 생성
   const handleSubmit = () => {
-    // 활동명 결정 (직접입력 모드면 customInputValue 사용)
-    const finalActivity = isCustomInput ? customInputValue.trim() : activity.trim();
-
     // 검증
+    const finalActivity = activity.trim();
+
     if (!finalActivity) {
       toast.error('활동 내용을 입력해주세요.');
       return;
@@ -172,18 +160,24 @@ export default function BatchTimeSlotModal({
       return;
     }
 
-    if (startTime >= endTime) {
-      toast.error('시작 시간은 끝 시간보다 빨라야 합니다.');
-      return;
-    }
-
     if (selectedDays.length === 0) {
       toast.error('최소 하나 이상의 요일을 선택해주세요.');
       return;
     }
 
-    // Time Type 결정 (직접입력은 가용시간으로 처리)
-    const timeType = ACTIVITY_TO_TIME_TYPE[finalActivity] || { isFixed: false, isNetStudy: false };
+    // 정의된 활동 목록
+    const ALL_PREDEFINED = [...FIXED_ACTIVITIES, ...NET_STUDY_ACTIVITIES, ...AVAILABLE_ACTIVITIES];
+
+    // Time Type 결정
+    let timeType: { isFixed: boolean; isNetStudy: boolean };
+
+    if (!ALL_PREDEFINED.includes(finalActivity) && !customActivities.includes(finalActivity)) {
+      // 완전히 새로운 커스텀 활동 -> customTimeType 사용
+      timeType = customTimeType;
+    } else {
+      // 기본 활동 또는 이미 등록된 커스텀 활동 -> 활동명에서 결정
+      timeType = ACTIVITY_TO_TIME_TYPE[finalActivity] || { isFixed: false, isNetStudy: false };
+    }
 
     // 일괄 생성 데이터 전달
     onBatchCreate({
@@ -195,118 +189,38 @@ export default function BatchTimeSlotModal({
       isNetStudy: timeType.isNetStudy
     });
 
-    // 커스텀 활동인 경우 목록에 추가 (Optimistic Update)
-    if (isCustomInput && !customActivities.includes(finalActivity)) {
-      setCustomActivities(prev => [...prev, finalActivity].sort());
-    }
-
     // 모달 닫기
     onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md sm:max-w-md">
         <DialogHeader>
           <DialogTitle>일괄 입력</DialogTitle>
+          <DialogDescription className="text-sm text-gray-500">
+            한 번에 여러 요일에 같은 시간 슬롯을 추가합니다
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          {/* 활동 내용 - Select 또는 직접입력 Input */}
+          {/* 활동 내용 */}
           <div className="space-y-2">
             <Label htmlFor="activity">활동내용</Label>
-            {!isCustomInput ? (
-              <Select
-                value={isCustomInput ? customInputValue : activity}
-                onValueChange={(value) => {
-                  if (value === 'custom') {
-                    // "직접 입력" 선택
-                    setIsCustomInput(true);
-                    setActivity('');
-                    setCustomInputValue('');
-                  } else if (customActivities.includes(value)) {
-                    // 커스텀 활동 선택 → 직접입력 모드로 전환하고 값 설정
-                    setIsCustomInput(true);
-                    setActivity('');
-                    setCustomInputValue(value);
-                  } else {
-                    // 기본 활동 선택
-                    setIsCustomInput(false);
-                    setActivity(value);
-                    setCustomInputValue('');
-                  }
-                }}
-              >
-                <SelectTrigger
-                  id="activity"
-                  className="w-full border-gray-700 justify-center text-center focus-visible:ring-0 data-[placeholder]:text-gray-500 data-[placeholder]:text-xs hover:bg-gray-50 transition-colors"
-                >
-                  <SelectValue placeholder="활동을 선택하세요" />
-                </SelectTrigger>
-                <SelectContent className="max-h-[300px] overflow-y-auto">
-                  {/* 기타 (회색) - 직접 입력 + 커스텀 활동들 */}
-                  <div className="px-2 py-1.5 text-sm font-semibold text-gray-700 bg-gray-50">기타</div>
-                  <SelectItem value="custom" className="text-center pl-6">
-                    직접 입력
-                  </SelectItem>
-                  {customActivities.map(act => (
-                    <SelectItem key={act} value={act} className="text-center pl-6">
-                      {act}
-                    </SelectItem>
-                  ))}
-
-                  {/* 고정 (빨강) */}
-                  <div className="px-2 py-1.5 text-sm font-semibold text-secondary-700 bg-secondary-50 mt-1">고정</div>
-                  {FIXED_ACTIVITIES.map(act => (
-                    <SelectItem key={act} value={act} className="text-center pl-6">
-                      {act}
-                    </SelectItem>
-                  ))}
-
-                  {/* 순공 (보라) */}
-                  <div className="px-2 py-1.5 text-sm font-semibold text-purple-700 bg-purple-50 mt-1">순공</div>
-                  {NET_STUDY_ACTIVITIES.map(act => (
-                    <SelectItem key={act} value={act} className="text-center pl-6">
-                      {act}
-                    </SelectItem>
-                  ))}
-
-                  {/* 가용 (초록) */}
-                  <div className="px-2 py-1.5 text-sm font-semibold text-primary-700 bg-primary-50 mt-1">가용</div>
-                  {AVAILABLE_ACTIVITIES.map(act => (
-                    <SelectItem key={act} value={act} className="text-center pl-6">
-                      {act}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <div className="space-y-2">
-                <Input
-                  value={customInputValue}
-                  onChange={(e) => setCustomInputValue(e.target.value)}
-                  placeholder="활동 내용을 입력하세요"
-                  className="border-gray-700 text-center placeholder:text-gray-500 focus-visible:ring-0"
-                  autoFocus
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setIsCustomInput(false);
-                    setCustomInputValue('');
-                  }}
-                  className="w-full text-xs"
-                >
-                  목록에서 선택하기
-                </Button>
-              </div>
-            )}
+            <ActivitySelect
+              value={activity}
+              onChange={setActivity}
+              placeholder="활동을 선택하세요"
+              customActivities={customActivities}
+              className="w-full justify-start text-left"
+              enableDebounce={false}
+              timeType={customTimeType}
+              onTimeTypeChange={setCustomTimeType}
+            />
           </div>
 
           {/* 시작 시간, 끝 시간 */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="startTime">시작 시간</Label>
               <TimePicker
@@ -316,7 +230,7 @@ export default function BatchTimeSlotModal({
                 placeholder="시작 시간"
                 size="md"
                 width="w-full"
-                className="w-full"
+                className="w-full justify-start text-left"
               />
             </div>
 
@@ -329,7 +243,7 @@ export default function BatchTimeSlotModal({
                 placeholder="끝 시간"
                 size="md"
                 width="w-full"
-                className="w-full"
+                className="w-full justify-start text-left"
               />
             </div>
           </div>
@@ -348,7 +262,7 @@ export default function BatchTimeSlotModal({
                 {selectedDays.length === WEEKDAYS.length ? '전체 해제' : '전체 선택'}
               </Button>
             </div>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-7 gap-1 sm:gap-2">
               {WEEKDAYS.map(day => (
                 <Button
                   key={day.value}
@@ -356,7 +270,7 @@ export default function BatchTimeSlotModal({
                   variant={selectedDays.includes(day.value) ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => handleDayToggle(day.value)}
-                  className="flex-1"
+                  className="text-xs sm:text-sm px-1 sm:px-2"
                 >
                   {day.label}
                 </Button>
@@ -365,16 +279,16 @@ export default function BatchTimeSlotModal({
           </div>
         </div>
 
-        <DialogFooter className="grid grid-cols-2 gap-3">
+        <DialogFooter className="flex flex-col sm:flex-row gap-2 sm:gap-3">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
-            className="w-full"
+            className="w-full sm:w-auto flex-1"
           >
             취소
           </Button>
           <Button
-            className="w-full"
+            className="w-full sm:w-auto flex-1 bg-secondary-600 hover:bg-secondary-700"
             onClick={handleSubmit}
           >
             추가

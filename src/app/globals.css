@@ -202,20 +202,42 @@
 /* ==================== FullCalendar 스타일 커스터마이징 ==================== */
 
 /* 기본 스타일 */
+.fullcalendar-container {
+  width: 100%;
+}
+
 .fullcalendar-container .fc {
   font-family: inherit;
+  width: 100%;
 }
 
-/* 달력 좌우 여백 추가 */
-.fullcalendar-container .fc-view-harness {
-  padding: 0 0.5rem;
+/* 커스텀 크기 설정 - 1시간 = 21px, 30분 슬롯 = 10.5px */
+.fullcalendar-container .fc-timegrid-slot {
+  height: 10.5px !important;
 }
 
-@media (min-width: 640px) {
-  .fullcalendar-container .fc-view-harness {
-    padding: 0 1rem;
-  }
+/* 텍스트 크기 축소 */
+.fullcalendar-container .fc-timegrid-slot-label {
+  font-size: 0.65rem;
 }
+
+.fullcalendar-container .fc-col-header-cell-cushion {
+  font-size: 0.75rem;
+}
+
+.fullcalendar-container .fc-event {
+  font-size: 0.65rem;
+}
+
+.fullcalendar-container .fc-event-title {
+  font-size: 0.65rem;
+}
+
+.fullcalendar-container .fc-event-time {
+  font-size: 0.6rem;
+}
+
+/* 달력 좌우 여백 - 부모 컨테이너에서 처리하므로 제거 */
 
 .fullcalendar-container .fc-toolbar {
   margin-bottom: 1rem;
@@ -334,6 +356,31 @@
 .fullcalendar-container .fc-more-link:hover {
   color: var(--fc-more-link-hover);
   text-decoration: underline;
+}
+
+/* TimeGrid 이벤트 간격 (주간 뷰) */
+.fullcalendar-container .fc-timegrid-event-harness {
+  margin: 2px 4px;
+}
+
+/* TimeGrid 시간 컬럼 너비 최적화 */
+.fullcalendar-container .fc-timegrid-axis {
+  width: 50px !important;
+  min-width: 50px !important;
+}
+
+/* TimeGrid 요일 컬럼 너비 제한 (7개 컬럼이 화면에 맞도록) */
+.fullcalendar-container .fc-timegrid-col {
+  min-width: 0 !important;
+}
+
+/* TimeGrid 테이블이 부모 컨테이너에 맞도록 */
+.fullcalendar-container .fc-scrollgrid-sync-table {
+  width: 100% !important;
+}
+
+.fullcalendar-container .fc-timegrid-body {
+  width: 100% !important;
 }
 
 /* ==================== 모바일 반응형 스타일 ==================== */

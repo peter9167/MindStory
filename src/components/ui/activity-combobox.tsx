@@ -67,7 +67,7 @@ export default function ActivityCombobox({
               </SelectLabel>
               {category.activities.map((activity) => (
                 <SelectItem
-                  key={activity}
+                  key={`${category.id}-${activity}`}
                   value={activity === '직접 입력' ? 'custom' : activity}
                   title={activity}  // Tooltip으로 전체 내용 표시
                   className="px-3 py-2"

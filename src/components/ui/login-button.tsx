@@ -45,7 +45,7 @@ export function LoginButton() {
           </Button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuContent align="end" className="w-56 bg-white">
           <DropdownMenuItem asChild>
             <Link href="/mypage" className="cursor-pointer">
               <User className="h-4 w-4" />
@@ -64,7 +64,7 @@ export function LoginButton() {
 
           <DropdownMenuItem
             onClick={logout}
-            className="cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50"
+            className="cursor-pointer text-red-600 hover:text-red-700 hover:bg-red-50 focus:text-red-600 focus:bg-white"
           >
             <LogOut className="h-4 w-4" />
             <span>로그아웃</span>

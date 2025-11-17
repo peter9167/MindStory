@@ -153,7 +153,7 @@ export function SchoolTimetableSection({
         <Button
           variant="outline"
           onClick={handleReset}
-          className="flex items-center gap-1.5 w-full md:w-auto bg-white hover:bg-gray-50"
+          className="flex items-center gap-1.5 w-full md:w-auto bg-white hover:bg-gray-50 justify-start md:justify-center"
           size="sm"
         >
           <RotateCw className="h-4 w-4" />
@@ -161,7 +161,7 @@ export function SchoolTimetableSection({
         </Button>
         <Button
           onClick={() => setIsSettingsOpen(true)}
-          className="flex items-center gap-1.5 w-full md:w-auto"
+          className="flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-center"
           size="sm"
         >
           <Settings className="h-4 w-4" />

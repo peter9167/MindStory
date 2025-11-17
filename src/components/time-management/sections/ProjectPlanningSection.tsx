@@ -145,18 +145,16 @@ export default function ProjectPlanningSection({
       />
 
       {/* 기본 프로젝트 정보 섹션 */}
-      <Card>
+      <Card className="gap-1">
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center space-x-3">
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-3">
-                  <h3 className="text-lg font-semibold">프로젝트 기본 정보</h3>
-                  <AutoSaveIndicator isSaving={basicInfoHandler.isSaving || projectGoalHandler.isSaving} />
-                </div>
-                <p className="text-sm text-gray-500 font-normal">프로젝트의 핵심 정보를 설정합니다</p>
-              </div>
-            </CardTitle>
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">
+                프로젝트 기본 정보
+              </CardTitle>
+              <AutoSaveIndicator isSaving={basicInfoHandler.isSaving || projectGoalHandler.isSaving} />
+            </div>
+            <p className="text-sm text-gray-500">프로젝트의 핵심 정보를 설정합니다</p>
           </div>
         </CardHeader>
         <CardContent className="space-y-4 sm:space-y-6">
@@ -189,28 +187,26 @@ export default function ProjectPlanningSection({
       </Card>
 
       {/* 학습 계획 섹션 */}
-      <Card>
+      <Card className="gap-1">
         <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <CardTitle className="text-base sm:text-lg font-semibold text-gray-800">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
+              <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">
                 학습 계획
               </CardTitle>
               <AutoSaveIndicator isSaving={studyPlanHandler.isSaving} />
             </div>
 
-            <div className="flex items-center gap-2">
-              {isEditMode && (
-                <Button
-                  onClick={() => studyPlanHandler.addItem()}
-                  className="flex items-center space-x-2"
-                  size="sm"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>학습 계획 추가</span>
-                </Button>
-              )}
-            </div>
+            {isEditMode && (
+              <Button
+                onClick={() => studyPlanHandler.addItem()}
+                className="flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-center"
+                size="sm"
+              >
+                <Plus className="h-4 w-4" />
+                <span className="text-sm">학습 계획 추가</span>
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent className="px-0">
@@ -232,38 +228,36 @@ export default function ProjectPlanningSection({
       </Card>
 
       {/* 기타 계획 섹션 */}
-      <Card>
+      <Card className="gap-1">
         <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <CardTitle className="text-base sm:text-lg font-semibold text-gray-800">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
+              <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">
                 그 밖의 계획
               </CardTitle>
               <AutoSaveIndicator isSaving={otherPlanHandler.isSaving} />
             </div>
 
-            <div className="flex items-center gap-2">
-              {isEditMode && (
-                <Button
-                  onClick={() => {
-                    // 세션 기간이 있으면 자동으로 채우기
-                    if (sessionData?.startDate && sessionData?.endDate) {
-                      otherPlanHandler.addItem({
-                        expectedPeriodStartDate: new Date(sessionData.startDate),
-                        expectedPeriodEndDate: new Date(sessionData.endDate)
-                      });
-                    } else {
-                      otherPlanHandler.addItem();
-                    }
-                  }}
-                  className="flex items-center space-x-2"
-                  size="sm"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>기타 계획 추가</span>
-                </Button>
-              )}
-            </div>
+            {isEditMode && (
+              <Button
+                onClick={() => {
+                  // 세션 기간이 있으면 자동으로 채우기
+                  if (sessionData?.startDate && sessionData?.endDate) {
+                    otherPlanHandler.addItem({
+                      expectedPeriodStartDate: new Date(sessionData.startDate),
+                      expectedPeriodEndDate: new Date(sessionData.endDate)
+                    });
+                  } else {
+                    otherPlanHandler.addItem();
+                  }
+                }}
+                className="flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-center"
+                size="sm"
+              >
+                <Plus className="h-4 w-4" />
+                <span className="text-sm">기타 계획 추가</span>
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent className="px-0">

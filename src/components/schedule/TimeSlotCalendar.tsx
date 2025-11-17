@@ -12,7 +12,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { toast } from 'sonner';
 
 // shadcn/ui 컴포넌트
-import ActivityCombobox from '@/components/ui/activity-combobox';
+import { ActivitySelect } from '@/components/ui/activity-select';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -123,10 +123,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [pendingTimeSlot, setPendingTimeSlot] = useState<{ start: Date; end: Date } | null>(null);
   const [activityInput, setActivityInput] = useState('');
-  const [isCustomInput, setIsCustomInput] = useState(false);
-  const [customInputValue, setCustomInputValue] = useState('');
-  const [selectedCustomActivity, setSelectedCustomActivity] = useState<string | null>(null);
-  const [showCustomActivityConfirm, setShowCustomActivityConfirm] = useState(false);
+  const [customTimeType, setCustomTimeType] = useState<{ isFixed: boolean; isNetStudy: boolean }>({ isFixed: false, isNetStudy: false });
 
   // 시간 슬롯 수정 다이얼로그 관련 state
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -139,10 +136,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     isNetStudy: boolean;
   } | null>(null);
   const [editActivityInput, setEditActivityInput] = useState('');
-  const [editIsCustomInput, setEditIsCustomInput] = useState(false);
-  const [editCustomInputValue, setEditCustomInputValue] = useState('');
-  const [editSelectedCustomActivity, setEditSelectedCustomActivity] = useState<string | null>(null);
-  const [showEditCustomActivityConfirm, setShowEditCustomActivityConfirm] = useState(false);
+  const [editCustomTimeType, setEditCustomTimeType] = useState<{ isFixed: boolean; isNetStudy: boolean }>({ isFixed: false, isNetStudy: false });
 
   // 사용자 정의 활동 목록 (DB 기반)
   const [customActivities, setCustomActivities] = useState<string[]>([]);
@@ -342,24 +336,31 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
   const handleAddTimeSlot = async (timeType: 'fixed' | 'available' | 'net') => {
     if (!pendingTimeSlot) return;
 
-    // 직접 입력 모드인 경우 customInputValue 사용, 아니면 activityInput 사용
-    const finalActivity = isCustomInput
-      ? customInputValue.trim()
-      : activityInput.trim();
+    const finalActivity = activityInput.trim();
 
     if (!finalActivity) {
       toast.error('활동 내용을 입력해주세요.');
       return;
     }
 
-    // 직접 입력 모드에서 기존 활동과 이름이 같으면 안내 메시지 표시
-    if (isCustomInput && finalActivity !== selectedCustomActivity && isDuplicateActivity(finalActivity)) {
-      toast.info(`기존 활동 "${finalActivity}"을(를) 사용합니다.`);
+    // 정의된 활동 목록
+    const ALL_PREDEFINED = ['수면', '아침 식사', '점심 식사', '저녁 식사', '이동', '학교', '학원', '과외', '마인드스토리', '공부', '숙제', '준비', '휴식', '인적교류', '취미', 'TV', '스마트폰', '종교', '게임', '운동'];
+
+    // 직접 입력인 경우 customTimeType 사용
+    let isFixed: boolean;
+    let isNetStudy: boolean;
+
+    if (!ALL_PREDEFINED.includes(finalActivity) && !customActivities.includes(finalActivity)) {
+      // 완전히 새로운 커스텀 활동 -> customTimeType 사용
+      isFixed = customTimeType.isFixed;
+      isNetStudy = customTimeType.isNetStudy;
+    } else {
+      // 기본 활동 또는 이미 등록된 커스텀 활동 -> timeType 파라미터 사용
+      isFixed = timeType === 'fixed';
+      isNetStudy = timeType === 'net';
     }
 
     // 시간 유형별 중복 체크 (같은 과목은 하나의 시간 유형만)
-    const isFixed = timeType === 'fixed';
-    const isNetStudy = timeType === 'net';
     const validation = validateUniqueActivityPerTimeType(finalActivity, isFixed, isNetStudy);
     if (!validation.isValid) {
       toast.error(validation.message || '중복된 활동입니다.');
@@ -374,8 +375,8 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
         finalActivity
       );
 
-      // Optimistic Update: 직접 입력한 활동이고 기존에 없으면 customActivities에 추가
-      if (isCustomInput && !isDuplicateActivity(finalActivity)) {
+      // Optimistic Update: 커스텀 활동이고 기존에 없으면 customActivities에 추가
+      if (!ALL_PREDEFINED.includes(finalActivity) && !customActivities.includes(finalActivity)) {
         addCustomActivityOptimistic(finalActivity);
       }
 
@@ -383,9 +384,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
       setIsAddDialogOpen(false);
       setPendingTimeSlot(null);
       setActivityInput('');
-      setIsCustomInput(false);
-      setCustomInputValue('');
-      setSelectedCustomActivity(null);
+      setCustomTimeType({ isFixed: false, isNetStudy: false }); // 초기화
     } catch (error) {
       // onAddTimeSlot에서 throw한 에러는 여기서 캐치됨
       // 이미 에러 Toast가 표시되었으므로 중복 표시하지 않음
@@ -397,9 +396,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     setIsAddDialogOpen(false);
     setPendingTimeSlot(null);
     setActivityInput('');
-    setIsCustomInput(false);
-    setCustomInputValue('');
-    setSelectedCustomActivity(null);
+    setCustomTimeType({ isFixed: false, isNetStudy: false });
   };
 
   // 수정 다이얼로그 열기
@@ -413,23 +410,8 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
       isNetStudy: timeSlot.isNetStudy
     });
 
-    // 사용자 정의 활동인지 확인 (customActivities에 포함되어 있는지)
-    const isCustomActivity = customActivities.includes(timeSlot.activity);
-
-    // 사용자 정의 활동이면 직접입력 모드로 열기
-    if (isCustomActivity) {
-      setEditIsCustomInput(true);
-      setEditCustomInputValue(timeSlot.activity);
-      setEditActivityInput('');
-      setEditSelectedCustomActivity(timeSlot.activity);
-    } else {
-      // 기본 활동이면 일반 모드로 열기
-      setEditActivityInput(timeSlot.activity);
-      setEditIsCustomInput(false);
-      setEditCustomInputValue('');
-      setEditSelectedCustomActivity(null);
-    }
-
+    setEditActivityInput(timeSlot.activity);
+    setEditCustomTimeType({ isFixed: timeSlot.isFixed, isNetStudy: timeSlot.isNetStudy });
     setIsEditDialogOpen(true);
   };
 
@@ -438,9 +420,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     setIsEditDialogOpen(false);
     setEditingTimeSlot(null);
     setEditActivityInput('');
-    setEditIsCustomInput(false);
-    setEditCustomInputValue('');
-    setEditSelectedCustomActivity(null);
+    setEditCustomTimeType({ isFixed: false, isNetStudy: false });
   };
 
   // 일괄 변경 함수 (자동 실행)
@@ -481,25 +461,29 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
   const handleUpdateTimeSlot = (timeType: 'fixed' | 'available' | 'net') => {
     if (!editingTimeSlot) return;
 
-    const finalActivity = editIsCustomInput
-      ? editCustomInputValue.trim()
-      : editActivityInput.trim();
+    const finalActivity = editActivityInput.trim();
 
     if (!finalActivity) {
       toast.error('활동 내용을 입력해주세요.');
       return;
     }
 
-    // 직접 입력 모드에서 기존 활동과 이름이 같으면 안내 메시지 표시
-    if (editIsCustomInput &&
-      finalActivity !== editingTimeSlot.activity &&
-      finalActivity !== editSelectedCustomActivity &&
-      isDuplicateActivity(finalActivity)) {
-      toast.info(`기존 활동 "${finalActivity}"을(를) 사용합니다.`);
-    }
+    // 정의된 활동 목록
+    const ALL_PREDEFINED = ['수면', '아침 식사', '점심 식사', '저녁 식사', '이동', '학교', '학원', '과외', '마인드스토리', '공부', '숙제', '준비', '휴식', '인적교류', '취미', 'TV', '스마트폰', '종교', '게임', '운동'];
 
-    const isFixed = timeType === 'fixed';
-    const isNetStudy = timeType === 'net';
+    // 직접 입력인 경우 editCustomTimeType 사용
+    let isFixed: boolean;
+    let isNetStudy: boolean;
+
+    if (!ALL_PREDEFINED.includes(finalActivity) && !customActivities.includes(finalActivity)) {
+      // 완전히 새로운 커스텀 활동 -> editCustomTimeType 사용
+      isFixed = editCustomTimeType.isFixed;
+      isNetStudy = editCustomTimeType.isNetStudy;
+    } else {
+      // 기본 활동 또는 이미 등록된 커스텀 활동 -> timeType 파라미터 사용
+      isFixed = timeType === 'fixed';
+      isNetStudy = timeType === 'net';
+    }
 
     // 활동명이 변경되지 않고 시간 유형만 변경된 경우 → 일괄 변경 로직
     const activityUnchanged = finalActivity === editingTimeSlot.activity;
@@ -551,8 +535,9 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
         isNetStudy: timeType === 'net'
       });
 
-      // Optimistic Update: 직접 입력한 활동이고 기존에 없으면 customActivities에 추가
-      if (editIsCustomInput && !isDuplicateActivity(finalActivity)) {
+      // Optimistic Update: 커스텀 활동이고 기존에 없으면 customActivities에 추가
+      const ALL_PREDEFINED = ['수면', '아침 식사', '점심 식사', '저녁 식사', '이동', '학교', '학원', '과외', '마인드스토리', '공부', '숙제', '준비', '휴식', '인적교류', '취미', 'TV', '스마트폰', '종교', '게임', '운동'];
+      if (!ALL_PREDEFINED.includes(finalActivity) && !customActivities.includes(finalActivity)) {
         addCustomActivityOptimistic(finalActivity);
       }
 
@@ -587,7 +572,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
   };
 
   return (
-    <div className="fullcalendar-container">
+    <div className="fullcalendar-container w-full max-w-full">
       <FullCalendar
         ref={calendarRef}
         plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
@@ -605,34 +590,8 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
           timeGridWeek: '주간',
           listWeek: '목록',
         }}
-        slotLabelFormat={
-          isMobile
-            ? undefined
-            : {
-              hour: 'numeric',
-              minute: '2-digit',
-              hour12: false
-            }
-        }
-        slotLabelContent={
-          isMobile
-            ? (arg) => {
-              const hour = arg.date.getHours();
-              return hour.toString();
-            }
-            : undefined
-        }
-        eventTimeFormat={{
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: false
-        }}
-        views={{
-          listWeek: {
-            titleFormat: { year: 'numeric', month: 'long', day: 'numeric' }
-          }
-        }}
-        height="auto"
+        height="700px"
+        slotDuration="00:30:00"
         allDaySlot={currentView === 'dayGridMonth'}
         selectable={true}
         editable={isEditMode}
@@ -764,7 +723,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
           if (isEditMode) {
             if (!info.event.start || !info.event.end) return;
 
-            const { timeSlotId, activity, isFixed, isNetStudy, originalStartDateTime, originalEndDateTime } = info.event.extendedProps;
+            const { timeSlotId, activity, isFixed, isNetStudy } = info.event.extendedProps;
 
             // Cmd/Ctrl + 드래그 시 복사
             const isCopyMode = info.jsEvent.ctrlKey || info.jsEvent.metaKey;
@@ -877,59 +836,16 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
             {/* 활동 내용 선택 */}
             <div className="space-y-2">
               <Label htmlFor="activity">활동 내용 <span className="text-red-500">*</span></Label>
-              <ActivityCombobox
-                categories={categories}
-                value={isCustomInput ? 'custom' : activityInput}
-                onChange={(value) => {
-                  if (value === 'custom') {
-                    // "직접입력" 선택 시 기존 사용자 정의 활동이 있으면 확인 다이얼로그 표시
-                    if (customActivities.length > 0) {
-                      setShowCustomActivityConfirm(true);
-                    } else {
-                      // 기존 활동이 없으면 바로 직접입력 모드로 전환
-                      setIsCustomInput(true);
-                      setActivityInput('');
-                      setCustomInputValue('');
-                      setSelectedCustomActivity(null);
-                    }
-                  } else if (customActivities.includes(value)) {
-                    // 사용자 정의 활동 선택 → 직접입력 모드로 전환 (수정 가능하도록)
-                    setIsCustomInput(true);
-                    setActivityInput('');
-                    setCustomInputValue(value);
-                    setSelectedCustomActivity(value);
-                  } else {
-                    // 기본 활동 선택
-                    setIsCustomInput(false);
-                    setActivityInput(value);
-                    setCustomInputValue('');
-                    setSelectedCustomActivity(null);
-                  }
-                }}
+              <ActivitySelect
+                value={activityInput}
+                onChange={(value) => setActivityInput(value)}
                 placeholder="활동 선택"
                 className="w-full"
+                customActivities={customActivities}
+                enableDebounce={false}
+                timeType={customTimeType}
+                onTimeTypeChange={setCustomTimeType}
               />
-
-              {/* 직접 입력 모드 */}
-              {isCustomInput && (
-                <div className="mt-2 space-y-2">
-                  <Input
-                    value={customInputValue}
-                    onChange={(e) => setCustomInputValue(e.target.value)}
-                    placeholder={customInputValue ? "활동 이름을 수정하세요" : "활동 내용을 입력하세요"}
-                    onKeyDown={(e) => {
-                      // Enter 키로 가용시간 추가 (기본 작업)
-                      if (e.key === 'Enter' && customInputValue.trim()) {
-                        handleAddTimeSlot('available');
-                      }
-                    }}
-                    autoFocus
-                  />
-                  <div className="text-xs text-gray-500">
-                    {customInputValue ? '기존 활동을 수정하거나 새로 입력하세요 • ' : ''}Enter: 가용시간으로 추가
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 
@@ -977,59 +893,16 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
             {/* 활동 내용 선택 */}
             <div className="space-y-2">
               <Label htmlFor="edit-activity">활동 내용 <span className="text-red-500">*</span></Label>
-              <ActivityCombobox
-                categories={categories}
-                value={editIsCustomInput ? 'custom' : editActivityInput}
-                onChange={(value) => {
-                  if (value === 'custom') {
-                    // "직접입력" 선택 시 기존 사용자 정의 활동이 있으면 확인 다이얼로그 표시
-                    if (customActivities.length > 0) {
-                      setShowEditCustomActivityConfirm(true);
-                    } else {
-                      // 기존 활동이 없으면 바로 직접입력 모드로 전환
-                      setEditIsCustomInput(true);
-                      setEditActivityInput('');
-                      setEditCustomInputValue('');
-                      setEditSelectedCustomActivity(null);
-                    }
-                  } else if (customActivities.includes(value)) {
-                    // 사용자 정의 활동 선택 → 직접입력 모드로 전환 (수정 가능하도록)
-                    setEditIsCustomInput(true);
-                    setEditActivityInput('');
-                    setEditCustomInputValue(value);
-                    setEditSelectedCustomActivity(value);
-                  } else {
-                    // 기본 활동 선택
-                    setEditIsCustomInput(false);
-                    setEditActivityInput(value);
-                    setEditCustomInputValue('');
-                    setEditSelectedCustomActivity(null);
-                  }
-                }}
+              <ActivitySelect
+                value={editActivityInput}
+                onChange={(value) => setEditActivityInput(value)}
                 placeholder="활동 선택"
                 className="w-full"
+                customActivities={customActivities}
+                enableDebounce={false}
+                timeType={editCustomTimeType}
+                onTimeTypeChange={setEditCustomTimeType}
               />
-
-              {/* 직접 입력 모드 */}
-              {editIsCustomInput && (
-                <div className="mt-2 space-y-2">
-                  <Input
-                    value={editCustomInputValue}
-                    onChange={(e) => setEditCustomInputValue(e.target.value)}
-                    placeholder={editCustomInputValue ? "활동 이름을 수정하세요" : "활동 내용을 입력하세요"}
-                    onKeyDown={(e) => {
-                      // Enter 키로 가용시간으로 수정
-                      if (e.key === 'Enter' && editCustomInputValue.trim()) {
-                        handleUpdateTimeSlot('available');
-                      }
-                    }}
-                    autoFocus
-                  />
-                  <div className="text-xs text-gray-500">
-                    {editCustomInputValue ? '기존 활동을 수정하거나 새로 입력하세요 • ' : ''}Enter: 가용시간으로 수정
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 
@@ -1063,93 +936,6 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
         </DialogContent>
       </Dialog>
 
-      {/* "직접입력" 확인 다이얼로그 (시간 슬롯 추가) */}
-      <AlertDialog open={showCustomActivityConfirm} onOpenChange={(open) => {
-        if (!open) {
-          // 닫힐 때 ActivityCombobox 상태를 이전 값으로 복원
-          setActivityInput('');
-          setShowCustomActivityConfirm(false);
-        }
-      }}>
-        <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-secondary-600">
-              사용자 정의 활동 확인
-            </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3">
-              <p>이미 등록된 사용자 정의 활동이 있습니다. 기존 활동을 사용하시겠습니까?</p>
-
-              <div className="bg-white p-3 rounded-md border border-primary-200 max-h-40 overflow-y-auto">
-                <p className="text-sm font-medium text-gray-700 mb-2">등록된 활동 목록:</p>
-                <ul className="space-y-1">
-                  {customActivities.map((activity, index) => (
-                    <li key={index} className="text-sm text-gray-600">• {activity}</li>
-                  ))}
-                </ul>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>취소</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setIsCustomInput(true);
-                setActivityInput('');
-                setCustomInputValue('');
-                setSelectedCustomActivity(null);
-                setShowCustomActivityConfirm(false);
-              }}
-              className="bg-secondary-600 hover:bg-secondary-700"
-            >
-              새 활동 추가
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* "직접입력" 확인 다이얼로그 (시간 슬롯 수정) */}
-      <AlertDialog open={showEditCustomActivityConfirm} onOpenChange={(open) => {
-        if (!open) {
-          // 닫힐 때 ActivityCombobox 상태를 이전 값으로 복원
-          setEditActivityInput('');
-          setShowEditCustomActivityConfirm(false);
-        }
-      }}>
-        <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-secondary-600">
-              사용자 정의 활동 확인
-            </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3">
-              <p>이미 등록된 사용자 정의 활동이 있습니다. 기존 활동을 사용하시겠습니까?</p>
-
-              <div className="bg-white p-3 rounded-md border border-primary-200 max-h-40 overflow-y-auto">
-                <p className="text-sm font-medium text-gray-700 mb-2">등록된 활동 목록:</p>
-                <ul className="space-y-1">
-                  {customActivities.map((activity, index) => (
-                    <li key={index} className="text-sm text-gray-600">• {activity}</li>
-                  ))}
-                </ul>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>취소</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setEditIsCustomInput(true);
-                setEditActivityInput('');
-                setEditCustomInputValue('');
-                setEditSelectedCustomActivity(null);
-                setShowEditCustomActivityConfirm(false);
-              }}
-              className="bg-secondary-600 hover:bg-secondary-700"
-            >
-              새 활동 추가
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 });

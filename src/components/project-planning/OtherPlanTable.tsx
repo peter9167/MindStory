@@ -45,18 +45,18 @@ function OtherPlanRow({
   sessionData?: TimeManagementSessionData | null;
 }) {
   return (
-    <tr className="hover:bg-primary-50/30 border-b border-gray-300">
+    <tr className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0">
       {/* 계획 내용 */}
       <td className="px-2 py-3 text-center bg-white">
         {isEditMode ? (
           <DebouncedInput
             value={plan.planContent}
             onChange={(value) => onUpdate(plan.id, { planContent: value })}
-            className="w-full placeholder:text-gray-500 focus-visible:ring-0"
+            className="w-full text-[11px] min-[1325px]:text-sm placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm focus-visible:ring-0"
             placeholder="기타 계획 내용을 입력하세요"
           />
         ) : (
-          <span className="text-sm text-gray-800">
+          <span className="text-[11px] min-[1325px]:text-sm text-gray-800">
             {plan.planContent}
           </span>
         )}
@@ -80,7 +80,7 @@ function OtherPlanRow({
             highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
           />
         ) : (
-          <span className="text-sm text-gray-800">
+          <span className="text-[11px] min-[1325px]:text-sm text-gray-800">
             {plan.expectedPeriodStartDate && plan.expectedPeriodEndDate
               ? `${plan.expectedPeriodStartDate.replace(/-/g, '.')} ~ ${plan.expectedPeriodEndDate.replace(/-/g, '.')}`
               : '-'
@@ -203,28 +203,28 @@ export default function OtherPlanTable({
           </div>
         ) : (
           data.map((plan) => (
-            <div key={plan.id} className="border border-gray-300 rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm">
+            <div key={plan.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm">
               {/* 계획 내용 */}
               <div>
-                <Label className="text-xs text-gray-800 mb-1">
-                  계획 내용 <span className="text-red-500">*</span>
+                <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">
+                  계획 내용 <span className="text-yellow-400">*</span>
                 </Label>
                 {isEditMode ? (
                   <DebouncedInput
                     value={plan.planContent}
                     onChange={(value) => onUpdate(plan.id, { planContent: value })}
-                    className="text-sm placeholder:text-gray-500 focus-visible:ring-0"
+                    className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                     placeholder="기타 계획 내용을 입력하세요"
                   />
                 ) : (
-                  <div className="text-sm text-gray-800">{plan.planContent}</div>
+                  <div className="text-sm text-gray-900 font-medium">{plan.planContent}</div>
                 )}
               </div>
 
               {/* 예상 시기 */}
               <div>
-                <Label className="text-xs text-gray-800 mb-1">
-                  예상 시기 <span className="text-red-500">*</span>
+                <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">
+                  예상 시기 <span className="text-yellow-400">*</span>
                 </Label>
                 {isEditMode ? (
                   <DateRangePicker
@@ -242,7 +242,7 @@ export default function OtherPlanTable({
                     highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
                   />
                 ) : (
-                  <div className="text-sm text-gray-800">
+                  <div className="text-sm text-gray-900 font-medium">
                     {plan.expectedPeriodStartDate && plan.expectedPeriodEndDate
                       ? `${plan.expectedPeriodStartDate.replace(/-/g, '.')} ~ ${plan.expectedPeriodEndDate.replace(/-/g, '.')}`
                       : '-'
@@ -252,21 +252,23 @@ export default function OtherPlanTable({
               </div>
 
               {/* 확인 */}
-              <div className="flex items-center justify-between p-2 sm:p-3 bg-gray-50 rounded-md">
-                <Label className="text-xs sm:text-sm font-medium text-gray-700">확인</Label>
-                {isEditMode ? (
-                  <Checkbox
-                    checked={plan.confirmed}
-                    onCheckedChange={(checked) => onUpdate(plan.id, { confirmed: !!checked })}
-                    className="w-5 h-5"
-                  />
-                ) : (
-                  plan.confirmed ? (
-                    <CheckCircle className="w-5 h-5 text-green-500" />
+              <div>
+                <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">확인</Label>
+                <div className="flex items-center justify-start">
+                  {isEditMode ? (
+                    <Checkbox
+                      checked={plan.confirmed}
+                      onCheckedChange={(checked) => onUpdate(plan.id, { confirmed: !!checked })}
+                      className="w-5 h-5"
+                    />
                   ) : (
-                    <div className="w-5 h-5 border-2 border-gray-300 rounded" />
-                  )
-                )}
+                    plan.confirmed ? (
+                      <CheckCircle className="w-5 h-5 text-green-500" />
+                    ) : (
+                      <div className="w-5 h-5 border-2 border-gray-300 rounded" />
+                    )
+                  )}
+                </div>
               </div>
 
               {/* 삭제 버튼 (편집 모드에서만 표시) */}

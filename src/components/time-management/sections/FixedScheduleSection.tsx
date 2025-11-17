@@ -37,11 +37,12 @@ import {
 
 // Time utils
 import { formatMinutesToDuration } from '@/lib/time-utils';
-import { getHighlightDates } from '@/lib/utils/highlight-dates';
 
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
+import { Button } from '@/components/ui/button';
 import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
 import { useAutoSave } from '@/hooks/useAutoSave';
+import type { TimeManagementSessionData } from '@/lib/api/sessions';
 import type { TimeSlotUpdateFields } from '@/types/time-management';
 import { FixedScheduleSettings } from '@/types/time-management';
 import {
@@ -52,9 +53,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import TimeSlotCalendar, { TimeSlotCalendarRef } from '../../schedule/TimeSlotCalendar';
 import { AITutorGuide } from '../AITutorGuide';
-import type { TimeManagementSessionData } from '@/lib/api/sessions';
 import BatchTimeSlotModal, { BatchTimeSlotData } from '../BatchTimeSlotModal';
-import { Button } from '@/components/ui/button';
 
 // 주간 시간 통계 테이블 컬럼 너비
 const WEEKLY_STATS_COLUMN_WIDTHS = {
@@ -68,7 +67,6 @@ interface FixedScheduleSectionProps {
   isEditMode: boolean;
   sessionId: string;
   sessionData: TimeManagementSessionData | null;
-  fixedScheduleData: FixedScheduleSettings | null;
   isCompleted?: boolean;
   onHandlerReady?: (handler: any) => void;
 }
@@ -77,7 +75,6 @@ export default function FixedScheduleSection({
   isEditMode,
   sessionId,
   sessionData,
-  fixedScheduleData,
   isCompleted = false,
   onHandlerReady
 }: FixedScheduleSectionProps) {
@@ -415,11 +412,19 @@ export default function FixedScheduleSection({
       return;
     }
 
-    // 시작일 검증
-    const startDate = settingsHandler.data[0]?.startDate;
-    if (!startDate) {
-      toast.error('먼저 시작일을 선택해주세요.');
-      return;
+    // 현재 캘린더가 보고 있는 주의 시작일 사용
+    let baseDate: Date;
+    if (currentDateRange) {
+      // 현재 보고 있는 주의 시작일 (일요일)
+      baseDate = currentDateRange.start;
+    } else {
+      // currentDateRange가 없으면 고정 스케줄 시작일 사용 (fallback)
+      const startDate = settingsHandler.data[0]?.startDate;
+      if (!startDate) {
+        toast.error('먼저 시작일을 선택해주세요.');
+        return;
+      }
+      baseDate = new Date(startDate);
     }
 
     let currentScheduleSettings = fixedScheduleSettings;
@@ -448,7 +453,6 @@ export default function FixedScheduleSection({
     }
 
     // 선택된 요일별로 TimeSlot 생성
-    const baseDate = new Date(startDate);
     const baseDayOfWeek = baseDate.getDay(); // 0=일요일, 1=월요일, ..., 6=토요일
 
     // 충돌할 TimeSlot ID 목록
@@ -476,6 +480,11 @@ export default function FixedScheduleSection({
 
       const endDateTime = new Date(targetDate);
       endDateTime.setHours(endHours, endMinutes, 0, 0);
+
+      // 자정을 넘어가는 경우 처리 (endTime < startTime이면 다음 날)
+      if (data.endTime < data.startTime) {
+        endDateTime.setDate(endDateTime.getDate() + 1);
+      }
 
       // 충돌 검사: 같은 요일, 시간 범위 겹침
       timeSlotsHandler.data.forEach(existingSlot => {
@@ -524,20 +533,27 @@ export default function FixedScheduleSection({
       });
     });
 
-    // 새 TimeSlot 추가
+    // 한 번에 모든 TimeSlot 추가 (React 배칭 문제 해결)
+    timeSlotsHandler.addItems(newTimeSlots);
+
+    // 자기 관찰 섹션에 이벤트 발행
     newTimeSlots.forEach(timeSlot => {
-      timeSlotsHandler.addItem(timeSlot);
-      // 자기 관찰 섹션에 이벤트 발행
       emitTimeSlotEvent({
         type: 'ADD',
         timeSlot
       });
     });
 
+    // 캘린더를 첫 번째 생성된 날짜로 이동
+    if (newTimeSlots.length > 0 && timeSlotCalendarRef.current) {
+      const firstSlotDate = new Date(newTimeSlots[0].startDateTime);
+      timeSlotCalendarRef.current.gotoDate(firstSlotDate);
+    }
+
     toast.success(`${newTimeSlots.length}개의 시간 슬롯이 일괄 추가되었습니다.`);
 
     // 커스텀 활동 목록은 각 컴포넌트가 열릴 때 자동으로 로드됨
-  }, [settingsHandler, fixedScheduleSettings, loadFixedScheduleInfo, timeSlotsHandler, emitTimeSlotEvent]);
+  }, [settingsHandler, fixedScheduleSettings, loadFixedScheduleInfo, timeSlotsHandler, emitTimeSlotEvent, currentDateRange]);
 
   /**
    * 순공시간 Auto-save (pendingNetTimeChanges 변경 시 자동 저장)
@@ -661,19 +677,19 @@ export default function FixedScheduleSection({
       />
 
       {/* 기간 설정 */}
-      <Card>
+      <Card className="bg-white gap-1">
         <CardHeader>
-          <div className="flex items-center gap-3">
-            <CardTitle className="text-xl font-semibold text-gray-800">
-              고정 시간표 설정
-            </CardTitle>
-            {/* Auto-save 상태 표시 */}
-            {isEditMode && (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">
+                고정 시간표 설정
+              </CardTitle>
               <AutoSaveIndicator isSaving={settingsHandler.isSaving} />
-            )}
+            </div>
+            <p className="text-sm text-gray-500">스케줄 기간과 이름을 설정합니다</p>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="bg-white">
           {/* 스케줄 이름(50%), 시작일(25%), 종료일(25%) - 한 줄 배치 */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {/* 스케줄 이름 - 50% (2칸) */}
@@ -691,7 +707,7 @@ export default function FixedScheduleSection({
                     }
                   }}
                   placeholder="나의 고정 시간 관리"
-                  className="text-center placeholder:text-gray-500 w-full"
+                  className="text-left placeholder:text-gray-500 w-full"
                 />
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
@@ -711,12 +727,13 @@ export default function FixedScheduleSection({
                   onChange={(date) => {
                     const firstItem = settingsHandler.data[0];
                     if (firstItem && date) {
-                      settingsHandler.updateItem(firstItem.id, { startDate: date });
+                      settingsHandler.updateItem(firstItem.id, { startDate: new Date(date) });
                     }
                   }}
                   placeholder="시작일 선택"
-                  className="w-full"
-                  {...getHighlightDates(sessionData, fixedScheduleData)}
+                  className="w-full justify-start text-left"
+                  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : undefined}
+                  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : undefined}
                 />
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
@@ -736,13 +753,14 @@ export default function FixedScheduleSection({
                   onChange={(date) => {
                     const firstItem = settingsHandler.data[0];
                     if (firstItem && date) {
-                      settingsHandler.updateItem(firstItem.id, { endDate: date });
+                      settingsHandler.updateItem(firstItem.id, { endDate: new Date(date) });
                     }
                   }}
                   placeholder="종료일 선택"
                   minDate={settingsHandler.data[0]?.startDate ?? undefined}
-                  className="w-full"
-                  {...getHighlightDates(sessionData, fixedScheduleData)}
+                  className="w-full justify-start text-left"
+                  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : undefined}
+                  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : undefined}
                 />
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
@@ -756,32 +774,31 @@ export default function FixedScheduleSection({
       </Card>
 
       {/* 주간 시간표 */}
-      <Card>
+      <Card className="bg-white gap-1">
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
               <Calendar className="h-5 w-5 text-gray-600" />
-              <CardTitle className="text-xl font-semibold text-gray-800">
+              <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">
                 주간 시간표
               </CardTitle>
-              {/* Auto-save 상태 표시 */}
-              {isEditMode && (
-                <AutoSaveIndicator isSaving={timeSlotsHandler.isSaving} />
-              )}
+              <AutoSaveIndicator isSaving={timeSlotsHandler.isSaving} />
             </div>
-            {/* 일괄 입력 버튼 - 오른쪽 맨 끝 */}
+
+            {/* 일괄 입력 버튼 */}
             {isEditMode && (
               <Button
                 onClick={() => setIsBatchModalOpen(true)}
-                className="px-6"
+                className="flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-center"
+                size="sm"
               >
-                <Grid3x3 className="h-4 w-4 mr-2" />
-                일괄 입력
+                <Grid3x3 className="h-4 w-4" />
+                <span className="text-sm">일괄 입력</span>
               </Button>
             )}
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="bg-white px-6">
           <TimeSlotCalendar
             ref={timeSlotCalendarRef}
             timeSlots={timeSlotsHandler.data}
@@ -833,7 +850,7 @@ export default function FixedScheduleSection({
                   <TableBody>
                     {dailyTimeStats.map((stat, idx) => {
                       return (
-                        <TableRow key={idx}>
+                        <TableRow key={idx} className="last:border-b-0">
                           <TableCell className={`font-medium ${WEEKLY_STATS_COLUMN_WIDTHS.date}`}>
                             {stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
                           </TableCell>
@@ -850,25 +867,25 @@ export default function FixedScheduleSection({
               </div>
 
               {/* 모바일: 카드 형태 */}
-              <div className="md:hidden space-y-3 ">
+              <div className="md:hidden space-y-3 sm:space-y-4">
                 {dailyTimeStats.map((stat, idx) => {
                   return (
-                    <div key={idx} className="rounded-lg p-4 bg-white shadow-sm">
-                      <div className="font-semibold text-gray-900 mb-3">
+                    <div key={idx} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm">
+                      <div className="font-semibold text-gray-900 mb-2">
                         {stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
                       </div>
                       <div className="space-y-2">
                         <div className="flex justify-between items-center">
                           <span className="text-sm text-gray-600">고정시간</span>
-                          <span className="text-sm font-medium">{formatMinutesToDuration(stat.fixedMinutes)}</span>
+                          <span className="text-sm font-medium text-gray-900">{formatMinutesToDuration(stat.fixedMinutes)}</span>
                         </div>
                         <div className="flex justify-between items-center">
                           <span className="text-sm text-gray-600">가용시간</span>
-                          <span className="text-sm font-medium">{formatMinutesToDuration(stat.availableMinutes)}</span>
+                          <span className="text-sm font-medium text-gray-900">{formatMinutesToDuration(stat.availableMinutes)}</span>
                         </div>
                         <div className="flex justify-between items-center">
                           <span className="text-sm text-gray-600">순공시간</span>
-                          <span className="text-sm font-medium">{formatMinutesToDuration(stat.netStudyMinutes)}</span>
+                          <span className="text-sm font-medium text-gray-900">{formatMinutesToDuration(stat.netStudyMinutes)}</span>
                         </div>
                       </div>
                     </div>

@@ -1,0 +1,232 @@
+'use client';
+
+import * as React from 'react';
+import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
+// 시간 유형별 활동 목록
+const FIXED_ACTIVITIES = ['수면', '아침 식사', '점심 식사', '저녁 식사', '이동', '학교', '학원', '과외'];
+const NET_STUDY_ACTIVITIES = ['마인드스토리', '공부'];
+const AVAILABLE_ACTIVITIES = ['숙제', '준비', '휴식', '인적교류', '취미', 'TV', '스마트폰', '종교', '게임', '운동'];
+const ALL_PREDEFINED = [...FIXED_ACTIVITIES, ...NET_STUDY_ACTIVITIES, ...AVAILABLE_ACTIVITIES];
+
+const DIRECT_INPUT = '직접입력';
+
+interface ActivitySelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+  customActivities?: string[];  // 사용자가 이전에 입력한 커스텀 활동들
+  enableDebounce?: boolean;
+  debounceMs?: number;
+  // 직접 입력 시 Time Type 선택
+  timeType?: { isFixed: boolean; isNetStudy: boolean } | null;
+  onTimeTypeChange?: (timeType: { isFixed: boolean; isNetStudy: boolean }) => void;
+}
+
+export function ActivitySelect({
+  value,
+  onChange,
+  placeholder = '활동을 선택하세요',
+  disabled = false,
+  className = '',
+  customActivities = [],
+  enableDebounce = true,
+  debounceMs = 2000,
+  timeType = null,
+  onTimeTypeChange,
+}: ActivitySelectProps) {
+  const [mode, setMode] = React.useState<'select' | 'input'>('select');
+  const [localValue, setLocalValue] = React.useState(value);
+  const debounceTimerRef = React.useRef<NodeJS.Timeout | null>(null);
+  const directInputClickedRef = React.useRef(false);
+
+  // 초기 로드 시 모드 결정
+  React.useEffect(() => {
+    // 직접입력을 클릭했으면 input 모드 유지
+    if (directInputClickedRef.current && !value) {
+      setMode('input');
+      setLocalValue('');
+      return;
+    }
+
+    if (!value) {
+      // 빈 값이면 Select 모드
+      setMode('select');
+    } else if (ALL_PREDEFINED.includes(value)) {
+      // 정의된 활동이면 Select 모드
+      setMode('select');
+    } else if (customActivities.includes(value)) {
+      // 커스텀 활동 목록에 있으면 Select 모드
+      setMode('select');
+    } else {
+      // 그 외 커스텀 활동이면 Input 모드
+      setMode('input');
+    }
+    setLocalValue(value);
+  }, [value, customActivities]);
+
+  const handleSelectChange = (selectedValue: string) => {
+    if (selectedValue === DIRECT_INPUT) {
+      // "직접입력" 선택 시 Input 모드로 전환
+      directInputClickedRef.current = true;
+      setMode('input');
+      setLocalValue('');
+      onChange('');
+    } else {
+      // 기본 활동 또는 커스텀 활동 선택
+      directInputClickedRef.current = false;
+      onChange(selectedValue);
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value;
+    setLocalValue(newValue);
+
+    if (!enableDebounce) {
+      onChange(newValue);
+      return;
+    }
+
+    // 기존 타이머 취소
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // debounceMs 후 부모에 전달
+    debounceTimerRef.current = setTimeout(() => {
+      onChange(newValue);
+    }, debounceMs);
+  };
+
+  // cleanup
+  React.useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
+
+  if (mode === 'input') {
+    return (
+      <div className="space-y-3">
+        <Input
+          value={localValue}
+          onChange={handleInputChange}
+          placeholder={placeholder.replace('선택하세요', '입력하세요')}
+          disabled={disabled}
+          className={cn('text-gray-800 placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0', className)}
+        />
+        {onTimeTypeChange && (
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => onTimeTypeChange({ isFixed: true, isNetStudy: false })}
+              className={cn(
+                'flex-1 text-xs',
+                timeType?.isFixed && !timeType?.isNetStudy
+                  ? 'bg-secondary-600 hover:bg-secondary-700'
+                  : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
+              )}
+            >
+              고정
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => onTimeTypeChange({ isFixed: false, isNetStudy: true })}
+              className={cn(
+                'flex-1 text-xs',
+                !timeType?.isFixed && timeType?.isNetStudy
+                  ? 'bg-purple-600 hover:bg-purple-700 text-white'
+                  : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
+              )}
+            >
+              순공
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => onTimeTypeChange({ isFixed: false, isNetStudy: false })}
+              className={cn(
+                'flex-1 text-xs',
+                !timeType?.isFixed && !timeType?.isNetStudy
+                  ? 'bg-primary-600 hover:bg-primary-700 text-white'
+                  : 'bg-primary-100 text-primary-700 hover:bg-primary-200'
+              )}
+            >
+              가용
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <Select value={value} onValueChange={handleSelectChange} disabled={disabled}>
+      <SelectTrigger className={cn('text-gray-800 data-[placeholder]:text-gray-500 border-gray-700 focus-visible:ring-0', className)}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent className="max-h-[300px]" align="center">
+        {/* 기타 (회색) - 직접 입력 + 커스텀 활동들 */}
+        <SelectGroup>
+          <SelectLabel className="px-2 py-1.5 text-sm font-semibold text-gray-700 bg-gray-50">기타</SelectLabel>
+          <SelectItem value={DIRECT_INPUT} className="pl-6">
+            {DIRECT_INPUT}
+          </SelectItem>
+          {customActivities.map(act => (
+            <SelectItem key={act} value={act} className="pl-6">
+              {act}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+
+        {/* 고정 (빨강) */}
+        <SelectGroup>
+          <SelectLabel className="px-2 py-1.5 text-sm font-semibold text-secondary-700 bg-secondary-50 mt-1">고정</SelectLabel>
+          {FIXED_ACTIVITIES.map(act => (
+            <SelectItem key={act} value={act} className="pl-6">
+              {act}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+
+        {/* 순공 (보라) */}
+        <SelectGroup>
+          <SelectLabel className="px-2 py-1.5 text-sm font-semibold text-purple-700 bg-purple-50 mt-1">순공</SelectLabel>
+          {NET_STUDY_ACTIVITIES.map(act => (
+            <SelectItem key={act} value={act} className="pl-6">
+              {act}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+
+        {/* 가용 (초록) */}
+        <SelectGroup>
+          <SelectLabel className="px-2 py-1.5 text-sm font-semibold text-primary-700 bg-primary-50 mt-1">가용</SelectLabel>
+          {AVAILABLE_ACTIVITIES.map(act => (
+            <SelectItem key={act} value={act} className="pl-6">
+              {act}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+}

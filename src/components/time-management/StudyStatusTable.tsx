@@ -90,32 +90,32 @@ export default function StudyStatusTable({
           <Table className="border-collapse w-full table-fixed">
             <TableHeader>
               <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
-                <TableHead className={`text-center ${COLUMN_WIDTHS.subject} px-2 py-3.5 text-white border-r border-gray-300 rounded-tl-md text-[11px] min-[1325px]:text-sm`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.subject} px-2 py-3.5 text-white border-r border-gray-300 rounded-tl-md text-[11px] min-[1325px]:text-sm font-semibold`}>
                   과목 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.textbookName} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.textbookName} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm font-semibold`}>
                   교재명 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.publisher} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.publisher} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm font-semibold`}>
                   출판사
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.purpose} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.purpose} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm font-semibold`}>
                   목적 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.priority} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.priority} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm font-semibold`}>
                   우선순위 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.weeklyHours} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.weeklyHours} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm font-semibold`}>
                   주간 평균시간 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.rolePerformance} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.rolePerformance} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm font-semibold`}>
                   역할 수행 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.learningPeriod} px-2 py-3.5 text-white ${isEditMode ? 'border-r border-gray-300' : ''} text-[11px] min-[1325px]:text-sm`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.learningPeriod} px-2 py-3.5 text-white ${isEditMode ? 'border-r border-gray-300' : ''} text-[11px] min-[1325px]:text-sm font-semibold`}>
                   학습기간 <span className="text-yellow-400">*</span>
                 </TableHead>
                 {isEditMode && (
-                  <TableHead className={`text-center ${COLUMN_WIDTHS.actions} px-2 py-3.5 text-white rounded-tr-md text-[11px] min-[1325px]:text-sm`}>
+                  <TableHead className={`text-center ${COLUMN_WIDTHS.actions} px-2 py-3.5 text-white rounded-tr-md text-[11px] min-[1325px]:text-sm font-semibold`}>
                     작업
                   </TableHead>
                 )}
@@ -124,7 +124,7 @@ export default function StudyStatusTable({
             <TableBody>
               {data.map((item) => {
                 return (
-                  <TableRow key={item.id} className="hover:bg-primary-50/30 border-b border-gray-300">
+                  <TableRow key={item.id} className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0">
                     {/* 과목 */}
                     <TableCell className={`text-center ${COLUMN_WIDTHS.subject} px-2 bg-white`}>
                       {isEditMode ? (

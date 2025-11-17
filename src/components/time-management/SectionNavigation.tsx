@@ -64,7 +64,7 @@ export function SectionNavigation({
   const currentNumber = currentIndex + 1;
 
   return (
-    <div className="sticky top-4 z-50 mb-6 flex justify-center px-2">
+    <div className="sticky top-4 z-50 mb-6 flex justify-center px-2 pointer-events-none">
       <div className="w-full bg-gradient-to-r from-primary-50 via-white to-primary-50 border-2 border-primary-600 shadow-2xl rounded-3xl px-3 py-3 md:px-6 max-w-3xl">
         {/* 모바일: 2줄 구조 / 데스크탑: 1줄 구조 */}
         <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-0">
@@ -75,7 +75,7 @@ export function SectionNavigation({
               <Button
                 variant="outline"
                 onClick={() => onNavigate(previousSection)}
-                className="group flex items-center gap-1.5 border-2 border-primary-600 text-primary-700 hover:bg-primary-600 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg px-2 py-1.5 md:px-3 rounded-full h-9 flex-shrink-0"
+                className="group flex items-center gap-1.5 border-2 border-primary-600 text-primary-700 hover:bg-primary-600 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg px-2 py-1.5 md:px-3 rounded-full h-9 flex-shrink-0 pointer-events-auto"
               >
                 <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
                 {sections[previousSection].isCompleted && (
@@ -121,7 +121,7 @@ export function SectionNavigation({
                 variant="outline"
                 onClick={() => onNavigate(nextSection)}
                 disabled={sections[nextSection].isLocked}
-                className="group flex items-center gap-1.5 border-2 border-primary-600 text-primary-700 hover:bg-primary-600 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-primary-700 px-2 py-1.5 md:px-3 rounded-full h-9 flex-shrink-0"
+                className="group flex items-center gap-1.5 border-2 border-primary-600 text-primary-700 hover:bg-primary-600 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-primary-700 px-2 py-1.5 md:px-3 rounded-full h-9 flex-shrink-0 pointer-events-auto"
               >
                 {sections[nextSection].isLocked && (
                   <Lock className="h-3.5 w-3.5 hidden sm:block" />

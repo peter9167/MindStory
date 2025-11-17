@@ -35,14 +35,14 @@ function GoalRow({
   onDelete: (id: string) => void;
 }) {
   return (
-    <tr className="hover:bg-primary-50/30 border-b border-gray-300">
+    <tr className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0">
       <td className="px-4 py-3 text-center w-[100px] bg-white">
         {isEditMode ? (
           <Select
             value={goal.category || undefined}
             onValueChange={(value) => onUpdate(goal.id, { category: value })}
           >
-            <SelectTrigger className="w-[100px] h-8 justify-center text-center data-[placeholder]:text-gray-500 focus-visible:ring-0">
+            <SelectTrigger className="w-[100px] h-8 justify-center text-center text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm focus-visible:ring-0">
               <SelectValue placeholder="선택" />
             </SelectTrigger>
             <SelectContent>
@@ -51,7 +51,7 @@ function GoalRow({
             </SelectContent>
           </Select>
         ) : (
-          <span className="text-sm text-gray-800 text-center">{goal.category || '-'}</span>
+          <span className="text-[11px] min-[1325px]:text-sm text-gray-800 text-center">{goal.category || '-'}</span>
         )}
       </td>
 
@@ -61,10 +61,10 @@ function GoalRow({
             value={goal.goal || ''}
             onChange={(value) => onUpdate(goal.id, { goal: value })}
             placeholder="구체적인 목표 입력"
-            className="w-full placeholder:text-gray-500 focus-visible:ring-0"
+            className="w-full text-[11px] min-[1325px]:text-sm placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm focus-visible:ring-0"
           />
         ) : (
-          <span className="text-sm text-gray-800">{goal.goal || '-'}</span>
+          <span className="text-[11px] min-[1325px]:text-sm text-gray-800">{goal.goal || '-'}</span>
         )}
       </td>
 
@@ -112,16 +112,16 @@ export default function ProjectGoalTable({
 }: ProjectGoalTableProps) {
   return (
     <div className="space-y-3 sm:space-y-4">
-      <div className="flex items-center justify-between">
-        <h4 className="text-sm sm:text-base font-medium text-gray-800">프로젝트 목표</h4>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <h4 className="text-base sm:text-lg font-semibold text-gray-800 whitespace-nowrap">프로젝트 목표</h4>
         {isEditMode && (
           <Button
             onClick={onAdd}
             size="sm"
-            className="flex items-center space-x-1"
+            className="flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-center"
           >
-            <Plus className="h-3 w-3" />
-            <span>목표 추가</span>
+            <Plus className="h-4 w-4" />
+            <span className="text-sm">목표 추가</span>
           </Button>
         )}
       </div>
@@ -131,10 +131,10 @@ export default function ProjectGoalTable({
         <table className="w-full border-collapse">
           <thead>
             <tr className="bg-[#3d7a5e] border-b border-gray-300">
-              <th className="px-4 py-3.5 text-center text-sm font-semibold text-white border-r border-gray-300 rounded-tl-md">
+              <th className="px-4 py-3.5 text-center text-sm font-semibold text-white border-r border-gray-300 rounded-tl-md whitespace-nowrap">
                 카테고리 <span className="text-yellow-400">*</span>
               </th>
-              <th className="px-4 py-3.5 text-center text-sm font-semibold text-white border-r border-gray-300">
+              <th className="px-4 py-3.5 text-center text-sm font-semibold text-white border-r border-gray-300 whitespace-nowrap">
                 목표 <span className="text-yellow-400">*</span>
               </th>
               <th className={`px-4 py-3.5 text-center text-sm font-semibold text-white ${isEditMode ? 'border-r border-gray-300' : ''} ${!isEditMode ? 'rounded-tr-md' : ''}`}>
@@ -181,18 +181,18 @@ export default function ProjectGoalTable({
           </div>
         ) : (
           data.map((goal) => (
-            <div key={goal.id} className="border border-gray-300 rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+            <div key={goal.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm">
               {/* 카테고리 */}
               <div>
-                <Label className="text-xs text-gray-800 mb-1">
-                  카테고리 <span className="text-red-500">*</span>
+                <Label className="text-xs font-semibold text-gray-600 mb-1.5 block whitespace-nowrap">
+                  카테고리 <span className="text-yellow-400">*</span>
                 </Label>
                 {isEditMode ? (
                   <Select
                     value={goal.category || undefined}
                     onValueChange={(value) => onUpdate(goal.id, { category: value })}
                   >
-                    <SelectTrigger className="justify-center text-center data-[placeholder]:text-gray-500 focus-visible:ring-0 text-sm">
+                    <SelectTrigger className="w-full text-sm text-left justify-start data-[placeholder]:text-gray-500 focus-visible:ring-0">
                       <SelectValue placeholder="선택" />
                     </SelectTrigger>
                     <SelectContent>
@@ -201,43 +201,45 @@ export default function ProjectGoalTable({
                     </SelectContent>
                   </Select>
                 ) : (
-                  <div className="text-sm text-gray-800 text-center">{goal.category || '-'}</div>
+                  <div className="text-sm text-gray-900 font-medium">{goal.category || '-'}</div>
                 )}
               </div>
 
               {/* 목표 */}
               <div>
-                <Label className="text-xs text-gray-800 mb-1">
-                  목표 <span className="text-red-500">*</span>
+                <Label className="text-xs font-semibold text-gray-600 mb-1.5 block whitespace-nowrap">
+                  목표 <span className="text-yellow-400">*</span>
                 </Label>
                 {isEditMode ? (
                   <DebouncedInput
                     value={goal.goal || ''}
                     onChange={(value) => onUpdate(goal.id, { goal: value })}
                     placeholder="구체적인 목표 입력"
-                    className="text-sm placeholder:text-gray-500 focus-visible:ring-0"
+                    className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                   />
                 ) : (
-                  <div className="text-sm text-gray-800">{goal.goal || '-'}</div>
+                  <div className="text-sm text-gray-900 font-medium">{goal.goal || '-'}</div>
                 )}
               </div>
 
               {/* 확인 */}
-              <div className="flex items-center justify-between p-2 sm:p-3 bg-gray-50 rounded-md">
-                <Label className="text-xs sm:text-sm font-medium text-gray-700">확인</Label>
-                {isEditMode ? (
-                  <Checkbox
-                    checked={goal.confirmed}
-                    onCheckedChange={(checked) => onUpdate(goal.id, { confirmed: !!checked })}
-                    className="w-5 h-5"
-                  />
-                ) : (
-                  goal.confirmed ? (
-                    <CheckCircle className="w-5 h-5 text-green-500" />
+              <div>
+                <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">확인</Label>
+                <div className="flex items-center justify-start">
+                  {isEditMode ? (
+                    <Checkbox
+                      checked={goal.confirmed}
+                      onCheckedChange={(checked) => onUpdate(goal.id, { confirmed: !!checked })}
+                      className="w-5 h-5"
+                    />
                   ) : (
-                    <div className="w-5 h-5 border-2 border-gray-300 rounded" />
-                  )
-                )}
+                    goal.confirmed ? (
+                      <CheckCircle className="w-5 h-5 text-green-500" />
+                    ) : (
+                      <div className="w-5 h-5 border-2 border-gray-300 rounded" />
+                    )
+                  )}
+                </div>
               </div>
 
               {/* 삭제 버튼 (편집 모드에서만 표시) */}

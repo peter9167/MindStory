@@ -22,7 +22,7 @@ export default function Header() {
     <>
       <header
         id="main-header"
-        className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50"
+        className="bg-white shadow-sm border-b border-gray-200"
         onMouseLeave={handleMouseLeave}
       >
         <div className="container mx-auto px-4">
