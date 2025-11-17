@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import DatePicker from '@/components/ui/date-picker';
 import ValidationModal from '@/components/ui/validation-modal';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
+import { SectionLoading } from '@/components/ui/section-loading';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import {
   selfObservationsApi,
@@ -718,6 +719,10 @@ export default function SelfObservationSection({
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
+          {settingsHandler.isLoading ? (
+            <SectionLoading />
+          ) : (
+            <>
           {/* 관찰 날짜 범위 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 시작일 */}
@@ -780,6 +785,8 @@ export default function SelfObservationSection({
               </div>
             </div>
           )}
+            </>
+          )}
         </CardContent>
       </Card>
 
@@ -814,10 +821,7 @@ export default function SelfObservationSection({
         </CardHeader>
         <CardContent>
           {settingsHandler.isLoading || recordsHandler.isLoading ? (
-            <div className="flex justify-center items-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600" />
-              <span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
-            </div>
+            <SectionLoading />
           ) : (
             <SelfObservationTable
               data={convertToObservationRows(recordsHandler.data)}

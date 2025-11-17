@@ -10,8 +10,8 @@
  */
 
 interface DateRange {
-  startDate?: string | null;
-  endDate?: string | null;
+  startDate?: string | Date | null;
+  endDate?: string | Date | null;
 }
 
 interface HighlightDates {

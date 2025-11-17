@@ -37,9 +37,11 @@ import {
 
 // Time utils
 import { formatMinutesToDuration } from '@/lib/time-utils';
+import { getHighlightDates } from '@/lib/utils/highlight-dates';
 
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { Button } from '@/components/ui/button';
+import { SectionLoading } from '@/components/ui/section-loading';
 import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import type { TimeManagementSessionData } from '@/lib/api/sessions';
@@ -690,6 +692,10 @@ export default function FixedScheduleSection({
           </div>
         </CardHeader>
         <CardContent className="bg-white">
+          {settingsHandler.isLoading ? (
+            <SectionLoading />
+          ) : (
+            <>
           {/* 스케줄 이름(50%), 시작일(25%), 종료일(25%) - 한 줄 배치 */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {/* 스케줄 이름 - 50% (2칸) */}
@@ -732,8 +738,7 @@ export default function FixedScheduleSection({
                   }}
                   placeholder="시작일 선택"
                   className="w-full justify-start text-left"
-                  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : undefined}
-                  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : undefined}
+                  {...getHighlightDates(sessionData, settingsHandler.data[0])}
                 />
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
@@ -759,8 +764,7 @@ export default function FixedScheduleSection({
                   placeholder="종료일 선택"
                   minDate={settingsHandler.data[0]?.startDate ?? undefined}
                   className="w-full justify-start text-left"
-                  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : undefined}
-                  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : undefined}
+                  {...getHighlightDates(sessionData, settingsHandler.data[0])}
                 />
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
@@ -769,7 +773,8 @@ export default function FixedScheduleSection({
               )}
             </div>
           </div>
-
+            </>
+          )}
         </CardContent>
       </Card>
 
@@ -785,11 +790,11 @@ export default function FixedScheduleSection({
               <AutoSaveIndicator isSaving={timeSlotsHandler.isSaving} />
             </div>
 
-            {/* 일괄 입력 버튼 */}
+            {/* 일괄 입력 버튼 (데스크톱만) */}
             {isEditMode && (
               <Button
                 onClick={() => setIsBatchModalOpen(true)}
-                className="flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-center"
+                className="hidden md:flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-center"
                 size="sm"
               >
                 <Grid3x3 className="h-4 w-4" />
@@ -799,6 +804,9 @@ export default function FixedScheduleSection({
           </div>
         </CardHeader>
         <CardContent className="bg-white px-6">
+          {(settingsHandler.isLoading || timeSlotsHandler.isLoading) ? (
+            <SectionLoading />
+          ) : (
           <TimeSlotCalendar
             ref={timeSlotCalendarRef}
             timeSlots={timeSlotsHandler.data}
@@ -829,16 +837,18 @@ export default function FixedScheduleSection({
             onViewChange={setCurrentView}
             onDateRangeChange={(start, end) => setCurrentDateRange({ start, end })}
             initialDate={settingsHandler.data[0]?.startDate ? new Date(settingsHandler.data[0].startDate) : undefined}
+            onBatchInput={() => setIsBatchModalOpen(true)}
           />
+          )}
 
           {/* 주간 시간 통계 (Week 뷰에서만 표시) */}
           {currentView === 'timeGridWeek' && dailyTimeStats.length > 0 && (
             <div className="mt-6">
-              <h3 className="text-lg font-semibold text-gray-800 mb-3">주간 시간 통계</h3>
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">📊 주간 시간 통계</h3>
 
               {/* 데스크톱: 테이블 형태 */}
               <div className="hidden md:block">
-                <Table className="border rounded-md table-fixed">
+                <Table className="border border-gray-300 rounded-md table-fixed">
                   <TableHeader>
                     <TableRow>
                       <TableHead className={WEEKLY_STATS_COLUMN_WIDTHS.date}>날짜</TableHead>
@@ -870,7 +880,7 @@ export default function FixedScheduleSection({
               <div className="md:hidden space-y-3 sm:space-y-4">
                 {dailyTimeStats.map((stat, idx) => {
                   return (
-                    <div key={idx} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm">
+                    <div key={idx} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-300">
                       <div className="font-semibold text-gray-900 mb-2">
                         {stat.dayOfWeek} {stat.date.getMonth() + 1}/{stat.date.getDate()}
                       </div>

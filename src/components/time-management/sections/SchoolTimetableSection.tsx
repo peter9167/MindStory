@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { SectionLoading } from '@/components/ui/section-loading';
 import {
   Dialog,
   DialogContent,
@@ -172,12 +173,12 @@ export function SchoolTimetableSection({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditMode]);
 
-  if (cellHandler.isLoading) {
-    return <div className="text-center py-8">로딩 중...</div>;
-  }
-
   return (
     <div className="space-y-4">
+      {cellHandler.isLoading ? (
+        <SectionLoading />
+      ) : (
+        <>
       {/* 데스크톱: 테이블 */}
       <div className="hidden min-[1100px]:block border-r border-l border-t border-gray-300 rounded-md overflow-hidden">
         <table className="w-full border-collapse table-fixed">
@@ -316,6 +317,8 @@ export function SchoolTimetableSection({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+        </>
+      )}
     </div>
   );
 }

@@ -10,19 +10,10 @@ import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { Grid3x3 } from 'lucide-react';
 
 // shadcn/ui 컴포넌트
 import { ActivitySelect } from '@/components/ui/activity-select';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -31,9 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { DEFAULT_CATEGORIES } from '@/lib/constants/activity-categories';
 
 // FullCalendar 이벤트 인터페이스
 interface CalendarEvent {
@@ -90,6 +79,7 @@ interface TimeSlotCalendarProps {
   onViewChange?: (view: 'timeGridWeek' | 'dayGridMonth') => void;
   onDateRangeChange?: (start: Date, end: Date) => void;
   initialDate?: Date;  // 초기 표시할 날짜 (해당 주 표시)
+  onBatchInput?: () => void;  // 일괄 입력 버튼 클릭 핸들러
 }
 
 // forwardRef로 노출할 메서드 타입 정의
@@ -97,6 +87,184 @@ export interface TimeSlotCalendarRef {
   loadCustomActivities: () => Promise<void>;
   getCustomActivities: () => string[];
   gotoDate: (date: Date) => void;  // 특정 날짜로 캘린더 이동
+}
+
+// 모바일 주간 뷰 컴포넌트
+interface MobileWeekViewProps {
+  timeSlots: TimeSlot[];
+  currentDateRange: { start: Date; end: Date } | null;
+  isEditMode: boolean;
+  onAddTimeSlot: (start: Date, end: Date) => void;
+  onEditTimeSlot: (slot: TimeSlot) => void;
+  onNavigate: (direction: 'prev' | 'next') => void;
+  onBatchInput?: () => void;
+}
+
+function MobileWeekView({ timeSlots, currentDateRange, isEditMode, onAddTimeSlot, onEditTimeSlot, onNavigate, onBatchInput }: MobileWeekViewProps) {
+  // 시간 유형별 색상
+  const getTimeTypeColor = (isFixed: boolean, isNetStudy: boolean) => {
+    if (isFixed) return 'bg-secondary-50 border-secondary-200 text-secondary-700';
+    if (isNetStudy) return 'bg-purple-50 border-purple-200 text-purple-700';
+    return 'bg-primary-50 border-primary-200 text-primary-700';
+  };
+
+  const getTimeTypeBadge = (isFixed: boolean, isNetStudy: boolean) => {
+    if (isFixed) return '고정';
+    if (isNetStudy) return '순공';
+    return '가용';
+  };
+
+  // 날짜별로 타임슬롯 그룹화
+  const groupedByDate = useMemo(() => {
+    if (!currentDateRange) return {};
+
+    const groups: Record<string, TimeSlot[]> = {};
+    const startDate = dayjs(currentDateRange.start);
+    const endDate = dayjs(currentDateRange.end);
+
+    // 주간 범위의 모든 날짜 초기화
+    let currentDate = startDate;
+    while (currentDate.isBefore(endDate, 'day')) {
+      const dateKey = currentDate.format('YYYY-MM-DD');
+      groups[dateKey] = [];
+      currentDate = currentDate.add(1, 'day');
+    }
+
+    // 타임슬롯 분배
+    timeSlots.forEach(slot => {
+      const slotDate = dayjs(slot.startDateTime).format('YYYY-MM-DD');
+      if (groups[slotDate]) {
+        groups[slotDate].push(slot);
+      }
+    });
+
+    // 각 날짜의 타임슬롯을 시간순 정렬
+    Object.keys(groups).forEach(dateKey => {
+      groups[dateKey].sort((a, b) =>
+        new Date(a.startDateTime).getTime() - new Date(b.startDateTime).getTime()
+      );
+    });
+
+    return groups;
+  }, [timeSlots, currentDateRange]);
+
+  // 날짜 포맷팅
+  const formatDateHeader = (dateKey: string) => {
+    const date = dayjs(dateKey);
+    const dayOfWeek = ['일', '월', '화', '수', '목', '금', '토'][date.day()];
+    return `${date.format('M/D')} (${dayOfWeek})`;
+  };
+
+  // 시간 포맷팅
+  const formatTime = (dateTime: Date) => {
+    return dayjs(dateTime).format('HH:mm');
+  };
+
+  if (!currentDateRange) {
+    return <div className="text-center py-8 text-gray-500">날짜 범위를 불러오는 중...</div>;
+  }
+
+  return (
+    <div className="space-y-3">
+      {/* 헤더: 네비게이션 */}
+      <div>
+        <div className="flex items-center gap-2 mb-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onNavigate('prev')}
+            className="flex-1 h-9 text-sm"
+          >
+            ← 이전
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onNavigate('next')}
+            className="flex-1 h-9 text-sm"
+          >
+            다음 →
+          </Button>
+        </div>
+        <div className="text-center text-sm font-semibold text-gray-700 leading-snug mb-3">
+          <div>{dayjs(currentDateRange.start).format('YYYY년 M월')}</div>
+          <div>{dayjs(currentDateRange.start).format('D일')} ~ {dayjs(currentDateRange.end).subtract(1, 'day').format('M월 D일')}</div>
+        </div>
+
+        {/* 일괄 입력 버튼 */}
+        {isEditMode && onBatchInput && (
+          <Button
+            onClick={onBatchInput}
+            className="w-full flex items-center justify-center gap-1.5"
+            size="sm"
+          >
+            <Grid3x3 className="h-4 w-4" />
+            <span className="text-sm">일괄 입력</span>
+          </Button>
+        )}
+      </div>
+
+      {/* 날짜별 타임슬롯 카드 */}
+      <div className="max-h-[600px] overflow-y-auto space-y-3">
+        {Object.keys(groupedByDate).map(dateKey => (
+          <div key={dateKey} className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+          {/* 날짜 헤더 */}
+          <div className="bg-[#3d7a5e] text-white px-3 py-2 flex items-center justify-between">
+            <span className="font-semibold text-sm">{formatDateHeader(dateKey)}</span>
+            {isEditMode && (
+              <Button
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  // 해당 날짜 08:00-09:00으로 기본 설정
+                  const date = dayjs(dateKey);
+                  const start = date.hour(8).minute(0).toDate();
+                  const end = date.hour(9).minute(0).toDate();
+                  onAddTimeSlot(start, end);
+                }}
+                className="h-7 px-2 text-xs bg-white text-[#3d7a5e] hover:bg-gray-100"
+              >
+                + 추가
+              </Button>
+            )}
+          </div>
+
+          {/* 타임슬롯 목록 */}
+          <div className="divide-y divide-gray-100">
+            {groupedByDate[dateKey].length === 0 ? (
+              <div className="px-3 py-4 text-center text-xs text-gray-400">
+                시간 슬롯 없음
+              </div>
+            ) : (
+              groupedByDate[dateKey].map(slot => (
+                <div
+                  key={slot.id}
+                  onClick={() => isEditMode && onEditTimeSlot(slot)}
+                  className={`px-3 py-3 ${isEditMode ? 'cursor-pointer hover:bg-gray-50 active:bg-gray-100' : ''}`}
+                >
+                  {/* 시간과 배지 */}
+                  <div className="flex items-center justify-between gap-1 mb-1.5">
+                    <span className="text-xs font-semibold text-gray-600 flex-shrink-0">
+                      {formatTime(new Date(slot.startDateTime))} - {formatTime(new Date(slot.endDateTime))}
+                    </span>
+                    <span className={`text-xs px-1.5 py-0.5 rounded-full border font-medium flex-shrink-0 ${getTimeTypeColor(slot.isFixed, slot.isNetStudy)}`}>
+                      {getTimeTypeBadge(slot.isFixed, slot.isNetStudy)}
+                    </span>
+                  </div>
+
+                  {/* 활동명 */}
+                  <div className="text-sm font-medium text-gray-900">
+                    {slot.activity}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>((
@@ -111,11 +279,13 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     onViewChange,
     onDateRangeChange,
     initialDate,
+    onBatchInput,
   },
   ref
 ) => {
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [currentView, setCurrentView] = useState<'timeGridWeek' | 'dayGridMonth'>('timeGridWeek');
+  const [currentDateRange, setCurrentDateRange] = useState<{ start: Date; end: Date } | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const calendarRef = useRef<FullCalendar>(null);
 
@@ -185,46 +355,6 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
       calendarRef.current?.getApi().gotoDate(date);
     }
   }));
-
-  // 사용자 정의 활동을 "기타" 카테고리에 추가
-  const categories = useMemo(() => {
-    return DEFAULT_CATEGORIES.map(category => {
-      if (category.id === 'other') {
-        // "기타" 카테고리에 직접입력 + 사용자 정의 활동 추가
-        return {
-          ...category,
-          activities: ['직접입력', ...customActivities]
-        };
-      }
-      return category;
-    });
-  }, [customActivities]);
-
-  // 모든 활동 목록 (중복 체크용)
-  const allActivities = useMemo(() => {
-    const activities = new Set<string>();
-
-    // DEFAULT_CATEGORIES의 모든 활동 추가
-    DEFAULT_CATEGORIES.forEach(category => {
-      category.activities.forEach(activity => {
-        if (activity !== '직접입력') {
-          activities.add(activity);
-        }
-      });
-    });
-
-    // customActivities 추가
-    customActivities.forEach(activity => {
-      activities.add(activity);
-    });
-
-    return activities;
-  }, [customActivities]);
-
-  // 활동 중복 체크 함수 (활동명 자체의 중복)
-  const isDuplicateActivity = useCallback((activity: string): boolean => {
-    return allActivities.has(activity.trim());
-  }, [allActivities]);
 
   // 시간 유형별 활동 중복 체크 함수 (같은 과목은 하나의 시간 유형만 허용)
   const validateUniqueActivityPerTimeType = useCallback((
@@ -571,34 +701,71 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     }
   };
 
+  // 모바일 네비게이션 핸들러
+  const handleMobileNavigate = useCallback((direction: 'prev' | 'next') => {
+    if (!currentDateRange) return;
+
+    const startDate = dayjs(currentDateRange.start);
+    const newStartDate = direction === 'prev'
+      ? startDate.subtract(1, 'week')
+      : startDate.add(1, 'week');
+
+    const newEndDate = newStartDate.add(7, 'day');
+    setCurrentDateRange({
+      start: newStartDate.toDate(),
+      end: newEndDate.toDate()
+    });
+
+    // 부모 컴포넌트에 알림
+    if (onDateRangeChange) {
+      onDateRangeChange(newStartDate.toDate(), newEndDate.toDate());
+    }
+  }, [currentDateRange, onDateRangeChange]);
+
+  // 초기 날짜 범위 설정 (모바일용)
+  useEffect(() => {
+    if (isMobile && !currentDateRange) {
+      const startDate = initialDate ? dayjs(initialDate).startOf('week') : dayjs().startOf('week');
+      const endDate = startDate.add(7, 'day');
+      setCurrentDateRange({
+        start: startDate.toDate(),
+        end: endDate.toDate()
+      });
+    }
+  }, [isMobile, currentDateRange, initialDate]);
+
   return (
-    <div className="fullcalendar-container w-full max-w-full">
-      <FullCalendar
-        ref={calendarRef}
-        plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
-        initialView="timeGridWeek"
-        initialDate={initialDate}
-        locale="ko"
-        timeZone="local"
-        headerToolbar={{
-          left: 'prev,next',
-          center: 'title',
-          right: 'dayGridMonth,timeGridWeek,listWeek'
-        }}
-        buttonText={{
-          dayGridMonth: '월간',
-          timeGridWeek: '주간',
-          listWeek: '목록',
-        }}
-        height="700px"
-        slotDuration="00:30:00"
-        allDaySlot={currentView === 'dayGridMonth'}
-        selectable={true}
-        editable={isEditMode}
-        events={calendarEvents}
+    <div className="w-full max-w-full">
+      {/* 데스크톱: FullCalendar */}
+      {!isMobile ? (
+        <div className="fullcalendar-container">
+          <FullCalendar
+            ref={calendarRef}
+            plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
+            initialView="timeGridWeek"
+            initialDate={initialDate}
+            locale="ko"
+            timeZone="local"
+            headerToolbar={{
+              left: 'prev,next',
+              center: 'title',
+              right: 'dayGridMonth,timeGridWeek,listWeek'
+            }}
+            buttonText={{
+              dayGridMonth: '월간',
+              timeGridWeek: '주간',
+              listWeek: '목록',
+            }}
+            height="700px"
+            slotDuration="00:30:00"
+            allDaySlot={currentView === 'dayGridMonth'}
+            selectable={true}
+            editable={isEditMode}
+            events={calendarEvents}
         datesSet={(arg) => {
           const newView = arg.view.type as 'timeGridWeek' | 'dayGridMonth';
           setCurrentView(newView);
+          setCurrentDateRange({ start: arg.start, end: arg.end });
 
           // 뷰 변경 콜백 호출
           if (onViewChange) {
@@ -814,6 +981,32 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
           }
         }}
       />
+        </div>
+      ) : (
+        /* 모바일: 커스텀 카드 뷰 */
+        <MobileWeekView
+          timeSlots={timeSlots}
+          currentDateRange={currentDateRange}
+          isEditMode={isEditMode}
+          onAddTimeSlot={(start: Date, end: Date) => {
+            setPendingTimeSlot({ start, end });
+            setActivityInput('');
+            setIsAddDialogOpen(true);
+          }}
+          onEditTimeSlot={(slot) => {
+            handleOpenEditDialog({
+              id: slot.id,
+              activity: slot.activity,
+              start: new Date(slot.startDateTime),
+              end: new Date(slot.endDateTime),
+              isFixed: slot.isFixed,
+              isNetStudy: slot.isNetStudy
+            });
+          }}
+          onNavigate={handleMobileNavigate}
+          onBatchInput={onBatchInput}
+        />
+      )}
 
       {/* 시간 슬롯 추가 다이얼로그 */}
       <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
@@ -854,19 +1047,34 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
               취소
             </Button>
             <Button
-              onClick={() => handleAddTimeSlot('fixed')}
+              onClick={() => {
+                // 활동명에 따라 자동으로 시간 유형 결정
+                const finalActivity = activityInput.trim();
+                if (!finalActivity) {
+                  toast.error('활동 내용을 입력해주세요.');
+                  return;
+                }
+
+                // 기본 활동 목록
+                const FIXED_ACTIVITIES = ['수면', '아침 식사', '점심 식사', '저녁 식사', '이동', '학교', '학원', '과외'];
+                const NET_STUDY_ACTIVITIES = ['마인드스토리', '공부'];
+
+                // 시간 유형 결정
+                let timeType: 'fixed' | 'available' | 'net';
+                if (FIXED_ACTIVITIES.includes(finalActivity)) {
+                  timeType = 'fixed';
+                } else if (NET_STUDY_ACTIVITIES.includes(finalActivity)) {
+                  timeType = 'net';
+                } else {
+                  // 커스텀 활동인 경우 customTimeType 사용
+                  timeType = customTimeType.isFixed ? 'fixed' : customTimeType.isNetStudy ? 'net' : 'available';
+                }
+
+                handleAddTimeSlot(timeType);
+              }}
               className="bg-secondary-600 hover:bg-secondary-700"
             >
-              고정시간
-            </Button>
-            <Button onClick={() => handleAddTimeSlot('available')}>
-              가용시간
-            </Button>
-            <Button
-              onClick={() => handleAddTimeSlot('net')}
-              className="bg-purple-600 hover:bg-purple-700 text-white"
-            >
-              순공시간
+              추가
             </Button>
           </DialogFooter>
         </DialogContent>

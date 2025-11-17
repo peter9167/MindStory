@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import MonthlyPlanning from '../../self-observation/MonthlyPlanning';
 import { AITutorGuide } from '../AITutorGuide';
+import { SectionLoading } from '@/components/ui/section-loading';
 // 자동 저장 기능 제거 - 수동 저장만 사용
 
 // 시간관리 명언 모음
@@ -122,10 +123,7 @@ export default function MonthlyPlanningSection({
         initiallyExpanded={shouldBeExpanded}
       />
       {isLoading ? (
-        <div className="flex justify-center items-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600" />
-          <span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
-        </div>
+        <SectionLoading />
       ) : (
         <MonthlyPlanning
           onDataChange={handleMonthlyPlanningDataChange}

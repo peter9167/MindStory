@@ -3,6 +3,7 @@
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionLoading } from '@/components/ui/section-loading';
 import {
   Dialog,
   DialogContent,
@@ -217,10 +218,7 @@ export default function StudyStatusSection({
         </CardHeader>
         <CardContent>
           {studyHandler.isLoading ? (
-            <div className="flex justify-center items-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
-            </div>
+            <SectionLoading />
           ) : (
             <StudyStatusTable
               data={studyHandler.data}

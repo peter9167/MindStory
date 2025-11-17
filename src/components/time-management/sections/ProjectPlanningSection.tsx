@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionLoading } from '@/components/ui/section-loading';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import {
   createDefaultOtherPlan,
@@ -159,10 +160,7 @@ export default function ProjectPlanningSection({
         </CardHeader>
         <CardContent className="space-y-4 sm:space-y-6">
           {(basicInfoHandler.isLoading || projectGoalHandler.isLoading) ? (
-            <div className="flex justify-center items-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
-            </div>
+            <SectionLoading />
           ) : (
             <div className="space-y-6">
               {/* 프로젝트 기본 정보 */}
@@ -211,10 +209,7 @@ export default function ProjectPlanningSection({
         </CardHeader>
         <CardContent className="px-0">
           {studyPlanHandler.isLoading ? (
-            <div className="flex justify-center items-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
-            </div>
+            <SectionLoading />
           ) : (
             <StudyPlanTable
               data={studyPlanHandler.data}
@@ -262,10 +257,7 @@ export default function ProjectPlanningSection({
         </CardHeader>
         <CardContent className="px-0">
           {otherPlanHandler.isLoading ? (
-            <div className="flex justify-center items-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
-            </div>
+            <SectionLoading />
           ) : (
             <OtherPlanTable
               data={otherPlanHandler.data}

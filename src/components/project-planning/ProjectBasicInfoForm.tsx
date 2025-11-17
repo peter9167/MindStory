@@ -36,7 +36,7 @@ export default function ProjectBasicInfoForm({
               placeholder="예: 수학 실력 향상 프로젝트"
               value={basicInfo.projectName || ''}
               onChange={(value) => onUpdate(basicInfo.id, { projectName: value })}
-              className="text-[11px] min-[1325px]:text-sm placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm focus-visible:ring-0"
+              className="text-left text-[11px] min-[1325px]:text-sm placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm focus-visible:ring-0"
             />
           ) : (
             <div className="p-3 bg-gray-50 rounded-md border text-[11px] min-[1325px]:text-sm text-gray-800">
@@ -55,7 +55,7 @@ export default function ProjectBasicInfoForm({
               placeholder="목표 달성을 위한 구체적인 전략과 접근 방법을 작성하세요..."
               value={basicInfo.strategy || ''}
               onChange={(value) => onUpdate(basicInfo.id, { strategy: value })}
-              className="text-[11px] min-[1325px]:text-sm placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm focus-visible:ring-0"
+              className="text-left text-[11px] min-[1325px]:text-sm placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm focus-visible:ring-0"
             />
           ) : (
             <div className="p-3 bg-gray-50 rounded-md border text-[11px] min-[1325px]:text-sm text-gray-800">
