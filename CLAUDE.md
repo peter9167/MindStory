@@ -402,13 +402,88 @@
 </div>
 ```
 
-#### 모바일 카드 뷰 (반응형)
+#### 모바일 카드 뷰 (반응형) - 표준 스타일
+
+모든 모바일 카드 뷰는 일관된 스타일을 사용합니다.
+
+**표준 스타일 정의:**
+
+1. **카드 제목 (요일, 섹션명 등)**
+   - 스타일: `text-base font-bold text-gray-800 mb-2`
+   - 예시: "월요일", "1번째 과목" 등
+
+2. **Label (필드명)**
+   - 스타일: `text-xs font-semibold text-gray-600 mb-1.5 block`
+   - 효과: 작고 진한 회색으로 필드명 역할 명확화
+   - 예시: "과목 *", "교시:", "교재명 *" 등
+
+3. **값 (보기 모드)**
+   - 스타일: `text-sm text-gray-900 font-medium`
+   - 효과: 크고 진한 검정색으로 데이터 강조
+   - 예시: 입력된 과목명, 교재명 등
+
+4. **카드 컨테이너**
+   - 스타일: `rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm`
+   - 배경: 흰색, 그림자 추가
+
+**적용 예시:**
 
 ```tsx
-// 모바일 Label 텍스트도 동일하게 text-gray-800 사용
-<Label className="text-xs text-gray-800 mb-1">
-  과목 <span className="text-red-500">*</span>
-</Label>
+// 과목별 학습 현황 모바일 카드
+<div className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm">
+  {/* 과목 */}
+  <div>
+    <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">
+      과목 <span className="text-yellow-400">*</span>
+    </Label>
+    {isEditMode ? (
+      <SubjectSelect ... />
+    ) : (
+      <div className="text-sm text-gray-900 font-medium">
+        {item.subject || '-'}
+      </div>
+    )}
+  </div>
+</div>
+
+// 학교 시간표 모바일 카드
+<Card className="p-4 gap-2 bg-white border-0">
+  <h3 className="text-base font-bold text-gray-800 mb-2">
+    월요일
+  </h3>
+  <div className="space-y-2">
+    <div className="flex items-center gap-2">
+      <Label className="w-16 text-xs font-semibold text-gray-600">1교시:</Label>
+      <div className="flex-1 text-sm text-gray-900 font-medium">
+        국어
+      </div>
+    </div>
+  </div>
+</Card>
+```
+
+**모바일 버튼 레이아웃 (세로 배치):**
+
+모바일에서는 버튼을 세로로 배치하여 가독성과 터치 편의성을 확보합니다.
+
+```tsx
+// ✅ 올바른 사용 (모바일: 세로, 데스크톱: 가로)
+<div className="flex flex-col gap-2 w-full md:w-auto">
+  <Button className="w-full">세션 불러오기</Button>
+  <Button className="w-full">과목 추가</Button>
+</div>
+
+// 학교 시간표 헤더 버튼
+<div className="flex flex-col gap-2 w-full">
+  <Button variant="outline" className="w-full">전체 초기화</Button>
+  <Button className="w-full">교시 수 설정</Button>
+</div>
+
+// ❌ 잘못된 사용 (모바일에서 버튼이 작아지거나 넘침)
+<div className="flex gap-2">
+  <Button className="flex-1">버튼1</Button>
+  <Button className="flex-1">버튼2</Button>
+</div>
 ```
 
 **핵심 원칙:**
@@ -419,6 +494,8 @@
   - 예외: 학교 시간표만 Body에도 세로 border 사용 (그리드 형태)
 - Border는 모두 `border-gray-300`
 - Hover는 `hover:bg-primary-50/30` (연한 민트 투명)
+- **모바일 카드 뷰**: Label과 값의 스타일 명확히 구분
+- **모바일 버튼**: 세로 배치 (`flex-col`), 전체 너비 (`w-full`)
 
 ---
 

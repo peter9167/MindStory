@@ -10,7 +10,7 @@ interface AutoSaveIndicatorProps {
 /**
  * Auto-save 상태 표시 컴포넌트 (Google Docs 스타일)
  * - 저장 중: "저장 중..." + 회전 아이콘
- * - 저장 완료: "모두 저장됨" + 체크 아이콘 (2초간 표시)
+ * - 저장 완료: "저장됨" + 체크 아이콘 (2초간 표시)
  */
 export function AutoSaveIndicator({ isSaving }: AutoSaveIndicatorProps) {
   const [showSaved, setShowSaved] = useState(false);
@@ -22,7 +22,7 @@ export function AutoSaveIndicator({ isSaving }: AutoSaveIndicatorProps) {
       setWasSaving(true);
       setShowSaved(false);
     } else if (wasSaving) {
-      // 저장이 방금 완료됨 → "모두 저장됨" 표시
+      // 저장이 방금 완료됨 → "저장됨" 표시
       setShowSaved(true);
       setWasSaving(false);
 
@@ -50,7 +50,7 @@ export function AutoSaveIndicator({ isSaving }: AutoSaveIndicatorProps) {
       ) : (
         <>
           <CheckCircle2 className="h-3 w-3 text-primary-600" />
-          <span className="text-primary-700 font-medium">모두 저장됨</span>
+          <span className="text-primary-700 font-medium">저장됨</span>
         </>
       )}
     </div>

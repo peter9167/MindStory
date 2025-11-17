@@ -257,13 +257,13 @@ export default function TimeManagementDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8 pb-16">
+      <div className="container mx-auto px-4 py-6 md:py-8 pb-16">
         {/* 페이지 헤더 */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">
+        <div className="text-center mb-6 md:mb-8">
+          <h1 className="text-2xl md:text-4xl font-bold text-gray-900 mb-2">
             시간관리 대시보드
           </h1>
-          <p className="text-lg text-gray-600 mb-6">
+          <p className="text-sm md:text-lg text-gray-600 mb-4 md:mb-6">
             체계적인 시간관리를 위한 세션을 생성하고 관리하세요
           </p>
 
@@ -271,7 +271,7 @@ export default function TimeManagementDashboard() {
           {sessions.length > 0 && (
             <Button
               size="lg"
-              className="bg-primary-600 hover:bg-primary-600 text-white"
+              className="bg-primary-600 hover:bg-primary-600 text-white w-full md:w-auto"
               onClick={() => setIsCreateDialogOpen(true)}
             >
               <Plus className="h-5 w-5 mr-2" />
@@ -286,15 +286,15 @@ export default function TimeManagementDashboard() {
             <Card className="text-center py-12">
               <CardContent>
                 <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                <h3 className="text-base md:text-lg font-medium text-gray-900 mb-2">
                   아직 생성된 세션이 없습니다
                 </h3>
-                <p className="text-gray-500 mb-6">
+                <p className="text-sm md:text-base text-gray-500 mb-6">
                   첫 번째 시간관리 세션을 시작해보세요!
                 </p>
                 <Button
                   onClick={() => setIsCreateDialogOpen(true)}
-                  className="bg-primary-600 hover:bg-primary-600 text-white"
+                  className="bg-primary-600 hover:bg-primary-600 text-white w-full md:w-auto"
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   새 세션 시작하기
@@ -302,26 +302,26 @@ export default function TimeManagementDashboard() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-6">
+            <div className="grid gap-4 md:gap-6">
               {sessions.map((session) => (
                 <Card key={session.id} className="hover:shadow-md transition-shadow">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                  <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between space-y-3 md:space-y-0 pb-3">
                     <div className="flex-1">
-                      <CardTitle className="text-xl">{session.sessionName}</CardTitle>
+                      <CardTitle className="text-lg md:text-xl">{session.sessionName}</CardTitle>
                       {session.description && (
-                        <CardDescription className="mt-1">
+                        <CardDescription className="mt-1 text-sm">
                           {session.description}
                         </CardDescription>
                       )}
                       {(session.startDate || session.endDate) && (
-                        <div className="mt-2 text-sm text-gray-500">
+                        <div className="mt-2 text-xs md:text-sm text-gray-500">
                           {session.startDate && session.endDate
                             ? `${session.startDate} ~ ${session.endDate}`
                             : session.startDate || session.endDate}
                         </div>
                       )}
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <Badge className={getSessionStatusColor(session)}>
                         {getSessionStatusText(session)}
                       </Badge>
@@ -352,7 +352,7 @@ export default function TimeManagementDashboard() {
                     {/* 진행률 바 */}
                     <div className="mb-4">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-gray-700">
+                        <span className="text-xs md:text-sm font-medium text-gray-700">
                           진행 단계: {(() => {
                             const allSections = [
                               { id: 'timeManagement', completed: session.timeManagementCompleted },
@@ -369,7 +369,7 @@ export default function TimeManagementDashboard() {
                             return `${completedCount}/${activeSections.length}`;
                           })()}
                         </span>
-                        <span className="text-sm text-gray-500">
+                        <span className="text-xs md:text-sm text-gray-500">
                           {getSessionProgress(session)}%
                         </span>
                       </div>
@@ -377,7 +377,7 @@ export default function TimeManagementDashboard() {
                     </div>
 
                     {/* 마지막 업데이트 */}
-                    <div className="flex items-center text-sm text-gray-500 mb-4">
+                    <div className="flex items-center text-xs md:text-sm text-gray-500 mb-4">
                       <Calendar className="h-4 w-4 mr-1.5" />
                       {formatLastUpdated(session.updatedAt)}
                     </div>
@@ -418,7 +418,7 @@ export default function TimeManagementDashboard() {
                     <div className="flex justify-end pt-2 border-t">
                       <Button
                         onClick={() => router.push(`/time-management/${session.id}`)}
-                        className="bg-primary-600 hover:bg-primary-600 text-white"
+                        className="bg-primary-600 hover:bg-primary-600 text-white w-full md:w-auto"
                       >
                         <Edit3 className="h-4 w-4 mr-2" />
                         {session.isCompleted ? '세션 보기' : '계속하기'}

@@ -103,40 +103,42 @@ export default function SectionWrapper({
       `}
     >
       <CardHeader className="cursor-pointer transition-colors duration-200 hover:bg-gray-50/50" onClick={handleToggleExpand}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="flex items-center space-x-2">
-              <h2 className="text-lg md:text-2xl font-bold text-gray-900 transition-colors duration-200">{title}</h2>
+        {/* 모바일: 세로 레이아웃 / 데스크탑: 가로 레이아웃 */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-0">
+          {/* 첫 번째 줄: 제목 + 화살표 + 상태 배지 */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base md:text-2xl font-bold text-gray-900 transition-colors duration-200">{title}</h2>
               <ArrowDown className={`
-                h-4 w-4 md:h-5 md:w-5 text-gray-400 transition-all duration-300 ease-in-out
+                h-4 w-4 md:h-5 md:w-5 text-gray-400 transition-all duration-300 ease-in-out flex-shrink-0
                 ${isExpanded ? 'rotate-180 text-primary-600' : 'rotate-0'}
               `} />
             </div>
 
             {/* 상태 배지들 */}
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center gap-2 flex-wrap">
               {isDisabled ? (
-                <Badge variant="outline" className="border-gray-400 text-gray-600">
+                <Badge variant="outline" className="border-gray-400 text-gray-600 text-xs">
                   비활성화됨
                 </Badge>
               ) : (
                 <>
                   {section.isCompleted && (
-                    <Badge className="bg-green-600 hover:bg-green-700">
+                    <Badge className="bg-green-600 hover:bg-green-700 text-xs">
                       <CheckCircle className="h-3 w-3 mr-1" />
                       완료됨
                     </Badge>
                   )}
 
                   {section.isLocked && (
-                    <Badge variant="outline" className="border-gray-400 text-gray-600">
+                    <Badge variant="outline" className="border-gray-400 text-gray-600 text-xs">
                       <Lock className="h-3 w-3 mr-1" />
                       잠김
                     </Badge>
                   )}
 
                   {section.isActive && !section.isCompleted && (
-                    <Badge variant="outline" className="border-primary-600 text-primary-700">
+                    <Badge variant="outline" className="border-primary-600 text-primary-700 text-xs">
                       진행 중
                     </Badge>
                   )}
@@ -145,9 +147,9 @@ export default function SectionWrapper({
             </div>
           </div>
 
-          {/* 오른쪽 컨트롤들 */}
+          {/* 두 번째 줄 (모바일) / 오른쪽 (데스크탑): 컨트롤 버튼들 */}
           {!section.isLocked && !isDisabled && isExpanded && (
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center gap-2 md:gap-3 flex-wrap">
               {/* 자동 저장 상태 */}
               {autoSaveStatus && (
                 <AutoSaveIndicator
@@ -165,7 +167,7 @@ export default function SectionWrapper({
                 }}
                 variant="outline"
                 size="sm"
-                className="flex items-center space-x-2"
+                className="flex items-center gap-2"
               >
                 {isEditMode ? (
                   <>
@@ -184,7 +186,7 @@ export default function SectionWrapper({
         </div>
 
         {/* 설명 */}
-        <p className="text-sm md:text-base text-gray-600 mt-2">{description}</p>
+        <p className="text-sm md:text-base text-gray-600 mt-3">{description}</p>
       </CardHeader>
 
       {isExpanded && (

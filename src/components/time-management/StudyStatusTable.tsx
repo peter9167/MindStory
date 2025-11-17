@@ -328,7 +328,7 @@ export default function StudyStatusTable({
               <div key={item.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm">
                 {/* 과목 */}
                 <div>
-                  <Label className="text-sm text-gray-800 mb-1">
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">
                     과목 <span className="text-yellow-400">*</span>
                   </Label>
                   {isEditMode ? (
@@ -339,7 +339,7 @@ export default function StudyStatusTable({
                       placeholder="과목"
                     />
                   ) : (
-                    <div className="text-sm text-gray-800 font-medium">
+                    <div className="text-sm text-gray-900 font-medium">
                       {item.subject || '-'}
                     </div>
                   )}
@@ -347,7 +347,7 @@ export default function StudyStatusTable({
 
                 {/* 교재명 */}
                 <div>
-                  <Label className="text-sm text-gray-800 mb-1">
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">
                     교재명 <span className="text-yellow-400">*</span>
                   </Label>
                   {isEditMode ? (
@@ -358,7 +358,7 @@ export default function StudyStatusTable({
                       className="text-sm text-left"
                     />
                   ) : (
-                    <div className="text-sm text-gray-800">
+                    <div className="text-sm text-gray-900 font-medium">
                       {item.textbookName || '-'}
                     </div>
                   )}
@@ -366,7 +366,7 @@ export default function StudyStatusTable({
 
                 {/* 출판사 */}
                 <div>
-                  <Label className="text-sm text-gray-800 mb-1">
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">
                     출판사
                   </Label>
                   {isEditMode ? (
@@ -377,7 +377,7 @@ export default function StudyStatusTable({
                       className="text-sm text-left"
                     />
                   ) : (
-                    <div className="text-sm text-gray-800">
+                    <div className="text-sm text-gray-900 font-medium">
                       {item.publisher || '-'}
                     </div>
                   )}
@@ -385,7 +385,7 @@ export default function StudyStatusTable({
 
                 {/* 목적 */}
                 <div>
-                  <Label className="text-sm text-gray-800 mb-1">
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">
                     목적 <span className="text-yellow-400">*</span>
                   </Label>
                   {isEditMode ? (
@@ -396,7 +396,7 @@ export default function StudyStatusTable({
                       className="text-sm text-left"
                     />
                   ) : (
-                    <div className="text-sm text-gray-800 whitespace-pre-wrap">
+                    <div className="text-sm text-gray-900 font-medium whitespace-pre-wrap">
                       {item.purpose || '-'}
                     </div>
                   )}
@@ -404,7 +404,7 @@ export default function StudyStatusTable({
 
                 {/* 우선순위 */}
                 <div>
-                  <Label className="text-sm text-gray-800 mb-1">우선순위 <span className="text-yellow-400">*</span></Label>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">우선순위 <span className="text-yellow-400">*</span></Label>
                   {isEditMode ? (
                     <Select
                       value={item.priority || undefined}
@@ -420,7 +420,7 @@ export default function StudyStatusTable({
                       </SelectContent>
                     </Select>
                   ) : (
-                    <div className="text-sm text-gray-800">
+                    <div className="text-sm text-gray-900 font-medium">
                       {item.priority || '-'}
                     </div>
                   )}
@@ -428,7 +428,7 @@ export default function StudyStatusTable({
 
                 {/* 주간 평균시간 */}
                 <div>
-                  <Label className="text-sm text-gray-800 mb-1">주간 평균시간 <span className="text-yellow-400">*</span></Label>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">주간 평균시간 <span className="text-yellow-400">*</span></Label>
                   {isEditMode ? (
                     <TimePicker
                       value={item.weeklyHours}
@@ -440,7 +440,7 @@ export default function StudyStatusTable({
                       className="w-full text-sm text-left justify-start"
                     />
                   ) : (
-                    <div className="text-sm text-gray-800">
+                    <div className="text-sm text-gray-900 font-medium">
                       {item.weeklyHours
                         ? `${Math.floor(item.weeklyHours / 60)}시간 ${item.weeklyHours % 60}분`
                         : '-'}
@@ -450,7 +450,7 @@ export default function StudyStatusTable({
 
                 {/* 역할 수행 */}
                 <div>
-                  <Label className="text-sm text-gray-800 mb-1">역할 수행 <span className="text-yellow-400">*</span></Label>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">역할 수행 <span className="text-yellow-400">*</span></Label>
                   {isEditMode ? (
                     <RolePerformanceSelect
                       value={item.rolePerformance || ''}
@@ -459,7 +459,7 @@ export default function StudyStatusTable({
                       className="text-sm text-left justify-start"
                     />
                   ) : (
-                    <div className="text-sm text-gray-800 truncate" title={item.rolePerformance || '-'}>
+                    <div className="text-sm text-gray-900 font-medium truncate" title={item.rolePerformance || '-'}>
                       {item.rolePerformance || '-'}
                     </div>
                   )}
@@ -467,7 +467,7 @@ export default function StudyStatusTable({
 
                 {/* 학습기간 */}
                 <div>
-                  <Label className="text-sm text-gray-800 mb-1">
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">
                     학습기간 <span className="text-yellow-400">*</span>
                   </Label>
                   {isEditMode ? (
@@ -489,7 +489,7 @@ export default function StudyStatusTable({
                       </SelectContent>
                     </Select>
                   ) : (
-                    <div className="text-sm text-gray-800">
+                    <div className="text-sm text-gray-900 font-medium">
                       {item.learningPeriod === '3개월이상'
                         ? '3개월 이상'
                         : item.learningPeriod === '6개월이상'

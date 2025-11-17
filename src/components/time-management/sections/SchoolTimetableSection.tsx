@@ -149,11 +149,11 @@ export function SchoolTimetableSection({
     }
 
     renderHeaderButtons(
-      <>
+      <div className="flex flex-col gap-2 w-full">
         <Button
           variant="outline"
           onClick={handleReset}
-          className="flex items-center gap-1.5 flex-1 bg-white hover:bg-gray-50"
+          className="flex items-center gap-1.5 w-full bg-white hover:bg-gray-50"
           size="sm"
         >
           <RotateCw className="h-4 w-4" />
@@ -161,13 +161,13 @@ export function SchoolTimetableSection({
         </Button>
         <Button
           onClick={() => setIsSettingsOpen(true)}
-          className="flex items-center gap-1.5 flex-1"
+          className="flex items-center gap-1.5 w-full"
           size="sm"
         >
           <Settings className="h-4 w-4" />
           <span className="text-sm">교시 수 설정</span>
         </Button>
-      </>
+      </div>
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditMode]);
@@ -242,7 +242,7 @@ export function SchoolTimetableSection({
       <div className="block min-[1100px]:hidden space-y-4">
         {DAYS_OF_WEEK.map((day) => (
           <Card key={day} className="p-4 gap-2 bg-white border-0">
-            <h3 className="font-semibold text-gray-800">
+            <h3 className="text-base font-bold text-gray-800 mb-2">
               {DAY_LABELS[day]}요일
             </h3>
             <div className="space-y-2">
@@ -250,7 +250,7 @@ export function SchoolTimetableSection({
                 const cell = findCell(cellHandler.data, day, index + 1);
                 return (
                   <div key={index} className="flex items-center gap-2">
-                    <Label className="w-16 text-sm">{index + 1}교시:</Label>
+                    <Label className="w-16 text-xs font-semibold text-gray-600">{index + 1}교시:</Label>
                     {isEditMode ? (
                       <SubjectSelect
                         value={cell?.subject || ''}
@@ -262,7 +262,7 @@ export function SchoolTimetableSection({
                         enableDebounce={true}
                       />
                     ) : (
-                      <div className="flex-1 py-2">
+                      <div className="flex-1 text-sm text-gray-900 font-medium">
                         {cell?.subject || '-'}
                       </div>
                     )}

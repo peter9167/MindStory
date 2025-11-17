@@ -41,9 +41,7 @@ export default function AutoSaveIndicator({
     return (
       <Badge variant="secondary" className={`flex items-center space-x-1 ${className}`}>
         <CheckCircle className="h-3 w-3 text-green-600" />
-        <span className="text-xs">
-          {formatDistanceToNow(lastSaved, { locale: ko, addSuffix: true })} 저장됨
-        </span>
+        <span className="text-xs">저장됨</span>
       </Badge>
     );
   }

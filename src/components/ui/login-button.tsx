@@ -29,7 +29,7 @@ export function LoginButton() {
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            className="flex items-center gap-2 bg-white hover:bg-gray-50 transition-colors border-0"
+            className="flex items-center gap-2 hover:bg-gray-50/80 transition-all hover:shadow-sm"
           >
             <Image
               src={user.profileImgUrl || '/default-avatar.svg'}
@@ -45,7 +45,7 @@ export function LoginButton() {
           </Button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" className="w-56 bg-white border-0">
+        <DropdownMenuContent align="end" className="w-56 shadow-lg border-0">
           {/* 사용자 정보 헤더 */}
           <DropdownMenuLabel className="font-normal">
             <div className="flex items-center gap-3">
@@ -65,29 +65,29 @@ export function LoginButton() {
             </div>
           </DropdownMenuLabel>
 
-          <DropdownMenuSeparator />
+          <DropdownMenuSeparator className="my-2" />
 
           {/* 메뉴 항목들 */}
           <DropdownMenuItem asChild>
-            <Link href="/mypage" className="cursor-pointer hover:bg-gray-50 transition-colors">
+            <Link href="/mypage" className="cursor-pointer rounded-md transition-colors">
               <User className="h-4 w-4" />
               <span>마이페이지</span>
             </Link>
           </DropdownMenuItem>
 
           <DropdownMenuItem asChild>
-            <Link href="/profile-settings" className="cursor-pointer hover:bg-gray-50 transition-colors">
+            <Link href="/profile-settings" className="cursor-pointer rounded-md transition-colors">
               <Settings className="h-4 w-4" />
               <span>프로필 설정</span>
             </Link>
           </DropdownMenuItem>
 
-          <DropdownMenuSeparator />
+          <DropdownMenuSeparator className="my-2" />
 
           {/* 로그아웃 */}
           <DropdownMenuItem
             onClick={logout}
-            className="cursor-pointer bg-secondary"
+            className="cursor-pointer text-red-600 hover:bg-red-50 hover:text-red-700 rounded-md transition-colors font-medium"
           >
             <LogOut className="h-4 w-4" />
             <span>로그아웃</span>

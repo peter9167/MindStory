@@ -2,7 +2,6 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import ValidationModal from '@/components/ui/validation-modal';
 import { SubjectStudySyncProvider } from '@/contexts/SubjectStudySyncContext';
 import { TimeSlotSyncProvider } from '@/contexts/TimeSlotSyncContext';

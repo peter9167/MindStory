@@ -155,16 +155,16 @@ export default function StudyStatusSection({
       {/* 학교 시간표 섹션 */}
       <Card className="gap-1">
         <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <CardTitle className="text-lg sm:text-xl font-semibold text-gray-800 m-0">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
+              <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">
                 학교 시간표
               </CardTitle>
               <AutoSaveIndicator isSaving={isSchoolTimetableSaving} />
             </div>
 
             {schoolTimetableHeaderButtons && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full md:w-auto">
                 {schoolTimetableHeaderButtons}
               </div>
             )}
@@ -183,38 +183,36 @@ export default function StudyStatusSection({
       {/* 과목별 학습 현황 */}
       <Card className="gap-1">
         <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <CardTitle className="text-lg sm:text-xl font-semibold text-gray-800 m-0">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
+              <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">
                 과목별 학습 현황
               </CardTitle>
               <AutoSaveIndicator isSaving={studyHandler.isSaving} />
             </div>
 
-            <div className="flex items-center gap-2">
-              {isEditMode && (
-                <>
-                  <Button
-                    variant="outline"
-                    onClick={() => setIsImportDialogOpen(true)}
-                    className="flex items-center gap-1.5 flex-1 bg-white hover:bg-gray-50"
-                    size="sm"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span className="text-sm">세션 불러오기</span>
-                  </Button>
+            {isEditMode && (
+              <div className="flex flex-col gap-2 w-full md:w-auto">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsImportDialogOpen(true)}
+                  className="flex items-center gap-1.5 w-full bg-white hover:bg-gray-50"
+                  size="sm"
+                >
+                  <Download className="h-4 w-4" />
+                  <span className="text-sm">세션 불러오기</span>
+                </Button>
 
-                  <Button
-                    onClick={() => studyHandler.addItem()}
-                    className="flex items-center gap-1.5 flex-1"
-                    size="sm"
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span className="text-sm">과목 추가</span>
-                  </Button>
-                </>
-              )}
-            </div>
+                <Button
+                  onClick={() => studyHandler.addItem()}
+                  className="flex items-center gap-1.5 w-full"
+                  size="sm"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span className="text-sm">과목 추가</span>
+                </Button>
+              </div>
+            )}
           </div>
         </CardHeader>
         <CardContent>
