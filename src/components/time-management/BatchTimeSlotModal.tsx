@@ -195,7 +195,7 @@ export default function BatchTimeSlotModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md sm:max-w-md">
+      <DialogContent className="max-w-md sm:max-w-md max-h-[95vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>일괄 입력</DialogTitle>
           <DialogDescription className="text-sm text-gray-500">

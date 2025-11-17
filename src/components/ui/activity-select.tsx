@@ -132,13 +132,13 @@ export function ActivitySelect({
           className={cn('text-gray-800 placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0', className)}
         />
         {onTimeTypeChange && (
-          <div className="flex gap-2">
+          <div className="flex gap-1.5 sm:gap-2">
             <Button
               type="button"
               size="sm"
               onClick={() => onTimeTypeChange({ isFixed: true, isNetStudy: false })}
               className={cn(
-                'flex-1 text-xs',
+                'flex-1 text-xs h-8 px-2 sm:px-3',
                 timeType?.isFixed && !timeType?.isNetStudy
                   ? 'bg-secondary-600 hover:bg-secondary-700'
                   : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
@@ -151,7 +151,7 @@ export function ActivitySelect({
               size="sm"
               onClick={() => onTimeTypeChange({ isFixed: false, isNetStudy: true })}
               className={cn(
-                'flex-1 text-xs',
+                'flex-1 text-xs h-8 px-2 sm:px-3',
                 !timeType?.isFixed && timeType?.isNetStudy
                   ? 'bg-purple-600 hover:bg-purple-700 text-white'
                   : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
@@ -164,7 +164,7 @@ export function ActivitySelect({
               size="sm"
               onClick={() => onTimeTypeChange({ isFixed: false, isNetStudy: false })}
               className={cn(
-                'flex-1 text-xs',
+                'flex-1 text-xs h-8 px-2 sm:px-3',
                 !timeType?.isFixed && !timeType?.isNetStudy
                   ? 'bg-primary-600 hover:bg-primary-700 text-white'
                   : 'bg-primary-100 text-primary-700 hover:bg-primary-200'
