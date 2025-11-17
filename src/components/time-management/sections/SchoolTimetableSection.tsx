@@ -149,11 +149,11 @@ export function SchoolTimetableSection({
     }
 
     renderHeaderButtons(
-      <div className="flex flex-col gap-2 w-full">
+      <div className="flex flex-col md:flex-row gap-2 w-full md:w-auto">
         <Button
           variant="outline"
           onClick={handleReset}
-          className="flex items-center gap-1.5 w-full bg-white hover:bg-gray-50"
+          className="flex items-center gap-1.5 w-full md:w-auto bg-white hover:bg-gray-50"
           size="sm"
         >
           <RotateCw className="h-4 w-4" />
@@ -161,7 +161,7 @@ export function SchoolTimetableSection({
         </Button>
         <Button
           onClick={() => setIsSettingsOpen(true)}
-          className="flex items-center gap-1.5 w-full"
+          className="flex items-center gap-1.5 w-full md:w-auto"
           size="sm"
         >
           <Settings className="h-4 w-4" />
@@ -220,7 +220,7 @@ export function SchoolTimetableSection({
                               handleSubjectChange(day, index, value)
                             }
                             placeholder="과목을 선택하세요"
-                            className="w-full h-full border-0 bg-transparent shadow-none text-sm justify-start [&_input]:bg-transparent [&_input]:border-0 [&_input]:text-left [&_input]:shadow-none [&_button]:h-full [&_button]:py-3 [&_button]:justify-start"
+                            className="w-full h-full border-0 bg-transparent shadow-none text-sm text-center justify-center [&_button]:h-full [&_button]:py-3 [&_button]:justify-center"
                             enableDebounce={true}
                           />
                         ) : (

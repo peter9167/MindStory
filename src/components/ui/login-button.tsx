@@ -45,49 +45,26 @@ export function LoginButton() {
           </Button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" className="w-56 shadow-lg border-0">
-          {/* 사용자 정보 헤더 */}
-          <DropdownMenuLabel className="font-normal">
-            <div className="flex items-center gap-3">
-              <Image
-                src={user.profileImgUrl || '/default-avatar.svg'}
-                alt="프로필"
-                width={40}
-                height={40}
-                className="w-10 h-10 rounded-full object-cover"
-              />
-              <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">{user.name}</p>
-                <p className="text-xs leading-none text-muted-foreground">
-                  {user.email}
-                </p>
-              </div>
-            </div>
-          </DropdownMenuLabel>
-
-          <DropdownMenuSeparator className="my-2" />
-
-          {/* 메뉴 항목들 */}
+        <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuItem asChild>
-            <Link href="/mypage" className="cursor-pointer rounded-md transition-colors">
+            <Link href="/mypage" className="cursor-pointer">
               <User className="h-4 w-4" />
               <span>마이페이지</span>
             </Link>
           </DropdownMenuItem>
 
           <DropdownMenuItem asChild>
-            <Link href="/profile-settings" className="cursor-pointer rounded-md transition-colors">
+            <Link href="/profile-settings" className="cursor-pointer">
               <Settings className="h-4 w-4" />
               <span>프로필 설정</span>
             </Link>
           </DropdownMenuItem>
 
-          <DropdownMenuSeparator className="my-2" />
+          <DropdownMenuSeparator />
 
-          {/* 로그아웃 */}
           <DropdownMenuItem
             onClick={logout}
-            className="cursor-pointer text-red-600 hover:bg-red-50 hover:text-red-700 rounded-md transition-colors font-medium"
+            className="cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50"
           >
             <LogOut className="h-4 w-4" />
             <span>로그아웃</span>
