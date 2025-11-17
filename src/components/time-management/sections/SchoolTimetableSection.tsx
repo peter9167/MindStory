@@ -1,9 +1,16 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -12,19 +19,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { SubjectSelect } from '@/components/ui/subject-select';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Settings } from 'lucide-react';
+import { useAutoSave } from '@/hooks/useAutoSave';
 import { schoolTimetableApi } from '@/lib/api/school-timetable';
-import type { SchoolTimetable, DayOfWeek } from '@/types/time-management/school-timetable.types';
-import { DAY_LABELS, DAYS_OF_WEEK, createEmptySchedule } from '@/types/time-management/school-timetable.types';
+import { validateTimetableCells } from '@/lib/validations/school-timetable';
+import type { DayOfWeek, TimetableCell } from '@/types/time-management/school-timetable.types';
+import { createDefaultTimetableCell, DAY_LABELS, DAYS_OF_WEEK, findCell } from '@/types/time-management/school-timetable.types';
+import { RotateCw, Settings } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 
 // 학교 시간표 테이블 컬럼 너비
@@ -37,207 +38,148 @@ interface SchoolTimetableSectionProps {
   sessionId: string;
   isEditMode: boolean;
   onSavingChange?: (isSaving: boolean) => void;
+  renderHeaderButtons?: (buttons: React.ReactNode) => void;
 }
 
 export function SchoolTimetableSection({
   sessionId,
   isEditMode,
   onSavingChange,
+  renderHeaderButtons,
 }: SchoolTimetableSectionProps) {
-  const [timetable, setTimetable] = useState<SchoolTimetable | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [periodsPerDay, setPeriodsPerDay] = useState(7);
   const [tempPeriodsPerDay, setTempPeriodsPerDay] = useState(7);
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const timetableRef = useRef<SchoolTimetable | null>(null);
+  const timetableIdRef = useRef<string>(uuidv4());
 
-  // timetableRef를 항상 최신 state와 동기화
-  useEffect(() => {
-    timetableRef.current = timetable;
-  }, [timetable]);
+  // useAutoSave 설정
+  const cellHandler = useAutoSave<TimetableCell>({
+    sessionId,
+    defaultItem: () => createDefaultTimetableCell(
+      timetableIdRef.current,
+      '', // userId는 서버에서 자동 설정
+      sessionId,
+      'MONDAY',
+      0,
+      ''
+    ),
+    validate: (cells) => validateTimetableCells(cells, periodsPerDay),
+    loadData: async (sessionId) => {
+      const cells = await schoolTimetableApi.getAll(sessionId);
 
-  // 초기 데이터 로드
-  useEffect(() => {
-    loadTimetable();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId]);
-
-  const loadTimetable = async () => {
-    try {
-      setIsLoading(true);
-      const data = await schoolTimetableApi.get(sessionId);
-
-      if (data) {
-        setTimetable(data);
-        setTempPeriodsPerDay(data.periodsPerDay);
-      } else {
-        // 데이터가 없으면 기본 시간표 생성 (userId는 서버에서 처리)
-        const defaultTimetable: SchoolTimetable = {
-          id: uuidv4(),
-          userId: '', // 서버에서 자동 설정
-          sessionId,
-          periodsPerDay: 7,
-          schedule: createEmptySchedule(7),
-          isActive: true,
-        };
-        setTimetable(defaultTimetable);
-        setTempPeriodsPerDay(7);
+      // 시간표 메타데이터 로드 (periodsPerDay)
+      const timetable = await schoolTimetableApi.get(sessionId);
+      if (timetable) {
+        setPeriodsPerDay(timetable.periodsPerDay);
+        setTempPeriodsPerDay(timetable.periodsPerDay);
+        timetableIdRef.current = timetable.id;
       }
-    } catch (error) {
-      console.error('Failed to load timetable:', error);
-    } finally {
-      setIsLoading(false);
+
+      return cells;
+    },
+    saveData: async (sessionId, cells) => {
+      await schoolTimetableApi.saveAll(
+        sessionId,
+        cells,
+        periodsPerDay,
+        '', // userId는 서버에서 자동 설정
+        timetableIdRef.current
+      );
+    },
+  });
+
+  // isSaving 상태 변경을 부모에게 알림
+  useEffect(() => {
+    if (onSavingChange) {
+      onSavingChange(cellHandler.isSaving);
     }
-  };
+  }, [cellHandler.isSaving, onSavingChange]);
 
-  // Auto-save (1초 debounce)
-  const scheduleAutoSave = useCallback(() => {
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    saveTimeoutRef.current = setTimeout(async () => {
-      if (!timetableRef.current) return;
-
-      try {
-        onSavingChange?.(true);
-        await schoolTimetableApi.save(sessionId, timetableRef.current);
-      } catch (error) {
-        console.error('Auto-save failed:', error);
-      } finally {
-        onSavingChange?.(false);
-      }
-    }, 1000);
-  }, [sessionId, onSavingChange]);
-
-  // 과목명 변경 핸들러
+  // 과목명 변경 핸들러 (Cell-based)
   const handleSubjectChange = (day: DayOfWeek, periodIndex: number, value: string) => {
-    if (!timetable) return;
+    // 기존 셀 찾기 (UI index는 0부터이지만, DB period는 1부터이므로 +1)
+    const existingCell = findCell(cellHandler.data, day, periodIndex + 1);
 
-    const newSchedule = { ...timetable.schedule };
-    newSchedule[day] = [...newSchedule[day]];
-    newSchedule[day][periodIndex] = value;
-
-    setTimetable({
-      ...timetable,
-      schedule: newSchedule,
-    });
-
-    scheduleAutoSave();
+    if (existingCell) {
+      // 기존 셀 업데이트
+      cellHandler.updateItem(existingCell.id, { subject: value });
+    } else {
+      // 새 셀 생성 (클라이언트 UUID)
+      cellHandler.addItem({
+        timetableId: timetableIdRef.current,
+        userId: '', // 서버에서 자동 설정
+        sessionId,
+        dayOfWeek: day,
+        period: periodIndex + 1, // UI는 1교시부터 시작하므로 +1
+        subject: value,
+      } as Partial<TimetableCell>);
+    }
   };
 
-  // 설정 변경 핸들러 (이름, 기간, 교시 수)
-  const handleSettingsChange = () => {
-    if (!timetable) return;
+  // 설정 변경 핸들러 (교시 수 변경)
+  const handleSettingsChange = useCallback(async () => {
+    // 교시 수가 줄어들면 해당 교시의 셀들을 제거 (period는 1부터 시작하므로 > 사용)
+    const cellsToRemove = cellHandler.data.filter(cell => cell.period > tempPeriodsPerDay);
+    cellsToRemove.forEach(cell => cellHandler.deleteItem(cell.id));
 
-    const newSchedule = createEmptySchedule(tempPeriodsPerDay);
-
-    // 기존 데이터 복사 (새 교시 수만큼)
-    DAYS_OF_WEEK.forEach((day) => {
-      const oldPeriods = timetable.schedule[day];
-      newSchedule[day] = Array(tempPeriodsPerDay)
-        .fill('')
-        .map((_, index) => oldPeriods[index] || '');
-    });
-
-    setTimetable({
-      ...timetable,
-      periodsPerDay: tempPeriodsPerDay,
-      schedule: newSchedule,
-    });
-
+    // periodsPerDay 업데이트
+    setPeriodsPerDay(tempPeriodsPerDay);
     setIsSettingsOpen(false);
-    scheduleAutoSave();
-  };
+
+    // 즉시 저장
+    await cellHandler.saveNow();
+  }, [cellHandler, tempPeriodsPerDay]);
 
   // 전체 초기화
-  const handleReset = () => {
-    if (!timetable) return;
-
+  const handleReset = useCallback(() => {
     const confirmed = window.confirm('전체 시간표를 초기화하시겠습니까?');
     if (!confirmed) return;
 
-    setTimetable({
-      ...timetable,
-      schedule: createEmptySchedule(timetable.periodsPerDay),
-    });
+    // 모든 셀 삭제
+    cellHandler.data.forEach(cell => cellHandler.deleteItem(cell.id));
+  }, [cellHandler]);
 
-    scheduleAutoSave();
-  };
+  // 헤더 버튼을 상위로 전달 (isEditMode 변경 시에만)
+  useEffect(() => {
+    if (!renderHeaderButtons) return;
 
-  if (isLoading) {
+    if (!isEditMode) {
+      renderHeaderButtons(null);
+      return;
+    }
+
+    renderHeaderButtons(
+      <>
+        <Button
+          variant="outline"
+          onClick={handleReset}
+          className="flex items-center gap-1.5 flex-1 bg-white hover:bg-gray-50"
+          size="sm"
+        >
+          <RotateCw className="h-4 w-4" />
+          <span className="text-sm">전체 초기화</span>
+        </Button>
+        <Button
+          onClick={() => setIsSettingsOpen(true)}
+          className="flex items-center gap-1.5 flex-1"
+          size="sm"
+        >
+          <Settings className="h-4 w-4" />
+          <span className="text-sm">교시 수 설정</span>
+        </Button>
+      </>
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditMode]);
+
+  if (cellHandler.isLoading) {
     return <div className="text-center py-8">로딩 중...</div>;
-  }
-
-  if (!timetable) {
-    return <div className="text-center py-8">시간표를 불러올 수 없습니다.</div>;
   }
 
   return (
     <div className="space-y-4">
-      {/* 헤더 */}
-      {isEditMode && (
-        <div className="flex items-center justify-end gap-2">
-          <Button variant="outline" size="sm" onClick={handleReset}>
-            전체 초기화
-          </Button>
-          <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
-            <DialogTrigger asChild>
-              <Button variant="ghost" size="sm">
-                <Settings className="h-4 w-4 mr-2" />
-                교시 수 설정
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md">
-              <DialogHeader className="text-center">
-                <DialogTitle>교시 수 설정</DialogTitle>
-                <DialogDescription>
-                  하루 교시 수를 설정합니다.
-                </DialogDescription>
-              </DialogHeader>
-
-              <div className="space-y-4 py-4">
-                {/* 하루 교시 수 */}
-                <div className="space-y-2">
-                  <Label className="text-center block">하루 교시 수</Label>
-                  <div className="flex justify-center">
-                    <Select
-                      value={tempPeriodsPerDay.toString()}
-                      onValueChange={(value) => setTempPeriodsPerDay(parseInt(value))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[4, 5, 6, 7, 8, 9, 10].map((num) => (
-                          <SelectItem key={num} value={num.toString()}>
-                            {num}교시
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </div>
-
-              <DialogFooter className="flex justify-center gap-2">
-                <Button variant="outline" onClick={() => setIsSettingsOpen(false)}>
-                  취소
-                </Button>
-                <Button
-                  className="bg-secondary-600 hover:bg-secondary-700"
-                  onClick={handleSettingsChange}
-                >
-                  저장
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
-      )}
-
       {/* 데스크톱: 테이블 */}
-      <div className="hidden md:block border-r border-l border-t border-gray-300 rounded-md overflow-hidden">
+      <div className="hidden min-[1100px]:block border-r border-l border-t border-gray-300 rounded-md overflow-hidden">
         <table className="w-full border-collapse table-fixed">
           <thead>
             <tr className="bg-[#3d7a5e]">
@@ -255,8 +197,8 @@ export function SchoolTimetableSection({
             </tr>
           </thead>
           <tbody>
-            {Array.from({ length: timetable.periodsPerDay }, (_, index) => {
-              const isLastRow = index === timetable.periodsPerDay - 1;
+            {Array.from({ length: periodsPerDay }, (_, index) => {
+              const isLastRow = index === periodsPerDay - 1;
               return (
                 <tr key={index} className="hover:bg-primary-50/30">
                   <td className={`border-b border-gray-300 py-3 px-3 text-center text-sm font-medium text-gray-800 bg-white ${isLastRow ? 'rounded-bl-md' : ''} ${SCHOOL_TIMETABLE_COLUMN_WIDTHS.period}`}>
@@ -265,6 +207,7 @@ export function SchoolTimetableSection({
                   {DAYS_OF_WEEK.map((day, dayIndex) => {
                     const isLastColumn = dayIndex === DAYS_OF_WEEK.length - 1;
                     const isFirstColumn = dayIndex === 0;
+                    const cell = findCell(cellHandler.data, day, index + 1);
                     return (
                       <td
                         key={day}
@@ -272,16 +215,17 @@ export function SchoolTimetableSection({
                       >
                         {isEditMode ? (
                           <SubjectSelect
-                            value={timetable.schedule[day][index] || ''}
+                            value={cell?.subject || ''}
                             onChange={(value) =>
                               handleSubjectChange(day, index, value)
                             }
                             placeholder="과목을 선택하세요"
-                            className="w-full h-full border-0 bg-transparent shadow-none [&_input]:bg-transparent [&_input]:border-0 [&_input]:text-center [&_input]:shadow-none [&_button]:h-full [&_button]:py-3"
+                            className="w-full h-full border-0 bg-transparent shadow-none text-sm justify-start [&_input]:bg-transparent [&_input]:border-0 [&_input]:text-left [&_input]:shadow-none [&_button]:h-full [&_button]:py-3 [&_button]:justify-start"
+                            enableDebounce={true}
                           />
                         ) : (
                           <div className="text-sm text-gray-800 py-4 px-4 text-center">
-                            {timetable.schedule[day][index] || '-'}
+                            {cell?.subject || '-'}
                           </div>
                         )}
                       </td>
@@ -295,36 +239,83 @@ export function SchoolTimetableSection({
       </div>
 
       {/* 모바일: 카드 */}
-      <div className="md:hidden space-y-4">
+      <div className="block min-[1100px]:hidden space-y-4">
         {DAYS_OF_WEEK.map((day) => (
-          <Card key={day} className="p-4">
-            <h3 className="font-semibold mb-3 text-gray-800">
+          <Card key={day} className="p-4 gap-2 bg-white border-0">
+            <h3 className="font-semibold text-gray-800">
               {DAY_LABELS[day]}요일
             </h3>
             <div className="space-y-2">
-              {Array.from({ length: timetable.periodsPerDay }, (_, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <Label className="w-16 text-sm">{index + 1}교시:</Label>
-                  {isEditMode ? (
-                    <SubjectSelect
-                      value={timetable.schedule[day][index] || ''}
-                      onChange={(value) =>
-                        handleSubjectChange(day, index, value)
-                      }
-                      placeholder="과목명"
-                      className="flex-1"
-                    />
-                  ) : (
-                    <div className="flex-1 py-2">
-                      {timetable.schedule[day][index] || '-'}
-                    </div>
-                  )}
-                </div>
-              ))}
+              {Array.from({ length: periodsPerDay }, (_, index) => {
+                const cell = findCell(cellHandler.data, day, index + 1);
+                return (
+                  <div key={index} className="flex items-center gap-2">
+                    <Label className="w-16 text-sm">{index + 1}교시:</Label>
+                    {isEditMode ? (
+                      <SubjectSelect
+                        value={cell?.subject || ''}
+                        onChange={(value) =>
+                          handleSubjectChange(day, index, value)
+                        }
+                        placeholder="과목명"
+                        className="flex-1 text-sm bg-white justify-start"
+                        enableDebounce={true}
+                      />
+                    ) : (
+                      <div className="flex-1 py-2">
+                        {cell?.subject || '-'}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </Card>
         ))}
       </div>
+
+      {/* 교시 수 설정 Dialog */}
+      <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
+        <DialogContent className="w-[300px] max-w-[300px]">
+          <DialogHeader className="!text-center">
+            <DialogTitle>교시 수 설정</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            {/* 하루 교시 수 */}
+            <div className="space-y-2">
+              <Label className="text-center block">하루 교시 수</Label>
+              <Select
+                value={tempPeriodsPerDay.toString()}
+                onValueChange={(value) => setTempPeriodsPerDay(parseInt(value))}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[4, 5, 6, 7, 8, 9, 10].map((num) => (
+                    <SelectItem key={num} value={num.toString()}>
+                      {num}교시
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <DialogFooter className="!flex !flex-row w-full gap-2">
+            <Button variant="outline" onClick={() => setIsSettingsOpen(false)} className="flex-1">
+              취소
+            </Button>
+            <Button
+              className="bg-secondary-600 hover:bg-secondary-700 flex-1"
+              onClick={handleSettingsChange}
+            >
+              저장
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

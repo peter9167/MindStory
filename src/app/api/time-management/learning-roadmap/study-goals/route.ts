@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { parseDateString } from '@/utils/dayjs';
 
 export async function GET(request: NextRequest) {
   try {
@@ -30,9 +31,20 @@ export async function GET(request: NextRequest) {
       }
     });
 
+    // 날짜 필드를 YYYY-MM-DD 문자열로 변환
+    const formattedGoal = studyGoal ? {
+      ...studyGoal,
+      sessionStartDate: studyGoal.sessionStartDate
+        ? studyGoal.sessionStartDate.toISOString().split('T')[0]
+        : '',
+      sessionEndDate: studyGoal.sessionEndDate
+        ? studyGoal.sessionEndDate.toISOString().split('T')[0]
+        : '',
+    } : null;
+
     return NextResponse.json({
       success: true,
-      data: studyGoal
+      data: formattedGoal
     });
 
   } catch (error) {
@@ -82,6 +94,19 @@ export async function POST(request: NextRequest) {
       }
     });
 
+    // 날짜 문자열을 Date 객체로 파싱
+    const safeParseDateOrNull = (dateStr: any): Date | null => {
+      if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
+        return null;
+      }
+      try {
+        const parsed = parseDateString(dateStr);
+        return isNaN(parsed.getTime()) ? null : parsed;
+      } catch {
+        return null;
+      }
+    };
+
     let studyGoal;
 
     if (existingGoal) {
@@ -91,8 +116,8 @@ export async function POST(request: NextRequest) {
         data: {
           sessionName: sessionName || '',
           sessionGoal: sessionGoal || '',
-          sessionStartDate: sessionStartDate || '',
-          sessionEndDate: sessionEndDate || '',
+          sessionStartDate: safeParseDateOrNull(sessionStartDate),
+          sessionEndDate: safeParseDateOrNull(sessionEndDate),
           targetRank: targetRank || '',
           totalSubjectScore: totalSubjectScore || '',
           strategicSubjectScore: strategicSubjectScore || ''
@@ -106,8 +131,8 @@ export async function POST(request: NextRequest) {
           sessionId,
           sessionName: sessionName || '',
           sessionGoal: sessionGoal || '',
-          sessionStartDate: sessionStartDate || '',
-          sessionEndDate: sessionEndDate || '',
+          sessionStartDate: safeParseDateOrNull(sessionStartDate),
+          sessionEndDate: safeParseDateOrNull(sessionEndDate),
           targetRank: targetRank || '',
           totalSubjectScore: totalSubjectScore || '',
           strategicSubjectScore: strategicSubjectScore || ''
@@ -115,9 +140,20 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // 날짜 필드를 YYYY-MM-DD 문자열로 변환하여 반환
+    const formattedGoal = {
+      ...studyGoal,
+      sessionStartDate: studyGoal.sessionStartDate
+        ? studyGoal.sessionStartDate.toISOString().split('T')[0]
+        : '',
+      sessionEndDate: studyGoal.sessionEndDate
+        ? studyGoal.sessionEndDate.toISOString().split('T')[0]
+        : '',
+    };
+
     return NextResponse.json({
       success: true,
-      data: studyGoal
+      data: formattedGoal
     });
 
   } catch (error) {

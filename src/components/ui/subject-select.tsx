@@ -21,6 +21,8 @@ interface SubjectSelectProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  enableDebounce?: boolean;  // 기본값: true (CLAUDE.md 표준)
+  debounceMs?: number;       // 기본값: 2000
 }
 
 export function SubjectSelect({
@@ -29,6 +31,8 @@ export function SubjectSelect({
   placeholder = '과목을 선택하세요',
   disabled = false,
   className = '',
+  enableDebounce = true,  // CLAUDE.md 표준: 기본적으로 debounce 사용
+  debounceMs = 2000,      // CLAUDE.md 표준: 2초
 }: SubjectSelectProps) {
   const [mode, setMode] = React.useState<'select' | 'input'>('select');
   const [localValue, setLocalValue] = React.useState(value);
@@ -75,15 +79,21 @@ export function SubjectSelect({
     const newValue = e.target.value;
     setLocalValue(newValue);
 
+    if (!enableDebounce) {
+      // debounce 비활성화 시 즉시 부모에 전달
+      onChange(newValue);
+      return;
+    }
+
     // 기존 타이머 취소
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
     }
 
-    // 2초 후 부모에 전달
+    // debounceMs 후 부모에 전달 (기본: 2초)
     debounceTimerRef.current = setTimeout(() => {
       onChange(newValue);
-    }, 2000);
+    }, debounceMs);
   };
 
   // cleanup
@@ -102,14 +112,14 @@ export function SubjectSelect({
         onChange={handleInputChange}
         placeholder={placeholder.replace('선택하세요', '입력하세요')}
         disabled={disabled}
-        className={cn('text-center text-sm text-gray-800 placeholder:text-gray-500 placeholder:text-sm focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0', className)}
+        className={cn('text-gray-800 placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0', className)}
       />
     );
   }
 
   return (
     <Select value={value} onValueChange={handleSelectChange} disabled={disabled}>
-      <SelectTrigger className={cn('justify-center text-center text-sm text-gray-800 data-[placeholder]:text-sm data-[placeholder]:text-gray-500 !px-2 !gap-1', className)}>
+      <SelectTrigger className={cn('text-gray-800 data-[placeholder]:text-gray-500 !px-2 !gap-1', className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent className="max-h-[300px] w-[150px]" align="center">

@@ -22,21 +22,21 @@ import {
 } from '@/components/ui/table';
 import { TimePicker } from '@/components/ui/time-picker';
 import type { StudySubject } from '@/types/time-management';
-import { ArrowUp, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 
 /**
  * 컬럼 너비 상수 (한 곳에서 관리)
  */
 const COLUMN_WIDTHS = {
-  subject: 'w-[90px]',
-  textbookName: 'w-[135px]',
-  publisher: 'w-[135px]',
-  purpose: 'w-auto', // 남은 공간을 차지
-  priority: 'w-[90px]',
-  weeklyHours: 'w-[115px]',
-  rolePerformance: 'w-[120px]',
-  learningPeriod: 'w-[120px]',
-  actions: 'w-[55px]',
+  subject: 'w-[7.2%]',          // 90/1250
+  textbookName: 'w-[10.8%]',    // 135/1250
+  publisher: 'w-[10.8%]',       // 135/1250
+  purpose: 'w-[31.2%]',         // 390/1250
+  priority: 'w-[7.2%]',         // 90/1250
+  weeklyHours: 'w-[9.2%]',      // 115/1250
+  rolePerformance: 'w-[9.6%]',  // 120/1250
+  learningPeriod: 'w-[9.6%]',   // 120/1250
+  actions: 'w-[4.4%]',          // 55/1250
 };
 
 /**
@@ -85,37 +85,37 @@ export default function StudyStatusTable({
     <div className="space-y-4">
 
       {/* 데스크톱 테이블 뷰 */}
-      <div className="hidden lg:block">
-        <div className="border border-gray-300 rounded-md overflow-hidden">
+      <div className="hidden min-[1100px]:block">
+        <div className="border border-gray-300 rounded-md overflow-hidden max-w-[1325px] w-full mx-auto">
           <Table className="border-collapse w-full table-fixed">
             <TableHeader>
               <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
-                <TableHead className={`text-center ${COLUMN_WIDTHS.subject} px-2 py-3.5 text-white border-r border-gray-300 rounded-tl-md`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.subject} px-2 py-3.5 text-white border-r border-gray-300 rounded-tl-md text-[11px] min-[1325px]:text-sm`}>
                   과목 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.textbookName} px-2 py-3.5 text-white border-r border-gray-300`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.textbookName} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm`}>
                   교재명 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.publisher} px-2 py-3.5 text-white border-r border-gray-300`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.publisher} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm`}>
                   출판사
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.purpose} px-2 py-3.5 text-white border-r border-gray-300`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.purpose} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm`}>
                   목적 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.priority} px-2 py-3.5 text-white border-r border-gray-300`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.priority} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm`}>
                   우선순위 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.weeklyHours} px-2 py-3.5 text-white border-r border-gray-300`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.weeklyHours} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm`}>
                   주간 평균시간 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.rolePerformance} px-2 py-3.5 text-white border-r border-gray-300`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.rolePerformance} px-2 py-3.5 text-white border-r border-gray-300 text-[11px] min-[1325px]:text-sm`}>
                   역할 수행 <span className="text-yellow-400">*</span>
                 </TableHead>
-                <TableHead className={`text-center ${COLUMN_WIDTHS.learningPeriod} px-2 py-3.5 text-white ${isEditMode ? 'border-r border-gray-300' : ''}`}>
+                <TableHead className={`text-center ${COLUMN_WIDTHS.learningPeriod} px-2 py-3.5 text-white ${isEditMode ? 'border-r border-gray-300' : ''} text-[11px] min-[1325px]:text-sm`}>
                   학습기간 <span className="text-yellow-400">*</span>
                 </TableHead>
                 {isEditMode && (
-                  <TableHead className={`text-center ${COLUMN_WIDTHS.actions} px-2 py-3.5 text-white rounded-tr-md`}>
+                  <TableHead className={`text-center ${COLUMN_WIDTHS.actions} px-2 py-3.5 text-white rounded-tr-md text-[11px] min-[1325px]:text-sm`}>
                     작업
                   </TableHead>
                 )}
@@ -131,12 +131,12 @@ export default function StudyStatusTable({
                         <SubjectSelect
                           value={item.subject}
                           onChange={(value) => handleEditChange(item.id, 'subject', value)}
-                          className="!w-full"
+                          className="!w-full text-[11px] min-[1325px]:text-sm placeholder:text-[11px] min-[1325px]:placeholder:text-sm"
                           placeholder="과목"
                         />
                       ) : (
-                        <div className="text-sm text-gray-800 font-medium py-4">
-                          {item.subject}
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 font-medium py-4">
+                          {item.subject || '-'}
                         </div>
                       )}
                     </TableCell>
@@ -147,12 +147,12 @@ export default function StudyStatusTable({
                         <DebouncedInput
                           value={item.textbookName}
                           onChange={(value) => handleEditChange(item.id, 'textbookName', value)}
-                          className="w-full"
+                          className="w-full text-[11px] min-[1325px]:text-sm placeholder:text-[11px] min-[1325px]:placeholder:text-sm"
                           placeholder="교재명"
                         />
                       ) : (
-                        <div className="text-sm text-gray-800 py-4">
-                          {item.textbookName}
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4">
+                          {item.textbookName || '-'}
                         </div>
                       )}
                     </TableCell>
@@ -163,11 +163,11 @@ export default function StudyStatusTable({
                         <DebouncedInput
                           value={item.publisher || ''}
                           onChange={(value) => handleEditChange(item.id, 'publisher', value)}
-                          className="w-full"
+                          className="w-full text-[11px] min-[1325px]:text-sm placeholder:text-[11px] min-[1325px]:placeholder:text-sm"
                           placeholder="출판사"
                         />
                       ) : (
-                        <div className="text-sm text-gray-800 py-4">
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4">
                           {item.publisher || '-'}
                         </div>
                       )}
@@ -179,12 +179,12 @@ export default function StudyStatusTable({
                         <DebouncedInput
                           value={item.purpose}
                           onChange={(value) => handleEditChange(item.id, 'purpose', value)}
-                          className="w-full"
+                          className="w-full text-[11px] min-[1325px]:text-sm placeholder:text-[11px] min-[1325px]:placeholder:text-sm"
                           placeholder="학습 목적"
                         />
                       ) : (
-                        <div className="text-sm text-gray-800 whitespace-pre-wrap text-center py-4">
-                          {item.purpose}
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 whitespace-pre-wrap text-center py-4">
+                          {item.purpose || '-'}
                         </div>
                       )}
                     </TableCell>
@@ -196,7 +196,7 @@ export default function StudyStatusTable({
                           value={item.priority || undefined}
                           onValueChange={(value) => handleEditChange(item.id, 'priority', value as '높음' | '보통' | '낮음')}
                         >
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger className="w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm !px-2 !gap-1">
                             <SelectValue placeholder="순위" />
                           </SelectTrigger>
                           <SelectContent>
@@ -206,7 +206,7 @@ export default function StudyStatusTable({
                           </SelectContent>
                         </Select>
                       ) : (
-                        <div className="text-sm text-gray-800 py-4">
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4">
                           {item.priority || '-'}
                         </div>
                       )}
@@ -222,9 +222,10 @@ export default function StudyStatusTable({
                           placeholder="시간"
                           size="md"
                           width="w-full"
+                          className="text-[11px] min-[1325px]:text-sm"
                         />
                       ) : (
-                        <div className="text-sm text-gray-800 py-4">
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4">
                           {item.weeklyHours
                             ? `${Math.floor(item.weeklyHours / 60)}시간 ${item.weeklyHours % 60}분`
                             : '-'}
@@ -238,11 +239,11 @@ export default function StudyStatusTable({
                         <RolePerformanceSelect
                           value={item.rolePerformance || ''}
                           onChange={(value) => handleEditChange(item.id, 'rolePerformance', value)}
-                          className="w-full"
+                          className="w-full text-[11px] min-[1325px]:text-sm placeholder:text-[11px] min-[1325px]:placeholder:text-sm"
                           placeholder="역할 수행"
                         />
                       ) : (
-                        <div className="text-sm text-gray-800 py-4 truncate" title={item.rolePerformance || '-'}>
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4 truncate" title={item.rolePerformance || '-'}>
                           {item.rolePerformance || '-'}
                         </div>
                       )}
@@ -255,7 +256,7 @@ export default function StudyStatusTable({
                           value={item.learningPeriod || undefined}
                           onValueChange={(value) => handleEditChange(item.id, 'learningPeriod', value as '1주' | '2주' | '3주' | '1개월' | '2개월' | '3개월이상' | '6개월이상')}
                         >
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger className="w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm !px-2 !gap-1">
                             <SelectValue placeholder="학습기간" />
                           </SelectTrigger>
                           <SelectContent>
@@ -264,31 +265,17 @@ export default function StudyStatusTable({
                             <SelectItem value="3주">3주</SelectItem>
                             <SelectItem value="1개월">1개월</SelectItem>
                             <SelectItem value="2개월">2개월</SelectItem>
-                            <SelectItem value="3개월이상">
-                              <span className="flex items-center justify-center gap-1 w-full">
-                                3개월 <ArrowUp className="h-3 w-3" />
-                              </span>
-                            </SelectItem>
-                            <SelectItem value="6개월이상">
-                              <span className="flex items-center justify-center gap-1 w-full">
-                                6개월 이상
-                              </span>
-                            </SelectItem>
+                            <SelectItem value="3개월이상">3개월 이상</SelectItem>
+                            <SelectItem value="6개월이상">6개월 이상</SelectItem>
                           </SelectContent>
                         </Select>
                       ) : (
-                        <div className="text-sm text-gray-800 py-4">
-                          {item.learningPeriod === '3개월이상' ? (
-                            <span className="flex items-center justify-center gap-1">
-                              3개월 <ArrowUp className="h-3 w-3" />
-                            </span>
-                          ) : item.learningPeriod === '6개월이상' ? (
-                            <span className="flex items-center justify-center gap-1">
-                              6개월 이상
-                            </span>
-                          ) : (
-                            item.learningPeriod || '-'
-                          )}
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4">
+                          {item.learningPeriod === '3개월이상'
+                            ? '3개월 이상'
+                            : item.learningPeriod === '6개월이상'
+                            ? '6개월 이상'
+                            : item.learningPeriod || '-'}
                         </div>
                       )}
                     </TableCell>
@@ -300,10 +287,10 @@ export default function StudyStatusTable({
                           {/* 삭제 버튼 */}
                           <Button
                             onClick={() => handleDelete(item.id)}
-                            className="bg-secondary-600 hover:bg-secondary-700"
+                            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
                             size="sm"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
                           </Button>
                         </div>
                       </TableCell>
@@ -319,7 +306,7 @@ export default function StudyStatusTable({
             <div className="text-center py-8 text-gray-500">
               <p>등록된 학습 현황이 없습니다.</p>
               {isEditMode && (
-                <p className="text-sm mt-2">우상단의 &apos;과목 추가&apos; 버튼을 클릭하여 새로운 과목을 추가해보세요.</p>
+                <p className="text-[11px] min-[1325px]:text-sm mt-2">우상단의 &apos;과목 추가&apos; 버튼을 클릭하여 새로운 과목을 추가해보세요.</p>
               )}
             </div>
           )}
@@ -327,7 +314,7 @@ export default function StudyStatusTable({
       </div>
 
       {/* 모바일 카드 뷰 */}
-      <div className="block lg:hidden space-y-3 sm:space-y-4">
+      <div className="block min-[1100px]:hidden space-y-3 sm:space-y-4">
         {data.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
             <p>등록된 학습 현황이 없습니다.</p>
@@ -341,26 +328,26 @@ export default function StudyStatusTable({
               <div key={item.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm">
                 {/* 과목 */}
                 <div>
-                  <Label className="text-xs text-gray-800 mb-1">
+                  <Label className="text-sm text-gray-800 mb-1">
                     과목 <span className="text-yellow-400">*</span>
                   </Label>
                   {isEditMode ? (
                     <SubjectSelect
                       value={item.subject}
                       onChange={(value) => handleEditChange(item.id, 'subject', value)}
-                      className="w-14"
+                      className="w-full text-sm text-left justify-start"
                       placeholder="과목"
                     />
                   ) : (
                     <div className="text-sm text-gray-800 font-medium">
-                      {item.subject}
+                      {item.subject || '-'}
                     </div>
                   )}
                 </div>
 
                 {/* 교재명 */}
                 <div>
-                  <Label className="text-xs text-gray-800 mb-1">
+                  <Label className="text-sm text-gray-800 mb-1">
                     교재명 <span className="text-yellow-400">*</span>
                   </Label>
                   {isEditMode ? (
@@ -368,17 +355,18 @@ export default function StudyStatusTable({
                       value={item.textbookName}
                       onChange={(value) => handleEditChange(item.id, 'textbookName', value)}
                       placeholder="교재명"
+                      className="text-sm text-left"
                     />
                   ) : (
                     <div className="text-sm text-gray-800">
-                      {item.textbookName}
+                      {item.textbookName || '-'}
                     </div>
                   )}
                 </div>
 
                 {/* 출판사 */}
                 <div>
-                  <Label className="text-xs text-gray-800 mb-1">
+                  <Label className="text-sm text-gray-800 mb-1">
                     출판사
                   </Label>
                   {isEditMode ? (
@@ -386,6 +374,7 @@ export default function StudyStatusTable({
                       value={item.publisher || ''}
                       onChange={(value) => handleEditChange(item.id, 'publisher', value)}
                       placeholder="출판사"
+                      className="text-sm text-left"
                     />
                   ) : (
                     <div className="text-sm text-gray-800">
@@ -396,7 +385,7 @@ export default function StudyStatusTable({
 
                 {/* 목적 */}
                 <div>
-                  <Label className="text-xs text-gray-800 mb-1">
+                  <Label className="text-sm text-gray-800 mb-1">
                     목적 <span className="text-yellow-400">*</span>
                   </Label>
                   {isEditMode ? (
@@ -404,23 +393,24 @@ export default function StudyStatusTable({
                       value={item.purpose}
                       onChange={(value) => handleEditChange(item.id, 'purpose', value)}
                       placeholder="학습 목적"
+                      className="text-sm text-left"
                     />
                   ) : (
-                    <div className="text-sm text-gray-800 whitespace-pre-wrap text-center">
-                      {item.purpose}
+                    <div className="text-sm text-gray-800 whitespace-pre-wrap">
+                      {item.purpose || '-'}
                     </div>
                   )}
                 </div>
 
                 {/* 우선순위 */}
                 <div>
-                  <Label className="text-xs text-gray-800 mb-1">우선순위 <span className="text-yellow-400">*</span></Label>
+                  <Label className="text-sm text-gray-800 mb-1">우선순위 <span className="text-yellow-400">*</span></Label>
                   {isEditMode ? (
                     <Select
                       value={item.priority || undefined}
                       onValueChange={(value) => handleEditChange(item.id, 'priority', value as '높음' | '보통' | '낮음')}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full text-sm text-left justify-start">
                         <SelectValue placeholder="순위" />
                       </SelectTrigger>
                       <SelectContent>
@@ -438,7 +428,7 @@ export default function StudyStatusTable({
 
                 {/* 주간 평균시간 */}
                 <div>
-                  <Label className="text-xs text-gray-800 mb-1">주간 평균시간 <span className="text-yellow-400">*</span></Label>
+                  <Label className="text-sm text-gray-800 mb-1">주간 평균시간 <span className="text-yellow-400">*</span></Label>
                   {isEditMode ? (
                     <TimePicker
                       value={item.weeklyHours}
@@ -447,7 +437,7 @@ export default function StudyStatusTable({
                       placeholder="시간"
                       size="md"
                       width="w-full"
-                      className="w-full"
+                      className="w-full text-sm text-left justify-start"
                     />
                   ) : (
                     <div className="text-sm text-gray-800">
@@ -460,12 +450,13 @@ export default function StudyStatusTable({
 
                 {/* 역할 수행 */}
                 <div>
-                  <Label className="text-xs text-gray-800 mb-1">역할 수행 <span className="text-yellow-400">*</span></Label>
+                  <Label className="text-sm text-gray-800 mb-1">역할 수행 <span className="text-yellow-400">*</span></Label>
                   {isEditMode ? (
                     <RolePerformanceSelect
                       value={item.rolePerformance || ''}
                       onChange={(value) => handleEditChange(item.id, 'rolePerformance', value)}
                       placeholder="역할 수행"
+                      className="text-sm text-left justify-start"
                     />
                   ) : (
                     <div className="text-sm text-gray-800 truncate" title={item.rolePerformance || '-'}>
@@ -476,7 +467,7 @@ export default function StudyStatusTable({
 
                 {/* 학습기간 */}
                 <div>
-                  <Label className="text-xs text-gray-800 mb-1">
+                  <Label className="text-sm text-gray-800 mb-1">
                     학습기간 <span className="text-yellow-400">*</span>
                   </Label>
                   {isEditMode ? (
@@ -484,7 +475,7 @@ export default function StudyStatusTable({
                       value={item.learningPeriod || undefined}
                       onValueChange={(value) => handleEditChange(item.id, 'learningPeriod', value as '1주' | '2주' | '3주' | '1개월' | '2개월' | '3개월이상' | '6개월이상')}
                     >
-                      <SelectTrigger className="w-[115px]">
+                      <SelectTrigger className="w-full text-sm text-left justify-start">
                         <SelectValue placeholder="학습기간" />
                       </SelectTrigger>
                       <SelectContent>
@@ -493,38 +484,24 @@ export default function StudyStatusTable({
                         <SelectItem value="3주">3주</SelectItem>
                         <SelectItem value="1개월">1개월</SelectItem>
                         <SelectItem value="2개월">2개월</SelectItem>
-                        <SelectItem value="3개월이상">
-                          <span className="flex items-center justify-center gap-1 w-full">
-                            3개월 <ArrowUp className="h-3 w-3" />
-                          </span>
-                        </SelectItem>
-                        <SelectItem value="6개월이상">
-                          <span className="flex items-center justify-center gap-1 w-full">
-                            6개월 이상
-                          </span>
-                        </SelectItem>
+                        <SelectItem value="3개월이상">3개월 이상</SelectItem>
+                        <SelectItem value="6개월이상">6개월 이상</SelectItem>
                       </SelectContent>
                     </Select>
                   ) : (
                     <div className="text-sm text-gray-800">
-                      {item.learningPeriod === '3개월이상' ? (
-                        <span className="flex items-center gap-1">
-                          3개월 <ArrowUp className="h-3 w-3" />
-                        </span>
-                      ) : item.learningPeriod === '6개월이상' ? (
-                        <span className="flex items-center gap-1">
-                          6개월 이상
-                        </span>
-                      ) : (
-                        item.learningPeriod || '-'
-                      )}
+                      {item.learningPeriod === '3개월이상'
+                        ? '3개월 이상'
+                        : item.learningPeriod === '6개월이상'
+                        ? '6개월 이상'
+                        : item.learningPeriod || '-'}
                     </div>
                   )}
                 </div>
 
                 {/* 삭제 버튼 (편집 모드에서만 표시) */}
                 {isEditMode && (
-                  <div className="pt-1.5 sm:pt-2 border-t border-border">
+                  <div className="pt-1.5 sm:pt-2">
                     <Button
                       onClick={() => handleDelete(item.id)}
                       className="bg-secondary-600 hover:bg-secondary-700 w-full"

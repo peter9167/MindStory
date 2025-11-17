@@ -91,14 +91,14 @@ export function RolePerformanceSelect({
         onChange={handleInputChange}
         placeholder={placeholder}
         disabled={disabled}
-        className={`text-center text-sm text-gray-800 placeholder:text-gray-500 placeholder:text-sm focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 ${className}`}
+        className={`text-gray-800 placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 ${className}`}
       />
     );
   }
 
   return (
     <Select value={value} onValueChange={handleSelectChange} disabled={disabled}>
-      <SelectTrigger className={cn('justify-center text-center text-sm text-gray-800 data-[placeholder]:text-sm data-[placeholder]:text-gray-500', className)}>
+      <SelectTrigger className={cn('w-full text-gray-800 data-[placeholder]:text-gray-500 !px-2 !gap-1', className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

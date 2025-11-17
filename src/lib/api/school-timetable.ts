@@ -1,11 +1,42 @@
 import { v4 as uuidv4 } from 'uuid';
-import type { SchoolTimetable } from '@/types/time-management/school-timetable.types';
+import type { SchoolTimetable, TimetableCell } from '@/types/time-management/school-timetable.types';
 import { createDefaultSchoolTimetable } from '@/types/time-management/school-timetable.types';
+import { timetableToArray, arrayToTimetable } from '@/lib/adapters/school-timetable';
 
 /**
  * 학교 시간표 API 클라이언트
  */
 export const schoolTimetableApi = {
+  /**
+   * 세션의 학교 시간표 가져오기 (useAutoSave용)
+   * SchoolTimetable을 TimetableCell[] 배열로 변환하여 반환
+   */
+  getAll: async (sessionId: string): Promise<TimetableCell[]> => {
+    const timetable = await schoolTimetableApi.get(sessionId);
+    return timetableToArray(timetable);
+  },
+
+  /**
+   * 학교 시간표 저장 (useAutoSave용)
+   * TimetableCell[] 배열을 받아 SchoolTimetable로 변환 후 저장
+   *
+   * @param sessionId - 세션 ID
+   * @param cells - 시간표 셀 배열
+   * @param periodsPerDay - 하루 교시 수
+   * @param userId - 사용자 ID
+   * @param existingTimetableId - 기존 시간표 ID (옵션)
+   */
+  saveAll: async (
+    sessionId: string,
+    cells: TimetableCell[],
+    periodsPerDay: number,
+    userId: string,
+    existingTimetableId?: string
+  ): Promise<void> => {
+    const timetable = arrayToTimetable(cells, periodsPerDay, userId, sessionId, existingTimetableId);
+    await schoolTimetableApi.save(sessionId, timetable);
+  },
+
   /**
    * 세션의 학교 시간표 가져오기
    * 없으면 null 반환
@@ -94,12 +125,8 @@ export const createDefaultSchoolTimetableItem = (
   sessionId: string,
   periodsPerDay: number = 7
 ): SchoolTimetable => {
-  const defaultData = createDefaultSchoolTimetable(userId, sessionId, periodsPerDay);
-
-  return {
-    id: uuidv4(), // 클라이언트에서 실제 UUID 생성
-    ...defaultData,
-  };
+  // createDefaultSchoolTimetable이 이미 id를 생성하므로 그대로 반환
+  return createDefaultSchoolTimetable(userId, sessionId, periodsPerDay);
 };
 
 // Zod 검증 함수 re-export

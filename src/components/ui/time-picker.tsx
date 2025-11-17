@@ -22,6 +22,22 @@ export interface TimePickerProps {
   width: string;              // 너비 (예: 'w-full', 'w-[200px]')
 }
 
+// 모바일 감지 hook
+function useIsMobile() {
+  const [isMobile, setIsMobile] = React.useState(false);
+
+  React.useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 1100px)');
+    setIsMobile(mediaQuery.matches);
+
+    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mediaQuery.addEventListener('change', handler);
+    return () => mediaQuery.removeEventListener('change', handler);
+  }, []);
+
+  return isMobile;
+}
+
 // Size별 스타일 매핑
 const SIZE_STYLES = {
   sm: {
@@ -61,6 +77,7 @@ export function TimePicker({
   const actualWidth = width || 'w-full';
   const styles = SIZE_STYLES[actualSize];
 
+  const isMobile = useIsMobile();
   const [open, setOpen] = React.useState(false);
 
   const hours = value !== null && value !== undefined ? Math.floor(value / 60) : null;
@@ -93,41 +110,42 @@ export function TimePicker({
         <Button
           variant="outline"
           className={cn(
-            'justify-center text-center font-normal',
-            styles.buttonText,
-            styles.buttonHeight,
+            'justify-start font-normal',
+            isMobile ? 'text-sm h-9' : cn('justify-center text-center', styles.buttonText, styles.buttonHeight),
             actualWidth,
             'border-gray-700',
             'focus-visible:ring-0',
-            !value && cn('text-gray-500', styles.placeholderText),
+            !value && cn('text-gray-500', isMobile ? 'text-sm' : styles.placeholderText),
             className
           )}
         >
-          <Clock className={styles.icon} />
+          <Clock className={isMobile ? 'h-4 w-4 mr-2' : styles.icon} />
           {displayValue}
         </Button>
       </PopoverTrigger>
       <PopoverContent
         className="p-0 overflow-hidden"
-        align="center"
+        align="start"
+        side="bottom"
         style={{ width: 'var(--radix-popover-trigger-width)' }}
       >
-        <div className="flex w-full max-h-[320px]">
+        <div className={cn('flex w-full', isMobile ? 'max-h-[360px]' : 'max-h-[320px]')}>
           {/* 시간 선택 */}
           <div className="flex flex-col w-1/2 border-r">
-            <div className={cn('px-2 py-1 font-semibold border-b text-center bg-gray-50', styles.modalText)}>시</div>
+            <div className={cn('px-2 py-1 font-semibold border-b text-center bg-gray-50', isMobile ? 'text-sm' : styles.modalText)}>시</div>
             <div
-              className="overflow-y-auto max-h-[280px] hide-scrollbar"
+              className={cn('overflow-y-auto hide-scrollbar', isMobile ? 'max-h-[320px]' : 'max-h-[280px]')}
               onWheel={(e) => e.stopPropagation()}
             >
               <div className="p-1">
                 {hourOptions.map((hour) => (
                   <button
                     key={hour}
+                    type="button"
                     onClick={() => handleHourSelect(hour)}
                     className={cn(
-                      'w-full px-2 py-1 rounded-sm text-center transition-colors duration-150',
-                      styles.modalText,
+                      'w-full rounded-sm text-center transition-colors duration-150',
+                      isMobile ? 'px-3 py-3 text-base' : cn('px-2 py-1', styles.modalText),
                       'hover:bg-primary-100',
                       hours === hour && 'bg-primary text-primary-foreground hover:bg-primary'
                     )}
@@ -141,19 +159,20 @@ export function TimePicker({
 
           {/* 분 선택 */}
           <div className="flex flex-col w-1/2">
-            <div className={cn('px-2 py-1 font-semibold border-b text-center bg-gray-50', styles.modalText)}>분</div>
+            <div className={cn('px-2 py-1 font-semibold border-b text-center bg-gray-50', isMobile ? 'text-sm' : styles.modalText)}>분</div>
             <div
-              className="overflow-y-auto max-h-[280px] hide-scrollbar"
+              className={cn('overflow-y-auto hide-scrollbar', isMobile ? 'max-h-[320px]' : 'max-h-[280px]')}
               onWheel={(e) => e.stopPropagation()}
             >
               <div className="p-1">
                 {minuteOptions.map((minute) => (
                   <button
                     key={minute}
+                    type="button"
                     onClick={() => handleMinuteSelect(minute)}
                     className={cn(
-                      'w-full px-2 py-1 rounded-sm text-center transition-colors duration-150',
-                      styles.modalText,
+                      'w-full rounded-sm text-center transition-colors duration-150',
+                      isMobile ? 'px-3 py-3 text-base' : cn('px-2 py-1', styles.modalText),
                       'hover:bg-primary-100',
                       minutes === minute && 'bg-primary text-primary-foreground hover:bg-primary'
                     )}

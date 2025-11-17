@@ -22,7 +22,7 @@ import {
 } from '@/lib/api/study-subjects';
 import { timeManagementSessionsApi, TimeManagementSessionData } from '@/lib/api/sessions';
 import { Download, Loader2, Plus } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import StudyStatusTable from '../StudyStatusTable';
 import { SchoolTimetableSection } from './SchoolTimetableSection';
@@ -58,6 +58,14 @@ export default function StudyStatusSection({
 
   // 학교 시간표 저장 상태
   const [isSchoolTimetableSaving, setIsSchoolTimetableSaving] = useState(false);
+
+  // 학교 시간표 헤더 버튼
+  const [schoolTimetableHeaderButtons, setSchoolTimetableHeaderButtons] = useState<React.ReactNode>(null);
+
+  // useCallback으로 감싸서 참조 안정화
+  const handleRenderHeaderButtons = useCallback((buttons: React.ReactNode) => {
+    setSchoolTimetableHeaderButtons(buttons);
+  }, []);
 
   // AI 가이드 초기 펼침 상태 계산
   const hasData = studyHandler.data.length > 0;
@@ -145,13 +153,21 @@ export default function StudyStatusSection({
       />
 
       {/* 학교 시간표 섹션 */}
-      <Card>
+      <Card className="gap-1">
         <CardHeader>
-          <div className="flex items-center gap-3">
-            <CardTitle className="text-lg sm:text-xl font-semibold text-gray-800">
-              학교 시간표
-            </CardTitle>
-            <AutoSaveIndicator isSaving={isSchoolTimetableSaving} />
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <CardTitle className="text-lg sm:text-xl font-semibold text-gray-800 m-0">
+                학교 시간표
+              </CardTitle>
+              <AutoSaveIndicator isSaving={isSchoolTimetableSaving} />
+            </div>
+
+            {schoolTimetableHeaderButtons && (
+              <div className="flex items-center gap-2">
+                {schoolTimetableHeaderButtons}
+              </div>
+            )}
           </div>
         </CardHeader>
         <CardContent>
@@ -159,16 +175,17 @@ export default function StudyStatusSection({
             sessionId={sessionId}
             isEditMode={isEditMode}
             onSavingChange={setIsSchoolTimetableSaving}
+            renderHeaderButtons={handleRenderHeaderButtons}
           />
         </CardContent>
       </Card>
 
       {/* 과목별 학습 현황 */}
-      <Card>
+      <Card className="gap-1">
         <CardHeader>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-3">
-              <CardTitle className="text-lg sm:text-xl font-semibold text-gray-800">
+              <CardTitle className="text-lg sm:text-xl font-semibold text-gray-800 m-0">
                 과목별 학습 현황
               </CardTitle>
               <AutoSaveIndicator isSaving={studyHandler.isSaving} />
@@ -180,7 +197,7 @@ export default function StudyStatusSection({
                   <Button
                     variant="outline"
                     onClick={() => setIsImportDialogOpen(true)}
-                    className="flex items-center gap-1.5"
+                    className="flex items-center gap-1.5 flex-1 bg-white hover:bg-gray-50"
                     size="sm"
                   >
                     <Download className="h-4 w-4" />
@@ -189,7 +206,7 @@ export default function StudyStatusSection({
 
                   <Button
                     onClick={() => studyHandler.addItem()}
-                    className="flex items-center gap-1.5 flex-1 sm:flex-initial"
+                    className="flex items-center gap-1.5 flex-1"
                     size="sm"
                   >
                     <Plus className="h-4 w-4" />

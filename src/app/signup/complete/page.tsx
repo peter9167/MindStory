@@ -312,7 +312,7 @@ export default function SignupCompletePage() {
               <Button
                 type="submit"
                 size="lg"
-                className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                className="w-full h-12 primary-700 hover:primary-600 text-white font-medium"
                 disabled={isLoading}
               >
                 {isLoading ? (

@@ -75,8 +75,30 @@ export default function TimeManagementDashboard() {
 
   // 새 세션 생성
   const handleCreateSession = async () => {
+    // 필수 필드 검증
     if (!newSessionName.trim()) {
       toast.error('세션명을 입력해주세요.');
+      return;
+    }
+
+    if (!newSessionDescription.trim()) {
+      toast.error('목표를 입력해주세요.');
+      return;
+    }
+
+    if (!newStartDate) {
+      toast.error('시작일을 선택해주세요.');
+      return;
+    }
+
+    if (!newEndDate) {
+      toast.error('종료일을 선택해주세요.');
+      return;
+    }
+
+    // 활성화할 섹션 최소 1개 이상 체크
+    if (enabledSections.length === 0) {
+      toast.error('활성화할 섹션을 최소 1개 이상 선택해주세요.');
       return;
     }
 
@@ -89,9 +111,9 @@ export default function TimeManagementDashboard() {
 
       const newSession = await timeManagementSessionsApi.create({
         sessionName: newSessionName.trim(),
-        description: newSessionDescription.trim() || undefined,
-        startDate: newStartDate || undefined,
-        endDate: newEndDate || undefined,
+        description: newSessionDescription.trim(),
+        startDate: newStartDate,
+        endDate: newEndDate,
         disabledSections: disabledSections.length > 0 ? disabledSections : undefined,
       });
 
@@ -435,20 +457,19 @@ export default function TimeManagementDashboard() {
             </div>
             <div className="grid grid-cols-4 items-start gap-4">
               <Label htmlFor="description" className="text-right mt-2">
-                목표
+                목표 *
               </Label>
-              <Textarea
+              <Input
                 id="description"
                 value={newSessionDescription}
                 onChange={(e) => setNewSessionDescription(e.target.value)}
                 className="col-span-3"
-                placeholder="세션에 대한 간단한 목표를 입력하세요 (선택사항)"
-                rows={3}
+                placeholder="세션에 대한 간단한 목표를 입력하세요."
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label className="text-right">
-                해당 기간
+                해당 기간 *
               </Label>
               <div className="col-span-3 flex gap-2">
                 <DatePicker
@@ -469,11 +490,11 @@ export default function TimeManagementDashboard() {
             </div>
             <div className="grid grid-cols-4 items-start gap-4">
               <Label className="text-right mt-2">
-                활성화할 섹션
+                활성화할 섹션 *
               </Label>
               <div className="col-span-3 space-y-2">
                 <p className="text-sm text-gray-500 mb-2">
-                  진행할 섹션을 선택하세요 (기본: 모두 선택)
+                  진행할 섹션을 최소 1개 이상 선택하세요 (기본: 모두 선택)
                 </p>
                 {SECTION_LIST.map((section) => (
                   <div key={section.id} className="flex items-center space-x-2">
@@ -510,7 +531,15 @@ export default function TimeManagementDashboard() {
             <Button
               type="submit"
               onClick={handleCreateSession}
-              disabled={isCreating || !newSessionName.trim()}
+              disabled={
+                isCreating ||
+                !newSessionName.trim() ||
+                !newSessionDescription.trim() ||
+                !newStartDate ||
+                !newEndDate ||
+                enabledSections.length === 0
+              }
+              className="bg-secondary-600 hover:bg-secondary-700"
             >
               {isCreating ? '생성 중...' : '세션 생성'}
             </Button>
@@ -545,13 +574,12 @@ export default function TimeManagementDashboard() {
               <Label htmlFor="editDescription" className="text-right mt-2">
                 목표
               </Label>
-              <Textarea
+              <Input
                 id="editDescription"
                 value={editSessionDescription}
                 onChange={(e) => setEditSessionDescription(e.target.value)}
                 className="col-span-3"
-                placeholder="세션에 대한 간단한 목표를 입력하세요 (선택사항)"
-                rows={3}
+                placeholder="세션에 대한 간단한 목표를 입력하세요."
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">

@@ -104,7 +104,7 @@ model StudySubject {
   rolePerformance String?                @map("role_performance") @db.VarChar(50)
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
-  weeklyHours     Int?                   @map("weekly_hours")
+  weeklyHours     Int?                   @map("weekly_hours") // 주간 평균 학습 시간 (분 단위로 저장)
   learningPeriod  String?                @map("learning_period") @db.VarChar(20)
   publisher       String?                @db.VarChar(100)
   textbookName    String                 @map("textbook_name") @db.VarChar(200)
@@ -382,10 +382,10 @@ model StudyGoal {
   updatedAt             DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
   sessionId             String                @unique @map("session_id") @db.Uuid
   userId                String                @map("user_id") @db.Uuid
-  sessionEndDate        String                @default("") @map("session_end_date") @db.VarChar(20)
+  sessionEndDate        DateTime?             @map("session_end_date") @db.Date
   sessionGoal           String                @default("") @map("session_goal") @db.VarChar(500)
   sessionName           String                @default("") @map("session_name") @db.VarChar(200)
-  sessionStartDate      String                @default("") @map("session_start_date") @db.VarChar(20)
+  sessionStartDate      DateTime?             @map("session_start_date") @db.Date
   session               TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   user                  User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -576,10 +576,10 @@ model SchoolTimetable {
   userId        String                @map("user_id") @db.Uuid
   sessionId     String                @map("session_id") @db.Uuid
   periodsPerDay Int                   @default(7) @map("periods_per_day") @db.SmallInt
-  schedule      Json
   createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
   isActive      Boolean               @default(true) @map("is_active")
+  cells         TimetableCell[]
   session       TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -588,6 +588,23 @@ model SchoolTimetable {
   @@index([userId, sessionId])
   @@index([isActive])
   @@map("school_timetables")
+}
+
+model TimetableCell {
+  id          String          @id @default(uuid()) @db.Uuid
+  timetableId String          @map("timetable_id") @db.Uuid
+  userId      String          @map("user_id") @db.Uuid
+  sessionId   String          @map("session_id") @db.Uuid
+  dayOfWeek   DayOfWeek       @map("day_of_week")
+  period      Int             @db.SmallInt
+  subject     String          @default("") @db.VarChar(100)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  timetable   SchoolTimetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+
+  @@unique([timetableId, dayOfWeek, period])
+  @@index([timetableId])
+  @@map("timetable_cells")
 }
 
 enum UserType {

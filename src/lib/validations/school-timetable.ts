@@ -1,20 +1,24 @@
 import { z } from 'zod';
-import type { SchoolTimetable, TimetableSchedule } from '@/types/time-management/school-timetable.types';
+import type { SchoolTimetable, TimetableCell } from '@/types/time-management/school-timetable.types';
 
 /**
- * 학교 시간표 Zod 검증 스키마
+ * 학교 시간표 Zod 검증 스키마 (Cell-based)
  */
 
-// 요일 스키마
-const dayOfWeekSchema = z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday']);
+// 요일 스키마 (Prisma DayOfWeek enum과 일치)
+const dayOfWeekSchema = z.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY']);
 
-// 시간표 스케줄 스키마 (각 요일별 과목 배열)
-const timetableScheduleSchema = z.object({
-  monday: z.array(z.string()),
-  tuesday: z.array(z.string()),
-  wednesday: z.array(z.string()),
-  thursday: z.array(z.string()),
-  friday: z.array(z.string()),
+// 시간표 셀 스키마
+const timetableCellSchema = z.object({
+  id: z.string().uuid(),
+  timetableId: z.string().uuid(),
+  userId: z.string().uuid(),
+  sessionId: z.string().uuid(),
+  dayOfWeek: dayOfWeekSchema,
+  period: z.number().int().min(1).max(10), // 1교시부터 시작
+  subject: z.string(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
 });
 
 // 학교 시간표 기본 스키마
@@ -23,7 +27,8 @@ export const schoolTimetableSchema = z.object({
   userId: z.string().uuid(),
   sessionId: z.string().uuid(),
   periodsPerDay: z.number().int().min(1).max(10),
-  schedule: timetableScheduleSchema,
+  cells: z.array(timetableCellSchema),
+  isActive: z.boolean().optional(),
   createdAt: z.date().optional(),
   updatedAt: z.date().optional(),
 });
@@ -48,12 +53,14 @@ export interface ValidationResult {
 }
 
 /**
- * 학교 시간표 검증 함수
+ * 학교 시간표 검증 함수 (Cell-based)
  *
  * 학교 시간표는 필수가 아니므로 데이터가 없어도 유효함
  * 데이터가 있는 경우:
  * - periodsPerDay는 1~10 사이
- * - schedule의 각 요일 배열 길이가 periodsPerDay와 일치해야 함
+ * - cells의 period는 1 ~ periodsPerDay 범위 내
+ * - cells의 dayOfWeek는 유효한 요일
+ * - cells에 중복된 (dayOfWeek, period) 조합이 없어야 함
  */
 export function validateSchoolTimetable(
   data: SchoolTimetable | null
@@ -74,32 +81,91 @@ export function validateSchoolTimetable(
     missingItems.push('하루 교시 수는 1~10 사이여야 합니다');
   }
 
-  // schedule 검증
-  if (!data.schedule) {
-    missingItems.push('시간표 데이터가 필요합니다');
-  } else {
-    const days: Array<keyof TimetableSchedule> = [
-      'monday',
-      'tuesday',
-      'wednesday',
-      'thursday',
-      'friday',
-    ];
+  // cells 검증
+  if (!data.cells || !Array.isArray(data.cells)) {
+    // cells가 없어도 유효 (빈 시간표)
+    return {
+      hasData: true,
+      isValid: missingItems.length === 0,
+      missingItems,
+    };
+  }
 
-    days.forEach((day) => {
-      const periods = data.schedule[day];
-      if (!Array.isArray(periods)) {
-        missingItems.push(`${day} 시간표가 올바르지 않습니다`);
-      } else if (periods.length !== data.periodsPerDay) {
-        missingItems.push(
-          `${day} 시간표의 교시 수(${periods.length})가 설정된 교시 수(${data.periodsPerDay})와 다릅니다`
-        );
-      }
-    });
+  // period 범위 검증
+  const invalidPeriods = data.cells.filter(
+    cell => cell.period < 1 || cell.period > data.periodsPerDay
+  );
+
+  if (invalidPeriods.length > 0) {
+    missingItems.push(
+      `일부 셀의 교시 번호가 유효 범위(1~${data.periodsPerDay})를 벗어났습니다`
+    );
+  }
+
+  // 중복 검증 (같은 dayOfWeek + period 조합)
+  const cellKeys = data.cells.map(cell => `${cell.dayOfWeek}-${cell.period}`);
+  const duplicates = cellKeys.filter((key, index) => cellKeys.indexOf(key) !== index);
+
+  if (duplicates.length > 0) {
+    missingItems.push('중복된 시간표 셀이 있습니다');
   }
 
   return {
     hasData: true,
+    isValid: missingItems.length === 0,
+    missingItems,
+  };
+}
+
+/**
+ * 학교 시간표 셀 배열 검증 함수 (useAutoSave용)
+ *
+ * TimetableCell[] 형태의 데이터를 검증합니다.
+ * periodsPerDay는 별도 파라미터로 전달받습니다.
+ */
+export function validateTimetableCells(
+  cells: TimetableCell[],
+  periodsPerDay: number
+): ValidationResult {
+  const missingItems: string[] = [];
+
+  // 데이터가 없어도 유효함 (학교 시간표는 선택사항)
+  const hasData = cells.length > 0;
+
+  if (!hasData) {
+    return {
+      hasData: false,
+      isValid: true,
+      missingItems: [],
+    };
+  }
+
+  // periodsPerDay 검증
+  if (!periodsPerDay || periodsPerDay < 1 || periodsPerDay > 10) {
+    missingItems.push('하루 교시 수는 1~10 사이여야 합니다');
+  }
+
+  // period 범위 검증
+  const invalidPeriods = cells.filter(
+    cell => cell.period < 1 || cell.period > periodsPerDay
+  );
+
+  if (invalidPeriods.length > 0) {
+    missingItems.push(
+      `일부 셀의 교시 번호가 유효 범위(1~${periodsPerDay})를 벗어났습니다`
+    );
+  }
+
+  // 중복 검증 (같은 dayOfWeek + period 조합)
+  const cellKeys = cells.map(cell => `${cell.dayOfWeek}-${cell.period}`);
+  const duplicates = cellKeys.filter((key, index) => cellKeys.indexOf(key) !== index);
+
+  if (duplicates.length > 0) {
+    missingItems.push('중복된 시간표 셀이 있습니다');
+  }
+
+  return {
+    hasData,
     isValid: missingItems.length === 0,
     missingItems,
   };

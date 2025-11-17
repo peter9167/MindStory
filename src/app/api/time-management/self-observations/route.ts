@@ -48,9 +48,27 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    // 날짜 필드를 YYYY-MM-DD 문자열로 변환
+    const formattedObservation = {
+      ...selfObservation,
+      observationDate: selfObservation.observationDate.toISOString().split('T')[0],
+      observationStartDate: selfObservation.observationStartDate
+        ? selfObservation.observationStartDate.toISOString().split('T')[0]
+        : null,
+      observationEndDate: selfObservation.observationEndDate
+        ? selfObservation.observationEndDate.toISOString().split('T')[0]
+        : null,
+      selfObservationRecords: selfObservation.selfObservationRecords?.map(record => ({
+        ...record,
+        activityDate: record.activityDate
+          ? record.activityDate.toISOString().split('T')[0]
+          : null,
+      })),
+    };
+
     return NextResponse.json({
       success: true,
-      data: selfObservation,
+      data: formattedObservation,
     });
 
   } catch (error) {
