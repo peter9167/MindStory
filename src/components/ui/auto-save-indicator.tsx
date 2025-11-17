@@ -35,23 +35,21 @@ export function AutoSaveIndicator({ isSaving }: AutoSaveIndicatorProps) {
     }
   }, [isSaving, wasSaving]);
 
-  // 저장 중도 아니고 저장 완료 표시도 끝난 경우 아무것도 렌더링 안 함
-  if (!isSaving && !showSaved) {
-    return null;
-  }
-
   return (
-    <div className="flex items-center gap-1.5 text-xs text-gray-600">
+    <div className="flex items-center gap-1.5 text-xs text-gray-600 min-w-[80px]">
       {isSaving ? (
         <>
           <Loader2 className="h-3 w-3 animate-spin text-primary-600" />
           <span>저장 중...</span>
         </>
-      ) : (
+      ) : showSaved ? (
         <>
           <CheckCircle2 className="h-3 w-3 text-primary-600" />
           <span className="text-primary-700 font-medium">저장됨</span>
         </>
+      ) : (
+        // 빈 공간 유지 (레이아웃 시프트 방지)
+        <span className="invisible">저장됨</span>
       )}
     </div>
   );

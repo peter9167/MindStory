@@ -705,17 +705,16 @@ export default function SelfObservationSection({
       />
 
       {/* 1. 자기 관찰 기본 설정 카드 */}
-      <Card>
+      <Card className="bg-white gap-1">
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-xl font-semibold text-gray-800">
-              자기 관찰 기본 설정
-            </CardTitle>
-
-            {/* Auto-save 상태 표시 */}
-            {isEditMode && (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0">
+                자기 관찰 기본 설정
+              </CardTitle>
               <AutoSaveIndicator isSaving={settingsHandler.isSaving} />
-            )}
+            </div>
+            <p className="text-sm text-gray-500">관찰 기간을 설정합니다</p>
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -735,7 +734,7 @@ export default function SelfObservationSection({
                   value={currentSettings?.observationStartDate ? new Date(currentSettings.observationStartDate).toISOString().split('T')[0] : ''}
                   onChange={(date) => handleDateChange('observationStartDate', date)}
                   placeholder="시작일을 선택해주세요"
-                  className="w-full"
+                  className="w-full justify-start text-left"
                   {...getHighlightDates(sessionData, fixedScheduleData)}
                 />
               ) : (
@@ -758,7 +757,7 @@ export default function SelfObservationSection({
                   onChange={(date) => handleDateChange('observationEndDate', date)}
                   placeholder="종료일을 선택해주세요"
                   minDate={currentSettings?.observationStartDate ? new Date(currentSettings.observationStartDate).toISOString().split('T')[0] : undefined}
-                  className="w-full"
+                  className="w-full justify-start text-left"
                   {...getHighlightDates(sessionData, fixedScheduleData)}
                 />
               ) : (
@@ -773,14 +772,12 @@ export default function SelfObservationSection({
 
           {/* 안내 메시지 */}
           {isEditMode && currentSettings?.observationStartDate && currentSettings?.observationEndDate && (
-            <div className="bg-secondary-100 border-2 border-secondary-400 rounded-lg p-4 flex items-start gap-3">
-              <div className="text-2xl">📅</div>
+            <div className="bg-secondary-100 border-2 border-secondary-400 rounded-lg p-3 flex items-start gap-2">
+              <div className="text-xl">📅</div>
               <div className="flex-1">
-                <p className="text-base font-bold text-secondary-900">
-                  고정 시간표 연동
-                </p>
-                <p className="text-sm font-medium text-secondary-800 mt-1">
-                  선택한 날짜 범위 ({new Date(currentSettings.observationStartDate).toLocaleDateString('ko-KR')} ~ {new Date(currentSettings.observationEndDate).toLocaleDateString('ko-KR')})의 고정 시간표 데이터를 불러옵니다.
+                <p className="text-sm font-bold text-secondary-900">
+                  선택한 날짜 범위 ({new Date(currentSettings.observationStartDate).toLocaleDateString('ko-KR')} ~ {new Date(currentSettings.observationEndDate).toLocaleDateString('ko-KR')})의
+                  고정 시간표 데이터를 불러옵니다.
                 </p>
               </div>
             </div>
@@ -791,30 +788,33 @@ export default function SelfObservationSection({
       </Card>
 
       {/* 2. 시간대별 자기 관찰 기록 카드 */}
-      <Card>
+      <Card className="bg-white gap-1">
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <BarChart3 className="h-5 w-5 text-gray-600" />
-              <CardTitle className="text-xl font-semibold text-gray-800">
-                시간대별 자기 관찰 기록
-              </CardTitle>
-              {/* Auto-save 상태 표시 */}
-              {isEditMode && (
-                <AutoSaveIndicator isSaving={recordsHandler.isSaving} />
-              )}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <BarChart3 className="h-5 w-5 text-gray-600 flex-shrink-0" />
+                <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0">
+                  시간대별 자기 관찰 기록
+                </CardTitle>
+                {isEditMode && (
+                  <AutoSaveIndicator isSaving={recordsHandler.isSaving} />
+                )}
+              </div>
+              <p className="text-sm text-gray-500">시간대별 활동과 만족도를 기록합니다</p>
             </div>
 
-            {/* 고정 시간표에서 다시 불러오기 버튼 - 오른쪽 맨 끝 */}
+            {/* 고정 시간표에서 다시 불러오기 버튼 */}
             {isEditMode && currentSettings?.observationStartDate && currentSettings?.observationEndDate && (
               <Button
                 onClick={handleReloadFromFixedSchedule}
                 disabled={recordsHandler.isSaving}
                 size="sm"
-                className="gap-2 bg-primary-600 hover:bg-primary-700 text-white"
+                className="flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-center bg-primary-600 hover:bg-primary-700 text-white"
               >
                 <RefreshCw className="h-4 w-4" />
-                <span>고정 시간표에서 다시 불러오기</span>
+                <span className="hidden md:inline">고정 시간표에서 다시 불러오기</span>
+                <span className="md:hidden">시간표 다시 불러오기</span>
               </Button>
             )}
           </div>
