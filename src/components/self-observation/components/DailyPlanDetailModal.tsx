@@ -9,7 +9,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { DebouncedTextarea } from '@/components/ui/debounced-input';
+import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import type { DailyPlan } from '@/types/monthly-plan';
 
 interface DailyPlanDetailModalProps {
@@ -17,6 +18,7 @@ interface DailyPlanDetailModalProps {
   onClose: () => void;
   plan: DailyPlan;
   onUpdate: (field: string, value: string) => void;
+  isSaving?: boolean;
 }
 
 export default function DailyPlanDetailModal({
@@ -24,65 +26,69 @@ export default function DailyPlanDetailModal({
   onClose,
   plan,
   onUpdate,
+  isSaving = false,
 }: DailyPlanDetailModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-sm max-h-[90vh] flex flex-col p-2 sm:p-3">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">
-            📝 {plan.subject} - 상세 입력
-          </DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle className="text-sm sm:text-base font-semibold">
+              📝 {plan.subject} - 상세 입력
+            </DialogTitle>
+            <AutoSaveIndicator isSaving={isSaving} />
+          </div>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <div className="space-y-2 py-2 overflow-y-auto flex-1">
           {/* 마인드스토리 */}
-          <div className="space-y-2">
-            <Label htmlFor="selfStudyStory" className="text-sm font-medium">
+          <div className="space-y-1 sm:space-y-1.5">
+            <Label htmlFor="selfStudyStory" className="text-[10px] sm:text-xs font-medium">
               SSS
             </Label>
-            <Textarea
+            <DebouncedTextarea
               id="selfStudyStory"
               value={plan.selfStudyStory || ''}
-              onChange={(e) => onUpdate('selfStudyStory', e.target.value)}
+              onChange={(value) => onUpdate('selfStudyStory', value)}
               placeholder="공부 내용 요약하여 정리하기"
-              rows={4}
-              className="resize-none"
+              className="resize-none h-20 sm:h-24 overflow-hidden text-xs"
+              debounceMs={2000}
             />
           </div>
 
           {/* 핵심 talk */}
-          <div className="space-y-2">
-            <Label htmlFor="coreTalk" className="text-sm font-medium">
+          <div className="space-y-1 sm:space-y-1.5">
+            <Label htmlFor="coreTalk" className="text-[10px] sm:text-xs font-medium">
               핵심 talk
             </Label>
-            <Textarea
+            <DebouncedTextarea
               id="coreTalk"
               value={plan.coreTalk || ''}
-              onChange={(e) => onUpdate('coreTalk', e.target.value)}
+              onChange={(value) => onUpdate('coreTalk', value)}
               placeholder="핵심 talk 입력"
-              rows={8}
-              className="resize-none"
+              className="resize-none h-40 sm:h-48 overflow-hidden text-xs"
+              debounceMs={2000}
             />
           </div>
 
           {/* 메타인지 학습회고 */}
-          <div className="space-y-2">
-            <Label htmlFor="reflection" className="text-sm font-medium">
+          <div className="space-y-1 sm:space-y-1.5">
+            <Label htmlFor="reflection" className="text-[10px] sm:text-xs font-medium">
               메타인지 성찰
             </Label>
-            <Textarea
+            <DebouncedTextarea
               id="reflection"
               value={plan.reflection || ''}
-              onChange={(e) => onUpdate('reflection', e.target.value)}
+              onChange={(value) => onUpdate('reflection', value)}
               placeholder="공부하면서 느낌, 다짐, 각오 등을 입력하세요."
-              rows={4}
-              className="resize-none"
+              className="resize-none h-20 sm:h-24 overflow-hidden text-xs"
+              debounceMs={2000}
             />
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+        <DialogFooter className="pt-0 mt-0">
+          <Button variant="outline" onClick={onClose} className="w-full">
             닫기
           </Button>
         </DialogFooter>

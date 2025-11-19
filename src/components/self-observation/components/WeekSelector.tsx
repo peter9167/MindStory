@@ -138,27 +138,34 @@ export default function WeekSelector({
 
   return (
     <div className="space-y-4">
-      {/* 월 선택 */}
-      <div className="flex items-center justify-between mb-4">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handlePrevMonth}
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
+      <p className="text-xs text-gray-500 text-center">
+        주를 선택하여 주간 학습 계획을 작성하세요.
+      </p>
 
-        <h3 className="text-lg font-semibold">
+      {/* 월 선택 */}
+      <div className="flex flex-col gap-2 mb-4">
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handlePrevMonth}
+            className="w-full justify-center"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleNextMonth}
+            className="w-full justify-center"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <h3 className="text-lg font-semibold text-center">
           {selectedYear}년 {selectedMonth}월
         </h3>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleNextMonth}
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
       </div>
 
       {/* 주 목록 - 리스트 형태 */}
@@ -178,7 +185,7 @@ export default function WeekSelector({
               }`}
               onClick={() => isEditMode && onWeekSelect(week)}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <span className="font-semibold text-base">
                   {selectedMonth}월 {week.weekNumber}주
                 </span>
@@ -193,10 +200,6 @@ export default function WeekSelector({
           );
         })}
       </div>
-
-      <p className="text-xs text-gray-500 text-center mt-4">
-        주를 선택하여 주간 학습 계획을 작성하세요.
-      </p>
     </div>
   );
 }

@@ -21,6 +21,7 @@ interface MultiDateSelectorProps {
   className?: string;
   highlightStartDate?: Date | null; // 세션 시작일
   highlightEndDate?: Date | null;   // 세션 종료일
+  columns?: 2 | 3; // Badge 그리드 열 개수
 }
 
 export function MultiDateSelector({
@@ -29,7 +30,8 @@ export function MultiDateSelector({
   placeholder = '날짜 선택',
   className,
   highlightStartDate,
-  highlightEndDate
+  highlightEndDate,
+  columns = 2
 }: MultiDateSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -73,7 +75,7 @@ export function MultiDateSelector({
   const selectedDateObjects = parseDateStringsLocal(selectedDates);
 
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
+    <div className="flex flex-col gap-1 sm:gap-1.5">
       {/* 날짜 선택 버튼 */}
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
@@ -84,10 +86,11 @@ export function MultiDateSelector({
               'justify-center text-center',
               'border-gray-700',
               'focus-visible:ring-0',
-              selectedDates.length === 0 && 'text-gray-500'
+              selectedDates.length === 0 && 'text-gray-500',
+              className
             )}
           >
-            <CalendarIcon className="mr-1 h-4 w-4" />
+            <CalendarIcon className="mr-1 h-3 w-3 sm:h-3.5 sm:w-3.5" />
             {selectedDates.length > 0
               ? `${selectedDates.length}개 날짜`
               : placeholder}
@@ -112,14 +115,14 @@ export function MultiDateSelector({
 
       {/* 선택된 날짜 목록 (Badge) */}
       {selectedDates.length > 0 && (
-        <div className="grid grid-cols-2 gap-x-1.5 gap-y-1">
+        <div className={`grid ${columns === 3 ? 'grid-cols-3' : 'grid-cols-2'} gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1`}>
           {selectedDates.map((dateStr) => (
             <Badge
               key={dateStr}
               variant="outline"
-              className="w-full gap-0 bg-primary-50 border-primary-600 text-primary-700 px-1.5 py-0.5 flex items-center justify-between"
+              className="w-full gap-0 bg-primary-50 border-primary-600 text-primary-700 px-1 sm:px-1.5 py-0 sm:py-0.5 flex items-center justify-between"
             >
-              <span className="text-xs">
+              <span className="text-[10px] sm:text-xs">
                 {dayjs(dateStr).format('M/D')}
               </span>
               <button
@@ -127,7 +130,7 @@ export function MultiDateSelector({
                 onClick={(e) => handleRemoveDate(dateStr, e)}
                 className="hover:bg-primary-100 rounded-full p-0"
               >
-                <X className="h-3 w-3" />
+                <X className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
               </button>
             </Badge>
           ))}

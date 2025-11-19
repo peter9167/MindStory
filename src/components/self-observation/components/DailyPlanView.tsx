@@ -205,30 +205,27 @@ export default function DailyPlanView({
     <>
       <div className="space-y-4">
         {/* 헤더 */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={handlePrevDay}>
+        <div className="flex flex-col gap-2 mb-4">
+          {onNavigateToWeekly && (
+            <Button variant="outline" size="sm" onClick={onNavigateToWeekly} className="w-full justify-center">
+              <ChevronLeft className="h-4 w-4 mr-1" />
+              주간으로
+            </Button>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" size="sm" onClick={handlePrevDay} className="w-full justify-center">
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="sm" onClick={handleNextDay}>
+            <Button variant="outline" size="sm" onClick={handleNextDay} className="w-full justify-center">
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center justify-center">
             <h2 className="text-lg sm:text-xl font-semibold">
               {formatDateWithDay(selectedDate)}
             </h2>
-            <AutoSaveIndicator isSaving={dailyPlanHandler.isSaving} />
-          </div>
-
-          <div>
-            {onNavigateToWeekly && (
-              <Button variant="outline" size="sm" onClick={onNavigateToWeekly}>
-                <ChevronLeft className="h-4 w-4 mr-1" />
-                주간으로
-              </Button>
-            )}
           </div>
         </div>
 
@@ -309,6 +306,7 @@ export default function DailyPlanView({
           onClose={handleCloseDetail}
           plan={selectedPlanForDetail}
           onUpdate={handleUpdateDetailField}
+          isSaving={dailyPlanHandler.isSaving}
         />
       )}
     </>

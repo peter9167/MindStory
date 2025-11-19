@@ -102,32 +102,6 @@ export default function MonthlyPlanModal({
     setSubjects(newSubjects);
   };
 
-  // 과목 복제
-  const handleDuplicateSubject = (id: string) => {
-    const targetSubject = subjects.find(s => s.id === id);
-    if (!targetSubject) return;
-
-    // 복제할 항목 생성 (새 UUID 사용)
-    const duplicatedSubject: SubjectItem = {
-      id: uuidv4(),
-      subject: targetSubject.subject,
-      textbook: targetSubject.textbook,
-      publisher: targetSubject.publisher,
-      sourceSubjectStudyId: targetSubject.sourceSubjectStudyId,
-    };
-
-    // 원본 항목 바로 다음에 복제본 삽입
-    const targetIndex = subjects.findIndex(s => s.id === id);
-    const newSubjects = [
-      ...subjects.slice(0, targetIndex + 1),
-      duplicatedSubject,
-      ...subjects.slice(targetIndex + 1)
-    ];
-
-    setSubjects(newSubjects);
-    toast.success('과목이 복제되었습니다.');
-  };
-
   // 과목 선택/변경
   const handleSubjectChange = (id: string, value: string) => {
     if (value === '__custom__') {
@@ -246,24 +220,26 @@ export default function MonthlyPlanModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">
-            📅 월간 계획 - {formatDateToFull(selectedDate)}
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-md p-2 sm:p-3" showCloseButton={false}>
+        <DialogHeader className="text-center">
+          <DialogTitle className="text-base sm:text-lg font-semibold">
+            📅 {formatDateToFull(selectedDate)}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <div className="space-y-2 py-2">
           {/* 다른 날짜로 복사 */}
           {onCopyToDate && subjects.length > 0 && (
-            <div className="flex gap-2 items-center w-full">
+            <div className="flex gap-2 sm:gap-3 items-center w-full">
               <div className="flex-1">
                 <MultiDateSelector
                   selectedDates={copyTargetDates}
                   onDatesChange={setCopyTargetDates}
-                  placeholder="복사할 날짜 선택 (여러 개 가능)"
+                  placeholder="복사할 날짜 선택"
                   highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : null}
                   highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
+                  className="!h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm"
+                  columns={3}
                 />
               </div>
               <Button
@@ -271,103 +247,93 @@ export default function MonthlyPlanModal({
                 disabled={copyTargetDates.length === 0}
                 variant="outline"
                 size="sm"
-                className="!w-9 !h-9 !min-h-9 !max-h-9 p-0 text-primary-600 hover:text-primary-700 hover:bg-primary-50"
+                className="!w-6 !h-6 !min-h-6 !max-h-6 sm:!w-7 sm:!h-7 sm:!min-h-7 sm:!max-h-7 p-0 text-primary-600 hover:text-primary-700 hover:bg-primary-50 shrink-0"
                 title="복사"
               >
-                <Copy className="h-4 w-4" />
+                <Copy className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
               </Button>
             </div>
           )}
 
           {/* 과목 목록 */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <Label className="text-sm font-medium text-gray-700">
+          <div className="pt-1 sm:pt-1.5">
+            <div className="flex items-center justify-between mb-2 sm:mb-2.5">
+              <Label className="text-xs sm:text-sm font-semibold text-gray-600">
                 과목 목록
               </Label>
               {/* 과목 추가 버튼 */}
               <Button
                 onClick={handleAddSubject}
                 size="sm"
+                className="whitespace-nowrap !h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm px-1.5 sm:px-2"
               >
-                <Plus className="h-4 w-4 mr-1" />
-                과목 추가
+                <Plus className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
+                <span className="hidden xs:inline">과목 </span>추가
               </Button>
             </div>
 
-            <div className="space-y-3 sm:space-y-4 max-h-[400px] overflow-y-auto">
-              {subjects.map((item, index) => (
-                <div key={item.id} className="rounded-lg px-3 sm:px-4 pt-2 sm:pt-3 pb-3 sm:pb-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
-                  {/* 가로 정렬: 과목, 교재명, 출판사 */}
-                  <div className="flex gap-2 items-end w-full">
+            <div className="space-y-2 sm:space-y-2.5 max-h-[250px] sm:max-h-[300px] overflow-y-auto">
+              {subjects.map((item) => (
+                <div key={item.id} className="rounded px-1 sm:px-2 pt-1 sm:pt-1.5 pb-1.5 sm:pb-2 space-y-1 sm:space-y-1.5 bg-white shadow-sm border border-gray-200">
+                  {/* 첫 번째 줄: 과목, 교재명, 출판사 */}
+                  <div className="flex gap-0.5 sm:gap-1 items-end w-full">
                     {/* 과목 Select */}
                     <div className="flex-1">
-                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block text-center">과목</Label>
+                      <Label className="text-xs sm:text-sm font-semibold text-gray-600 mb-0.5 block text-center">과목</Label>
                       <SubjectSelect
                         value={item.subject || ''}
                         onChange={(value) => handleCustomSubjectChange(item.id, value)}
-                        placeholder="과목 선택"
-                        className="!h-9 !min-h-9 !max-h-9 text-sm text-center"
+                        placeholder="과목"
+                        className="!h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm text-center"
                       />
                     </div>
 
                     {/* 교재명 */}
                     <div className="flex-1">
-                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block text-center">교재명</Label>
+                      <Label className="text-xs sm:text-sm font-semibold text-gray-600 mb-0.5 block text-center">교재명</Label>
                       <DebouncedInput
                         value={item.textbook || ''}
                         onChange={(value) => handleTextbookChange(item.id, value)}
-                        placeholder="교재명 입력"
-                        className="!h-9 !min-h-9 !max-h-9 text-sm text-center"
+                        placeholder="교재명"
+                        className="!h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm text-center"
                         debounceMs={2000}
                       />
                     </div>
 
                     {/* 출판사 */}
                     <div className="flex-1">
-                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block text-center">출판사</Label>
+                      <Label className="text-xs sm:text-sm font-semibold text-gray-600 mb-0.5 block text-center">출판사</Label>
                       <DebouncedInput
                         value={item.publisher || ''}
                         onChange={(value) => handlePublisherChange(item.id, value)}
-                        placeholder="출판사 입력"
-                        className="!h-9 !min-h-9 !max-h-9 text-sm text-center"
+                        placeholder="출판사"
+                        className="!h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm text-center"
                         debounceMs={2000}
                       />
                     </div>
-
-                    {/* 복제/삭제 버튼 */}
-                    <div className="flex gap-1">
-                      <Button
-                        onClick={() => handleDuplicateSubject(item.id)}
-                        variant="outline"
-                        size="sm"
-                        className="!w-9 !h-9 !min-h-9 !max-h-9 p-0 text-primary-600 hover:text-primary-700 hover:bg-primary-50"
-                        title="복제"
-                      >
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        onClick={() => handleRemoveSubject(item.id)}
-                        variant="outline"
-                        size="sm"
-                        className="!w-9 !h-9 !min-h-9 !max-h-9 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                        title="삭제"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
                   </div>
+
+                  {/* 두 번째 줄: 삭제 버튼 */}
+                  <Button
+                    onClick={() => handleRemoveSubject(item.id)}
+                    variant="outline"
+                    size="sm"
+                    className="w-full sm:w-auto sm:ml-auto !h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm text-red-600 hover:text-red-700 hover:bg-red-50 px-1.5 sm:px-2"
+                  >
+                    <Trash2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
+                    삭제
+                  </Button>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        <DialogFooter className="grid grid-cols-2 gap-2">
-          <Button variant="outline" onClick={onClose} className="w-full">
+        <DialogFooter className="grid grid-cols-2 gap-1 sm:gap-1.5">
+          <Button variant="outline" onClick={onClose} className="w-full !h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm">
             취소
           </Button>
-          <Button onClick={handleSave} className="w-full">
+          <Button onClick={handleSave} className="w-full !h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm">
             저장
           </Button>
         </DialogFooter>

@@ -32,6 +32,7 @@ import DailyPlanView from './components/DailyPlanView';
 import DailyStudyDetailModal from './components/DailyStudyDetailModal';
 import MonthlyCalendar from './components/MonthlyCalendar';
 import MonthlyPlanModal from './components/MonthlyPlanModal';
+import MonthlyWeekCardsView from './components/MonthlyWeekCardsView';
 import TodoPlanModal from './components/TodoPlanModal';
 import WeekSelector from './components/WeekSelector';
 import WeeklyPlanView from './components/WeeklyPlanView';
@@ -760,13 +761,13 @@ export default function MonthlyPlanning({
                 <p className="text-xs sm:text-sm text-gray-600">
                   달력에서 날짜를 클릭하여 월간 과목 계획을 작성하세요.
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   <Button
                     onClick={handleCopyFromRoadmap}
                     disabled={isCopyingFromRoadmap || !currentMonth}
                     variant="outline"
                     size="sm"
-                    className="flex items-center gap-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+                    className="flex items-center justify-center gap-2 border-primary-600 text-primary-600 hover:bg-primary-50"
                   >
                     <Download className="h-4 w-4" />
                     <span className="hidden sm:inline">학습로드맵의 과목별 학습</span>
@@ -777,7 +778,7 @@ export default function MonthlyPlanning({
                     disabled={isCopyingFromRoadmap || !currentMonth}
                     variant="outline"
                     size="sm"
-                    className="flex items-center gap-2 border-orange-600 text-orange-600 hover:bg-orange-50"
+                    className="flex items-center justify-center gap-2 border-orange-600 text-orange-600 hover:bg-orange-50"
                   >
                     <Download className="h-4 w-4" />
                     <span className="hidden sm:inline">학습로드맵의 그 밖의 공부 외의 계획</span>
@@ -785,23 +786,37 @@ export default function MonthlyPlanning({
                   </Button>
                 </div>
               </div>
-              <MonthlyCalendar
-                events={convertToCalendarEvents(getFilteredData())}
-                onDateClick={handleDateClick}
-                onEventClick={handleEventClick}
-                onCopyEvent={handleCopyEvent}
-                onMoveEvent={handleMoveEvent}
-                onViewChange={handleViewChange}
-                isEditMode={isEditMode}
-              />
+
+              {/* 데스크톱: FullCalendar */}
+              <div className="hidden md:block">
+                <MonthlyCalendar
+                  events={convertToCalendarEvents(getFilteredData())}
+                  onDateClick={handleDateClick}
+                  onEventClick={handleEventClick}
+                  onCopyEvent={handleCopyEvent}
+                  onMoveEvent={handleMoveEvent}
+                  onViewChange={handleViewChange}
+                  isEditMode={isEditMode}
+                  sessionStartDate={sessionData?.startDate}
+                  sessionEndDate={sessionData?.endDate}
+                />
+              </div>
+
+              {/* 모바일: 주차 카드 뷰 */}
+              <div className="md:hidden">
+                <MonthlyWeekCardsView
+                  currentMonth={currentMonth}
+                  events={convertToCalendarEvents(getFilteredData())}
+                  onWeekSelect={handleWeekSelect}
+                  onEventClick={handleEventClick}
+                  onDateClick={handleDateClick}
+                />
+              </div>
             </TabsContent>
 
             <TabsContent value="weekly" className="space-y-4 mt-4">
               {!isWeeklyViewOpen ? (
                 <>
-                  <p className="text-xs sm:text-sm text-gray-600 mb-4">
-                    주를 선택하여 주간 학습 계획을 작성하세요.
-                  </p>
                   <WeekSelector
                     plans={plansHandler.data}
                     onWeekSelect={handleWeekSelect}
@@ -872,7 +887,7 @@ export default function MonthlyPlanning({
 
       {/* 모달 선택 다이얼로그 */}
       <AlertDialog open={isSelectModalTypeOpen} onOpenChange={setIsSelectModalTypeOpen}>
-        <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
+        <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9] w-[calc(100vw-4rem)] max-w-xs rounded-xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-secondary-600">
               추가할 항목을 선택하세요

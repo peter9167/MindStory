@@ -258,23 +258,23 @@ export default function DailyStudyDetailModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-2xl md:max-w-3xl lg:max-w-4xl p-3 sm:p-4 md:p-6 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-2xl md:max-w-3xl lg:max-w-4xl p-2 sm:p-3 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <DialogTitle className="text-lg sm:text-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2">
+            <DialogTitle className="text-sm sm:text-base">
               {selectedDate} 일일 학습 계획
             </DialogTitle>
             <AutoSaveIndicator isSaving={isSaving} />
           </div>
         </DialogHeader>
 
-        <div className="space-y-4 sm:space-y-6">
+        <div className="space-y-2 sm:space-y-3">
           {/* 학습태도 점수 (1-5점) */}
           <div>
-            <Label className="text-base font-semibold mb-3 block">
+            <Label className="text-[10px] sm:text-xs font-semibold mb-1 sm:mb-1.5 block">
               학습태도 점수 (1-5점)
             </Label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 sm:gap-2">
               {[
                 { label: '예습', value: previewScore, setter: setPreviewScore },
                 { label: '필기', value: noteScore, setter: setNoteScore },
@@ -284,7 +284,7 @@ export default function DailyStudyDetailModal({
                 { label: '미디어', value: mediaScore, setter: setMediaScore },
               ].map((attitude) => (
                 <div key={attitude.label}>
-                  <Label className="text-sm text-gray-600 block mb-1.5">{attitude.label}</Label>
+                  <Label className="text-[10px] sm:text-xs text-gray-600 block mb-0.5 sm:mb-1">{attitude.label}</Label>
                   <Select
                     value={attitude.value?.toString() || 'none'}
                     onValueChange={(val) => handleScoreChange(attitude.setter, val === 'none' ? null : parseInt(val))}
@@ -308,8 +308,8 @@ export default function DailyStudyDetailModal({
 
           {/* 과목별 학습 내용 */}
           <div>
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-              <Label className="text-base font-semibold">과목별 학습 내용</Label>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-1.5 mb-1 sm:mb-1.5">
+              <Label className="text-[10px] sm:text-xs font-semibold">과목별 학습 내용</Label>
               <Button
                 type="button"
                 size="sm"
@@ -396,29 +396,29 @@ export default function DailyStudyDetailModal({
                 </div>
 
                 {/* 모바일 카드 뷰 */}
-                <div className="md:hidden space-y-3">
+                <div className="md:hidden space-y-1.5 sm:space-y-2">
                   {subjectContents.map((subject, index) => (
-                    <div key={subject.tempId} className="border rounded-lg p-3 space-y-2.5 bg-white shadow-sm">
-                      <div className="flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-2">
-                          <span className="flex items-center justify-center w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-sm font-semibold">
+                    <div key={subject.tempId} className="border rounded-lg p-1.5 sm:p-2 space-y-1.5 sm:space-y-2 bg-white shadow-sm">
+                      <div className="flex items-center justify-between mb-0.5 sm:mb-1">
+                        <div className="flex items-center gap-1 sm:gap-1.5">
+                          <span className="flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-indigo-100 text-indigo-700 text-[10px] sm:text-xs font-semibold">
                             {index + 1}
                           </span>
-                          <span className="text-sm font-medium text-gray-600">과목 {index + 1}</span>
+                          <span className="text-[10px] sm:text-xs font-medium text-gray-600">과목 {index + 1}</span>
                         </div>
                         <Button
                           type="button"
                           size="sm"
-                          className="bg-secondary-600 hover:bg-secondary-700 h-8 w-8 p-0 -mr-2"
+                          className="bg-secondary-600 hover:bg-secondary-700 !h-6 !w-6 sm:!h-7 sm:!w-7 p-0 -mr-1"
                           onClick={() => handleRemoveSubject(subject.tempId)}
                         >
-                          <Trash2 className="w-4 h-4 text-white" />
+                          <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white" />
                         </Button>
                       </div>
 
-                      <div className="space-y-3">
+                      <div className="space-y-1.5 sm:space-y-2">
                         <div>
-                          <Label htmlFor={`subject-${subject.tempId}`} className="text-xs text-gray-600 block mb-1.5">
+                          <Label htmlFor={`subject-${subject.tempId}`} className="text-[10px] sm:text-xs text-gray-600 block mb-0.5 sm:mb-1">
                             과목
                           </Label>
                           <Input
@@ -428,11 +428,12 @@ export default function DailyStudyDetailModal({
                               handleUpdateSubject(subject.tempId, 'subject', e.target.value)
                             }
                             placeholder="예: 수학"
+                            className="text-xs"
                           />
                         </div>
 
                         <div>
-                          <Label htmlFor={`amount-${subject.tempId}`} className="text-xs text-gray-600 block mb-1.5">
+                          <Label htmlFor={`amount-${subject.tempId}`} className="text-[10px] sm:text-xs text-gray-600 block mb-0.5 sm:mb-1">
                             학습분량
                           </Label>
                           <Input
@@ -442,11 +443,12 @@ export default function DailyStudyDetailModal({
                               handleUpdateSubject(subject.tempId, 'studyAmount', e.target.value)
                             }
                             placeholder="예: 10쪽"
+                            className="text-xs"
                           />
                         </div>
 
                         <div>
-                          <Label className="text-xs text-gray-600 block mb-1.5">
+                          <Label className="text-[10px] sm:text-xs text-gray-600 block mb-0.5 sm:mb-1">
                             시작 시간
                           </Label>
                           <TimePicker
@@ -456,11 +458,11 @@ export default function DailyStudyDetailModal({
                             }
                             minuteStep={5}
                             placeholder="시작 시간"
-                            className="w-full"
+                            className="w-full text-xs"
                           />
                         </div>
                         <div>
-                          <Label className="text-xs text-gray-600 block mb-1.5">
+                          <Label className="text-[10px] sm:text-xs text-gray-600 block mb-0.5 sm:mb-1">
                             끝 시간
                           </Label>
                           <TimePicker
@@ -470,7 +472,7 @@ export default function DailyStudyDetailModal({
                             }
                             minuteStep={5}
                             placeholder="끝 시간"
-                            className="w-full"
+                            className="w-full text-xs"
                           />
                         </div>
                       </div>
@@ -487,7 +489,7 @@ export default function DailyStudyDetailModal({
 
           {/* 공부 후 성찰 */}
           <div>
-            <Label htmlFor="reflection" className="text-base font-semibold block mb-3">
+            <Label htmlFor="reflection" className="text-[10px] sm:text-xs font-semibold block mb-1 sm:mb-1.5">
               공부 후 느낌 / 다짐 / 각오 / 소감
             </Label>
             <Textarea
@@ -495,12 +497,13 @@ export default function DailyStudyDetailModal({
               value={reflection}
               onChange={(e) => handleReflectionChange(e.target.value)}
               placeholder="오늘 학습한 내용에 대한 느낌, 다짐, 각오, 소감을 자유롭게 작성하세요..."
-              rows={5}
+              rows={3}
+              className="text-xs"
             />
           </div>
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row gap-2 sm:gap-3">
+        <DialogFooter className="flex-col sm:flex-row gap-1 sm:gap-2">
           {onDelete && (
             <Button
               type="button"

@@ -13,6 +13,8 @@ interface MonthlyCalendarProps {
   onMoveEvent?: (monthlyPlanId: string, newDate: string, eventType?: 'subjects' | 'todo', currentDate?: string) => void;
   onViewChange?: (start: Date, end: Date) => void;
   isEditMode: boolean;
+  sessionStartDate?: string;
+  sessionEndDate?: string;
 }
 
 export default function MonthlyCalendar({
@@ -23,6 +25,8 @@ export default function MonthlyCalendar({
   onMoveEvent,
   onViewChange,
   isEditMode,
+  sessionStartDate,
+  sessionEndDate,
 }: MonthlyCalendarProps) {
 
   // 날짜 클릭 핸들러
@@ -102,6 +106,22 @@ export default function MonthlyCalendar({
     }
   };
 
+  // 세션 기간 강조 함수
+  const getDayCellClassNames = (arg: any) => {
+    if (!sessionStartDate || !sessionEndDate) {
+      return [];
+    }
+
+    const dateStr = dayjs(arg.date).format('YYYY-MM-DD');
+
+    // YYYY-MM-DD 문자열 형식으로 비교 (사전순 = 날짜순)
+    if (dateStr >= sessionStartDate && dateStr <= sessionEndDate) {
+      return ['session-highlight'];
+    }
+
+    return [];
+  };
+
   return (
     <div className="fullcalendar-container">
       <FullCalendar
@@ -146,6 +166,7 @@ export default function MonthlyCalendar({
             </div>
           );
         }}
+        dayCellClassNames={getDayCellClassNames}
       />
     </div>
   );

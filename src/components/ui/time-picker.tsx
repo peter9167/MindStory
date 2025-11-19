@@ -45,7 +45,7 @@ const SIZE_STYLES = {
     buttonHeight: 'h-8',
     icon: 'h-3 w-3',
     modalText: 'text-xs',
-    placeholderText: 'text-[10px]',
+    placeholderText: 'text-xs',
   },
   md: {
     buttonText: 'text-sm',
