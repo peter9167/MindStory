@@ -66,7 +66,6 @@ export default function SignupCompletePage() {
         router.push('/login');
       }
     } catch (error) {
-      console.error('사용자 정보 확인 실패:', error);
       router.push('/login');
     }
   }, [router]);
@@ -135,11 +134,9 @@ export default function SignupCompletePage() {
         }
       } else {
         const errorData = await response.json();
-        console.error('프로필 업데이트 실패:', errorData);
         alert('프로필 업데이트에 실패했습니다. 다시 시도해주세요.');
       }
     } catch (error) {
-      console.error('프로필 업데이트 오류:', error);
       alert('네트워크 오류가 발생했습니다. 다시 시도해주세요.');
     } finally {
       setIsLoading(false);
@@ -175,7 +172,7 @@ export default function SignupCompletePage() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-8 h-8 border-4 border-t-transparent rounded-full animate-spin mx-auto mb-4" style={{ borderColor: '#16a34a transparent transparent transparent' }} />
           <p className="text-gray-600">사용자 정보를 확인하고 있습니다...</p>
         </div>
       </div>
@@ -218,7 +215,7 @@ export default function SignupCompletePage() {
                   placeholder="예: 서울고등학교"
                   value={formData.school}
                   onChange={(e) => handleInputChange('school', e.target.value)}
-                  className={errors.school ? 'border-red-500' : ''}
+                  className={`text-sm text-left placeholder:text-gray-500 focus-visible:ring-0 ${errors.school ? 'border-red-500' : ''}`}
                 />
                 {errors.school && (
                   <p className="text-sm text-red-600">{errors.school}</p>
@@ -232,8 +229,8 @@ export default function SignupCompletePage() {
                   value={formData.grade}
                   onValueChange={(value) => handleInputChange('grade', value)}
                 >
-                  <SelectTrigger className={`w-full ${errors.grade ? 'border-red-500' : ''}`}>
-                    <SelectValue placeholder="학년을 선택해주세요" />
+                  <SelectTrigger className={`!w-full text-sm border-gray-700 !justify-start !text-left data-[placeholder]:text-gray-500 focus-visible:ring-0 ${errors.grade ? 'border-red-500' : ''}`}>
+                    <SelectValue placeholder="학년을 선택해주세요" className="text-sm text-left" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="1학년">1학년</SelectItem>
@@ -261,7 +258,7 @@ export default function SignupCompletePage() {
                   placeholder="예: 서울시 강남구"
                   value={formData.address}
                   onChange={(e) => handleInputChange('address', e.target.value)}
-                  className={errors.address ? 'border-red-500' : ''}
+                  className={`text-sm text-left placeholder:text-gray-500 focus-visible:ring-0 ${errors.address ? 'border-red-500' : ''}`}
                 />
                 {errors.address && (
                   <p className="text-sm text-red-600">{errors.address}</p>
@@ -280,7 +277,7 @@ export default function SignupCompletePage() {
                   placeholder="010-1234-5678"
                   value={formData.phoneNumber}
                   onChange={(e) => handlePhoneNumberChange(e.target.value)}
-                  className={errors.phoneNumber ? 'border-red-500' : ''}
+                  className={`text-sm text-left placeholder:text-gray-500 focus-visible:ring-0 ${errors.phoneNumber ? 'border-red-500' : ''}`}
                   maxLength={13}
                 />
                 {errors.phoneNumber && (
@@ -295,8 +292,8 @@ export default function SignupCompletePage() {
                   value={formData.userType}
                   onValueChange={(value) => handleInputChange('userType', value)}
                 >
-                  <SelectTrigger className={`w-full ${errors.userType ? 'border-red-500' : ''}`}>
-                    <SelectValue placeholder="사용자 유형을 선택해주세요" />
+                  <SelectTrigger className={`!w-full text-sm border-gray-700 !justify-start !text-left data-[placeholder]:text-gray-500 focus-visible:ring-0 ${errors.userType ? 'border-red-500' : ''}`}>
+                    <SelectValue placeholder="사용자 유형을 선택해주세요" className="text-sm text-left" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="general">일반 사용자</SelectItem>

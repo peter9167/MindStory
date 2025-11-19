@@ -422,9 +422,9 @@ export default function SelfObservationTable({
    */
   const getConversionPlaceholder = useCallback((satisfaction: string) => {
     if (satisfaction === 'satisfied' || satisfaction === 'very-satisfied') {
-      return '이 좋은 상태를 유지하거나 더 발전시킬 방법을 입력하세요';
+      return '유지하거나 더 발전시킬 방법을 입력하세요';
     }
-    return '상황을 개선하거나 전환할 방법을 입력하세요';
+    return '개선하거나 전환할 방법을 입력하세요';
   }, []);
 
   if (!isEditMode) {
@@ -540,10 +540,10 @@ export default function SelfObservationTable({
         </div>
 
         {/* 모바일 카드 뷰 */}
-        <div className="block md:hidden space-y-3 sm:space-y-4">
+        <div className="block md:hidden max-h-[600px] overflow-y-auto space-y-3 sm:space-y-4 pr-1">
           {groupedData.map((group) => {
             return (
-              <div key={group.activity} className="rounded-lg bg-white shadow-sm">
+              <div key={group.activity} className="rounded-lg bg-white shadow-sm border border-gray-300">
                 {/* 활동별 단일 카드 (시간 목록 포함) */}
                 <div className="p-3 sm:p-4 space-y-2 sm:space-y-3">
                   <div>
@@ -769,13 +769,13 @@ export default function SelfObservationTable({
       </div>
 
       {/* 모바일 카드 뷰 */}
-      <div className="block md:hidden space-y-3 sm:space-y-4">
+      <div className="block md:hidden max-h-[600px] overflow-y-auto space-y-3 sm:space-y-4 pr-1">
         {groupedData.map((group) => {
           // 첫 번째 슬롯의 레코드 데이터
           const firstRecord = sortedData.find(r => r.id === group.timeSlots[0]?.id);
 
           return (
-            <div key={group.activity} className="rounded-lg bg-white shadow-sm">
+            <div key={group.activity} className="rounded-lg bg-white shadow-sm border border-gray-300">
               {/* 활동별 단일 카드 */}
               <div className="p-3 sm:p-4 space-y-2 sm:space-y-3">
                 {/* 활동 - 텍스트로 표시 */}

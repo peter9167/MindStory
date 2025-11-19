@@ -112,14 +112,14 @@ export function SubjectSelect({
         onChange={handleInputChange}
         placeholder={placeholder.replace('선택하세요', '입력하세요')}
         disabled={disabled}
-        className={cn('text-gray-800 placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0', className)}
+        className={cn('border-gray-700 text-center placeholder:text-gray-500 focus-visible:ring-0', className)}
       />
     );
   }
 
   return (
     <Select value={value} onValueChange={handleSelectChange} disabled={disabled}>
-      <SelectTrigger className={cn('text-gray-800 data-[placeholder]:text-gray-500 !px-2 !gap-1', className)}>
+      <SelectTrigger className={cn('w-full border-gray-700 justify-center text-center data-[placeholder]:text-gray-500 focus-visible:ring-0', className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent className="max-h-[300px] w-[150px]" align="center">

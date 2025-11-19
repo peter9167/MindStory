@@ -40,6 +40,8 @@ interface MonthlyPlanningSectionProps {
     studySubjects?: any[];
     strategicSubjects?: any[];
     learningRoadmap?: any;
+    startDate?: string;
+    endDate?: string;
   };
   onManualSave?: () => Promise<void>;
   hasPendingChanges?: boolean;

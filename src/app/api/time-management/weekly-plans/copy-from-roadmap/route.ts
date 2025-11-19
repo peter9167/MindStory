@@ -46,7 +46,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       });
     }
 
-    // 2. studyDate를 파싱하여 해당 주간 범위에 있는 과목만 필터링
+    // 2. studyDate를 파싱하여 WeeklyPlan 생성 (날짜 필터링 제거)
     const weekStart = parseDateString(weekStartDate);
     const weekEnd = parseDateString(weekEndDate);
 
@@ -78,13 +78,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           : [];
       }
 
-      // 해당 주간 범위에 있는 날짜만 필터링
-      const datesInRange = studyDates
-        .map(dateStr => parseDateString(dateStr))
-        .filter(date => date >= weekStart && date <= weekEnd);
+      // 날짜 필터링 제거: 모든 학습 날짜 가져오기
+      const allDates = studyDates.map(dateStr => parseDateString(dateStr));
 
       // 각 날짜별로 WeeklyPlan 생성
-      for (const date of datesInRange) {
+      for (const date of allDates) {
         weeklyPlanItems.push({
           userId,
           sessionId,
@@ -108,7 +106,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({
         success: true,
         copied: 0,
-        message: '해당 주간에 학습 로드맵 데이터가 없습니다.'
+        message: '학습 로드맵에 데이터가 없습니다.'
       });
     }
 

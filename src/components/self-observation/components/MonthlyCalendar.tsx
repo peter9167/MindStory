@@ -2,7 +2,6 @@ import type { MonthlyPlanCalendarEvent } from '@/types/monthly-plan';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import type { DateClickArg } from '@fullcalendar/interaction';
 import interactionPlugin from '@fullcalendar/interaction';
-import listPlugin from '@fullcalendar/list';
 import FullCalendar from '@fullcalendar/react';
 import dayjs, { parseDateString, formatDateString } from '@/utils/dayjs';
 
@@ -104,13 +103,13 @@ export default function MonthlyCalendar({
   };
 
   return (
-    <div className="fullcalendar-container px-2 sm:px-4">
+    <div className="fullcalendar-container">
       <FullCalendar
-        plugins={[dayGridPlugin, listPlugin, interactionPlugin]}
+        plugins={[dayGridPlugin, interactionPlugin]}
         initialView="dayGridMonth"
         events={events}
-        eventOrder="order"
         locale="ko"
+        firstDay={0}
         dateClick={handleDateClick}
         eventClick={handleEventClick}
         editable={isEditMode}
@@ -120,63 +119,30 @@ export default function MonthlyCalendar({
         eventDrop={handleEventDrop}
         datesSet={(dateInfo) => {
           if (onViewChange) {
-            // view.currentStart를 사용하여 실제 월의 시작일 전달
-            // dateInfo.start는 캘린더 뷰의 첫 날(이전 달 포함)이므로 부정확
             const currentMonthStart = dateInfo.view.currentStart;
             onViewChange(currentMonthStart, dateInfo.end);
           }
         }}
         height="auto"
         contentHeight="auto"
+        expandRows={true}
         headerToolbar={{
           left: 'prev,next',
           center: 'title',
-          right: 'dayGridMonth,listWeek',
+          right: 'dayGridMonth',
         }}
         buttonText={{
           dayGridMonth: '월간',
-          listWeek: '목록',
         }}
         eventDisplay="block"
         dayMaxEvents={3}
         moreLinkText="개 더 보기"
         dayHeaderFormat={{ weekday: 'short' }}
         titleFormat={{ year: 'numeric', month: 'short' }}
-        views={{
-          listWeek: {
-            titleFormat: { year: 'numeric', month: 'long', day: 'numeric' }
-          }
-        }}
         eventContent={(arg) => {
-          const { event, view } = arg;
-          const title = event.title || '학습 계획';
-          const subjectCount = event.extendedProps?.subjectCount || 0;
-          const avgScore = event.extendedProps?.averageAttitudeScore;
-          const hasReflection = event.extendedProps?.hasReflection;
-
-          // listWeek 뷰에서는 상세 정보 표시
-          if (view.type === 'listWeek') {
-            const dayOfMonth = event.start ? dayjs(event.start).date() : '';
-
-            return (
-              <div className="px-2 py-1">
-                <div className="font-semibold text-sm mb-1">
-                  {dayOfMonth && <span className="text-gray-500 mr-2">{dayOfMonth}일</span>}
-                  {title}
-                </div>
-                <div className="text-xs text-gray-600 space-y-0.5">
-                  {subjectCount > 0 && <div>📚 과목: {subjectCount}개</div>}
-                  {avgScore && <div>⭐ 평균 학습태도: {avgScore.toFixed(1)}점</div>}
-                  {hasReflection && <div>📝 성찰 작성 완료</div>}
-                </div>
-              </div>
-            );
-          }
-
-          // dayGridMonth 뷰에서는 간단히 표시
           return (
             <div className="px-1 py-0.5 text-xs">
-              <div className="font-semibold truncate">{title}</div>
+              <div className="font-semibold truncate">{arg.event.title}</div>
             </div>
           );
         }}

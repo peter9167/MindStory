@@ -450,7 +450,7 @@ export default function TimeManagementDashboard() {
                 id="sessionName"
                 value={newSessionName}
                 onChange={(e) => setNewSessionName(e.target.value)}
-                className="col-span-3"
+                className="col-span-3 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                 placeholder="예: 2024년 2학기 시간관리"
                 maxLength={200}
               />
@@ -463,7 +463,7 @@ export default function TimeManagementDashboard() {
                 id="description"
                 value={newSessionDescription}
                 onChange={(e) => setNewSessionDescription(e.target.value)}
-                className="col-span-3"
+                className="col-span-3 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                 placeholder="세션에 대한 간단한 목표를 입력하세요."
               />
             </div>

@@ -80,15 +80,16 @@ export function MultiDateSelector({
           <Button
             variant="outline"
             className={cn(
-              'w-full justify-center text-center font-normal',
+              '!h-9 !min-h-9 !max-h-9 w-full font-normal',
+              'justify-center text-center',
               'border-gray-700',
               'focus-visible:ring-0',
-              selectedDates.length === 0 && 'text-gray-500 text-xs'
+              selectedDates.length === 0 && 'text-gray-500'
             )}
           >
-            <CalendarIcon className="mr-2 h-4 w-4" />
+            <CalendarIcon className="mr-1 h-4 w-4" />
             {selectedDates.length > 0
-              ? `${selectedDates.length}개 날짜 선택됨`
+              ? `${selectedDates.length}개 날짜`
               : placeholder}
           </Button>
         </PopoverTrigger>
@@ -111,20 +112,20 @@ export function MultiDateSelector({
 
       {/* 선택된 날짜 목록 (Badge) */}
       {selectedDates.length > 0 && (
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-2 gap-x-1.5 gap-y-1">
           {selectedDates.map((dateStr) => (
             <Badge
               key={dateStr}
               variant="outline"
-              className="gap-1 bg-primary-50 border-primary-600 text-primary-700"
+              className="w-full gap-0 bg-primary-50 border-primary-600 text-primary-700 px-1.5 py-0.5 flex items-center justify-between"
             >
               <span className="text-xs">
-                {dayjs(dateStr).format('M/D(ddd)')}
+                {dayjs(dateStr).format('M/D')}
               </span>
               <button
                 type="button"
                 onClick={(e) => handleRemoveDate(dateStr, e)}
-                className="ml-1 hover:bg-primary-100 rounded-full p-0.5"
+                className="hover:bg-primary-100 rounded-full p-0"
               >
                 <X className="h-3 w-3" />
               </button>

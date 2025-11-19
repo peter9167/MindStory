@@ -319,6 +319,7 @@ model StrategicSubject {
   examType             String?                   @map("exam_type") @db.VarChar(100)
   grade                String?                   @db.VarChar(50)
   semester             String?                   @db.VarChar(50)
+  tablePosition        String                    @default("left") @map("table_position") @db.VarChar(10)
   strategicSelection   StrategicSubjectSelection @relation(fields: [strategicSelectionId], references: [id], onDelete: Cascade)
 
   @@index([strategicSelectionId])
@@ -350,6 +351,7 @@ model OtherSubject {
   subjectName          String                    @map("subject_name") @db.VarChar(100)
   score                Int?
   gradeLevel           String                    @map("grade_level") @db.VarChar(10)
+  tablePosition        String                    @default("left") @map("table_position") @db.VarChar(10)
   createdAt            DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
   strategicSelection   StrategicSubjectSelection @relation(fields: [strategicSelectionId], references: [id], onDelete: Cascade)

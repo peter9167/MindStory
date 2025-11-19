@@ -3,7 +3,9 @@
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DebouncedInput } from '@/components/ui/debounced-input';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SubjectSelect } from '@/components/ui/subject-select';
 import {
@@ -55,19 +57,26 @@ import { toast } from 'sonner';
 
 // 현재 내신 성적 / 수능 등급 테이블 컬럼 너비
 const GRADE_TABLE_COLUMN_WIDTHS = {
-  subject: 'w-1/3',
-  score: 'w-1/3',
-  grade: 'w-1/3',
-  actions: 'w-auto',
+  view: {
+    subject: 'w-[100px]',
+    score: 'w-[100px]',
+    grade: 'w-[100px]',
+  },
+  edit: {
+    subject: 'w-[100px]',
+    score: 'w-[100px]',
+    grade: 'w-[100px]',
+    actions: 'w-[40px]',
+  }
 };
 
 // 전략과목 선정 테이블 컬럼 너비
 const STRATEGIC_SUBJECT_COLUMN_WIDTHS = {
-  type: 'w-[130px]',
+  type: 'w-[100px]',
   rank: 'w-[100px]',
-  subject: 'w-[160px]',
-  targetScore: 'w-[80px]',
-  targetGrade: 'w-[80px]',
+  subject: 'w-[100px]',
+  targetScore: 'w-[100px]',
+  targetGrade: 'w-[100px]',
   materials: 'w-[150px]',
   resources: 'w-[150px]',
   actions: 'w-[40px]',
@@ -75,10 +84,10 @@ const STRATEGIC_SUBJECT_COLUMN_WIDTHS = {
 
 // 시험 범위 테이블 컬럼 너비
 const EXAM_SCOPE_COLUMN_WIDTHS = {
-  subject: 'w-[120px]',
-  expectedRange: 'w-[200px]',
+  subject: 'w-[100px]',
+  expectedRange: 'w-[100px]',
   countOrPages: 'w-[100px]',
-  materials: 'w-[150px]',
+  materials: 'w-[100px]',
   actions: 'w-[40px]',
 };
 
@@ -129,41 +138,42 @@ function GradeRow({
   onDelete: (id: string) => void;
 }) {
   return (
-    <tr className="hover:bg-gray-50">
+    <tr className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0">
       {/* 과목 */}
-      <TableCell className="text-center">
+      <TableCell className={`text-center bg-white text-gray-800 py-4 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.subject : GRADE_TABLE_COLUMN_WIDTHS.view.subject}`}>
         {isEditMode ? (
           <SubjectSelect
             value={subject.subjectName}
             onChange={(value) => onUpdate(subject.id, { subjectName: value })}
             placeholder="과목"
-            className="w-full text-sm text-center h-9"
+            className="w-full text-[11px] min-[1325px]:text-sm text-center h-9"
           />
         ) : (
-          <div className="text-sm">{subject.subjectName || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm">{subject.subjectName || '-'}</div>
         )}
       </TableCell>
 
       {/* 점수 */}
-      <TableCell className="text-center">
+      <TableCell className={`text-center bg-white text-gray-800 py-4 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.score : GRADE_TABLE_COLUMN_WIDTHS.view.score}`}>
         {isEditMode ? (
-          <Input
+          <DebouncedInput
             type="number"
             value={subject.score ?? ''}
-            onChange={(e) => onUpdate(subject.id, {
-              score: e.target.value || null
+            onChange={(value) => onUpdate(subject.id, {
+              score: value || null
             })}
             placeholder="점수"
-            className="w-full text-sm text-center h-9 border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
+            className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
             maxLength={3}
+            debounceMs={2000}
           />
         ) : (
-          <div className="text-sm">{subject.score ?? '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm">{subject.score ?? '-'}</div>
         )}
       </TableCell>
 
       {/* 등급 */}
-      <TableCell className="text-center">
+      <TableCell className={`text-center bg-white text-gray-800 py-4 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.grade : GRADE_TABLE_COLUMN_WIDTHS.view.grade}`}>
         {isEditMode ? (
           <Select
             value={subject.gradeLevel || undefined}
@@ -171,7 +181,7 @@ function GradeRow({
               onUpdate(subject.id, { gradeLevel: value });
             }}
           >
-            <SelectTrigger className="h-8 w-full">
+            <SelectTrigger className="h-8 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm">
               <SelectValue placeholder="선택" />
             </SelectTrigger>
             <SelectContent>
@@ -183,13 +193,13 @@ function GradeRow({
             </SelectContent>
           </Select>
         ) : (
-          <div className="text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
         )}
       </TableCell>
 
       {/* 삭제 버튼 */}
       {isEditMode && (
-        <TableCell className="text-center whitespace-nowrap w-auto px-2">
+        <TableCell className={`text-center bg-white py-4 ${GRADE_TABLE_COLUMN_WIDTHS.edit.actions}`}>
           <div className="flex justify-center">
             <Button
               onClick={() => onDelete(subject.id)}
@@ -220,47 +230,48 @@ function OtherSubjectRow({
   onDelete: (id: string) => void;
 }) {
   return (
-    <tr className="hover:bg-gray-50">
+    <tr className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0">
       {/* 과목 */}
-      <TableCell className="text-center">
+      <TableCell className={`text-center bg-white text-gray-800 py-4 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.subject : GRADE_TABLE_COLUMN_WIDTHS.view.subject}`}>
         {isEditMode ? (
           <SubjectSelect
             value={subject.subjectName}
             onChange={(value) => onUpdate(subject.id, { subjectName: value })}
             placeholder="과목"
-            className="w-full text-sm text-center h-9"
+            className="w-full text-[11px] min-[1325px]:text-sm text-center h-9"
           />
         ) : (
-          <div className="text-sm">{subject.subjectName || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm">{subject.subjectName || '-'}</div>
         )}
       </TableCell>
 
       {/* 점수 */}
-      <TableCell className="text-center">
+      <TableCell className={`text-center bg-white text-gray-800 py-4 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.score : GRADE_TABLE_COLUMN_WIDTHS.view.score}`}>
         {isEditMode ? (
-          <Input
+          <DebouncedInput
             type="number"
             value={subject.score ?? ''}
-            onChange={(e) => onUpdate(subject.id, {
-              score: e.target.value ? parseInt(e.target.value) : null
+            onChange={(value) => onUpdate(subject.id, {
+              score: value ? parseInt(value) : null
             })}
             placeholder="점수"
-            className="w-full text-sm text-center h-9 border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
+            className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
             maxLength={3}
+            debounceMs={2000}
           />
         ) : (
-          <div className="text-sm">{subject.score ?? '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm">{subject.score ?? '-'}</div>
         )}
       </TableCell>
 
       {/* 등급 */}
-      <TableCell className="text-center">
+      <TableCell className={`text-center bg-white text-gray-800 py-4 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.grade : GRADE_TABLE_COLUMN_WIDTHS.view.grade}`}>
         {isEditMode ? (
           <Select
             value={subject.gradeLevel || undefined}
             onValueChange={(value) => onUpdate(subject.id, { gradeLevel: value })}
           >
-            <SelectTrigger className="h-8 w-full">
+            <SelectTrigger className="h-8 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm">
               <SelectValue placeholder="선택" />
             </SelectTrigger>
             <SelectContent>
@@ -272,13 +283,13 @@ function OtherSubjectRow({
             </SelectContent>
           </Select>
         ) : (
-          <div className="text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
         )}
       </TableCell>
 
       {/* 삭제 버튼 */}
       {isEditMode && (
-        <TableCell className="text-center whitespace-nowrap w-auto px-2">
+        <TableCell className={`text-center bg-white py-4 ${GRADE_TABLE_COLUMN_WIDTHS.edit.actions}`}>
           <div className="flex justify-center">
             <Button
               onClick={() => onDelete(subject.id)}
@@ -307,70 +318,73 @@ function ExamScopeRow({
   onDelete: (id: string) => void;
 }) {
   return (
-    <tr className="hover:bg-gray-50">
+    <tr className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0">
       {/* 과목 */}
-      <TableCell className="text-center">
+      <TableCell className="text-center bg-white text-gray-800 py-4">
         {isEditMode ? (
           <SubjectSelect
             value={scope.subjectName}
             onChange={(value) => onUpdate(scope.id, { subjectName: value })}
             placeholder="과목"
-            className="w-full text-sm text-center h-9"
+            className="w-full text-[11px] min-[1325px]:text-sm text-center h-9"
           />
         ) : (
-          <div className="text-sm font-medium">{scope.subjectName || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm font-medium">{scope.subjectName || '-'}</div>
         )}
       </TableCell>
 
       {/* 예상 범위 */}
-      <TableCell className="text-center">
+      <TableCell className="text-center bg-white text-gray-800 py-4">
         {isEditMode ? (
-          <Input
+          <DebouncedInput
             value={scope.expectedScope}
-            onChange={(e) => onUpdate(scope.id, { expectedScope: e.target.value })}
+            onChange={(value) => onUpdate(scope.id, { expectedScope: value })}
             placeholder="예: 1단원~3단원"
-            className="w-full h-9 text-center"
+            className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
+            debounceMs={2000}
           />
         ) : (
-          <div className="text-sm">{scope.expectedScope || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm">{scope.expectedScope || '-'}</div>
         )}
       </TableCell>
 
       {/* 개수(쪽) */}
-      <TableCell className="text-center">
+      <TableCell className="text-center bg-white text-gray-800 py-4">
         {isEditMode ? (
-          <Input
+          <DebouncedInput
             type="number"
             value={scope.pageCount ?? ''}
-            onChange={(e) => onUpdate(scope.id, {
-              pageCount: e.target.value ? parseInt(e.target.value) : null
+            onChange={(value) => onUpdate(scope.id, {
+              pageCount: value ? parseInt(value) : null
             })}
             placeholder="쪽 수"
-            className="w-full text-center h-9"
+            className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
             min="0"
+            debounceMs={2000}
           />
         ) : (
-          <div className="text-sm">{scope.pageCount ? `${scope.pageCount}쪽` : '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm">{scope.pageCount ? `${scope.pageCount}쪽` : '-'}</div>
         )}
       </TableCell>
 
       {/* 활용자료 */}
-      <TableCell className="text-center">
+      <TableCell className="text-center bg-white text-gray-800 py-4">
         {isEditMode ? (
-          <Input
+          <DebouncedInput
             value={scope.studyMaterials ?? ''}
-            onChange={(e) => onUpdate(scope.id, { studyMaterials: e.target.value })}
+            onChange={(value) => onUpdate(scope.id, { studyMaterials: value })}
             placeholder="활용자료"
-            className="w-full h-9 text-center"
+            className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
+            debounceMs={2000}
           />
         ) : (
-          <div className="text-sm">{scope.studyMaterials || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm">{scope.studyMaterials || '-'}</div>
         )}
       </TableCell>
 
       {/* 삭제 버튼 */}
       {isEditMode && (
-        <TableCell className="text-center">
+        <TableCell className="text-center bg-white py-4">
           <div className="flex justify-center">
             <Button
               onClick={() => onDelete(scope.id)}
@@ -401,16 +415,16 @@ function StrategicRow({
   onDelete: (id: string) => void;
 }) {
   return (
-    <tr className="hover:bg-gray-50">
+    <tr className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0">
       {/* 구분 (전략 과목) */}
-      <TableCell className="text-center">
+      <TableCell className="text-center bg-white text-gray-800 py-4">
         {isEditMode ? (
           <Select
             value={plan.strategicSubject}
             onValueChange={(value) => onUpdate(plan.id, { strategicSubject: value })}
           >
-            <SelectTrigger className="h-9 w-full">
-              <SelectValue />
+            <SelectTrigger className="h-9 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm">
+              <SelectValue placeholder="구분 선택" />
             </SelectTrigger>
             <SelectContent>
               {SUBJECT_TYPE_OPTIONS.map((type) => (
@@ -437,13 +451,13 @@ function StrategicRow({
       </TableCell>
 
       {/* 순위 */}
-      <TableCell className="text-center">
+      <TableCell className="text-center bg-white text-gray-800 py-4">
         {isEditMode ? (
           <Select
             value={plan.rankOrder.toString()}
             onValueChange={(value) => onUpdate(plan.id, { rankOrder: parseInt(value) })}
           >
-            <SelectTrigger className="h-9 w-full">
+            <SelectTrigger className="h-9 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -455,50 +469,51 @@ function StrategicRow({
             </SelectContent>
           </Select>
         ) : (
-          <div className="text-sm font-medium">{plan.rankOrder}순위</div>
+          <div className="text-[11px] min-[1325px]:text-sm font-medium">{plan.rankOrder}순위</div>
         )}
       </TableCell>
 
       {/* 과목 */}
-      <TableCell className="text-center">
+      <TableCell className="text-center bg-white text-gray-800 py-4">
         {isEditMode ? (
           <SubjectSelect
             value={plan.subjectName}
             onChange={(value) => onUpdate(plan.id, { subjectName: value })}
             placeholder="과목"
-            className="w-full h-9"
+            className="w-full text-[11px] min-[1325px]:text-sm text-center h-9"
           />
         ) : (
-          <div className="text-sm">{plan.subjectName || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm text-center">{plan.subjectName || '-'}</div>
         )}
       </TableCell>
 
       {/* 목표점수 */}
-      <TableCell className="text-center">
+      <TableCell className="text-center bg-white text-gray-800 py-4">
         {isEditMode ? (
-          <Input
+          <DebouncedInput
             type="number"
             value={plan.targetScore ?? ''}
-            onChange={(e) => onUpdate(plan.id, {
-              targetScore: e.target.value ? parseInt(e.target.value) : null
+            onChange={(value) => onUpdate(plan.id, {
+              targetScore: value ? parseInt(value) : null
             })}
             placeholder="점수"
-            className="w-full text-sm text-center h-9"
+            className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
             maxLength={3}
+            debounceMs={2000}
           />
         ) : (
-          <div className="text-sm">{plan.targetScore ?? '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm">{plan.targetScore ?? '-'}</div>
         )}
       </TableCell>
 
       {/* 등급 목표 */}
-      <TableCell className="text-center">
+      <TableCell className="text-center bg-white text-gray-800 py-4">
         {isEditMode ? (
           <Select
             value={plan.gradeTarget || undefined}
             onValueChange={(value) => onUpdate(plan.id, { gradeTarget: value })}
           >
-            <SelectTrigger className="h-9 w-full">
+            <SelectTrigger className="h-9 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm">
               <SelectValue placeholder="선택" />
             </SelectTrigger>
             <SelectContent>
@@ -510,41 +525,43 @@ function StrategicRow({
             </SelectContent>
           </Select>
         ) : (
-          <div className="text-sm font-medium">{plan.gradeTarget || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm font-medium">{plan.gradeTarget || '-'}</div>
         )}
       </TableCell>
 
       {/* 활용자료 */}
-      <TableCell className="text-center">
+      <TableCell className="text-center bg-white text-gray-800 py-4">
         {isEditMode ? (
-          <Input
+          <DebouncedInput
             value={plan.studyMaterials ?? ''}
-            onChange={(e) => onUpdate(plan.id, { studyMaterials: e.target.value })}
+            onChange={(value) => onUpdate(plan.id, { studyMaterials: value })}
             placeholder="활용자료"
-            className="w-full h-9 text-center"
+            className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
+            debounceMs={2000}
           />
         ) : (
-          <div className="text-sm">{plan.studyMaterials || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm">{plan.studyMaterials || '-'}</div>
         )}
       </TableCell>
 
       {/* 활용 자원 */}
-      <TableCell className="text-center">
+      <TableCell className="text-center bg-white text-gray-800 py-4">
         {isEditMode ? (
-          <Input
+          <DebouncedInput
             value={plan.supportResources ?? ''}
-            onChange={(e) => onUpdate(plan.id, { supportResources: e.target.value })}
+            onChange={(value) => onUpdate(plan.id, { supportResources: value })}
             placeholder="활용 자원"
-            className="w-full h-9 text-center"
+            className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
+            debounceMs={2000}
           />
         ) : (
-          <div className="text-sm">{plan.supportResources || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm">{plan.supportResources || '-'}</div>
         )}
       </TableCell>
 
       {/* 삭제 버튼 */}
       {isEditMode && (
-        <TableCell className="text-center">
+        <TableCell className="text-center bg-white py-4">
           <div className="flex justify-center">
             <Button
               onClick={() => onDelete(plan.id)}
@@ -831,259 +848,262 @@ export default function EmbeddedStrategicSubjectSelection({
   return (
     <div className="space-y-6">
       {/* 현재 내신 성적 */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
-            <CardTitle className="flex items-center space-x-3">
-              <div className="p-2 rounded-lg bg-primary-600 text-white">
-                <BookOpen className="h-5 w-5" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-3">
-                  <h3 className="text-lg font-semibold">현재 내신 성적</h3>
-                  <AutoSaveIndicator isSaving={strategicSubjectsHandler.isSaving} />
-                </div>
-                <p className="text-sm text-gray-500 font-normal">과목별 성적을 입력해주세요</p>
-              </div>
-            </CardTitle>
-            <div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
-              {isEditMode && (
-                <Button
-                  onClick={() => strategicSubjectsHandler.addItem()}
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center justify-center space-x-2"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>과목 추가</span>
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardHeader>
+      <Card className="gap-1">
         <CardContent>
-          {/* 학년/학기/교육단계 */}
-          <div className="mb-6 p-4 bg-gray-50 rounded-lg border">
-            <div className="flex items-center justify-center mb-3 relative">
-              <h4 className="text-sm font-medium text-gray-700">기본 정보</h4>
-              {isEditMode && (
-                <div className="absolute right-0">
-                  <AutoSaveIndicator isSaving={isBasicInfoSaving} />
+          {/* Header */}
+          <div className="flex flex-col gap-1 mb-4">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">현재 내신 성적</h3>
+              <AutoSaveIndicator isSaving={strategicSubjectsHandler.isSaving} />
+            </div>
+            <p className="text-sm text-gray-500">과목별 성적을 입력해주세요</p>
+          </div>
+
+          {/* 기본 정보 인라인 */}
+          <div className="flex flex-col space-y-2 sm:space-y-0 sm:flex-row sm:items-center sm:gap-3 mb-4">
+              {isEditMode ? (
+                <Select
+                  value={basicInfo?.gradeLevel?.toString() || '1'}
+                  onValueChange={(value) => {
+                    const gradeLevel = parseInt(value);
+                    setBasicInfo(prev => prev ? { ...prev, gradeLevel } : {
+                      id: '',
+                      userId: '',
+                      sessionId,
+                      gradeLevel,
+                      semester: 1,
+                      examType: '중간고사',
+                      educationStage: educationLevel,
+                      ratingSystem: '5등급제',
+                      otherSubjectsText: null,
+                      totalScore: null,
+                      createdAt: new Date(),
+                      updatedAt: new Date()
+                    });
+                  }}
+                >
+                  <SelectTrigger className="w-full sm:w-24 h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1학년</SelectItem>
+                    <SelectItem value="2">2학년</SelectItem>
+                    <SelectItem value="3">3학년</SelectItem>
+                    {educationLevel === 'elementary' && (
+                      <>
+                        <SelectItem value="4">4학년</SelectItem>
+                        <SelectItem value="5">5학년</SelectItem>
+                        <SelectItem value="6">6학년</SelectItem>
+                      </>
+                    )}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <div className="text-sm font-medium">{basicInfo?.gradeLevel || 1}학년</div>
+              )}
+
+              {isEditMode ? (
+                <Select
+                  value={basicInfo?.semester?.toString() || '1'}
+                  onValueChange={(value) => {
+                    const semester = parseInt(value);
+                    setBasicInfo(prev => prev ? { ...prev, semester } : {
+                      id: '',
+                      userId: '',
+                      sessionId,
+                      gradeLevel: 1,
+                      semester,
+                      examType: '중간고사',
+                      educationStage: educationLevel,
+                      ratingSystem: '5등급제',
+                      otherSubjectsText: null,
+                      totalScore: null,
+                      createdAt: new Date(),
+                      updatedAt: new Date()
+                    });
+                  }}
+                >
+                  <SelectTrigger className="w-full sm:w-24 h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1학기</SelectItem>
+                    <SelectItem value="2">2학기</SelectItem>
+                  </SelectContent>
+                </Select>
+              ) : (
+                <div className="text-sm font-medium">{basicInfo?.semester || 1}학기</div>
+              )}
+
+              {isEditMode ? (
+                <Select
+                  value={educationLevel}
+                  onValueChange={(value: EducationLevel) => handleEducationLevelChange(value)}
+                >
+                  <SelectTrigger className="w-full sm:w-40 h-9">
+                    <SelectValue placeholder="선택" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EDUCATION_LEVELS.map((level) => (
+                      <SelectItem key={level.value} value={level.value}>
+                        {level.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <div className="text-sm font-medium">
+                  {EDUCATION_LEVELS.find(l => l.value === educationLevel)?.label || '초등학생'}
                 </div>
               )}
-            </div>
-            <div className="flex flex-col space-y-3 sm:space-y-0 sm:flex-row sm:justify-center sm:gap-3">
-              <div className="flex flex-col space-y-1 items-center">
-                <label className="text-xs font-medium text-gray-700">학년</label>
-                {isEditMode ? (
-                  <Select
-                    value={basicInfo?.gradeLevel?.toString() || '1'}
-                    onValueChange={(value) => {
-                      const gradeLevel = parseInt(value);
-                      setBasicInfo(prev => prev ? { ...prev, gradeLevel } : {
-                        id: '',
-                        userId: '',
-                        sessionId,
-                        gradeLevel,
-                        semester: 1,
-                        examType: '중간고사',
-                        educationStage: educationLevel,
-                        ratingSystem: '5등급제',
-                        otherSubjectsText: null,
-                        totalScore: null,
-                        createdAt: new Date(),
-                        updatedAt: new Date()
-                      });
-                    }}
-                  >
-                    <SelectTrigger className="w-full sm:w-24 h-9">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">1학년</SelectItem>
-                      <SelectItem value="2">2학년</SelectItem>
-                      <SelectItem value="3">3학년</SelectItem>
-                      {educationLevel === 'elementary' && (
-                        <>
-                          <SelectItem value="4">4학년</SelectItem>
-                          <SelectItem value="5">5학년</SelectItem>
-                          <SelectItem value="6">6학년</SelectItem>
-                        </>
-                      )}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <div className="text-sm font-medium">{basicInfo?.gradeLevel || 1}학년</div>
-                )}
-              </div>
-
-              <div className="flex flex-col space-y-1 items-center">
-                <label className="text-xs font-medium text-gray-700">학기</label>
-                {isEditMode ? (
-                  <Select
-                    value={basicInfo?.semester?.toString() || '1'}
-                    onValueChange={(value) => {
-                      const semester = parseInt(value);
-                      setBasicInfo(prev => prev ? { ...prev, semester } : {
-                        id: '',
-                        userId: '',
-                        sessionId,
-                        gradeLevel: 1,
-                        semester,
-                        examType: '중간고사',
-                        educationStage: educationLevel,
-                        ratingSystem: '5등급제',
-                        otherSubjectsText: null,
-                        totalScore: null,
-                        createdAt: new Date(),
-                        updatedAt: new Date()
-                      });
-                    }}
-                  >
-                    <SelectTrigger className="w-full sm:w-24 h-9">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">1학기</SelectItem>
-                      <SelectItem value="2">2학기</SelectItem>
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <div className="text-sm font-medium">{basicInfo?.semester || 1}학기</div>
-                )}
-              </div>
-
-              <div className="flex flex-col space-y-1 items-center">
-                <label className="text-xs font-medium text-gray-700">교육단계</label>
-                {isEditMode ? (
-                  <Select
-                    value={educationLevel}
-                    onValueChange={(value: EducationLevel) => handleEducationLevelChange(value)}
-                  >
-                    <SelectTrigger className="w-full sm:w-40 h-9">
-                      <SelectValue placeholder="선택" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {EDUCATION_LEVELS.map((level) => (
-                        <SelectItem key={level.value} value={level.value}>
-                          {level.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <div className="text-sm font-medium">
-                    {EDUCATION_LEVELS.find(l => l.value === educationLevel)?.label || '초등학생'}
-                  </div>
-                )}
-              </div>
-            </div>
           </div>
+
+          {/* 과목 추가 버튼 */}
+          {isEditMode && (
+            <div className="mb-3">
+              <Button
+                onClick={() => {
+                  // 왼쪽/오른쪽 테이블의 개수를 세어서 적은 쪽에 추가
+                  const leftCount = strategicSubjectsHandler.data.filter(s => s.tablePosition === 'left').length;
+                  const rightCount = strategicSubjectsHandler.data.filter(s => s.tablePosition === 'right').length;
+                  const tablePosition = leftCount <= rightCount ? 'left' : 'right';
+
+                  strategicSubjectsHandler.addItem({ tablePosition } as Partial<StrategicSubject>);
+                }}
+                size="sm"
+                className="flex items-center gap-1.5 w-full md:w-auto md:ml-auto justify-start md:justify-center h-9"
+              >
+                <Plus className="h-4 w-4" />
+                <span>과목 추가</span>
+              </Button>
+            </div>
+          )}
 
           {/* 데스크톱 테이블 뷰 - 2열 레이아웃 */}
           <div className="hidden md:grid md:grid-cols-2 gap-4">
             {/* 왼쪽 테이블 */}
-            <div className="overflow-x-auto border rounded-md">
-              <Table className="table-fixed">
+            <div className="overflow-x-auto border border-gray-300 rounded-md">
+              <Table className="table-fixed w-full">
                 <TableHeader>
-                  <TableRow className="bg-white">
-                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.subject}`}>과목</TableHead>
-                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.score}`}>점수</TableHead>
-                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.grade}`}>등급</TableHead>
+                  <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
+                    <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.subject : GRADE_TABLE_COLUMN_WIDTHS.view.subject}`}>과목</TableHead>
+                    <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.score : GRADE_TABLE_COLUMN_WIDTHS.view.score}`}>점수</TableHead>
+                    <TableHead className={`text-center font-semibold text-white py-2 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.grade + ' border-r border-gray-300' : GRADE_TABLE_COLUMN_WIDTHS.view.grade}`}>등급</TableHead>
                     {isEditMode && (
-                      <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.actions}`}>작업</TableHead>
+                      <TableHead className={`text-center font-semibold text-white py-2 ${GRADE_TABLE_COLUMN_WIDTHS.edit.actions}`}>작업</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {strategicSubjectsHandler.data
-                    .filter((_, index) => index % 2 === 0)
-                    .map((subject) => (
-                      <GradeRow
-                        key={subject.id}
-                        subject={subject}
-                        isEditMode={isEditMode}
-                        currentGradeOptions={currentGradeOptions}
-                        onUpdate={strategicSubjectsHandler.updateItem}
-                        onDelete={strategicSubjectsHandler.deleteItem}
-                      />
-                    ))}
+                  {strategicSubjectsHandler.data.filter(s => s.tablePosition === 'left').length > 0 ? (
+                    strategicSubjectsHandler.data
+                      .filter(s => s.tablePosition === 'left')
+                      .map((subject) => (
+                        <GradeRow
+                          key={subject.id}
+                          subject={subject}
+                          isEditMode={isEditMode}
+                          currentGradeOptions={currentGradeOptions}
+                          onUpdate={strategicSubjectsHandler.updateItem}
+                          onDelete={strategicSubjectsHandler.deleteItem}
+                        />
+                      ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={isEditMode ? 4 : 3} className="text-center py-4 text-gray-500 text-sm">
+                        <div className="h-9 flex items-center justify-center">
+                          추가된 항목이 없습니다
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </div>
 
             {/* 오른쪽 테이블 */}
-            <div className="overflow-x-auto border rounded-md">
-              <Table className="table-fixed">
+            <div className="overflow-x-auto border border-gray-300 rounded-md">
+              <Table className="table-fixed w-full">
                 <TableHeader>
-                  <TableRow className="bg-white">
-                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.subject}`}>과목</TableHead>
-                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.score}`}>점수</TableHead>
-                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.grade}`}>등급</TableHead>
+                  <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
+                    <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.subject : GRADE_TABLE_COLUMN_WIDTHS.view.subject}`}>과목</TableHead>
+                    <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.score : GRADE_TABLE_COLUMN_WIDTHS.view.score}`}>점수</TableHead>
+                    <TableHead className={`text-center font-semibold text-white py-2 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.grade + ' border-r border-gray-300' : GRADE_TABLE_COLUMN_WIDTHS.view.grade}`}>등급</TableHead>
                     {isEditMode && (
-                      <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.actions}`}>작업</TableHead>
+                      <TableHead className={`text-center font-semibold text-white py-2 ${GRADE_TABLE_COLUMN_WIDTHS.edit.actions}`}>작업</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {strategicSubjectsHandler.data
-                    .filter((_, index) => index % 2 === 1)
-                    .map((subject) => (
-                      <GradeRow
-                        key={subject.id}
-                        subject={subject}
-                        isEditMode={isEditMode}
-                        currentGradeOptions={currentGradeOptions}
-                        onUpdate={strategicSubjectsHandler.updateItem}
-                        onDelete={strategicSubjectsHandler.deleteItem}
-                      />
-                    ))}
+                  {strategicSubjectsHandler.data.filter(s => s.tablePosition === 'right').length > 0 ? (
+                    strategicSubjectsHandler.data
+                      .filter(s => s.tablePosition === 'right')
+                      .map((subject) => (
+                        <GradeRow
+                          key={subject.id}
+                          subject={subject}
+                          isEditMode={isEditMode}
+                          currentGradeOptions={currentGradeOptions}
+                          onUpdate={strategicSubjectsHandler.updateItem}
+                          onDelete={strategicSubjectsHandler.deleteItem}
+                        />
+                      ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={isEditMode ? 4 : 3} className="text-center py-4 text-gray-500 text-sm">
+                        <div className="h-9 flex items-center justify-center">
+                          추가된 항목이 없습니다
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </div>
           </div>
 
           {/* 모바일 카드 뷰 */}
-          <div className="block md:hidden space-y-3">
+          <div className="block lg:hidden max-h-[400px] overflow-y-auto space-y-3 sm:space-y-4">
             {strategicSubjectsHandler.data.map((subject) => (
-              <div key={subject.id} className="border border-gray-200 rounded-lg p-3 bg-white space-y-3">
+              <div key={subject.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
                 {/* 과목 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">과목</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">과목</Label>
                   {isEditMode ? (
                     <SubjectSelect
                       value={subject.subjectName}
                       onChange={(value) => strategicSubjectsHandler.updateItem(subject.id, { subjectName: value })}
                       placeholder="과목"
-                      className="w-full max-w-[190px] text-sm text-center h-9"
+                      className="w-full text-sm text-left justify-start"
                     />
                   ) : (
-                    <div className="text-sm font-medium">{subject.subjectName || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{subject.subjectName || '-'}</div>
                   )}
                 </div>
 
                 {/* 점수 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">점수</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">점수</Label>
                   {isEditMode ? (
-                    <Input
+                    <DebouncedInput
                       type="number"
                       value={subject.score ?? ''}
-                      onChange={(e) => strategicSubjectsHandler.updateItem(subject.id, {
-                        score: e.target.value || null
+                      onChange={(value) => strategicSubjectsHandler.updateItem(subject.id, {
+                        score: value || null
                       })}
                       placeholder="점수"
-                      className="w-full max-w-[190px] text-sm text-center h-9 border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
+                      className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                       maxLength={3}
+                      debounceMs={2000}
                     />
                   ) : (
-                    <div className="text-sm">{subject.score ?? '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{subject.score ?? '-'}</div>
                   )}
                 </div>
 
                 {/* 등급 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">등급</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">등급</Label>
                   {isEditMode ? (
                     <Select
                       value={subject.gradeLevel || undefined}
@@ -1091,7 +1111,7 @@ export default function EmbeddedStrategicSubjectSelection({
                         strategicSubjectsHandler.updateItem(subject.id, { gradeLevel: value });
                       }}
                     >
-                      <SelectTrigger className="h-8 w-[100px]">
+                      <SelectTrigger className="w-full text-sm text-left justify-start data-[placeholder]:text-gray-500 focus-visible:ring-0">
                         <SelectValue placeholder="선택" />
                       </SelectTrigger>
                       <SelectContent>
@@ -1103,18 +1123,17 @@ export default function EmbeddedStrategicSubjectSelection({
                       </SelectContent>
                     </Select>
                   ) : (
-                    <div className="text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
                   )}
                 </div>
 
                 {/* 삭제 버튼 */}
                 {isEditMode && (
-                  <div className="pt-2 border-t border-gray-200">
+                  <div className="pt-1.5 sm:pt-2">
                     <Button
                       onClick={() => strategicSubjectsHandler.deleteItem(subject.id)}
-                      variant="secondary"
+                      className="bg-secondary-600 hover:bg-secondary-700 w-full"
                       size="sm"
-                      className="w-full"
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
                       삭제
@@ -1128,51 +1147,45 @@ export default function EmbeddedStrategicSubjectSelection({
       </Card>
 
       {/* 전략과목 선정하기 */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
-            <CardTitle className="flex items-center space-x-3">
-              <div className="p-2 rounded-lg bg-green-500 text-white">
-                <Target className="h-5 w-5" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-3">
-                  <h3 className="text-lg font-semibold">전략과목 선정하기</h3>
-                  <AutoSaveIndicator isSaving={strategicPlansHandler.isSaving} />
-                </div>
-                <p className="text-sm text-gray-500 font-normal">우선순위별로 전략과목을 선정해주세요</p>
-              </div>
-            </CardTitle>
-            <div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
-              {isEditMode && (
-                <Button
-                  onClick={handleStrategicPlanAdd}
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center space-x-2"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>과목 추가</span>
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardHeader>
+      <Card className="gap-1">
         <CardContent>
+          {/* Header */}
+          <div className="flex flex-col gap-1 mb-4">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">전략과목 선정하기</h3>
+              <AutoSaveIndicator isSaving={strategicPlansHandler.isSaving} />
+            </div>
+            <p className="text-sm text-gray-500">우선순위별로 전략과목을 선정해주세요</p>
+          </div>
+
+          {/* 과목 추가 버튼 */}
+          {isEditMode && (
+            <div className="mb-3">
+              <Button
+                onClick={handleStrategicPlanAdd}
+                size="sm"
+                className="flex items-center gap-1.5 w-full md:w-auto md:ml-auto justify-start md:justify-center h-9"
+              >
+                <Plus className="h-4 w-4" />
+                <span>과목 추가</span>
+              </Button>
+            </div>
+          )}
+
           {/* 데스크톱 테이블 뷰 */}
-          <div className="hidden md:block overflow-x-auto rounded-md border">
-            <Table className="table-fixed">
+          <div className="hidden md:block overflow-x-auto border border-gray-300 rounded-md">
+            <Table className="table-fixed w-full min-w-max">
               <TableHeader>
-                <TableRow className="bg-gray-50">
-                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.type}`}>구분</TableHead>
-                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.rank}`}>순위</TableHead>
-                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.subject}`}>과목</TableHead>
-                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.targetScore}`}>목표점수</TableHead>
-                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.targetGrade}`}>등급 목표</TableHead>
-                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.materials}`}>활용자료</TableHead>
-                  <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.resources}`}>활용 자원</TableHead>
+                <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
+                  <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 whitespace-nowrap px-3 ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.type}`}>구분</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 whitespace-nowrap px-3 ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.rank}`}>순위</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 whitespace-nowrap px-3 ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.subject}`}>과목</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 whitespace-nowrap px-3 ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.targetScore}`}>목표점수</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 whitespace-nowrap px-3 ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.targetGrade}`}>등급 목표</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 whitespace-nowrap px-3 ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.materials}`}>활용자료</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-2 whitespace-nowrap px-3 ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.resources}${isEditMode ? ' border-r border-gray-300' : ''}`}>활용 자원</TableHead>
                   {isEditMode && (
-                    <TableHead className={`text-center font-semibold ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.actions}`}>작업</TableHead>
+                    <TableHead className={`text-center font-semibold text-white py-2 whitespace-nowrap px-3 ${STRATEGIC_SUBJECT_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
@@ -1192,18 +1205,18 @@ export default function EmbeddedStrategicSubjectSelection({
           </div>
 
           {/* 모바일 카드 뷰 */}
-          <div className="block md:hidden space-y-3">
+          <div className="block lg:hidden max-h-[400px] overflow-y-auto space-y-3 sm:space-y-4">
             {strategicPlansHandler.data.map((plan) => (
-              <div key={plan.id} className="border border-border rounded-lg p-4 bg-white space-y-3">
+              <div key={plan.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
                 {/* 구분 (전략 과목) */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">구분</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">구분</Label>
                   {isEditMode ? (
                     <Select
                       value={plan.strategicSubject}
                       onValueChange={(value) => handleStrategicPlanUpdate(plan.id, { strategicSubject: value })}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full text-sm text-left justify-start data-[placeholder]:text-gray-500 focus-visible:ring-0">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -1232,13 +1245,13 @@ export default function EmbeddedStrategicSubjectSelection({
 
                 {/* 순위 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">순위</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">순위</Label>
                   {isEditMode ? (
                     <Select
                       value={plan.rankOrder.toString()}
                       onValueChange={(value) => handleStrategicPlanUpdate(plan.id, { rankOrder: parseInt(value) })}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full text-sm text-left justify-start data-[placeholder]:text-gray-500 focus-visible:ring-0">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -1250,96 +1263,99 @@ export default function EmbeddedStrategicSubjectSelection({
                       </SelectContent>
                     </Select>
                   ) : (
-                    <div className="text-sm font-medium">{plan.rankOrder}순위</div>
+                    <div className="text-sm text-gray-900 font-medium">{plan.rankOrder}순위</div>
                   )}
                 </div>
 
                 {/* 과목 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">과목</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">과목</Label>
                   {isEditMode ? (
                     <SubjectSelect
                       value={plan.subjectName}
                       onChange={(value) => handleStrategicPlanUpdate(plan.id, { subjectName: value })}
                       placeholder="과목"
-                      className="w-full h-9"
+                      className="w-full text-sm text-left justify-start"
                     />
                   ) : (
-                    <div className="text-sm">{plan.subjectName || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{plan.subjectName || '-'}</div>
                   )}
                 </div>
 
                 {/* 목표점수 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">목표점수</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">목표점수</Label>
                   {isEditMode ? (
-                    <Input
+                    <DebouncedInput
                       type="number"
                       value={plan.targetScore ?? ''}
-                      onChange={(e) => strategicPlansHandler.updateItem(plan.id, {
-                        targetScore: e.target.value ? parseInt(e.target.value) : null
+                      onChange={(value) => strategicPlansHandler.updateItem(plan.id, {
+                        targetScore: value ? parseInt(value) : null
                       })}
                       placeholder="점수"
-                      className="h-9"
+                      className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                      debounceMs={2000}
                     />
                   ) : (
-                    <div className="text-sm">{plan.targetScore ?? '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{plan.targetScore ?? '-'}</div>
                   )}
                 </div>
 
                 {/* 등급 목표 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">등급 목표</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">등급 목표</Label>
                   {isEditMode ? (
-                    <Input
+                    <DebouncedInput
                       value={plan.gradeTarget}
-                      onChange={(e) => strategicPlansHandler.updateItem(plan.id, { gradeTarget: e.target.value })}
+                      onChange={(value) => strategicPlansHandler.updateItem(plan.id, { gradeTarget: value })}
                       placeholder="등급 목표"
-                      className="h-9"
+                      className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                      debounceMs={2000}
                     />
                   ) : (
-                    <div className="text-sm font-medium">{plan.gradeTarget || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{plan.gradeTarget || '-'}</div>
                   )}
                 </div>
 
                 {/* 활용자료 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">활용자료</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">활용자료</Label>
                   {isEditMode ? (
-                    <Input
+                    <DebouncedInput
                       value={plan.studyMaterials ?? ''}
-                      onChange={(e) => strategicPlansHandler.updateItem(plan.id, { studyMaterials: e.target.value })}
+                      onChange={(value) => strategicPlansHandler.updateItem(plan.id, { studyMaterials: value })}
                       placeholder="활용자료"
-                      className="h-9"
+                      className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                      debounceMs={2000}
                     />
                   ) : (
-                    <div className="text-sm">{plan.studyMaterials || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{plan.studyMaterials || '-'}</div>
                   )}
                 </div>
 
                 {/* 활용 자원 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">활용 자원</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">활용 자원</Label>
                   {isEditMode ? (
-                    <Input
+                    <DebouncedInput
                       value={plan.supportResources ?? ''}
-                      onChange={(e) => strategicPlansHandler.updateItem(plan.id, { supportResources: e.target.value })}
+                      onChange={(value) => strategicPlansHandler.updateItem(plan.id, { supportResources: value })}
                       placeholder="활용 자원"
-                      className="h-9"
+                      className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                      debounceMs={2000}
                     />
                   ) : (
-                    <div className="text-sm">{plan.supportResources || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{plan.supportResources || '-'}</div>
                   )}
                 </div>
 
                 {/* 삭제 버튼 */}
                 {isEditMode && (
-                  <div className="pt-2 border-t border-border">
+                  <div className="pt-1.5 sm:pt-2">
                     <Button
                       onClick={() => handleStrategicPlanDelete(plan.id)}
-                      variant="secondary"
+                      className="bg-secondary-600 hover:bg-secondary-700 w-full"
                       size="sm"
-                      className="w-full"
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
                       삭제
@@ -1353,147 +1369,170 @@ export default function EmbeddedStrategicSubjectSelection({
       </Card>
 
       {/* 기타 과목 */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
-            <CardTitle className="flex items-center space-x-3">
-              <div className="p-2 rounded-lg bg-purple-500 text-white">
-                <BookOpen className="h-5 w-5" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-3">
-                  <h3 className="text-lg font-semibold">기타 과목</h3>
-                  <AutoSaveIndicator isSaving={otherSubjectsHandler.isSaving} />
-                </div>
-                <p className="text-sm text-gray-500 font-normal">전략과목 외의 다른 과목들을 입력해주세요</p>
-              </div>
-            </CardTitle>
-            <div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
-              {isEditMode && (
-                <Button
-                  onClick={() => otherSubjectsHandler.addItem()}
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center space-x-2"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>과목 추가</span>
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardHeader>
+      <Card className="gap-1">
         <CardContent>
+          {/* Header */}
+          <div className="flex flex-col gap-1 mb-4">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">기타 과목</h3>
+              <AutoSaveIndicator isSaving={otherSubjectsHandler.isSaving} />
+            </div>
+            <p className="text-sm text-gray-500">전략과목 외의 다른 과목들을 입력해주세요</p>
+          </div>
+
+          {/* 과목 추가 버튼 */}
+          {isEditMode && (
+            <div className="mb-3">
+              <Button
+                onClick={() => {
+                  // 왼쪽/오른쪽 테이블의 개수를 세어서 적은 쪽에 추가
+                  const leftCount = otherSubjectsHandler.data.filter(s => s.tablePosition === 'left').length;
+                  const rightCount = otherSubjectsHandler.data.filter(s => s.tablePosition === 'right').length;
+                  const tablePosition = leftCount <= rightCount ? 'left' : 'right';
+
+                  otherSubjectsHandler.addItem({ tablePosition } as Partial<OtherSubject>);
+                }}
+                size="sm"
+                className="flex items-center gap-1.5 w-full md:w-auto md:ml-auto justify-start md:justify-center h-9"
+              >
+                <Plus className="h-4 w-4" />
+                <span>과목 추가</span>
+              </Button>
+            </div>
+          )}
+
           {/* 데스크톱 테이블 뷰 - 2열 레이아웃 */}
           <div className="hidden md:grid md:grid-cols-2 gap-4">
             {/* 왼쪽 테이블 */}
-            <div className="overflow-x-auto border rounded-md">
-              <Table className="table-fixed">
+            <div className="overflow-x-auto border border-gray-300 rounded-md">
+              <Table className="table-fixed w-full">
                 <TableHeader>
-                  <TableRow className="bg-white">
-                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.subject}`}>과목</TableHead>
-                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.score}`}>점수</TableHead>
-                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.grade}`}>등급</TableHead>
+                  <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
+                    <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.subject : GRADE_TABLE_COLUMN_WIDTHS.view.subject}`}>과목</TableHead>
+                    <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.score : GRADE_TABLE_COLUMN_WIDTHS.view.score}`}>점수</TableHead>
+                    <TableHead className={`text-center font-semibold text-white py-2 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.grade + ' border-r border-gray-300' : GRADE_TABLE_COLUMN_WIDTHS.view.grade}`}>등급</TableHead>
                     {isEditMode && (
-                      <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.actions}`}>작업</TableHead>
+                      <TableHead className={`text-center font-semibold text-white py-2 ${GRADE_TABLE_COLUMN_WIDTHS.edit.actions}`}>작업</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {otherSubjectsHandler.data
-                    .filter((_, index) => index % 2 === 0)
-                    .map((subject) => (
-                      <OtherSubjectRow
-                        key={subject.id}
-                        subject={subject}
-                        isEditMode={isEditMode}
-                        currentGradeOptions={currentGradeOptions}
-                        onUpdate={otherSubjectsHandler.updateItem}
-                        onDelete={otherSubjectsHandler.deleteItem}
-                      />
-                    ))}
+                  {otherSubjectsHandler.data.filter(s => s.tablePosition === 'left').length > 0 ? (
+                    otherSubjectsHandler.data
+                      .filter(s => s.tablePosition === 'left')
+                      .map((subject) => (
+                        <OtherSubjectRow
+                          key={subject.id}
+                          subject={subject}
+                          isEditMode={isEditMode}
+                          currentGradeOptions={currentGradeOptions}
+                          onUpdate={otherSubjectsHandler.updateItem}
+                          onDelete={otherSubjectsHandler.deleteItem}
+                        />
+                      ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={isEditMode ? 4 : 3} className="text-center py-4 text-gray-500 text-sm">
+                        <div className="h-9 flex items-center justify-center">
+                          추가된 항목이 없습니다
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </div>
 
             {/* 오른쪽 테이블 */}
-            <div className="overflow-x-auto border rounded-md">
-              <Table className="table-fixed">
+            <div className="overflow-x-auto border border-gray-300 rounded-md">
+              <Table className="table-fixed w-full">
                 <TableHeader>
-                  <TableRow className="bg-white">
-                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.subject}`}>과목</TableHead>
-                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.score}`}>점수</TableHead>
-                    <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.grade}`}>등급</TableHead>
+                  <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
+                    <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.subject : GRADE_TABLE_COLUMN_WIDTHS.view.subject}`}>과목</TableHead>
+                    <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.score : GRADE_TABLE_COLUMN_WIDTHS.view.score}`}>점수</TableHead>
+                    <TableHead className={`text-center font-semibold text-white py-2 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.grade + ' border-r border-gray-300' : GRADE_TABLE_COLUMN_WIDTHS.view.grade}`}>등급</TableHead>
                     {isEditMode && (
-                      <TableHead className={`text-center font-semibold ${GRADE_TABLE_COLUMN_WIDTHS.actions}`}>작업</TableHead>
+                      <TableHead className={`text-center font-semibold text-white py-2 ${GRADE_TABLE_COLUMN_WIDTHS.edit.actions}`}>작업</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {otherSubjectsHandler.data
-                    .filter((_, index) => index % 2 === 1)
-                    .map((subject) => (
-                      <OtherSubjectRow
-                        key={subject.id}
-                        subject={subject}
-                        isEditMode={isEditMode}
-                        currentGradeOptions={currentGradeOptions}
-                        onUpdate={otherSubjectsHandler.updateItem}
-                        onDelete={otherSubjectsHandler.deleteItem}
-                      />
-                    ))}
+                  {otherSubjectsHandler.data.filter(s => s.tablePosition === 'right').length > 0 ? (
+                    otherSubjectsHandler.data
+                      .filter(s => s.tablePosition === 'right')
+                      .map((subject) => (
+                        <OtherSubjectRow
+                          key={subject.id}
+                          subject={subject}
+                          isEditMode={isEditMode}
+                          currentGradeOptions={currentGradeOptions}
+                          onUpdate={otherSubjectsHandler.updateItem}
+                          onDelete={otherSubjectsHandler.deleteItem}
+                        />
+                      ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={isEditMode ? 4 : 3} className="text-center py-4 text-gray-500 text-sm">
+                        <div className="h-9 flex items-center justify-center">
+                          추가된 항목이 없습니다
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </div>
           </div>
 
           {/* 모바일 카드 뷰 */}
-          <div className="block md:hidden space-y-3">
+          <div className="block lg:hidden max-h-[400px] overflow-y-auto space-y-3 sm:space-y-4">
             {otherSubjectsHandler.data.map((subject) => (
-              <div key={subject.id} className="border border-gray-200 rounded-lg p-3 bg-white space-y-3">
+              <div key={subject.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
                 {/* 과목 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">과목</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">과목</Label>
                   {isEditMode ? (
-                    <Input
+                    <DebouncedInput
                       value={subject.subjectName}
-                      onChange={(e) => otherSubjectsHandler.updateItem(subject.id, { subjectName: e.target.value })}
+                      onChange={(value) => otherSubjectsHandler.updateItem(subject.id, { subjectName: value })}
                       placeholder="과목"
-                      className="w-full max-w-[80px] text-sm text-center h-9 border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
+                      className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                      debounceMs={2000}
                     />
                   ) : (
-                    <div className="text-sm font-medium">{subject.subjectName || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{subject.subjectName || '-'}</div>
                   )}
                 </div>
 
                 {/* 점수 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">점수</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">점수</Label>
                   {isEditMode ? (
-                    <Input
+                    <DebouncedInput
                       type="number"
                       value={subject.score ?? ''}
-                      onChange={(e) => otherSubjectsHandler.updateItem(subject.id, {
-                        score: e.target.value ? parseInt(e.target.value) : null
+                      onChange={(value) => otherSubjectsHandler.updateItem(subject.id, {
+                        score: value ? parseInt(value) : null
                       })}
                       placeholder="점수"
-                      className="w-full max-w-[80px] text-sm text-center h-9 border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
+                      className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                       maxLength={3}
+                      debounceMs={2000}
                     />
                   ) : (
-                    <div className="text-sm">{subject.score ?? '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{subject.score ?? '-'}</div>
                   )}
                 </div>
 
                 {/* 등급 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">등급</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">등급</Label>
                   {isEditMode ? (
                     <Select
                       value={subject.gradeLevel || undefined}
                       onValueChange={(value) => otherSubjectsHandler.updateItem(subject.id, { gradeLevel: value })}
                     >
-                      <SelectTrigger className="h-8 w-[100px]">
+                      <SelectTrigger className="w-full text-sm text-left justify-start data-[placeholder]:text-gray-500 focus-visible:ring-0">
                         <SelectValue placeholder="선택" />
                       </SelectTrigger>
                       <SelectContent>
@@ -1505,18 +1544,17 @@ export default function EmbeddedStrategicSubjectSelection({
                       </SelectContent>
                     </Select>
                   ) : (
-                    <div className="text-sm font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{subject.gradeLevel ? `${subject.gradeLevel}등급` : '-'}</div>
                   )}
                 </div>
 
                 {/* 삭제 버튼 */}
                 {isEditMode && (
-                  <div className="pt-2 border-t border-gray-200">
+                  <div className="pt-1.5 sm:pt-2">
                     <Button
                       onClick={() => otherSubjectsHandler.deleteItem(subject.id)}
-                      variant="secondary"
+                      className="bg-secondary-600 hover:bg-secondary-700 w-full"
                       size="sm"
-                      className="w-full"
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
                       삭제
@@ -1530,48 +1568,42 @@ export default function EmbeddedStrategicSubjectSelection({
       </Card>
 
       {/* 예상 시험 범위 */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
-            <CardTitle className="flex items-center space-x-3">
-              <div className="p-2 rounded-lg bg-orange-500 text-white">
-                <BookOpen className="h-5 w-5" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-3">
-                  <h3 className="text-lg font-semibold">예상 시험 범위</h3>
-                  <AutoSaveIndicator isSaving={examScopesHandler.isSaving} />
-                </div>
-                <p className="text-sm text-gray-500 font-normal">과목별 예상 시험 범위를 입력해주세요</p>
-              </div>
-            </CardTitle>
-            <div className="flex flex-col space-y-3 md:flex-row md:items-center md:space-x-3 md:space-y-0">
-              {isEditMode && (
-                <Button
-                  onClick={() => examScopesHandler.addItem()}
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center space-x-2"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>과목 추가</span>
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardHeader>
+      <Card className="gap-1">
         <CardContent>
+          {/* Header */}
+          <div className="flex flex-col gap-1 mb-4">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">예상 시험 범위</h3>
+              <AutoSaveIndicator isSaving={examScopesHandler.isSaving} />
+            </div>
+            <p className="text-sm text-gray-500">과목별 예상 시험 범위를 입력해주세요</p>
+          </div>
+
+          {/* 과목 추가 버튼 */}
+          {isEditMode && (
+            <div className="mb-3">
+              <Button
+                onClick={() => examScopesHandler.addItem()}
+                size="sm"
+                className="flex items-center gap-1.5 w-full md:w-auto md:ml-auto justify-start md:justify-center h-9"
+              >
+                <Plus className="h-4 w-4" />
+                <span>과목 추가</span>
+              </Button>
+            </div>
+          )}
+
           {/* 데스크톱 테이블 뷰 */}
-          <div className="hidden md:block overflow-x-auto rounded-md border">
-            <Table className="table-fixed">
+          <div className="hidden md:block overflow-x-auto border border-gray-300 rounded-md">
+            <Table className="table-fixed w-full min-w-max">
               <TableHeader>
-                <TableRow className="bg-gray-50">
-                  <TableHead className={`text-center font-semibold ${EXAM_SCOPE_COLUMN_WIDTHS.subject}`}>과목</TableHead>
-                  <TableHead className={`text-center font-semibold ${EXAM_SCOPE_COLUMN_WIDTHS.expectedRange}`}>예상 범위</TableHead>
-                  <TableHead className={`text-center font-semibold ${EXAM_SCOPE_COLUMN_WIDTHS.countOrPages}`}>개수(쪽)</TableHead>
-                  <TableHead className={`text-center font-semibold ${EXAM_SCOPE_COLUMN_WIDTHS.materials}`}>활용자료</TableHead>
+                <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
+                  <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 whitespace-nowrap px-3 ${EXAM_SCOPE_COLUMN_WIDTHS.subject}`}>과목</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 whitespace-nowrap px-3 ${EXAM_SCOPE_COLUMN_WIDTHS.expectedRange}`}>예상 범위</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-2 border-r border-gray-300 whitespace-nowrap px-3 ${EXAM_SCOPE_COLUMN_WIDTHS.countOrPages}`}>개수(쪽)</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-2 whitespace-nowrap px-3 ${EXAM_SCOPE_COLUMN_WIDTHS.materials}${isEditMode ? ' border-r border-gray-300' : ''}`}>활용자료</TableHead>
                   {isEditMode && (
-                    <TableHead className={`text-center font-semibold ${EXAM_SCOPE_COLUMN_WIDTHS.actions}`}>작업</TableHead>
+                    <TableHead className={`text-center font-semibold text-white py-2 whitespace-nowrap px-3 ${EXAM_SCOPE_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
@@ -1590,81 +1622,84 @@ export default function EmbeddedStrategicSubjectSelection({
           </div>
 
           {/* 모바일 카드 뷰 */}
-          <div className="block md:hidden space-y-3">
+          <div className="block lg:hidden max-h-[400px] overflow-y-auto space-y-3 sm:space-y-4">
             {examScopesHandler.data.map((scope) => (
-              <div key={scope.id} className="border border-gray-200 rounded-lg p-3 bg-white space-y-3">
+              <div key={scope.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
                 {/* 과목 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">과목</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">과목</Label>
                   {isEditMode ? (
-                    <Input
+                    <DebouncedInput
                       value={scope.subjectName}
-                      onChange={(e) => examScopesHandler.updateItem(scope.id, { subjectName: e.target.value })}
+                      onChange={(value) => examScopesHandler.updateItem(scope.id, { subjectName: value })}
                       placeholder="과목"
-                      className="h-8 w-14"
+                      className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                      debounceMs={2000}
                     />
                   ) : (
-                    <div className="text-sm font-medium">{scope.subjectName || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{scope.subjectName || '-'}</div>
                   )}
                 </div>
 
                 {/* 예상 범위 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">예상 범위</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">예상 범위</Label>
                   {isEditMode ? (
-                    <Input
+                    <DebouncedInput
                       value={scope.expectedScope}
-                      onChange={(e) => examScopesHandler.updateItem(scope.id, { expectedScope: e.target.value })}
+                      onChange={(value) => examScopesHandler.updateItem(scope.id, { expectedScope: value })}
                       placeholder="예: 1단원~3단원"
-                      className="h-8"
+                      className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                      debounceMs={2000}
                     />
                   ) : (
-                    <div className="text-sm">{scope.expectedScope || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{scope.expectedScope || '-'}</div>
                   )}
                 </div>
 
                 {/* 개수(쪽) */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">개수(쪽)</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">개수(쪽)</Label>
                   {isEditMode ? (
-                    <Input
+                    <DebouncedInput
                       type="number"
                       value={scope.pageCount ?? ''}
-                      onChange={(e) => examScopesHandler.updateItem(scope.id, {
-                        pageCount: e.target.value ? parseInt(e.target.value) : null
+                      onChange={(value) => examScopesHandler.updateItem(scope.id, {
+                        pageCount: value ? parseInt(value) : null
                       })}
                       placeholder="쪽 수"
-                      className="h-8"
+                      className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                       min="0"
+                      debounceMs={2000}
                     />
                   ) : (
-                    <div className="text-sm">{scope.pageCount ? `${scope.pageCount}쪽` : '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{scope.pageCount ? `${scope.pageCount}쪽` : '-'}</div>
                   )}
                 </div>
 
                 {/* 활용자료 */}
                 <div>
-                  <div className="text-xs text-gray-500 mb-1">활용자료</div>
+                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">활용자료</Label>
                   {isEditMode ? (
-                    <Input
+                    <DebouncedInput
                       value={scope.studyMaterials ?? ''}
-                      onChange={(e) => examScopesHandler.updateItem(scope.id, { studyMaterials: e.target.value })}
+                      onChange={(value) => examScopesHandler.updateItem(scope.id, { studyMaterials: value })}
                       placeholder="교과서, 문제집 등"
-                      className="h-8"
+                      className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                      debounceMs={2000}
                     />
                   ) : (
-                    <div className="text-sm">{scope.studyMaterials || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium">{scope.studyMaterials || '-'}</div>
                   )}
                 </div>
 
                 {/* 삭제 버튼 */}
                 {isEditMode && (
-                  <div className="pt-2 border-t border-gray-200">
+                  <div className="pt-1.5 sm:pt-2">
                     <Button
                       onClick={() => examScopesHandler.deleteItem(scope.id)}
-                      variant="secondary"
+                      className="bg-secondary-600 hover:bg-secondary-700 w-full"
                       size="sm"
-                      className="w-full"
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
                       삭제

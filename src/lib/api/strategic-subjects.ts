@@ -9,6 +9,7 @@ export interface StrategicSubject {
   grade: string | null;
   semester: string | null;
   examType: string | null;
+  tablePosition: 'left' | 'right';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -139,7 +140,7 @@ export const strategicSubjectApi = {
 /**
  * 기본 StrategicSubject 생성 함수
  */
-export function createDefaultStrategicSubject(): StrategicSubject {
+export function createDefaultStrategicSubject(tablePosition: 'left' | 'right' = 'left'): StrategicSubject {
   return {
     id: uuidv4(),
     strategicSelectionId: '',
@@ -149,6 +150,7 @@ export function createDefaultStrategicSubject(): StrategicSubject {
     grade: null,
     semester: null,
     examType: null,
+    tablePosition,
     createdAt: new Date(),
     updatedAt: new Date()
   };

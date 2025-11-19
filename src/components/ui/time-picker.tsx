@@ -27,7 +27,7 @@ function useIsMobile() {
   const [isMobile, setIsMobile] = React.useState(false);
 
   React.useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 1100px)');
+    const mediaQuery = window.matchMedia('(max-width: 1374px)');
     setIsMobile(mediaQuery.matches);
 
     const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
@@ -110,8 +110,8 @@ export function TimePicker({
         <Button
           variant="outline"
           className={cn(
-            'justify-start font-normal',
-            isMobile ? 'text-sm h-9' : cn('justify-center text-center', styles.buttonText, styles.buttonHeight),
+            'font-normal',
+            isMobile ? 'justify-start text-left text-sm h-9' : cn('justify-center text-center', styles.buttonText, styles.buttonHeight),
             actualWidth,
             'border-gray-700',
             'focus-visible:ring-0',

@@ -780,7 +780,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
                   sessionData={{
                     studySubjects: sectionData.timeManagement?.studySubjects || [],
                     strategicSubjects: sectionData.strategicSubjects?.subjects || [],
-                    learningRoadmap: sectionData.learningRoadmap || {}
+                    learningRoadmap: sectionData.learningRoadmap || {},
+                    startDate: sessionData?.startDate,
+                    endDate: sessionData?.endDate
                   }}
                   onHandlerReady={(handler) => {
                     sectionHandlersRef.current.monthlyPlanning = handler;

@@ -6,6 +6,7 @@ export interface OtherSubject {
   subjectName: string;
   score: number | null;
   gradeLevel: string;
+  tablePosition: 'left' | 'right';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -133,13 +134,14 @@ export const otherSubjectApi = {
 /**
  * 기본 OtherSubject 생성 함수
  */
-export function createDefaultOtherSubject(): OtherSubject {
+export function createDefaultOtherSubject(tablePosition: 'left' | 'right' = 'left'): OtherSubject {
   return {
     id: uuidv4(),
     strategicSelectionId: '',
     subjectName: '',
     score: null,
     gradeLevel: '',
+    tablePosition,
     createdAt: new Date(),
     updatedAt: new Date()
   };

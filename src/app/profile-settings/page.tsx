@@ -80,7 +80,6 @@ export default function ProfileSettings() {
       updateUser(updatedUser);
       toast.success('프로필이 성공적으로 업데이트되었습니다!');
     } catch (error) {
-      console.error('프로필 업데이트 오류:', error);
       toast.error(error instanceof Error ? error.message : '프로필 업데이트에 실패했습니다.');
     } finally {
       setIsLoading(false);
@@ -96,13 +95,9 @@ export default function ProfileSettings() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="container mx-auto px-4 py-8 pb-16">
-          <div className="animate-pulse">
-          <div className="h-8 bg-gray-200 rounded w-48 mb-8" />
-          <div className="h-96 bg-gray-200 rounded" />
-          </div>
-        </div>
+      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin mb-4" style={{ color: '#16a34a' }} />
+        <p className="text-gray-600 text-center">사용자 정보를 확인하고 있습니다...</p>
       </div>
     );
   }
@@ -186,6 +181,7 @@ export default function ProfileSettings() {
                 value={formData.name}
                 onChange={(e) => handleChange('name', e.target.value)}
                 placeholder="이름을 입력하세요"
+                className="text-left placeholder:text-gray-500 focus-visible:ring-0"
                 required
               />
             </div>
@@ -205,6 +201,7 @@ export default function ProfileSettings() {
                     value={formData.school}
                     onChange={(e) => handleChange('school', e.target.value)}
                     placeholder="학교명을 입력하세요"
+                    className="text-left placeholder:text-gray-500 focus-visible:ring-0"
                     required
                   />
                 </div>
@@ -216,7 +213,7 @@ export default function ProfileSettings() {
                     value={formData.grade}
                     onValueChange={(value) => handleChange('grade', value)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="!w-full border-gray-700 !justify-start !text-left data-[placeholder]:text-gray-500 focus-visible:ring-0 [&>span]:!text-left [&>span]:!justify-start">
                       <SelectValue placeholder="학년을 선택하세요" />
                     </SelectTrigger>
                     <SelectContent>
@@ -253,6 +250,7 @@ export default function ProfileSettings() {
                     value={formData.address}
                     onChange={(e) => handleChange('address', e.target.value)}
                     placeholder="주소를 입력하세요"
+                    className="text-left placeholder:text-gray-500 focus-visible:ring-0"
                     required
                   />
                 </div>
@@ -269,6 +267,7 @@ export default function ProfileSettings() {
                     value={formData.phoneNumber}
                     onChange={(e) => handleChange('phoneNumber', e.target.value)}
                     placeholder="전화번호를 입력하세요"
+                    className="text-left placeholder:text-gray-500 focus-visible:ring-0"
                     required
                   />
                 </div>
@@ -280,7 +279,7 @@ export default function ProfileSettings() {
                     value={formData.userType}
                     onValueChange={(value: 'general' | 'camp') => handleChange('userType', value)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="!w-full border-gray-700 !justify-start !text-left data-[placeholder]:text-gray-500 focus-visible:ring-0 [&>span]:!text-left [&>span]:!justify-start">
                       <SelectValue placeholder="사용자 타입을 선택하세요" />
                     </SelectTrigger>
                     <SelectContent>

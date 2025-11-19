@@ -167,7 +167,7 @@ export default function TodoPlanModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">
             📋 할일 추가 - {formatDateToFull(selectedDate)}
@@ -177,51 +177,51 @@ export default function TodoPlanModal({
         <div className="space-y-4 py-4">
           {/* 할일 목록 */}
           <div>
-            <Label className="text-sm font-medium text-gray-700 mb-2 block">
-              할일 목록
-            </Label>
-            <div className="space-y-2 max-h-60 overflow-y-auto border rounded-md p-3">
+            <div className="flex items-center justify-between mb-2">
+              <Label className="text-sm font-medium text-gray-700">
+                할일 목록
+              </Label>
+              {/* 할일 추가 버튼 */}
+              <Button
+                onClick={handleAddTodo}
+                size="sm"
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                할일 추가
+              </Button>
+            </div>
+
+            <div className="space-y-3 sm:space-y-4 max-h-[400px] overflow-y-auto">
               {todos.map((item, index) => (
-                <div key={item.id} className="flex items-center gap-2">
-                  <Input
-                    value={item.planContent}
-                    onChange={(e) => handleUpdateTodo(item.id, e.target.value)}
-                    placeholder={`할일 ${index + 1}`}
-                    className="flex-1"
-                  />
-                  <Button
-                    onClick={() => handleRemoveTodo(item.id)}
-                    variant="outline"
-                    size="sm"
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                <div key={item.id} className="rounded-lg px-3 sm:px-4 py-2 sm:py-3 bg-white shadow-sm border border-gray-200">
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={item.planContent}
+                      onChange={(e) => handleUpdateTodo(item.id, e.target.value)}
+                      placeholder={`할일 ${index + 1}`}
+                      className="flex-1 !h-9 !min-h-9 !max-h-9 text-sm text-center border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
+                    />
+                    <Button
+                      onClick={() => handleRemoveTodo(item.id)}
+                      variant="outline"
+                      size="sm"
+                      className="!w-9 !h-9 !min-h-9 !max-h-9 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                      title="삭제"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
-
-            {/* 할일 추가 버튼 */}
-            <Button
-              onClick={handleAddTodo}
-              variant="outline"
-              className="w-full mt-2"
-              size="sm"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              할일 추가
-            </Button>
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+        <DialogFooter className="grid grid-cols-2 gap-2">
+          <Button variant="outline" onClick={onClose} className="w-full">
             취소
           </Button>
-          <Button
-            onClick={handleSave}
-            className="bg-secondary-600 hover:bg-secondary-700"
-          >
+          <Button onClick={handleSave} className="w-full">
             저장
           </Button>
         </DialogFooter>

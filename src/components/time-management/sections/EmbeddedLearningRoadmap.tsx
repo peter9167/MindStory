@@ -11,9 +11,10 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SubjectTypeBadge } from '@/components/ui/subject-type-badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { TimePicker } from '@/components/ui/time-picker';
 import { Input } from '@/components/ui/input';
+import { DebouncedInput } from '@/components/ui/debounced-input';
 import { Label } from '@/components/ui/label';
 import { MultiDateSelector } from '@/components/ui/multi-date-selector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -53,13 +54,8 @@ import { strategicSubjectPlanApi } from '@/lib/api/strategic-subject-plans';
 import { studyPlansApi, otherPlansApi, type StudyPlan } from '@/lib/api/project-planning';
 import { formatMinutesToDuration, parseMinutesToDate } from '@/lib/time-utils';
 import {
-  BookOpen,
-  Calendar,
-  Clock,
   Download,
-  Info,
   Plus,
-  Save,
   Trash2
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -67,25 +63,25 @@ import { toast } from 'sonner';
 
 // 과목별 학습 테이블 컬럼 너비
 const SUBJECT_STUDIES_COLUMN_WIDTHS = {
-  subject: 'w-[100px]',
-  textbook: 'w-[120px]',
-  publisher: 'w-[100px]',
-  learningContent: 'w-[240px]',
-  studyChapters: 'w-[70px]',
-  studyPages: 'w-[70px]',
-  allocatedDuration: 'w-[120px]',
-  dailyGoal: 'w-[100px]',
-  studyDate: 'w-[130px]',
+  subject: 'w-[70px]',
+  textbook: 'w-[105px]',
+  publisher: 'w-[85px]',
+  learningContent: 'w-[170px]',
+  studyChapters: 'w-[75px]',
+  studyPages: 'w-[75px]',
+  allocatedDuration: 'w-[105px]',
+  dailyGoal: 'w-[85px]',
+  studyDate: 'w-[115px]',
   actions: 'w-[40px]',
 };
 
 // 그 밖의 계획 테이블 컬럼 너비
 const OTHER_PLANS_COLUMN_WIDTHS = {
-  planContent: 'w-[100px]',
-  expectedPeriod: 'w-[120px]',
-  focusItems: 'w-[150px]',
-  achievementStrategy: 'w-[130px]',
-  thingsToGiveUp: 'w-[150px]',
+  planContent: 'w-[120px]',
+  expectedPeriod: 'w-[160px]',
+  focusItems: 'w-[140px]',
+  achievementStrategy: 'w-[120px]',
+  thingsToGiveUp: 'w-[140px]',
   actions: 'w-[40px]',
 };
 
@@ -286,6 +282,24 @@ export default function EmbeddedLearningRoadmap({
       onHandlerReady(unifiedHandler);
     }
   }, [onHandlerReady, unifiedHandler]);
+
+  // 세션 정보 자동 가져오기 (초기 로드 시)
+  useEffect(() => {
+    if (studyGoalsHandler.data.length === 0 && !studyGoalsHandler.isLoading) {
+      // 세션 정보가 있으면 자동으로 채우기
+      if (sessionData?.sessionName || sessionData?.startDate || sessionData?.endDate) {
+        studyGoalsHandler.addItem({
+          sessionName: sessionData.sessionName || '',
+          sessionGoal: sessionData.description || '',
+          sessionStartDate: sessionData.startDate || '',
+          sessionEndDate: sessionData.endDate || ''
+        });
+      } else {
+        // 세션 정보가 없으면 빈 데이터 추가
+        studyGoalsHandler.addItem();
+      }
+    }
+  }, [studyGoalsHandler.data.length, studyGoalsHandler.isLoading, studyGoalsHandler.addItem, sessionData?.sessionName, sessionData?.startDate, sessionData?.endDate, sessionData?.description]);
 
   // 역방향 연동 제거: 월간 계획 수정이 학습 로드맵에 영향을 주지 않음
 
@@ -705,49 +719,29 @@ export default function EmbeddedLearningRoadmap({
   return (
     <div className="space-y-6">
       {/* 학습 목표 */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center space-x-3">
-              <div className="p-1.5 md:p-2 rounded-lg bg-primary-600 text-white">
-                <Clock className="h-4 w-4 md:h-5 md:w-5" />
-              </div>
-              <div>
-                <h3 className="text-base md:text-lg font-semibold">학습 목표</h3>
-                <p className="text-xs md:text-sm text-gray-500 font-normal">세션 정보와 학습 목표를 설정해주세요 (선택사항)</p>
-              </div>
-            </CardTitle>
-            <div className="flex items-center gap-2">
-              {isEditMode && (
-                <Button
-                  onClick={handleImportSessionInfo}
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50"
-                >
-                  <Download className="h-4 w-4" />
-                  <span className="hidden sm:inline">세션 정보 가져오기</span>
-                  <span className="sm:hidden">가져오기</span>
-                </Button>
-              )}
+      <Card className="gap-1">
+        <CardContent>
+          {/* Header */}
+          <div className="flex flex-col gap-1 mb-4">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">학습 목표</h3>
               <AutoSaveIndicator isSaving={studyGoalsHandler.isSaving} />
             </div>
+            <p className="text-sm text-gray-500">세션 정보와 학습 목표를 설정해주세요 (선택사항)</p>
           </div>
-        </CardHeader>
-        <CardContent>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 min-[1375px]:grid-cols-2 gap-4 min-[1375px]:gap-8">
             {/* 왼쪽 블록: 기본 정보 */}
             <div className="space-y-4">
               {/* 이름 */}
-              <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
-                <label className="sm:w-40 text-sm font-medium text-gray-700">이름</label>
+              <div className="flex flex-col min-[1375px]:flex-row min-[1375px]:items-center space-y-1 min-[1375px]:space-y-0 min-[1375px]:space-x-2">
+                <label className="min-[1375px]:w-40 text-xs min-[1375px]:text-sm font-semibold min-[1375px]:font-medium text-gray-600 min-[1375px]:text-gray-700">이름</label>
                 {isEditMode ? (
-                  <Input
+                  <DebouncedInput
                     value={studyGoalsHandler.data[0]?.sessionName || ''}
-                    onChange={(e) => handleStudyGoalsUpdate('sessionName', e.target.value)}
+                    onChange={(value) => handleStudyGoalsUpdate('sessionName', value)}
                     placeholder="이름"
-                    className="flex-1"
+                    className="flex-1 h-9 text-sm"
                     maxLength={200}
                   />
                 ) : (
@@ -758,14 +752,14 @@ export default function EmbeddedLearningRoadmap({
               </div>
 
               {/* 목표 */}
-              <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
-                <label className="sm:w-40 text-sm font-medium text-gray-700">목표</label>
+              <div className="flex flex-col min-[1375px]:flex-row min-[1375px]:items-center space-y-1 min-[1375px]:space-y-0 min-[1375px]:space-x-2">
+                <label className="min-[1375px]:w-40 text-xs min-[1375px]:text-sm font-semibold min-[1375px]:font-medium text-gray-600 min-[1375px]:text-gray-700">목표</label>
                 {isEditMode ? (
-                  <Input
+                  <DebouncedInput
                     value={studyGoalsHandler.data[0]?.sessionGoal || ''}
-                    onChange={(e) => handleStudyGoalsUpdate('sessionGoal', e.target.value)}
+                    onChange={(value) => handleStudyGoalsUpdate('sessionGoal', value)}
                     placeholder="목표 입력 (선택사항)"
-                    className="flex-1"
+                    className="flex-1 h-9 text-sm"
                   />
                 ) : (
                   <div className="flex-1 text-sm text-gray-900">
@@ -775,23 +769,23 @@ export default function EmbeddedLearningRoadmap({
               </div>
 
               {/* 해당 기간 */}
-              <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
-                <label className="sm:w-40 text-sm font-medium text-gray-700">해당 기간</label>
+              <div className="flex flex-col min-[1375px]:flex-row min-[1375px]:items-center space-y-1 min-[1375px]:space-y-0 min-[1375px]:space-x-2">
+                <label className="min-[1375px]:w-40 text-xs min-[1375px]:text-sm font-semibold min-[1375px]:font-medium text-gray-600 min-[1375px]:text-gray-700">해당 기간</label>
                 {isEditMode ? (
-                  <div className="flex-1 flex gap-2">
+                  <div className="flex-1 flex flex-col sm:flex-row gap-1 sm:gap-2">
                     <DatePicker
                       value={studyGoalsHandler.data[0]?.sessionStartDate || ''}
                       onChange={(value) => handleStudyGoalsUpdate('sessionStartDate', value)}
                       placeholder="시작일"
-                      className="flex-1"
+                      className="flex-1 h-9"
                       {...getHighlightDates(sessionData, fixedScheduleData)}
                     />
-                    <span className="self-center text-gray-500">~</span>
+                    <span className="hidden sm:block self-center text-gray-500">~</span>
                     <DatePicker
                       value={studyGoalsHandler.data[0]?.sessionEndDate || ''}
                       onChange={(value) => handleStudyGoalsUpdate('sessionEndDate', value)}
                       placeholder="종료일"
-                      className="flex-1"
+                      className="flex-1 h-9"
                       minDate={studyGoalsHandler.data[0]?.sessionStartDate ? new Date(studyGoalsHandler.data[0].sessionStartDate) : undefined}
                       {...getHighlightDates(sessionData, fixedScheduleData)}
                     />
@@ -809,14 +803,14 @@ export default function EmbeddedLearningRoadmap({
             {/* 오른쪽 블록: 목표 점수 */}
             <div className="space-y-4">
               {/* 목표 등수(등급) */}
-              <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
-                <label className="sm:w-40 text-sm font-medium text-gray-700">목표 등수(등급)</label>
+              <div className="flex flex-col min-[1375px]:flex-row min-[1375px]:items-center space-y-1 min-[1375px]:space-y-0 min-[1375px]:space-x-2">
+                <label className="min-[1375px]:w-40 text-xs min-[1375px]:text-sm font-semibold min-[1375px]:font-medium text-gray-600 min-[1375px]:text-gray-700">목표 등수(등급)</label>
                 {isEditMode ? (
-                  <Input
+                  <DebouncedInput
                     value={studyGoalsHandler.data[0]?.targetRank || ''}
-                    onChange={(e) => handleStudyGoalsUpdate('targetRank', e.target.value)}
+                    onChange={(value) => handleStudyGoalsUpdate('targetRank', value)}
                     placeholder="예: 10등"
-                    className="flex-1"
+                    className="flex-1 h-9 text-sm"
                   />
                 ) : (
                   <div className="flex-1 text-sm text-gray-900">
@@ -826,14 +820,14 @@ export default function EmbeddedLearningRoadmap({
               </div>
 
               {/* 전체 과목 평균 목표 점수 */}
-              <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
-                <label className="sm:w-40 text-sm font-medium text-gray-700">전체 과목 평균 목표 점수</label>
+              <div className="flex flex-col min-[1375px]:flex-row min-[1375px]:items-center space-y-1 min-[1375px]:space-y-0 min-[1375px]:space-x-2">
+                <label className="min-[1375px]:w-40 text-xs min-[1375px]:text-sm font-semibold min-[1375px]:font-medium text-gray-600 min-[1375px]:text-gray-700">전체 과목 평균 목표 점수</label>
                 {isEditMode ? (
-                  <Input
+                  <DebouncedInput
                     value={studyGoalsHandler.data[0]?.totalSubjectScore || ''}
-                    onChange={(e) => handleStudyGoalsUpdate('totalSubjectScore', e.target.value)}
+                    onChange={(value) => handleStudyGoalsUpdate('totalSubjectScore', value)}
                     placeholder="예: 80점"
-                    className="flex-1"
+                    className="flex-1 h-9 text-sm"
                   />
                 ) : (
                   <div className="flex-1 text-sm text-gray-900">
@@ -843,14 +837,14 @@ export default function EmbeddedLearningRoadmap({
               </div>
 
               {/* 전략 과목 평균 목표 점수 */}
-              <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
-                <label className="sm:w-40 text-sm font-medium text-gray-700">전략 과목 평균 목표 점수</label>
+              <div className="flex flex-col min-[1375px]:flex-row min-[1375px]:items-center space-y-1 min-[1375px]:space-y-0 min-[1375px]:space-x-2">
+                <label className="min-[1375px]:w-40 text-xs min-[1375px]:text-sm font-semibold min-[1375px]:font-medium text-gray-600 min-[1375px]:text-gray-700">전략 과목 평균 목표 점수</label>
                 {isEditMode ? (
-                  <Input
+                  <DebouncedInput
                     value={studyGoalsHandler.data[0]?.strategicSubjectScore || ''}
-                    onChange={(e) => handleStudyGoalsUpdate('strategicSubjectScore', e.target.value)}
+                    onChange={(value) => handleStudyGoalsUpdate('strategicSubjectScore', value)}
                     placeholder="예: 80점"
-                    className="flex-1"
+                    className="flex-1 h-9 text-sm"
                   />
                 ) : (
                   <div className="flex-1 text-sm text-gray-900">
@@ -864,86 +858,80 @@ export default function EmbeddedLearningRoadmap({
       </Card>
 
       {/* 과목별 학습 */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <CardTitle className="flex items-center space-x-3">
-                <div className="p-1.5 md:p-2 rounded-lg bg-green-500 text-white">
-                  <BookOpen className="h-4 w-4 md:h-5 md:w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base md:text-lg font-semibold">과목별 학습</h3>
-                  <p className="text-xs md:text-sm text-gray-500 font-normal">과목별 학습 내용과 목표를 설정해주세요</p>
-                </div>
-              </CardTitle>
+      <Card className="gap-1">
+        <CardContent>
+          {/* Header */}
+          <div className="flex flex-col gap-1 mb-4">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">과목별 학습</h3>
               <AutoSaveIndicator isSaving={subjectStudiesHandler.isSaving} />
             </div>
+            <p className="text-sm text-gray-500">과목별 학습 내용과 목표를 설정해주세요</p>
+          </div>
+
+          <div className="flex items-center justify-between mb-4">
+            <div></div>
             {isEditMode && (
-              <div className="hidden md:flex items-center space-x-2">
-                <Button
-                  onClick={() => handleAddSubjectStudy()}
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center space-x-2"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>과목 추가</span>
-                </Button>
+              <div className="hidden min-[1375px]:flex items-center space-x-2">
                 <Button
                   onClick={handleImportFromStudyPlans}
                   variant="outline"
                   size="sm"
-                  className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+                  className="flex items-center gap-1.5 bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
                 >
                   <Download className="h-4 w-4" />
                   <span>학습 계획에서 불러오기</span>
                 </Button>
+                <Button
+                  onClick={() => handleAddSubjectStudy()}
+                  size="sm"
+                  className="flex items-center gap-1.5"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>과목 추가</span>
+                </Button>
               </div>
             )}
           </div>
-        </CardHeader>
-        <CardContent className="relative">
           {/* 모바일 전용 버튼 */}
           {isEditMode && (
-            <div className="flex md:hidden flex-col gap-2 mb-4">
-              <Button
-                onClick={() => handleAddSubjectStudy()}
-                variant="outline"
-                size="sm"
-                className="flex items-center space-x-2"
-              >
-                <Plus className="h-4 w-4" />
-                <span>과목 추가</span>
-              </Button>
+            <div className="flex min-[1375px]:hidden flex-col gap-2 mb-4">
               <Button
                 onClick={handleImportFromStudyPlans}
                 variant="outline"
                 size="sm"
-                className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50 w-full"
+                className="flex items-center gap-1.5 bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 w-full"
               >
                 <Download className="h-4 w-4" />
                 <span>학습 계획에서 불러오기</span>
+              </Button>
+              <Button
+                onClick={() => handleAddSubjectStudy()}
+                size="sm"
+                className="flex items-center gap-1.5 w-full"
+              >
+                <Plus className="h-4 w-4" />
+                <span>과목 추가</span>
               </Button>
             </div>
           )}
 
           {/* 데스크톱 테이블 뷰 */}
-          <div className="hidden md:block overflow-x-auto border rounded-md">
+          <div className="hidden min-[1375px]:block overflow-x-auto border border-gray-300 rounded-md">
             <Table className="table-fixed">
-              <TableHeader>
-                <TableRow className="bg-gray-50">
-                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.subject}`}>과목</TableHead>
-                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.textbook}`}>교재명</TableHead>
-                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.publisher}`}>출판사</TableHead>
-                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.learningContent}`}>학습내용</TableHead>
-                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyChapters}`}>학습 단원 개수</TableHead>
-                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyPages}`}>학습 쪽 수</TableHead>
-                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.allocatedDuration}`}>할당 시간</TableHead>
-                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.dailyGoal}`}>하루목표</TableHead>
-                  <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyDate}`}>학습 날짜</TableHead>
+              <TableHeader className="[&_tr]:border-0">
+                <TableRow className="bg-[#3d7a5e]">
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.subject}`}>과목</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.textbook}`}>교재명</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.publisher}`}>출판사</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.learningContent}`}>학습내용</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyChapters}`}>학습 단원 개수</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyPages}`}>학습 쪽 수</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.allocatedDuration}`}>할당 시간</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.dailyGoal}`}>하루목표</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 ${isEditMode ? 'border-r border-gray-300' : ''} ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyDate}`}>학습 날짜</TableHead>
                   {isEditMode && (
-                    <TableHead className={`text-center font-semibold ${SUBJECT_STUDIES_COLUMN_WIDTHS.actions}`}>작업</TableHead>
+                    <TableHead className={`text-center font-semibold text-white py-3.5 ${SUBJECT_STUDIES_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
@@ -959,7 +947,7 @@ export default function EmbeddedLearningRoadmap({
                     return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
                   })
                   .map((row) => (
-                    <TableRow key={row.id}>
+                    <TableRow key={row.id} className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0 h-[60px]">
                       {/* 과목 */}
                       <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.subject}`}>
                         {isEditMode ? (
@@ -967,7 +955,7 @@ export default function EmbeddedLearningRoadmap({
                             <SubjectSelect
                               value={row.subject}
                               onChange={(value) => handleUpdateSubjectStudy(row.id, { subject: value })}
-                              placeholder="과목 선택"
+                              placeholder="과목"
                               className="h-9 w-full"
                             />
                             {/* 전략과목 뱃지 */}
@@ -985,9 +973,9 @@ export default function EmbeddedLearningRoadmap({
                       {/* 교재명 */}
                       <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.textbook}`}>
                         {isEditMode ? (
-                          <Input
+                          <DebouncedInput
                             value={row.textbook}
-                            onChange={(e) => handleUpdateSubjectStudy(row.id, { textbook: e.target.value })}
+                            onChange={(value) => handleUpdateSubjectStudy(row.id, { textbook: value })}
                             placeholder="교재명"
                             className="h-9 text-center w-full"
                           />
@@ -1001,9 +989,9 @@ export default function EmbeddedLearningRoadmap({
                       {/* 출판사 */}
                       <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.publisher}`}>
                         {isEditMode ? (
-                          <Input
+                          <DebouncedInput
                             value={row.publisher}
-                            onChange={(e) => handleUpdateSubjectStudy(row.id, { publisher: e.target.value })}
+                            onChange={(value) => handleUpdateSubjectStudy(row.id, { publisher: value })}
                             placeholder="출판사"
                             className="h-9 text-center w-full"
                           />
@@ -1017,11 +1005,11 @@ export default function EmbeddedLearningRoadmap({
                       {/* 학습내용 */}
                       <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.learningContent}`}>
                         {isEditMode ? (
-                          <Input
+                          <DebouncedInput
                             value={row.learningContent}
-                            onChange={(e) => handleUpdateSubjectStudy(row.id, { learningContent: e.target.value })}
+                            onChange={(value) => handleUpdateSubjectStudy(row.id, { learningContent: value })}
                             placeholder="학습내용"
-                            className="text-center w-full"
+                            className="h-9 text-center w-full"
                           />
                         ) : (
                           <div className="text-sm text-center">
@@ -1033,9 +1021,9 @@ export default function EmbeddedLearningRoadmap({
                       {/* 학습 단원 개수 */}
                       <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyChapters}`}>
                         {isEditMode ? (
-                          <Input
+                          <DebouncedInput
                             value={row.studyChapters}
-                            onChange={(e) => handleUpdateSubjectStudy(row.id, { studyChapters: e.target.value })}
+                            onChange={(value) => handleUpdateSubjectStudy(row.id, { studyChapters: value })}
                             placeholder="예: 3"
                             className="text-center h-9 w-full"
                           />
@@ -1049,9 +1037,9 @@ export default function EmbeddedLearningRoadmap({
                       {/* 학습 쪽 수 */}
                       <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyPages}`}>
                         {isEditMode ? (
-                          <Input
+                          <DebouncedInput
                             value={row.studyPages}
-                            onChange={(e) => handleUpdateSubjectStudy(row.id, { studyPages: e.target.value })}
+                            onChange={(value) => handleUpdateSubjectStudy(row.id, { studyPages: value })}
                             placeholder="예: 50"
                             className="text-center h-9 w-full"
                           />
@@ -1110,7 +1098,19 @@ export default function EmbeddedLearningRoadmap({
                         ) : (
                           <div className="text-sm text-center">
                             {Array.isArray(row.studyDate) && row.studyDate.length > 0
-                              ? row.studyDate.join(', ')
+                              ? (
+                                <div className="flex flex-wrap gap-1 justify-center">
+                                  {row.studyDate.map((date, idx) => {
+                                    const [, month, day] = date.split('-');
+                                    return (
+                                      <span key={idx} className="inline-block">
+                                        {`${month}/${day}`}
+                                        {idx < row.studyDate.length - 1 ? ',' : ''}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              )
                               : '-'}
                           </div>
                         )}
@@ -1123,10 +1123,9 @@ export default function EmbeddedLearningRoadmap({
                             onClick={() => handleDeleteSubjectStudy(row.id)}
                             variant="outline"
                             size="sm"
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                            disabled={subjectStudiesHandler.data.length <= 1}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50 h-8 w-8 p-0"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </TableCell>
                       )}
@@ -1137,7 +1136,7 @@ export default function EmbeddedLearningRoadmap({
           </div>
 
           {/* 모바일 카드 뷰 */}
-          <div className="block md:hidden space-y-3 sm:space-y-4">
+          <div className="block min-[1375px]:hidden max-h-[400px] overflow-y-auto space-y-3 sm:space-y-4">
             {subjectStudiesHandler.data.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
                 {isEditMode ? '과목 추가 버튼을 클릭하여 과목을 추가하세요.' : '등록된 과목이 없습니다.'}
@@ -1151,24 +1150,24 @@ export default function EmbeddedLearningRoadmap({
                   return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
                 })
                 .map((row) => (
-                  <div key={row.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+                  <div key={row.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
                     {/* 과목 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">과목</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">과목</Label>
                       {isEditMode ? (
                         <div className="space-y-1.5">
                           <SubjectSelect
                             value={row.subject}
                             onChange={(value) => handleUpdateSubjectStudy(row.id, { subject: value })}
-                            placeholder="과목 선택"
-                            className="text-sm w-14"
+                            placeholder="과목"
+                            className="h-9 text-sm text-left w-full justify-start"
                           />
                           {/* 전략과목 뱃지 */}
                           {renderStrategicTypeBadges(getStrategicTypesForSubject(row.subject))}
                         </div>
                       ) : (
                         <div>
-                          <div className="text-sm text-gray-900">
+                          <div className="text-sm text-gray-900 font-medium">
                             {row.subject || '-'}
                           </div>
                           {/* 전략과목 뱃지 */}
@@ -1179,82 +1178,82 @@ export default function EmbeddedLearningRoadmap({
 
                     {/* 교재명 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">교재명</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">교재명</Label>
                       {isEditMode ? (
                         <Input
                           value={row.textbook}
                           onChange={(e) => handleUpdateSubjectStudy(row.id, { textbook: e.target.value })}
                           placeholder="교재명"
-                          className="text-sm"
+                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">{row.textbook || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium">{row.textbook || '-'}</div>
                       )}
                     </div>
 
                     {/* 출판사 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">출판사</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">출판사</Label>
                       {isEditMode ? (
                         <Input
                           value={row.publisher}
                           onChange={(e) => handleUpdateSubjectStudy(row.id, { publisher: e.target.value })}
                           placeholder="출판사"
-                          className="text-sm"
+                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">{row.publisher || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium">{row.publisher || '-'}</div>
                       )}
                     </div>
 
                     {/* 학습내용 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">학습내용</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">학습내용</Label>
                       {isEditMode ? (
                         <Input
                           value={row.learningContent}
                           onChange={(e) => handleUpdateSubjectStudy(row.id, { learningContent: e.target.value })}
                           placeholder="학습내용"
-                          className="text-sm"
+                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">{row.learningContent || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium">{row.learningContent || '-'}</div>
                       )}
                     </div>
 
                     {/* 학습 단원 개수 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">학습 단원 개수</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">학습 단원 개수</Label>
                       {isEditMode ? (
                         <Input
                           value={row.studyChapters}
                           onChange={(e) => handleUpdateSubjectStudy(row.id, { studyChapters: e.target.value })}
                           placeholder="예: 3"
-                          className="text-sm"
+                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">{row.studyChapters || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium">{row.studyChapters || '-'}</div>
                       )}
                     </div>
 
                     {/* 학습 쪽 수 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">학습 쪽 수</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">학습 쪽 수</Label>
                       {isEditMode ? (
                         <Input
                           value={row.studyPages}
                           onChange={(e) => handleUpdateSubjectStudy(row.id, { studyPages: e.target.value })}
                           placeholder="예: 50"
-                          className="text-sm"
+                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">{row.studyPages || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium">{row.studyPages || '-'}</div>
                       )}
                     </div>
 
                     {/* 할당 시간 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">할당 시간</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">할당 시간</Label>
                       {isEditMode ? (
                         <TimePicker
                           value={row.allocatedDuration}
@@ -1264,7 +1263,7 @@ export default function EmbeddedLearningRoadmap({
                           className="w-full"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">
+                        <div className="text-sm text-gray-900 font-medium">
                           {row.allocatedDuration !== null ? formatMinutesToDuration(row.allocatedDuration) : '-'}
                         </div>
                       )}
@@ -1272,7 +1271,7 @@ export default function EmbeddedLearningRoadmap({
 
                     {/* 하루목표 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">하루목표</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">하루목표</Label>
                       {isEditMode ? (
                         <TimePicker
                           value={row.dailyGoal}
@@ -1282,7 +1281,7 @@ export default function EmbeddedLearningRoadmap({
                           className="w-full"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">
+                        <div className="text-sm text-gray-900 font-medium">
                           {row.dailyGoal !== null ? formatMinutesToDuration(row.dailyGoal) : '-'}
                         </div>
                       )}
@@ -1290,7 +1289,7 @@ export default function EmbeddedLearningRoadmap({
 
                     {/* 학습 날짜 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">학습 날짜</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">학습 날짜</Label>
                       {isEditMode ? (
                         <MultiDateSelector
                           selectedDates={Array.isArray(row.studyDate) ? row.studyDate : []}
@@ -1299,9 +1298,21 @@ export default function EmbeddedLearningRoadmap({
                           {...getHighlightDates(sessionData, fixedScheduleData)}
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">
+                        <div className="text-sm text-gray-900 font-medium">
                           {Array.isArray(row.studyDate) && row.studyDate.length > 0
-                            ? row.studyDate.join(', ')
+                            ? (
+                              <div className="flex flex-wrap gap-1">
+                                {row.studyDate.map((date, idx) => {
+                                  const [, month, day] = date.split('-');
+                                  return (
+                                    <span key={idx} className="inline-block">
+                                      {`${month}/${day}`}
+                                      {idx < row.studyDate.length - 1 ? ',' : ''}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            )
                             : '-'}
                         </div>
                       )}
@@ -1309,13 +1320,11 @@ export default function EmbeddedLearningRoadmap({
 
                     {/* 삭제 버튼 (편집 모드에서만 표시) */}
                     {isEditMode && (
-                      <div className="pt-1.5 sm:pt-2 border-t border-border">
+                      <div className="pt-1.5 sm:pt-2 border-t border-gray-200">
                         <Button
                           onClick={() => handleDeleteSubjectStudy(row.id)}
-                          variant="secondary"
                           size="sm"
-                          className="w-full"
-                          disabled={subjectStudiesHandler.data.length <= 1}
+                          className="bg-secondary-600 hover:bg-secondary-700 w-full"
                         >
                           <Trash2 className="h-4 w-4 mr-2" />
                           삭제
@@ -1330,82 +1339,76 @@ export default function EmbeddedLearningRoadmap({
       </Card>
 
       {/* 그 밖의 공부 외의 계획과 메타인지 */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <CardTitle className="flex items-center space-x-3">
-                <div className="p-1.5 md:p-2 rounded-lg bg-orange-500 text-white">
-                  <Calendar className="h-4 w-4 md:h-5 md:w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base md:text-lg font-semibold">그 밖의 공부 외의 계획과 메타인지</h3>
-                  <p className="text-xs md:text-sm text-gray-500 font-normal">학습 외 계획과 메타인지 전략을 수립해주세요 (선택사항)</p>
-                </div>
-              </CardTitle>
+      <Card className="gap-1">
+        <CardContent>
+          {/* Header */}
+          <div className="flex flex-col gap-1 mb-4">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0">그 밖의 공부 외의 계획과 메타인지</h3>
               <AutoSaveIndicator isSaving={studyPlansHandler.isSaving} />
             </div>
+            <p className="text-sm text-gray-500">학습 외 계획과 메타인지 전략을 수립해주세요 (선택사항)</p>
+          </div>
+
+          <div className="flex items-center justify-between mb-4">
+            <div />
             {isEditMode && (
-              <div className="hidden md:flex items-center space-x-2">
-                <Button
-                  onClick={() => handleAddRoadmapOtherPlan()}
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center space-x-2"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>계획 추가</span>
-                </Button>
+              <div className="hidden min-[1375px]:flex items-center space-x-2">
                 <Button
                   onClick={handleImportFromOtherPlans}
                   variant="outline"
                   size="sm"
-                  className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+                  className="flex items-center gap-1.5 bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
                 >
                   <Download className="h-4 w-4" />
                   <span>그 밖의 계획에서 불러오기</span>
                 </Button>
+                <Button
+                  onClick={() => handleAddRoadmapOtherPlan()}
+                  size="sm"
+                  className="flex items-center gap-1.5"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>계획 추가</span>
+                </Button>
               </div>
             )}
           </div>
-        </CardHeader>
-        <CardContent>
           {/* 모바일 전용 버튼 */}
           {isEditMode && (
-            <div className="flex md:hidden flex-col gap-2 mb-4">
-              <Button
-                onClick={() => handleAddRoadmapOtherPlan()}
-                variant="outline"
-                size="sm"
-                className="flex items-center space-x-2"
-              >
-                <Plus className="h-4 w-4" />
-                <span>계획 추가</span>
-              </Button>
+            <div className="flex min-[1375px]:hidden flex-col gap-2 mb-4">
               <Button
                 onClick={handleImportFromOtherPlans}
                 variant="outline"
                 size="sm"
-                className="flex items-center space-x-2 border-primary-600 text-primary-600 hover:bg-primary-50 w-full"
+                className="flex items-center gap-1.5 bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 w-full"
               >
                 <Download className="h-4 w-4" />
                 <span>그 밖의 계획에서 불러오기</span>
+              </Button>
+              <Button
+                onClick={() => handleAddRoadmapOtherPlan()}
+                size="sm"
+                className="flex items-center gap-1.5 w-full"
+              >
+                <Plus className="h-4 w-4" />
+                <span>계획 추가</span>
               </Button>
             </div>
           )}
 
           {/* 데스크톱 테이블 뷰 */}
-          <div className="hidden md:block overflow-x-auto border rounded-md">
+          <div className="hidden min-[1375px]:block overflow-x-auto border border-gray-300 rounded-md">
             <Table className="table-fixed">
-              <TableHeader>
-                <TableRow className="bg-gray-50">
-                  <TableHead className={`text-center font-semibold ${OTHER_PLANS_COLUMN_WIDTHS.planContent}`}>계획</TableHead>
-                  <TableHead className={`text-center font-semibold ${OTHER_PLANS_COLUMN_WIDTHS.expectedPeriod}`}>예상시기</TableHead>
-                  <TableHead className={`text-center font-semibold ${OTHER_PLANS_COLUMN_WIDTHS.focusItems}`}>중점 사항</TableHead>
-                  <TableHead className={`text-center font-semibold ${OTHER_PLANS_COLUMN_WIDTHS.achievementStrategy}`}>달성 전략</TableHead>
-                  <TableHead className={`text-center font-semibold ${OTHER_PLANS_COLUMN_WIDTHS.thingsToGiveUp}`}>내가 버려야 할 것들</TableHead>
+              <TableHeader className="[&_tr]:border-0">
+                <TableRow className="bg-[#3d7a5e]">
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${OTHER_PLANS_COLUMN_WIDTHS.planContent}`}>계획</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${OTHER_PLANS_COLUMN_WIDTHS.expectedPeriod}`}>예상시기</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${OTHER_PLANS_COLUMN_WIDTHS.focusItems}`}>중점 사항</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${OTHER_PLANS_COLUMN_WIDTHS.achievementStrategy}`}>달성 전략</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 ${isEditMode ? 'border-r border-gray-300' : ''} ${OTHER_PLANS_COLUMN_WIDTHS.thingsToGiveUp}`}>내가 버려야 할 것들</TableHead>
                   {isEditMode && (
-                    <TableHead className={`text-center font-semibold ${OTHER_PLANS_COLUMN_WIDTHS.actions}`}>작업</TableHead>
+                    <TableHead className={`text-center font-semibold text-white py-3.5 ${OTHER_PLANS_COLUMN_WIDTHS.actions}`}>작업</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
@@ -1421,13 +1424,13 @@ export default function EmbeddedLearningRoadmap({
                     return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
                   })
                   .map((row) => (
-                    <TableRow key={row.id}>
+                    <TableRow key={row.id} className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0 h-[60px]">
                       {/* 계획 */}
                       <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.planContent}`}>
                         {isEditMode ? (
-                          <Input
+                          <DebouncedInput
                             value={row.planContent}
-                            onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { planContent: e.target.value })}
+                            onChange={(value) => handleUpdateRoadmapOtherPlan(row.id, { planContent: value })}
                             placeholder="계획"
                             className="h-9 text-center w-full"
                           />
@@ -1453,7 +1456,7 @@ export default function EmbeddedLearningRoadmap({
                         ) : (
                           <div className="text-center text-sm">
                             {row.expectedPeriodStartDate && row.expectedPeriodEndDate
-                              ? `${row.expectedPeriodStartDate.split('T')[0].replace(/-/g, '.')} ~ ${row.expectedPeriodEndDate.split('T')[0].replace(/-/g, '.')}`
+                              ? `${row.expectedPeriodStartDate.split('T')[0]?.substring(2).replace(/-/g, '.') || '-'} ~ ${row.expectedPeriodEndDate.split('T')[0]?.substring(2).replace(/-/g, '.') || '-'}`
                               : '-'}
                           </div>
                         )}
@@ -1462,9 +1465,9 @@ export default function EmbeddedLearningRoadmap({
                       {/* 중점 사항 */}
                       <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.focusItems}`}>
                         {isEditMode ? (
-                          <Input
+                          <DebouncedInput
                             value={row.focusItems}
-                            onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { focusItems: e.target.value })}
+                            onChange={(value) => handleUpdateRoadmapOtherPlan(row.id, { focusItems: value })}
                             placeholder="중점 사항"
                             className="h-9 text-center w-full"
                           />
@@ -1478,9 +1481,9 @@ export default function EmbeddedLearningRoadmap({
                       {/* 달성 전략 */}
                       <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.achievementStrategy}`}>
                         {isEditMode ? (
-                          <Input
+                          <DebouncedInput
                             value={row.achievementStrategy}
-                            onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { achievementStrategy: e.target.value })}
+                            onChange={(value) => handleUpdateRoadmapOtherPlan(row.id, { achievementStrategy: value })}
                             placeholder="달성 전략"
                             className="h-9 text-center w-full"
                           />
@@ -1494,9 +1497,9 @@ export default function EmbeddedLearningRoadmap({
                       {/* 내가 버려야 할 것들 */}
                       <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.thingsToGiveUp}`}>
                         {isEditMode ? (
-                          <Input
+                          <DebouncedInput
                             value={row.thingsToGiveUp}
-                            onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { thingsToGiveUp: e.target.value })}
+                            onChange={(value) => handleUpdateRoadmapOtherPlan(row.id, { thingsToGiveUp: value })}
                             placeholder="버려야 할 것들"
                             className="h-9 text-center w-full"
                           />
@@ -1514,10 +1517,9 @@ export default function EmbeddedLearningRoadmap({
                             onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
                             variant="outline"
                             size="sm"
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                            disabled={studyPlansHandler.data.length <= 1}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50 h-8 w-8 p-0"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </TableCell>
                       )}
@@ -1528,7 +1530,7 @@ export default function EmbeddedLearningRoadmap({
           </div>
 
           {/* 모바일 카드 뷰 */}
-          <div className="block md:hidden space-y-3 sm:space-y-4">
+          <div className="block min-[1375px]:hidden max-h-[400px] overflow-y-auto space-y-3 sm:space-y-4">
             {studyPlansHandler.data.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
                 {isEditMode ? '계획 추가 버튼을 클릭하여 계획을 추가하세요.' : '등록된 계획이 없습니다.'}
@@ -1542,25 +1544,25 @@ export default function EmbeddedLearningRoadmap({
                   return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
                 })
                 .map((row) => (
-                  <div key={row.id} className="border border-border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+                  <div key={row.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
                     {/* 계획 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">계획</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">계획</Label>
                       {isEditMode ? (
                         <Input
                           value={row.planContent}
                           onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { planContent: e.target.value })}
                           placeholder="계획"
-                          className="text-sm"
+                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">{row.planContent || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium">{row.planContent || '-'}</div>
                       )}
                     </div>
 
                     {/* 예상시기 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">예상시기</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">예상시기</Label>
                       {isEditMode ? (
                         <DateRangePicker
                           startDate={row.expectedPeriodStartDate}
@@ -1572,9 +1574,9 @@ export default function EmbeddedLearningRoadmap({
                           {...getHighlightDates(sessionData, fixedScheduleData)}
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">
+                        <div className="text-sm text-gray-900 font-medium">
                           {row.expectedPeriodStartDate && row.expectedPeriodEndDate
-                            ? `${row.expectedPeriodStartDate.split('T')[0]?.replace(/-/g, '.') || '-'} ~ ${row.expectedPeriodEndDate.split('T')[0]?.replace(/-/g, '.') || '-'}`
+                            ? `${row.expectedPeriodStartDate.split('T')[0]?.substring(2).replace(/-/g, '.') || '-'} ~ ${row.expectedPeriodEndDate.split('T')[0]?.substring(2).replace(/-/g, '.') || '-'}`
                             : '-'}
                         </div>
                       )}
@@ -1582,58 +1584,56 @@ export default function EmbeddedLearningRoadmap({
 
                     {/* 중점 사항 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">중점 사항</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">중점 사항</Label>
                       {isEditMode ? (
                         <Input
                           value={row.focusItems}
                           onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { focusItems: e.target.value })}
                           placeholder="중점 사항"
-                          className="text-sm"
+                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">{row.focusItems || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium">{row.focusItems || '-'}</div>
                       )}
                     </div>
 
                     {/* 달성 전략 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">달성 전략</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">달성 전략</Label>
                       {isEditMode ? (
                         <Input
                           value={row.achievementStrategy}
                           onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { achievementStrategy: e.target.value })}
                           placeholder="달성 전략"
-                          className="text-sm"
+                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">{row.achievementStrategy || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium">{row.achievementStrategy || '-'}</div>
                       )}
                     </div>
 
                     {/* 내가 버려야 할 것들 */}
                     <div>
-                      <Label className="text-xs text-gray-600 mb-1">내가 버려야 할 것들</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">내가 버려야 할 것들</Label>
                       {isEditMode ? (
                         <Input
                           value={row.thingsToGiveUp}
                           onChange={(e) => handleUpdateRoadmapOtherPlan(row.id, { thingsToGiveUp: e.target.value })}
                           placeholder="버려야 할 것들"
-                          className="text-sm"
+                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900">{row.thingsToGiveUp || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium">{row.thingsToGiveUp || '-'}</div>
                       )}
                     </div>
 
                     {/* 삭제 버튼 (편집 모드에서만 표시) */}
                     {isEditMode && (
-                      <div className="pt-1.5 sm:pt-2 border-t border-border">
+                      <div className="pt-1.5 sm:pt-2 border-t border-gray-200">
                         <Button
                           onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
-                          variant="secondary"
                           size="sm"
-                          className="w-full"
-                          disabled={studyPlansHandler.data.length <= 1}
+                          className="bg-secondary-600 hover:bg-secondary-700 w-full"
                         >
                           <Trash2 className="h-4 w-4 mr-2" />
                           삭제

@@ -136,14 +136,16 @@ export async function PUT(request: NextRequest) {
               update: {
                 subjectName: item.subjectName?.trim() || '',
                 score: item.score != null ? String(item.score) : null,
-                gradeLevel: item.gradeLevel?.trim() || ''
+                gradeLevel: item.gradeLevel?.trim() || '',
+                tablePosition: item.tablePosition || 'left'
               },
               create: {
                 id: item.id,  // 클라이언트 UUID
                 strategicSelectionId: strategicSelection!.id,
                 subjectName: item.subjectName?.trim() || '',
                 score: item.score != null ? String(item.score) : null,
-                gradeLevel: item.gradeLevel?.trim() || ''
+                gradeLevel: item.gradeLevel?.trim() || '',
+                tablePosition: item.tablePosition || 'left'
               }
             })
           )

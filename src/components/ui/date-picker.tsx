@@ -133,10 +133,11 @@ export default function DatePicker({
           type="button"
           variant="outline"
           className={cn(
-            "justify-center text-center font-normal",
+            "h-9 font-normal text-sm",
+            "justify-start text-left min-[1375px]:justify-center min-[1375px]:text-center",
             "border-gray-700",
             "focus-visible:ring-0",
-            !value && "text-gray-500 text-xs",
+            !value && "text-gray-500",
             className
           )}
           disabled={disabled}

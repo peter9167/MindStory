@@ -68,10 +68,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           return;
         }
 
-        // month 필터링: 예) month="2025-11"이면 "2025-11-XX" 날짜만 필터링
-        if (month && !dateStr.startsWith(month)) {
-          return;
-        }
+        // 날짜 필터링 제거: 모든 날짜의 데이터 가져오기
 
         if (!acc[dateStr]) {
           acc[dateStr] = [];
@@ -86,9 +83,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({
         success: true,
         copied: 0,
-        message: month
-          ? `${month}월에 해당하는 학습 계획이 없습니다.`
-          : '학습 로드맵에 날짜가 설정된 과목이 없습니다.'
+        message: '학습 로드맵에 날짜가 설정된 과목이 없습니다.'
       });
     }
 

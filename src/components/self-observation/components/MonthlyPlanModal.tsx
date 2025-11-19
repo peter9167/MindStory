@@ -10,14 +10,8 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DebouncedInput } from '@/components/ui/debounced-input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { SubjectSelect } from '@/components/ui/subject-select';
 import { Plus, Trash2, Copy } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
@@ -37,9 +31,6 @@ interface SubjectItem {
   startTime?: number | null;
   endTime?: number | null;
   sourceSubjectStudyId?: string;
-  isCustomSubject?: boolean;
-  isCustomTextbook?: boolean;
-  isCustomPublisher?: boolean;
 }
 
 interface MonthlyPlanModalProps {
@@ -51,6 +42,7 @@ interface MonthlyPlanModalProps {
   selectedDate: string; // YYYY-MM-DD
   existingPlan?: MonthlyPlan;
   availableSubjectStudies?: DailySubjectStudy[]; // 학습 로드맵 전체 데이터
+  sessionData?: any; // 세션 데이터 (시작일/종료일 강조용)
 }
 
 export default function MonthlyPlanModal({
@@ -62,6 +54,7 @@ export default function MonthlyPlanModal({
   selectedDate,
   existingPlan,
   availableSubjectStudies = [],
+  sessionData,
 }: MonthlyPlanModalProps) {
   const [subjects, setSubjects] = useState<SubjectItem[]>([]);
   const [copyTargetDates, setCopyTargetDates] = useState<string[]>([]); // 복사할 대상 날짜들
@@ -72,57 +65,32 @@ export default function MonthlyPlanModal({
       // 기존 계획이 있으면 과목만 로드 (할일 제외: displayColor가 'orange'가 아닌 항목만)
       const loadedSubjects = existingPlan.subjectContents
         .filter((sc) => sc.displayColor !== 'orange' && sc.subject && sc.subject.trim() !== '')
-        .map((sc) => {
-          // 학습로드맵 데이터와 매칭 여부 확인
-          const matchingStudy = availableSubjectStudies.find(
-            study => study.subject === sc.subject && study.textbook === sc.textbook && study.publisher === sc.publisher
-          );
+        .map((sc) => ({
+          id: sc.id,
+          subject: sc.subject || '',
+          textbook: sc.textbook || '',
+          publisher: sc.publisher || '',
+          sourceSubjectStudyId: sc.sourceSubjectStudyId,
+        }));
 
-          // 매칭되는 항목이 있으면 Select 모드, 없으면 직접입력 모드
-          const isFromRoadmap = !!matchingStudy;
-
-          return {
-            id: sc.id,
-            subject: sc.subject || '',
-            textbook: sc.textbook || '',
-            publisher: sc.publisher || '',
-            sourceSubjectStudyId: sc.sourceSubjectStudyId,
-            isCustomSubject: !isFromRoadmap,
-            isCustomTextbook: !isFromRoadmap,
-            isCustomPublisher: !isFromRoadmap,
-          };
-        });
-
-      // 과목이 없으면 빈 과목 1개로 시작 (Select 모드로 시작)
+      // 과목이 없으면 빈 과목 1개로 시작
       if (loadedSubjects.length === 0) {
-        setSubjects([{ id: uuidv4(), subject: '', isCustomSubject: false, isCustomTextbook: false, isCustomPublisher: false }]);
+        setSubjects([{ id: uuidv4(), subject: '' }]);
       } else {
         setSubjects(loadedSubjects);
       }
     } else {
-      // 빈 과목 1개로 시작 (Select 모드로 시작)
-      setSubjects([{ id: uuidv4(), subject: '', isCustomSubject: false, isCustomTextbook: false, isCustomPublisher: false }]);
+      // 빈 과목 1개로 시작
+      setSubjects([{ id: uuidv4(), subject: '' }]);
     }
   }, [existingPlan, isOpen, availableSubjectStudies]);
 
   // 필터링 로직: 중복 제거
   const uniqueSubjects = [...new Set(availableSubjectStudies.map(s => s.subject))].filter(s => s.trim());
 
-  const getTextbooksForSubject = (subject: string) => {
-    const filtered = availableSubjectStudies.filter(s => s.subject === subject);
-    return [...new Set(filtered.map(s => s.textbook))].filter(t => t && t.trim());
-  };
-
-  const getPublishersForTextbook = (subject: string, textbook: string) => {
-    const filtered = availableSubjectStudies.filter(
-      s => s.subject === subject && s.textbook === textbook
-    );
-    return [...new Set(filtered.map(s => s.publisher))].filter(p => p && p.trim());
-  };
-
-  // 과목 추가 (Select 모드로 시작)
+  // 과목 추가
   const handleAddSubject = () => {
-    setSubjects([...subjects, { id: uuidv4(), subject: '', isCustomSubject: false, isCustomTextbook: false, isCustomPublisher: false }]);
+    setSubjects([...subjects, { id: uuidv4(), subject: '' }]);
   };
 
   // 과목 삭제
@@ -145,9 +113,6 @@ export default function MonthlyPlanModal({
       subject: targetSubject.subject,
       textbook: targetSubject.textbook,
       publisher: targetSubject.publisher,
-      isCustomSubject: targetSubject.isCustomSubject,
-      isCustomTextbook: targetSubject.isCustomTextbook,
-      isCustomPublisher: targetSubject.isCustomPublisher,
       sourceSubjectStudyId: targetSubject.sourceSubjectStudyId,
     };
 
@@ -166,54 +131,15 @@ export default function MonthlyPlanModal({
   // 과목 선택/변경
   const handleSubjectChange = (id: string, value: string) => {
     if (value === '__custom__') {
-      // 과목만 직접입력 모드로 변경 (교재/출판사는 독립적으로 유지)
+      // 직접입력 모드
       setSubjects(subjects.map((s) =>
-        s.id === id ? { ...s, subject: '', isCustomSubject: true } : s
+        s.id === id ? { ...s, subject: '' } : s
       ));
     } else {
-      // 과목 선택 시 교재/출판사 리셋 (캐스케이딩)
+      // 과목 선택
       setSubjects(subjects.map((s) =>
-        s.id === id ? { ...s, subject: value, isCustomSubject: false, textbook: '', publisher: '' } : s
+        s.id === id ? { ...s, subject: value } : s
       ));
-    }
-  };
-
-  // 교재 선택/변경
-  const handleTextbookChange = (id: string, value: string) => {
-    if (value === '__custom__') {
-      setSubjects(subjects.map((s) =>
-        s.id === id ? { ...s, textbook: '', isCustomTextbook: true } : s
-      ));
-    } else {
-      // 교재 선택 시 출판사 리셋 (캐스케이딩)
-      setSubjects(subjects.map((s) =>
-        s.id === id ? { ...s, textbook: value, isCustomTextbook: false, publisher: '' } : s
-      ));
-    }
-  };
-
-  // 출판사 선택/변경
-  const handlePublisherChange = (id: string, value: string) => {
-    if (value === '__custom__') {
-      setSubjects(subjects.map((s) =>
-        s.id === id ? { ...s, publisher: '', isCustomPublisher: true } : s
-      ));
-    } else {
-      // 선택한 조합에 맞는 sourceSubjectStudyId 찾기
-      const item = subjects.find(s => s.id === id);
-      if (item) {
-        const matchingStudy = availableSubjectStudies.find(
-          study => study.subject === item.subject && study.textbook === item.textbook && study.publisher === value
-        );
-        setSubjects(subjects.map((s) =>
-          s.id === id ? {
-            ...s,
-            publisher: value,
-            isCustomPublisher: false,
-            sourceSubjectStudyId: matchingStudy?.id
-          } : s
-        ));
-      }
     }
   };
 
@@ -224,13 +150,13 @@ export default function MonthlyPlanModal({
     ));
   };
 
-  const handleCustomTextbookChange = (id: string, value: string) => {
+  const handleTextbookChange = (id: string, value: string) => {
     setSubjects(subjects.map((s) =>
       s.id === id ? { ...s, textbook: value } : s
     ));
   };
 
-  const handleCustomPublisherChange = (id: string, value: string) => {
+  const handlePublisherChange = (id: string, value: string) => {
     setSubjects(subjects.map((s) =>
       s.id === id ? { ...s, publisher: value } : s
     ));
@@ -320,7 +246,7 @@ export default function MonthlyPlanModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">
             📅 월간 계획 - {formatDateToFull(selectedDate)}
@@ -330,118 +256,92 @@ export default function MonthlyPlanModal({
         <div className="space-y-4 py-4">
           {/* 다른 날짜로 복사 */}
           {onCopyToDate && subjects.length > 0 && (
-            <div className="bg-primary-50 border border-primary-200 rounded-md p-3">
-              <Label className="text-sm font-medium text-gray-700 mb-2 block">
-                📋 다른 날짜로 복사
-              </Label>
-              <div className="flex gap-2 items-end">
-                <div className="flex-1">
-                  <Label className="text-xs text-gray-600 mb-1 block">복사할 날짜 선택</Label>
-                  <MultiDateSelector
-                    selectedDates={copyTargetDates}
-                    onDatesChange={setCopyTargetDates}
-                    placeholder="날짜 선택 (여러 개 가능)"
-                  />
-                </div>
-                <Button
-                  onClick={handleCopyToDate}
-                  disabled={copyTargetDates.length === 0}
-                  size="sm"
-                  className="bg-primary-600 hover:bg-primary-700"
-                >
-                  <Copy className="h-4 w-4 mr-1" />
-                  복사
-                </Button>
+            <div className="flex gap-2 items-center w-full">
+              <div className="flex-1">
+                <MultiDateSelector
+                  selectedDates={copyTargetDates}
+                  onDatesChange={setCopyTargetDates}
+                  placeholder="복사할 날짜 선택 (여러 개 가능)"
+                  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : null}
+                  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
+                />
               </div>
+              <Button
+                onClick={handleCopyToDate}
+                disabled={copyTargetDates.length === 0}
+                variant="outline"
+                size="sm"
+                className="!w-9 !h-9 !min-h-9 !max-h-9 p-0 text-primary-600 hover:text-primary-700 hover:bg-primary-50"
+                title="복사"
+              >
+                <Copy className="h-4 w-4" />
+              </Button>
             </div>
           )}
 
           {/* 과목 목록 */}
           <div>
-            <Label className="text-sm font-medium text-gray-700 mb-2 block">
-              과목 목록
-            </Label>
-            <div className="space-y-3 max-h-96 overflow-y-auto border rounded-md p-3">
+            <div className="flex items-center justify-between mb-2">
+              <Label className="text-sm font-medium text-gray-700">
+                과목 목록
+              </Label>
+              {/* 과목 추가 버튼 */}
+              <Button
+                onClick={handleAddSubject}
+                size="sm"
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                과목 추가
+              </Button>
+            </div>
+
+            <div className="space-y-3 sm:space-y-4 max-h-[400px] overflow-y-auto">
               {subjects.map((item, index) => (
-                <div key={item.id} className="flex flex-col gap-3 p-3 border rounded-md bg-gray-50 items-center">
+                <div key={item.id} className="rounded-lg px-3 sm:px-4 pt-2 sm:pt-3 pb-3 sm:pb-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
                   {/* 가로 정렬: 과목, 교재명, 출판사 */}
-                  <div className="flex gap-2 items-center w-full">
+                  <div className="flex gap-2 items-end w-full">
                     {/* 과목 Select */}
                     <div className="flex-1">
-                      <Label className="text-xs text-gray-600 mb-1 block text-center">과목</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block text-center">과목</Label>
                       <SubjectSelect
                         value={item.subject || ''}
                         onChange={(value) => handleCustomSubjectChange(item.id, value)}
                         placeholder="과목 선택"
-                        className="text-center"
+                        className="!h-9 !min-h-9 !max-h-9 text-sm text-center"
                       />
                     </div>
 
-                    {/* 교재명 Select */}
+                    {/* 교재명 */}
                     <div className="flex-1">
-                      <Label className="text-xs text-gray-600 mb-1 block text-center">교재명</Label>
-                      {!item.isCustomTextbook ? (
-                        <Select
-                          value={item.textbook || ''}
-                          onValueChange={(value) => handleTextbookChange(item.id, value)}
-                          disabled={!item.subject}
-                        >
-                          <SelectTrigger className="text-center">
-                            <SelectValue placeholder="교재 선택" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {getTextbooksForSubject(item.subject).map(t => (
-                              <SelectItem key={t} value={t}>{t}</SelectItem>
-                            ))}
-                            <SelectItem value="__custom__">📝 직접 입력</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Input
-                          value={item.textbook || ''}
-                          onChange={(e) => handleCustomTextbookChange(item.id, e.target.value)}
-                          placeholder="교재명 입력"
-                          className="text-center"
-                        />
-                      )}
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block text-center">교재명</Label>
+                      <DebouncedInput
+                        value={item.textbook || ''}
+                        onChange={(value) => handleTextbookChange(item.id, value)}
+                        placeholder="교재명 입력"
+                        className="!h-9 !min-h-9 !max-h-9 text-sm text-center"
+                        debounceMs={2000}
+                      />
                     </div>
 
-                    {/* 출판사 Select */}
+                    {/* 출판사 */}
                     <div className="flex-1">
-                      <Label className="text-xs text-gray-600 mb-1 block text-center">출판사</Label>
-                      {!item.isCustomPublisher ? (
-                        <Select
-                          value={item.publisher || ''}
-                          onValueChange={(value) => handlePublisherChange(item.id, value)}
-                          disabled={!item.textbook}
-                        >
-                          <SelectTrigger className="text-center">
-                            <SelectValue placeholder="출판사 선택" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {getPublishersForTextbook(item.subject, item.textbook || '').map(p => (
-                              <SelectItem key={p} value={p}>{p}</SelectItem>
-                            ))}
-                            <SelectItem value="__custom__">📝 직접 입력</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Input
-                          value={item.publisher || ''}
-                          onChange={(e) => handleCustomPublisherChange(item.id, e.target.value)}
-                          placeholder="출판사 입력"
-                          className="text-center"
-                        />
-                      )}
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block text-center">출판사</Label>
+                      <DebouncedInput
+                        value={item.publisher || ''}
+                        onChange={(value) => handlePublisherChange(item.id, value)}
+                        placeholder="출판사 입력"
+                        className="!h-9 !min-h-9 !max-h-9 text-sm text-center"
+                        debounceMs={2000}
+                      />
                     </div>
 
                     {/* 복제/삭제 버튼 */}
-                    <div className="flex gap-1 items-center pt-5">
+                    <div className="flex gap-1">
                       <Button
                         onClick={() => handleDuplicateSubject(item.id)}
                         variant="outline"
                         size="sm"
-                        className="text-primary-600 hover:text-primary-700 hover:bg-primary-50"
+                        className="!w-9 !h-9 !min-h-9 !max-h-9 p-0 text-primary-600 hover:text-primary-700 hover:bg-primary-50"
                         title="복제"
                       >
                         <Copy className="h-4 w-4" />
@@ -450,7 +350,7 @@ export default function MonthlyPlanModal({
                         onClick={() => handleRemoveSubject(item.id)}
                         variant="outline"
                         size="sm"
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        className="!w-9 !h-9 !min-h-9 !max-h-9 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
                         title="삭제"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -460,28 +360,14 @@ export default function MonthlyPlanModal({
                 </div>
               ))}
             </div>
-
-            {/* 과목 추가 버튼 */}
-            <Button
-              onClick={handleAddSubject}
-              variant="outline"
-              className="w-full mt-2"
-              size="sm"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              과목 추가
-            </Button>
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+        <DialogFooter className="grid grid-cols-2 gap-2">
+          <Button variant="outline" onClick={onClose} className="w-full">
             취소
           </Button>
-          <Button
-            onClick={handleSave}
-            className="bg-secondary-600 hover:bg-secondary-700"
-          >
+          <Button onClick={handleSave} className="w-full">
             저장
           </Button>
         </DialogFooter>

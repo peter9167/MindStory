@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 
 interface DebouncedInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
   value: string;
@@ -54,7 +55,7 @@ export function DebouncedInput({
       {...props}
       value={localValue}
       onChange={handleChange}
-      className={`text-center placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 ${className}`}
+      className={cn('border-gray-700 text-center placeholder:text-gray-500 focus-visible:ring-0', className)}
     />
   );
 }

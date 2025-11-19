@@ -211,7 +211,7 @@ export default function DateRangePicker({
   // displayText는 더 이상 사용하지 않음 (각 버튼이 개별 표시)
 
   return (
-    <div className={cn("flex flex-col sm:flex-row sm:items-center gap-2", className)}>
+    <div className={cn("flex flex-col sm:flex-row sm:items-center gap-1", className)}>
       {/* 시작일 선택 */}
       <div className="flex-1">
         <Popover open={isStartOpen} onOpenChange={setIsStartOpen}>
@@ -219,15 +219,16 @@ export default function DateRangePicker({
             <Button
               variant="outline"
               className={cn(
-                "w-full justify-center text-center font-normal",
+                "w-full font-normal",
+                "justify-start text-left min-[1375px]:justify-center min-[1375px]:text-center",
                 "border-gray-700",
                 "focus-visible:ring-0",
-                !startDate && "text-gray-500 text-xs"
+                !startDate && "text-gray-500"
               )}
               disabled={disabled}
             >
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {startDate ? format(startDate, 'yyyy.MM.dd', { locale: ko }) : '시작일'}
+              <CalendarIcon className="mr-1 h-4 w-4" />
+              {startDate ? format(startDate, 'yy.MM.dd', { locale: ko }) : '시작일'}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
@@ -262,15 +263,16 @@ export default function DateRangePicker({
             <Button
               variant="outline"
               className={cn(
-                "w-full justify-center text-center font-normal",
+                "w-full font-normal",
+                "justify-start text-left min-[1375px]:justify-center min-[1375px]:text-center",
                 "border-gray-700",
                 "focus-visible:ring-0",
-                !endDate && "text-gray-500 text-xs"
+                !endDate && "text-gray-500"
               )}
               disabled={disabled}
             >
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {endDate ? format(endDate, 'yyyy.MM.dd', { locale: ko }) : '종료일'}
+              <CalendarIcon className="mr-1 h-4 w-4" />
+              {endDate ? format(endDate, 'yy.MM.dd', { locale: ko }) : '종료일'}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">

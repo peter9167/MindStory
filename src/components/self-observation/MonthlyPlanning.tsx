@@ -846,6 +846,7 @@ export default function MonthlyPlanning({
         selectedDate={selectedDate}
         existingPlan={selectedPlan}
         availableSubjectStudies={subjectStudies}
+        sessionData={sessionData}
       />
 
       {/* 할일 추가 모달 */}

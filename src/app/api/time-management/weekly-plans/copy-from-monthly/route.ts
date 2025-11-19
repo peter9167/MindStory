@@ -31,14 +31,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const userId = authResult.user.id;
 
     // 1. 월간 계획 조회 (날짜별로 어떤 과목을 공부할지)
+    // 날짜 필터링 제거: 모든 월간 계획 데이터 가져오기
     const monthlyPlans = await prisma.monthlyPlan.findMany({
       where: {
         userId,
-        sessionId,
-        date: {
-          gte: parseDateString(weekStartDate),
-          lte: parseDateString(weekEndDate)
-        }
+        sessionId
       },
       include: {
         subjectContents: true // 날짜별 과목 정보 (sourceSubjectStudyId 포함)
@@ -59,7 +56,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({
         success: true,
         copied: 0,
-        message: '월간 계획에 해당 주간의 과목이 없습니다.'
+        message: '월간 계획에 과목이 없습니다.'
       });
     }
 

@@ -23,15 +23,13 @@ import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
 import dayjs, { parseDateString } from '@/utils/dayjs';
 import { v4 as uuidv4 } from 'uuid';
 import {
-  BarChart3,
-  RefreshCw
+  BarChart3
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { DEFAULT_CATEGORIES } from '@/lib/constants/activity-categories';
 import SelfObservationTable, { ObservationRow } from '../../self-observation/SelfObservationTable';
 import type { SelfObservation, SelfObservationRecord, FixedScheduleSettings } from '@/types/time-management';
-import { AITutorGuide } from '../AITutorGuide';
 import type { TimeManagementSessionData } from '@/lib/api/sessions';
 import { getHighlightDates } from '@/lib/utils/highlight-dates';
 
@@ -453,11 +451,6 @@ export default function SelfObservationSection({
     }
   }, [onHandlerReady, unifiedHandler]);
 
-  // AI 가이드 초기 펼침 상태 계산
-  const hasData = recordsHandler.data.length > 0;
-  const alreadyShown = typeof window !== 'undefined' && localStorage.getItem('ai-teacher-shown-selfObservation');
-  const shouldBeExpanded = !hasData && !isCompleted && !alreadyShown;
-
   /**
    * 관찰 데이터 행 업데이트
    */
@@ -583,127 +576,8 @@ export default function SelfObservationSection({
     }
   };
 
-  // 고정 시간표에서 다시 불러오기 (활동/시간만 덮어쓰기, 만족도/요인/개선방법 유지)
-  const handleReloadFromFixedSchedule = async () => {
-    if (!currentSettings?.observationStartDate || !currentSettings?.observationEndDate) {
-      toast.error('먼저 관찰 날짜 범위를 설정해주세요.');
-      return;
-    }
-
-    // 확인 다이얼로그 (경고 메시지 수정)
-    if (!window.confirm('고정 시간표에서 활동명과 시간을 다시 불러오시겠습니까?\n\n✅ 만족도, 저해 요인, 개선 방법은 그대로 유지됩니다.')) {
-      return;
-    }
-
-    try {
-      // 1. 기존 레코드 가져오기
-      const existingRecords = recordsHandlerRef.current.data;
-
-      // 2. 고정 시간표에서 TimeSlots 가져오기
-      const startDate = new Date(currentSettings.observationStartDate);
-      const endDate = new Date(currentSettings.observationEndDate);
-
-      const timeSlots = await timeSlotsApi.getByDateRange(sessionId, startDate, endDate);
-
-      if (!timeSlots || timeSlots.length === 0) {
-        toast.info('선택한 날짜 범위에 고정 시간표 데이터가 없습니다.');
-        return;
-      }
-
-      // 3. TimeSlots와 기존 레코드 매칭 (sourceTimeSlotId 기준)
-      const timeSlotIdMap = new Map(timeSlots.map(slot => [slot.id, slot]));
-      const mergedRecords: SelfObservationRecord[] = [];
-      const processedTimeSlotIds = new Set<string>();
-
-      // 3-1. 기존 레코드 중 매칭되는 것은 활동/시간만 업데이트
-      existingRecords.forEach(record => {
-        if (record.sourceTimeSlotId && timeSlotIdMap.has(record.sourceTimeSlotId)) {
-          const slot = timeSlotIdMap.get(record.sourceTimeSlotId)!;
-          processedTimeSlotIds.add(slot.id);
-
-          // 시간 변환
-          const startDateTime = dayjs(slot.startDateTime);
-          const endDateTime = dayjs(slot.endDateTime);
-          const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
-          const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
-          // 날짜 추출 (timezone-safe: UTC 정오 기준)
-          const dateStr = dayjs(slot.startDateTime).format('YYYY-MM-DD');
-          const activityDate = parseDateString(dateStr);
-
-          // 활동/시간/시간유형만 업데이트, 나머지는 유지
-          mergedRecords.push({
-            ...record,
-            activity: slot.activity || record.activity,
-            startTime: startTimeMinutes,
-            endTime: endTimeMinutes,
-            activityDate,
-            isFixed: slot.isFixed || false,
-            isNetStudy: slot.isNetStudy || false
-            // satisfactionLevel, obstacleFactors, conversionMethod는 그대로 유지
-          });
-        }
-        // sourceTimeSlotId가 없거나 매칭 안 되는 레코드는 삭제 (push하지 않음)
-      });
-
-      // 3-2. 새로운 TimeSlot (기존 레코드에 없는 것)은 새 레코드 생성
-      timeSlots.forEach(slot => {
-        if (!processedTimeSlotIds.has(slot.id)) {
-          const startDateTime = dayjs(slot.startDateTime);
-          const endDateTime = dayjs(slot.endDateTime);
-          const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
-          const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
-          // 날짜 추출 (timezone-safe: UTC 정오 기준)
-          const dateStr = dayjs(slot.startDateTime).format('YYYY-MM-DD');
-          const activityDate = parseDateString(dateStr);
-
-          mergedRecords.push({
-            id: uuidv4(),
-            selfObservationId: currentSettings.id,
-            activity: slot.activity || '',
-            startTime: startTimeMinutes,
-            endTime: endTimeMinutes,
-            satisfactionLevel: 0, // 새 레코드는 기본값
-            obstacleFactors: null,
-            conversionMethod: null,
-            isAutoLoaded: true,
-            sourceTimeSlotId: slot.id,
-            isFixed: slot.isFixed || false,
-            isNetStudy: slot.isNetStudy || false,
-            activityDate,
-            createdAt: new Date(),
-            updatedAt: new Date()
-          });
-        }
-      });
-
-      // 4. 서버에 저장
-      await selfObservationRecordsApi.saveAll(sessionId, mergedRecords);
-
-      // 5. 클라이언트 상태 업데이트 (reload 없이 부드럽게)
-      await recordsHandler.reload();
-
-      toast.success(`고정 시간표에서 ${timeSlots.length}개의 활동을 반영했습니다.`);
-
-    } catch (error) {
-      console.error('[고정 시간표 다시 불러오기] 오류:', error);
-      toast.error('데이터를 불러오는데 실패했습니다.');
-    }
-  };
-
   return (
     <div className="space-y-6">
-      <AITutorGuide
-        title="AI 학습 가이드"
-        objectives={[
-          "① 학습 과정을 관찰하고 분석하여 개선점을 찾고 더 효율적인 학습 방법을 개발할 수 있다.",
-          "② 시간대별 활동과 방해 요인을 기록하여 학습 패턴을 분석하고 개선 방안을 도출할 수 있다."
-        ]}
-        method="하루 동안의 시간대별 활동을 상세하게 기록하고, 각 활동에서 발생한 방해 요인, 만족도, 그리고 개선 방안을 분석하여 자신의 학습 패턴을 파악한다."
-        requiredFields={[]}
-        enhanced={shouldBeExpanded}
-        initiallyExpanded={shouldBeExpanded}
-      />
-
       {/* 1. 자기 관찰 기본 설정 카드 */}
       <Card className="bg-white gap-1">
         <CardHeader>
@@ -790,33 +664,17 @@ export default function SelfObservationSection({
       {/* 2. 시간대별 자기 관찰 기록 카드 */}
       <Card className="bg-white gap-1">
         <CardHeader>
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <BarChart3 className="h-5 w-5 text-gray-600 flex-shrink-0" />
-                <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0">
-                  시간대별 자기 관찰 기록
-                </CardTitle>
-                {isEditMode && (
-                  <AutoSaveIndicator isSaving={recordsHandler.isSaving} />
-                )}
-              </div>
-              <p className="text-sm text-gray-500">시간대별 활동과 만족도를 기록합니다</p>
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <BarChart3 className="h-5 w-5 text-gray-600 flex-shrink-0" />
+              <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0">
+                시간대별 자기 관찰 기록
+              </CardTitle>
+              {isEditMode && (
+                <AutoSaveIndicator isSaving={recordsHandler.isSaving} />
+              )}
             </div>
-
-            {/* 고정 시간표에서 다시 불러오기 버튼 */}
-            {isEditMode && currentSettings?.observationStartDate && currentSettings?.observationEndDate && (
-              <Button
-                onClick={handleReloadFromFixedSchedule}
-                disabled={recordsHandler.isSaving}
-                size="sm"
-                className="flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-center bg-primary-600 hover:bg-primary-700 text-white"
-              >
-                <RefreshCw className="h-4 w-4" />
-                <span className="hidden md:inline">고정 시간표에서 다시 불러오기</span>
-                <span className="md:hidden">시간표 다시 불러오기</span>
-              </Button>
-            )}
+            <p className="text-sm text-gray-500">시간대별 활동과 만족도를 기록합니다</p>
           </div>
         </CardHeader>
         <CardContent>

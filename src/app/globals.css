@@ -314,6 +314,41 @@
   min-height: 600px;
 }
 
+.fullcalendar-container .fc-scroller-harness,
+.fullcalendar-container .fc-scroller {
+  width: 100% !important;
+  overflow-x: hidden !important;
+}
+
+.fullcalendar-container .fc-daygrid-body,
+.fullcalendar-container .fc-daygrid-body table {
+  width: 100% !important;
+}
+
+.fullcalendar-container table {
+  width: 100% !important;
+  table-layout: fixed !important;
+}
+
+.fullcalendar-container .fc-scrollgrid-sync-table,
+.fullcalendar-container .fc-col-header table {
+  width: 100% !important;
+  table-layout: fixed !important;
+}
+
+/* 셀 안의 컨텐츠가 경계를 넘어 표시될 수 있도록 */
+.fullcalendar-container .fc-daygrid-day,
+.fullcalendar-container .fc-daygrid-day-frame,
+.fullcalendar-container .fc-daygrid-day-events,
+.fullcalendar-container .fc-daygrid-day-top {
+  overflow: visible !important;
+}
+
+/* 더보기 팝오버 z-index */
+.fullcalendar-container .fc-popover {
+  z-index: 1000;
+}
+
 .fullcalendar-container .fc-daygrid-day-number {
   color: var(--fc-day-number);
   font-weight: 500;
