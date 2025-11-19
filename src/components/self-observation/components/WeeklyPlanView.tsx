@@ -201,60 +201,96 @@ export default function WeeklyPlanView({
   return (
     <>
       <div className="space-y-4">
-        {/* 가져오기 버튼들 */}
-        {isEditMode && (
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              onClick={handleCopyClick}
-              disabled={isManualCopying}
-              size="sm"
-              variant="outline"
-              className="flex items-center gap-2"
-            >
-              {isManualCopying ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span className="hidden sm:inline">가져오는 중...</span>
-                </>
-              ) : (
-                <>
-                  <Download className="h-4 w-4" />
-                  <span className="hidden sm:inline">월간 계획에서 가져오기</span>
-                  <span className="sm:hidden">월간</span>
-                </>
-              )}
-            </Button>
-            <Button
-              onClick={handlePrint}
-              size="sm"
-              className="flex items-center gap-2"
-            >
-              <Printer className="h-4 w-4" />
-              <span className="hidden sm:inline">프린트</span>
-            </Button>
-          </div>
-        )}
+        {/* 모바일: 세로 배치 */}
+        <div className="md:hidden space-y-2">
+          {/* 월간/프린트 버튼 */}
+          {isEditMode && (
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                onClick={handleCopyClick}
+                disabled={isManualCopying}
+                size="sm"
+                variant="outline"
+                className="flex items-center justify-center gap-2 w-full"
+              >
+                {isManualCopying ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span className="text-xs sm:text-sm">가져오는 중...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-4 w-4" />
+                    <span className="text-xs sm:text-sm">월간</span>
+                  </>
+                )}
+              </Button>
+              <Button
+                onClick={handlePrint}
+                size="sm"
+                className="flex items-center justify-center gap-2 w-full"
+              >
+                <Printer className="h-4 w-4" />
+                <span className="text-xs sm:text-sm">프린트</span>
+              </Button>
+            </div>
+          )}
 
-        {/* 헤더 */}
-        <div className="flex items-center justify-between mb-4">
+          {/* 주 목록으로 */}
+          <Button variant="outline" size="sm" onClick={onBackToSelector} className="w-full">
+            <ChevronLeft className="h-4 w-4 mr-1" />
+            주 목록으로
+          </Button>
+
+          {/* 제목 */}
+          <div className="text-center">
+            <h2 className="text-base sm:text-lg font-semibold">{weekTitle}</h2>
+          </div>
+        </div>
+
+        {/* 데스크톱: 가로 배치 (주 목록 | 제목 | 월간/프린트) */}
+        <div className="hidden md:flex items-center justify-between">
+          {/* 왼쪽: 주 목록으로 */}
           <Button variant="outline" size="sm" onClick={onBackToSelector}>
             <ChevronLeft className="h-4 w-4 mr-1" />
             주 목록으로
           </Button>
 
-          <div className="flex items-center gap-4">
-            <h2 className="text-lg sm:text-xl font-semibold">{weekTitle}</h2>
-            <AutoSaveIndicator isSaving={weeklyPlanHandler.isSaving} />
-          </div>
+          {/* 가운데: 제목 */}
+          <h2 className="text-lg md:text-xl font-semibold">{weekTitle}</h2>
 
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={onPrevWeek}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" size="sm" onClick={onNextWeek}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
+          {/* 오른쪽: 월간/프린트 */}
+          {isEditMode && (
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={handleCopyClick}
+                disabled={isManualCopying}
+                size="sm"
+                variant="outline"
+                className="flex items-center gap-2"
+              >
+                {isManualCopying ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>가져오는 중...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-4 w-4" />
+                    <span>월간</span>
+                  </>
+                )}
+              </Button>
+              <Button
+                onClick={handlePrint}
+                size="sm"
+                className="flex items-center gap-2"
+              >
+                <Printer className="h-4 w-4" />
+                <span>프린트</span>
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* 날짜별 카드 목록 */}

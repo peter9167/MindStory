@@ -111,7 +111,7 @@ export function TimePicker({
           variant="outline"
           className={cn(
             'font-normal',
-            isMobile ? 'justify-start text-left text-sm h-9' : cn('justify-center text-center', styles.buttonText, styles.buttonHeight),
+            isMobile ? 'justify-start text-left text-sm h-9 gap-2' : cn('justify-center text-center', styles.buttonText, styles.buttonHeight),
             actualWidth,
             'border-gray-700',
             'focus-visible:ring-0',
@@ -119,8 +119,8 @@ export function TimePicker({
             className
           )}
         >
-          <Clock className={isMobile ? 'h-4 w-4 mr-2' : styles.icon} />
-          {displayValue}
+          <Clock className={isMobile ? 'h-4 w-4' : styles.icon} />
+          <span className={isMobile ? 'flex-1 text-left' : ''}>{displayValue}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent
