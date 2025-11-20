@@ -222,7 +222,7 @@ export default function MonthlyWeekCardsView({
 
                 {/* 기존 이벤트 표시 (있는 경우) */}
                 {hasEvents && (
-                  <div className="mt-3 pt-3 border-t space-y-2">
+                  <div className="mt-3 pt-3 border-t max-h-[300px] overflow-y-auto space-y-2">
                     {weekEvents.map(({ date, dayOfWeek, events: dayEvents }) => {
                       const displayDate = dayjs(date).format('M/D');
 

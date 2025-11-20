@@ -188,50 +188,64 @@ export default function WeeklyPlanView({
     }
   }, [weeklyPlanHandler.data.length, handleCopyConfirm]);
 
-  // 프린트 버튼 클릭 핸들러 (바로 weekly-section으로 이동)
-  const handlePrint = useCallback(() => {
+  // 보고서 버튼 클릭 핸들러
+  const handleReport = useCallback(() => {
     if (weeklyPlanHandler.data.length === 0) {
-      toast.error('프린트할 주간 계획이 없습니다.');
+      toast.error('출력할 주간 계획이 없습니다.');
       return;
     }
-    const url = `/print/weekly-section?sessionId=${sessionId}&weekStartDate=${weekStartDate}&weekEndDate=${weekEndDate}&autoPrint=true`;
+    const url = `/print/weekly-section?sessionId=${sessionId}&weekStartDate=${weekStartDate}&weekEndDate=${weekEndDate}&mode=report&autoPrint=true`;
     window.open(url, '_blank');
   }, [weeklyPlanHandler.data, sessionId, weekStartDate, weekEndDate]);
+
+  // 활동지 버튼 클릭 핸들러
+  const handleWorksheet = useCallback(() => {
+    const url = `/print/weekly-section?sessionId=${sessionId}&weekStartDate=${weekStartDate}&weekEndDate=${weekEndDate}&mode=worksheet&autoPrint=true`;
+    window.open(url, '_blank');
+  }, [sessionId, weekStartDate, weekEndDate]);
 
   return (
     <>
       <div className="space-y-4">
         {/* 모바일: 세로 배치 */}
         <div className="md:hidden space-y-2">
-          {/* 월간/프린트 버튼 */}
+          {/* 월간/보고서/활동지 버튼 */}
           {isEditMode && (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <Button
                 onClick={handleCopyClick}
                 disabled={isManualCopying}
                 size="sm"
                 variant="outline"
-                className="flex items-center justify-center gap-2 w-full"
+                className="flex items-center justify-center gap-1 w-full"
               >
                 {isManualCopying ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span className="text-xs sm:text-sm">가져오는 중...</span>
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <span className="text-xs">중...</span>
                   </>
                 ) : (
                   <>
-                    <Download className="h-4 w-4" />
-                    <span className="text-xs sm:text-sm">월간</span>
+                    <Download className="h-3 w-3" />
+                    <span className="text-xs">월간</span>
                   </>
                 )}
               </Button>
               <Button
-                onClick={handlePrint}
+                onClick={handleReport}
                 size="sm"
-                className="flex items-center justify-center gap-2 w-full"
+                className="flex items-center justify-center gap-1 w-full bg-primary-600 hover:bg-primary-700"
               >
-                <Printer className="h-4 w-4" />
-                <span className="text-xs sm:text-sm">프린트</span>
+                <Printer className="h-3 w-3" />
+                <span className="text-xs">보고서</span>
+              </Button>
+              <Button
+                onClick={handleWorksheet}
+                size="sm"
+                className="flex items-center justify-center gap-1 w-full bg-secondary-600 hover:bg-secondary-700"
+              >
+                <Printer className="h-3 w-3" />
+                <span className="text-xs">활동지</span>
               </Button>
             </div>
           )}
@@ -259,7 +273,7 @@ export default function WeeklyPlanView({
           {/* 가운데: 제목 */}
           <h2 className="text-lg md:text-xl font-semibold">{weekTitle}</h2>
 
-          {/* 오른쪽: 월간/프린트 */}
+          {/* 오른쪽: 월간/보고서/활동지 */}
           {isEditMode && (
             <div className="flex items-center gap-2">
               <Button
@@ -282,12 +296,20 @@ export default function WeeklyPlanView({
                 )}
               </Button>
               <Button
-                onClick={handlePrint}
+                onClick={handleReport}
                 size="sm"
-                className="flex items-center gap-2"
+                className="flex items-center gap-2 bg-primary-600 hover:bg-primary-700"
               >
                 <Printer className="h-4 w-4" />
-                <span>프린트</span>
+                <span>보고서</span>
+              </Button>
+              <Button
+                onClick={handleWorksheet}
+                size="sm"
+                className="flex items-center gap-2 bg-secondary-600 hover:bg-secondary-700"
+              >
+                <Printer className="h-4 w-4" />
+                <span>활동지</span>
               </Button>
             </div>
           )}

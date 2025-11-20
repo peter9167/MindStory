@@ -290,7 +290,7 @@ export function SchoolTimetableSection({
                 value={tempPeriodsPerDay.toString()}
                 onValueChange={(value) => setTempPeriodsPerDay(parseInt(value))}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full justify-center text-center">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

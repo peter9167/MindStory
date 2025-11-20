@@ -402,10 +402,8 @@ export default function WeeklyPlanCard({
                   </SortableContext>
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={isEditMode ? 11 : 10} className="text-center p-1">
-                      <div className="h-9 flex items-center justify-center text-gray-500 text-xs">
-                        {isEditMode ? '과목이 없습니다. 과목 추가 버튼을 클릭하세요.' : '과목이 없습니다.'}
-                      </div>
+                    <TableCell colSpan={isEditMode ? 11 : 10} className="text-center text-gray-500 text-xs py-4">
+                      {isEditMode ? '과목이 없습니다. 과목 추가 버튼을 클릭하세요.' : '과목이 없습니다.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -442,10 +440,10 @@ export default function WeeklyPlanCard({
                           value={plan.subject}
                           onChange={(value) => onUpdatePlan(plan.id, 'subject', value)}
                           placeholder="과목"
-                          className="h-9 text-sm text-left w-full justify-start"
+                          className="h-9 text-sm text-center w-full justify-center"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{plan.subject}</div>
+                        <div className="text-sm text-gray-900 font-medium text-center">{plan.subject}</div>
                       )}
                     </div>
 
@@ -457,10 +455,10 @@ export default function WeeklyPlanCard({
                           value={plan.textbook || ''}
                           onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
                           placeholder="교재명"
-                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                          className="h-9 text-sm text-center placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{plan.textbook || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium text-center">{plan.textbook || '-'}</div>
                       )}
                     </div>
 
@@ -472,10 +470,10 @@ export default function WeeklyPlanCard({
                           value={plan.publisher || ''}
                           onChange={(e) => onUpdatePlan(plan.id, 'publisher', e.target.value)}
                           placeholder="출판사"
-                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                          className="h-9 text-sm text-center placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{plan.publisher || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium text-center">{plan.publisher || '-'}</div>
                       )}
                     </div>
 
@@ -487,10 +485,10 @@ export default function WeeklyPlanCard({
                           value={plan.learningContent || ''}
                           onChange={(e) => onUpdatePlan(plan.id, 'learningContent', e.target.value)}
                           placeholder="학습내용"
-                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                          className="h-9 text-sm text-center placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{plan.learningContent || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium text-center">{plan.learningContent || '-'}</div>
                       )}
                     </div>
 
@@ -502,10 +500,10 @@ export default function WeeklyPlanCard({
                           value={plan.studyChapters || ''}
                           onChange={(e) => onUpdatePlan(plan.id, 'studyChapters', e.target.value)}
                           placeholder="단원"
-                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                          className="h-9 text-sm text-center placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{plan.studyChapters || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium text-center">{plan.studyChapters || '-'}</div>
                       )}
                     </div>
 
@@ -517,10 +515,10 @@ export default function WeeklyPlanCard({
                           value={plan.studyPages || ''}
                           onChange={(e) => onUpdatePlan(plan.id, 'studyPages', e.target.value)}
                           placeholder="쪽"
-                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                          className="h-9 text-sm text-center placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{plan.studyPages || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium text-center">{plan.studyPages || '-'}</div>
                       )}
                     </div>
 

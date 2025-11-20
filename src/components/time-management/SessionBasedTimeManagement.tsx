@@ -642,6 +642,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
                   isEditMode={editModes.projectPlanning}
                   sessionId={sessionId}
                   sessionData={sessionData}
+                  fixedScheduleData={fixedScheduleData}
                   isCompleted={sections.projectPlanning.isCompleted}
                   onHandlerReady={(handler) => {
                     sectionHandlersRef.current.projectPlanning = handler;
@@ -784,6 +785,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
                     startDate: sessionData?.startDate,
                     endDate: sessionData?.endDate
                   }}
+                  fixedScheduleData={fixedScheduleData}
                   onHandlerReady={(handler) => {
                     sectionHandlersRef.current.monthlyPlanning = handler;
                   }}

@@ -19,6 +19,8 @@ import type { MonthlyPlan } from '@/types/monthly-plan';
 import type { DailySubjectStudy } from '@/lib/api/learning-roadmap';
 import { toast } from 'sonner';
 import { MultiDateSelector } from '@/components/ui/multi-date-selector';
+import type { FixedScheduleSettings } from '@/types/time-management';
+import { getHighlightDates } from '@/lib/utils/highlight-dates';
 
 interface SubjectItem {
   id: string;
@@ -43,6 +45,7 @@ interface MonthlyPlanModalProps {
   existingPlan?: MonthlyPlan;
   availableSubjectStudies?: DailySubjectStudy[]; // 학습 로드맵 전체 데이터
   sessionData?: any; // 세션 데이터 (시작일/종료일 강조용)
+  fixedScheduleData?: FixedScheduleSettings | null;
 }
 
 export default function MonthlyPlanModal({
@@ -55,6 +58,7 @@ export default function MonthlyPlanModal({
   existingPlan,
   availableSubjectStudies = [],
   sessionData,
+  fixedScheduleData,
 }: MonthlyPlanModalProps) {
   const [subjects, setSubjects] = useState<SubjectItem[]>([]);
   const [copyTargetDates, setCopyTargetDates] = useState<string[]>([]); // 복사할 대상 날짜들
@@ -236,8 +240,7 @@ export default function MonthlyPlanModal({
                   selectedDates={copyTargetDates}
                   onDatesChange={setCopyTargetDates}
                   placeholder="복사할 날짜 선택"
-                  highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : null}
-                  highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
+                  {...getHighlightDates(sessionData, fixedScheduleData)}
                   className="!h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm"
                   columns={3}
                 />

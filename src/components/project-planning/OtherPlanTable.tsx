@@ -7,6 +7,8 @@ import { DebouncedInput } from '@/components/ui/debounced-input';
 import { Label } from '@/components/ui/label';
 import { CheckCircle, Trash2 } from 'lucide-react';
 import type { TimeManagementSessionData } from '@/lib/api/sessions';
+import type { FixedScheduleSettings } from '@/types/time-management';
+import { getHighlightDates } from '@/lib/utils/highlight-dates';
 
 /**
  * 기타 계획 데이터 구조
@@ -28,6 +30,7 @@ interface OtherPlanTableProps {
   onUpdate: (id: string, updatedPlan: Partial<OtherPlan>) => void;
   onDelete: (id: string) => void;
   sessionData?: TimeManagementSessionData | null;
+  fixedScheduleData?: FixedScheduleSettings | null;
 }
 
 // 기타 계획 행 컴포넌트
@@ -36,13 +39,15 @@ function OtherPlanRow({
   isEditMode,
   onUpdate,
   onDelete,
-  sessionData
+  sessionData,
+  fixedScheduleData
 }: {
   plan: OtherPlan;
   isEditMode: boolean;
   onUpdate: (id: string, updatedPlan: Partial<OtherPlan>) => void;
   onDelete: (id: string) => void;
   sessionData?: TimeManagementSessionData | null;
+  fixedScheduleData?: FixedScheduleSettings | null;
 }) {
   return (
     <tr className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0">
@@ -76,8 +81,7 @@ function OtherPlanRow({
             }}
             placeholder="예상 시기 선택"
             className="w-full"
-            highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : null}
-            highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
+            {...getHighlightDates(sessionData, fixedScheduleData)}
           />
         ) : (
           <span className="text-[11px] min-[1325px]:text-sm text-gray-800">
@@ -136,7 +140,8 @@ export default function OtherPlanTable({
   isEditMode,
   onUpdate,
   onDelete,
-  sessionData
+  sessionData,
+  fixedScheduleData
 }: OtherPlanTableProps) {
   /**
    * 항목 삭제 처리 (useBatchDataHandler가 confirm과 toast 처리)
@@ -185,6 +190,7 @@ export default function OtherPlanTable({
                   onUpdate={onUpdate}
                   onDelete={handleDelete}
                   sessionData={sessionData}
+                  fixedScheduleData={fixedScheduleData}
                 />
               ))
             )}
@@ -193,7 +199,7 @@ export default function OtherPlanTable({
       </div>
 
       {/* 모바일 카드 뷰 */}
-      <div className="block lg:hidden space-y-3 sm:space-y-4">
+      <div className="block lg:hidden max-h-[500px] overflow-y-auto space-y-3 sm:space-y-4">
         {data.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
             <p>등록된 기타 계획이 없습니다.</p>
@@ -238,8 +244,7 @@ export default function OtherPlanTable({
                     }}
                     placeholder="예상 시기 선택"
                     className="text-sm"
-                    highlightStartDate={sessionData?.startDate ? new Date(sessionData.startDate) : null}
-                    highlightEndDate={sessionData?.endDate ? new Date(sessionData.endDate) : null}
+                    {...getHighlightDates(sessionData, fixedScheduleData)}
                   />
                 ) : (
                   <div className="text-sm text-gray-900 font-medium">

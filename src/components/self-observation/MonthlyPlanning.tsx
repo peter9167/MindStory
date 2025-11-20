@@ -28,6 +28,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { v4 as uuidv4 } from 'uuid';
 import dayjs, { formatDateString, formatDateFromLocal } from '@/utils/dayjs';
+import type { FixedScheduleSettings } from '@/types/time-management';
 import DailyPlanView from './components/DailyPlanView';
 import DailyStudyDetailModal from './components/DailyStudyDetailModal';
 import MonthlyCalendar from './components/MonthlyCalendar';
@@ -41,6 +42,7 @@ interface MonthlyPlanningProps {
   onDataChange?: (data: any) => void;
   sessionData?: any;
   sessionId?: string;
+  fixedScheduleData?: FixedScheduleSettings | null;
   onManualSave?: () => Promise<void>;
   hasPendingChanges?: boolean;
   isAutoSaving?: boolean;
@@ -51,6 +53,7 @@ export default function MonthlyPlanning({
   onDataChange,
   sessionData,
   sessionId,
+  fixedScheduleData,
   onManualSave,
   hasPendingChanges = false,
   isAutoSaving = false,
@@ -862,6 +865,7 @@ export default function MonthlyPlanning({
         existingPlan={selectedPlan}
         availableSubjectStudies={subjectStudies}
         sessionData={sessionData}
+        fixedScheduleData={fixedScheduleData}
       />
 
       {/* 할일 추가 모달 */}

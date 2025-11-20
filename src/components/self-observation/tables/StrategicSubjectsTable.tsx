@@ -380,7 +380,7 @@ export default function StrategicSubjectsTable({
       </div>
 
       {/* 모바일 카드 뷰 */}
-      <div className="block md:hidden space-y-3">
+      <div className="block md:hidden max-h-[500px] overflow-y-auto space-y-3">
         {orderedData.map((row) => (
           <div key={row.id} className="border border-border rounded-lg p-4 bg-white space-y-3">
             {/* 순위 */}

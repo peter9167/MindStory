@@ -196,7 +196,7 @@ export default function StudyStatusTable({
                           value={item.priority || undefined}
                           onValueChange={(value) => handleEditChange(item.id, 'priority', value as '높음' | '보통' | '낮음')}
                         >
-                          <SelectTrigger className="w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm !px-2 !gap-1">
+                          <SelectTrigger className="w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm !px-2 !gap-1 justify-center text-center">
                             <SelectValue placeholder="순위" />
                           </SelectTrigger>
                           <SelectContent>
@@ -256,7 +256,7 @@ export default function StudyStatusTable({
                           value={item.learningPeriod || undefined}
                           onValueChange={(value) => handleEditChange(item.id, 'learningPeriod', value as '1주' | '2주' | '3주' | '1개월' | '2개월' | '3개월이상' | '6개월이상')}
                         >
-                          <SelectTrigger className="w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm !px-2 !gap-1">
+                          <SelectTrigger className="w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm !px-2 !gap-1 justify-center text-center">
                             <SelectValue placeholder="학습기간" />
                           </SelectTrigger>
                           <SelectContent>

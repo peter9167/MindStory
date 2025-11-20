@@ -877,7 +877,7 @@ export default function FixedScheduleSection({
               </div>
 
               {/* 모바일: 카드 형태 */}
-              <div className="md:hidden space-y-3 sm:space-y-4">
+              <div className="md:hidden max-h-[500px] overflow-y-auto space-y-3 sm:space-y-4">
                 {dailyTimeStats.map((stat, idx) => {
                   return (
                     <div key={idx} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-300">

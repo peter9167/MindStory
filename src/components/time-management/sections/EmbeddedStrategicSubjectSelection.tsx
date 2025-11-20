@@ -181,7 +181,7 @@ function GradeRow({
               onUpdate(subject.id, { gradeLevel: value });
             }}
           >
-            <SelectTrigger className="h-8 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm">
+            <SelectTrigger className="h-8 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm justify-center text-center">
               <SelectValue placeholder="선택" />
             </SelectTrigger>
             <SelectContent>
@@ -271,7 +271,7 @@ function OtherSubjectRow({
             value={subject.gradeLevel || undefined}
             onValueChange={(value) => onUpdate(subject.id, { gradeLevel: value })}
           >
-            <SelectTrigger className="h-8 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm">
+            <SelectTrigger className="h-8 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm justify-center text-center">
               <SelectValue placeholder="선택" />
             </SelectTrigger>
             <SelectContent>
@@ -423,7 +423,7 @@ function StrategicRow({
             value={plan.strategicSubject}
             onValueChange={(value) => onUpdate(plan.id, { strategicSubject: value })}
           >
-            <SelectTrigger className="h-9 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm">
+            <SelectTrigger className="h-9 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm justify-center text-center">
               <SelectValue placeholder="구분 선택" />
             </SelectTrigger>
             <SelectContent>
@@ -457,7 +457,7 @@ function StrategicRow({
             value={plan.rankOrder.toString()}
             onValueChange={(value) => onUpdate(plan.id, { rankOrder: parseInt(value) })}
           >
-            <SelectTrigger className="h-9 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm">
+            <SelectTrigger className="h-9 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm justify-center text-center">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -513,7 +513,7 @@ function StrategicRow({
             value={plan.gradeTarget || undefined}
             onValueChange={(value) => onUpdate(plan.id, { gradeTarget: value })}
           >
-            <SelectTrigger className="h-9 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm">
+            <SelectTrigger className="h-9 w-full text-[11px] min-[1325px]:text-sm data-[placeholder]:text-gray-500 data-[placeholder]:text-[11px] min-[1325px]:data-[placeholder]:text-sm justify-center text-center">
               <SelectValue placeholder="선택" />
             </SelectTrigger>
             <SelectContent>
@@ -882,7 +882,7 @@ export default function EmbeddedStrategicSubjectSelection({
                     });
                   }}
                 >
-                  <SelectTrigger className="w-full sm:w-24 h-9">
+                  <SelectTrigger className="w-full sm:w-24 h-9 justify-start text-left sm:justify-center sm:text-center">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -923,7 +923,7 @@ export default function EmbeddedStrategicSubjectSelection({
                     });
                   }}
                 >
-                  <SelectTrigger className="w-full sm:w-24 h-9">
+                  <SelectTrigger className="w-full sm:w-24 h-9 justify-start text-left sm:justify-center sm:text-center">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -940,7 +940,7 @@ export default function EmbeddedStrategicSubjectSelection({
                   value={educationLevel}
                   onValueChange={(value: EducationLevel) => handleEducationLevelChange(value)}
                 >
-                  <SelectTrigger className="w-full sm:w-40 h-9">
+                  <SelectTrigger className="w-full sm:w-40 h-9 justify-start text-left sm:justify-center sm:text-center">
                     <SelectValue placeholder="선택" />
                   </SelectTrigger>
                   <SelectContent>

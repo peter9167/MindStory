@@ -207,7 +207,7 @@ export default function DailyPlanView({
         {/* 헤더 */}
         <div className="flex flex-col gap-2 mb-4">
           {onNavigateToWeekly && (
-            <Button variant="outline" size="sm" onClick={onNavigateToWeekly} className="inline-flex w-fit px-2">
+            <Button variant="outline" size="sm" onClick={onNavigateToWeekly} className="inline-flex w-full md:w-fit px-2 justify-start">
               <ChevronLeft className="h-4 w-4 mr-1" />
               주간으로
             </Button>

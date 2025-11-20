@@ -242,7 +242,7 @@ export default function StudyPlanTable({
       </div>
 
       {/* 모바일 카드 뷰 */}
-      <div className="block lg:hidden space-y-3 sm:space-y-4">
+      <div className="block lg:hidden max-h-[500px] overflow-y-auto space-y-3 sm:space-y-4">
         {data.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
             <p>등록된 학습 계획이 없습니다.</p>

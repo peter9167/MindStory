@@ -124,6 +124,10 @@ export const selfObservationRecordsApi = {
 
     if (!response.ok) {
       const error = await response.json();
+      // "자기 관찰 기본 설정을 먼저 생성해주세요." 에러는 조용히 무시
+      if (error.message && error.message.includes('자기 관찰 기본 설정을 먼저 생성해주세요')) {
+        return;
+      }
       throw new Error(error.message || '저장에 실패했습니다.');
     }
   }

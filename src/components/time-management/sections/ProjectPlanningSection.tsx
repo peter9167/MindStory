@@ -30,11 +30,13 @@ import StudyPlanTable from '../../project-planning/StudyPlanTable';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { AITutorGuide } from '../AITutorGuide';
 import type { TimeManagementSessionData } from '@/lib/api/sessions';
+import type { FixedScheduleSettings } from '@/types/time-management';
 
 interface ProjectPlanningSectionProps {
   isEditMode: boolean;
   sessionId: string;
   sessionData: TimeManagementSessionData | null;
+  fixedScheduleData?: FixedScheduleSettings | null;
   isCompleted?: boolean;
   onHandlerReady?: (handler: any) => void;
 }
@@ -43,6 +45,7 @@ export default function ProjectPlanningSection({
   isEditMode,
   sessionId,
   sessionData,
+  fixedScheduleData,
   isCompleted = false,
   onHandlerReady
 }: ProjectPlanningSectionProps) {
@@ -265,6 +268,7 @@ export default function ProjectPlanningSection({
               onUpdate={otherPlanHandler.updateItem}
               onDelete={otherPlanHandler.deleteItem}
               sessionData={sessionData}
+              fixedScheduleData={fixedScheduleData}
             />
           )}
         </CardContent>

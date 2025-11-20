@@ -275,7 +275,7 @@ function DraggableGradeRow({
       </div>
 
       {/* 과목별 점수 카드 (모바일) */}
-      <div className="block md:hidden space-y-3">
+      <div className="block md:hidden max-h-[500px] overflow-y-auto space-y-3">
         {row.subjectScores.map((subjectScore) => (
           <div key={subjectScore.id} className="border border-gray-200 rounded-lg p-3 bg-white space-y-3">
             {/* 과목 */}

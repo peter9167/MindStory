@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import MonthlyPlanning from '../../self-observation/MonthlyPlanning';
 import { AITutorGuide } from '../AITutorGuide';
 import { SectionLoading } from '@/components/ui/section-loading';
+import type { FixedScheduleSettings } from '@/types/time-management';
 // 자동 저장 기능 제거 - 수동 저장만 사용
 
 // 시간관리 명언 모음
@@ -43,6 +44,7 @@ interface MonthlyPlanningSectionProps {
     startDate?: string;
     endDate?: string;
   };
+  fixedScheduleData?: FixedScheduleSettings | null;
   onManualSave?: () => Promise<void>;
   hasPendingChanges?: boolean;
   isAutoSaving?: boolean;
@@ -55,6 +57,7 @@ export default function MonthlyPlanningSection({
   sessionId,
   isCompleted = false,
   sessionData,
+  fixedScheduleData,
   onManualSave,
   hasPendingChanges = false,
   isAutoSaving = false,
@@ -131,6 +134,7 @@ export default function MonthlyPlanningSection({
           onDataChange={handleMonthlyPlanningDataChange}
           sessionData={sessionData}
           sessionId={sessionId}
+          fixedScheduleData={fixedScheduleData}
           onManualSave={onManualSave}
           hasPendingChanges={hasPendingChanges}
           isAutoSaving={isAutoSaving}

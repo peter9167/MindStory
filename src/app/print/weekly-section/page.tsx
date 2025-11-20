@@ -1,7 +1,8 @@
 'use client';
 
 import { weeklyPlanApi } from '@/lib/api/weekly-plans';
-import { WeeklyPlan } from '@/types/monthly-plan';
+import { monthlyPlansApi } from '@/lib/api/monthly-plans';
+import { WeeklyPlan, SubjectContent } from '@/types/monthly-plan';
 import { useSearchParams } from 'next/navigation';
 import React, { Suspense } from 'react';
 
@@ -11,8 +12,11 @@ function WeeklySectionPrintPageContent() {
   const weekStartDateParam = searchParams.get('weekStartDate') || '2025-11-03';
   const weekEndDateParam = searchParams.get('weekEndDate') || '2025-11-09';
   const autoPrint = searchParams.get('autoPrint') === 'true';
+  const mode = searchParams.get('mode') || 'report'; // 'report' 또는 'worksheet'
 
   const [weeklyData, setWeeklyData] = React.useState<WeeklyPlan[]>([]);
+  const [monthlyTodos, setMonthlyTodos] = React.useState<Array<{ date: string; content: string }>>([]);
+  const [isDataLoaded, setIsDataLoaded] = React.useState(false);
 
   // 주차 계산
   const weekTitle = React.useMemo(() => {
@@ -51,7 +55,7 @@ function WeeklySectionPrintPageContent() {
     return dates;
   }, [weekStartDateParam]);
 
-  // 주간 계획 데이터 가져오기
+  // 주간 계획 및 할일 데이터 가져오기
   React.useEffect(() => {
     async function fetchData() {
       if (!sessionId || !weekEndDateParam || !weekStartDateParam) return;
@@ -61,12 +65,36 @@ function WeeklySectionPrintPageContent() {
         const weekly = await weeklyPlanApi.getAll(sessionId, weekStartDateParam, weekEndDateParam);
         setWeeklyData(weekly);
 
-        // autoPrint가 true면 데이터 로드 후 자동 프린트
-        if (autoPrint) {
-          setTimeout(() => {
-            window.print();
-          }, 1000);
-        }
+        // MonthlyPlan에서 할일(displayColor='orange') 조회
+        const allMonthlyPlans = await monthlyPlansApi.getAll(sessionId);
+
+        // 주간 범위에 해당하는 날짜의 할일만 추출
+        const todos: Array<{ date: string; content: string }> = [];
+        allMonthlyPlans.forEach(plan => {
+          if (!plan.date) return;
+          const planDate = plan.date.split('T')[0]; // YYYY-MM-DD
+          // 주간 범위 확인
+          if (planDate && planDate >= weekStartDateParam && planDate <= weekEndDateParam) {
+            // subjectContents에서 displayColor='orange'인 할일만 추출
+            if (plan.subjectContents) {
+              plan.subjectContents.forEach(sc => {
+                if (sc.displayColor === 'orange' && sc.planContent && sc.planContent.trim() !== '') {
+                  todos.push({
+                    date: planDate,
+                    content: sc.planContent
+                  });
+                }
+              });
+            }
+          }
+        });
+
+        // 날짜순 정렬
+        todos.sort((a, b) => a.date.localeCompare(b.date));
+        setMonthlyTodos(todos);
+
+        // 데이터 로드 완료
+        setIsDataLoaded(true);
       } catch (error) {
         console.error('데이터 로딩 실패:', error);
       }
@@ -75,8 +103,10 @@ function WeeklySectionPrintPageContent() {
     fetchData();
   }, [sessionId, weekStartDateParam, weekEndDateParam, autoPrint]);
 
-  // 텍스트 길이에 따라 폰트 크기 자동 조정
+  // 텍스트 길이에 따라 폰트 크기 자동 조정 + 자동 프린트
   React.useEffect(() => {
+    if (!isDataLoaded) return;
+
     const adjustFontSize = () => {
       const cells = document.querySelectorAll('.auto-resize-cell');
       cells.forEach((cell) => {
@@ -93,26 +123,53 @@ function WeeklySectionPrintPageContent() {
       });
     };
 
-    // 데이터 로드 후 폰트 크기 조정
-    if (weeklyData.length > 0) {
-      setTimeout(adjustFontSize, 100);
-    }
-  }, [weeklyData]);
+    // 폰트 크기 조정
+    setTimeout(() => {
+      adjustFontSize();
+
+      // autoPrint가 true면 폰트 조정 후 자동 프린트
+      if (autoPrint) {
+        setTimeout(() => {
+          window.print();
+        }, 500);
+      }
+    }, 200);
+  }, [isDataLoaded, autoPrint]);
 
   // 프린트 버튼 핸들러
   const handlePrint = () => {
     window.print();
   };
 
-  // 특정 날짜의 주간 계획 데이터 생성 함수 (항상 9개 행)
+  // 특정 날짜의 주간 계획 데이터 생성 함수 (항상 7개 행)
   const getMergedDataForDate = React.useCallback((dateStr: string) => {
+    // 활동지 모드면 모든 데이터 비우기
+    if (mode === 'worksheet') {
+      return Array.from({ length: 7 }, () => ({
+        order: 0, // 순서도 비움
+        subject: '',
+        learningContent: null,
+        studyChapters: null,
+        studyPages: null,
+        startTime: null,
+        endTime: null,
+        previewScore: null,
+        noteScore: null,
+        reviewScore: null,
+        understandingScore: null,
+        memoryScore: null,
+        mediaScore: null,
+      }));
+    }
+
+    // 보고서 모드: 기존 로직
     // 해당 날짜의 주간 데이터 필터링
     const dayWeeklyData = weeklyData.filter(item => {
       const itemDate = item.date.split('T')[0];
       return itemDate === dateStr;
     });
 
-    // 항상 9개의 행을 생성
+    // 항상 7개의 행을 생성
     const result: Array<{
       order: number;
       subject: string;
@@ -129,7 +186,7 @@ function WeeklySectionPrintPageContent() {
       mediaScore: number | null;
     }> = [];
 
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 7; i++) {
       const weekly = dayWeeklyData[i];
       if (weekly) {
         result.push({
@@ -168,7 +225,7 @@ function WeeklySectionPrintPageContent() {
     }
 
     return result;
-  }, [weeklyData]);
+  }, [weeklyData, mode]);
 
   return (
     <div id="weekly-plan-print-area" className="print-container">
@@ -396,7 +453,25 @@ function WeeklySectionPrintPageContent() {
             </thead>
             <tbody>
               <tr>
-                <td className="w-[277.5px] h-[53px] border-r border-l border-black p-1 text-center text-[7px]" />
+                <td className="w-[277.5px] h-[70px] border-r border-l border-black p-1 text-[7px]">
+                  <div className="flex flex-wrap gap-x-2 gap-y-1 text-left leading-relaxed">
+                    {mode === 'worksheet' ? (
+                      <span className="text-gray-400 w-full text-center block">&nbsp;</span>
+                    ) : monthlyTodos.length > 0 ? (
+                      monthlyTodos.map((todo, index) => {
+                        const date = new Date(todo.date);
+                        const dateLabel = `${date.getMonth() + 1}/${date.getDate()}`;
+                        return (
+                          <span key={`${todo.date}-${index}`} className="whitespace-nowrap">
+                            {dateLabel} {todo.content}
+                          </span>
+                        );
+                      })
+                    ) : (
+                      <span className="text-gray-400 w-full text-center block">&nbsp;</span>
+                    )}
+                  </div>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -408,7 +483,7 @@ function WeeklySectionPrintPageContent() {
             </thead>
             <tbody>
               <tr>
-                <td className="w-[277.5px] h-[64px] border-r border-l border-black p-1 text-center text-[7px]" />
+                <td className="w-[277.5px] h-[74px] border-r border-l border-black p-1 text-center text-[7px]" />
               </tr>
             </tbody>
           </table>
@@ -420,7 +495,7 @@ function WeeklySectionPrintPageContent() {
             </thead>
             <tbody>
               <tr>
-                <td className="w-[277.5px] h-[53px] border-r border-l border-black p-1 text-center text-[7px]" />
+                <td className="w-[277.5px] h-[73px] border-r border-l border-black p-1 text-center text-[7px]" />
               </tr>
             </tbody>
           </table>
@@ -515,15 +590,15 @@ function WeeklySectionPrintPageContent() {
                   {mergedData.map((item, index) => (
                     <React.Fragment key={index}>
                       <tr>
-                        <td className="auto-resize-cell w-[25px] border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.order}</td>
+                        <td className="auto-resize-cell w-[25px] border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.order || ' '}</td>
                         <td className="auto-resize-cell w-8 border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.subject || ' '}</td>
                         <td className="auto-resize-cell w-[135.5px] border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.learningContent || ' '}</td>
-                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{item.studyChapters || ' '}</td>
-                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{minutesToTime(item.startTime)}</td>
+                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[17.5px]">{item.studyChapters || ' '}</td>
+                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[17.5px]">{minutesToTime(item.startTime)}</td>
                       </tr>
                       <tr>
-                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{item.studyPages || ' '}</td>
-                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{minutesToTime(item.endTime)}</td>
+                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[17.5px]">{item.studyPages || ' '}</td>
+                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[17.5px]">{minutesToTime(item.endTime)}</td>
                       </tr>
                     </React.Fragment>
                   ))}
@@ -590,15 +665,15 @@ function WeeklySectionPrintPageContent() {
                   {mergedData.map((item, index) => (
                     <React.Fragment key={index}>
                       <tr>
-                        <td className="auto-resize-cell w-[25px] border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.order}</td>
+                        <td className="auto-resize-cell w-[25px] border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.order || ' '}</td>
                         <td className="auto-resize-cell w-8 border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.subject || ' '}</td>
                         <td className="auto-resize-cell w-[135.5px] border border-black p-1 text-center overflow-hidden break-all leading-tight" rowSpan={2}>{item.learningContent || ' '}</td>
-                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{item.studyChapters || ' '}</td>
-                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{minutesToTime(item.startTime)}</td>
+                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[17.5px]">{item.studyChapters || ' '}</td>
+                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[17.5px]">{minutesToTime(item.startTime)}</td>
                       </tr>
                       <tr>
-                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{item.studyPages || ' '}</td>
-                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[13.5px]">{minutesToTime(item.endTime)}</td>
+                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[17.5px]">{item.studyPages || ' '}</td>
+                        <td className="auto-resize-cell w-[42px] border border-black text-center overflow-hidden break-all leading-tight h-[17.5px]">{minutesToTime(item.endTime)}</td>
                       </tr>
                     </React.Fragment>
                   ))}

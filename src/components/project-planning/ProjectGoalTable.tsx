@@ -174,7 +174,7 @@ export default function ProjectGoalTable({
       </div>
 
       {/* 모바일 카드 뷰 */}
-      <div className="block lg:hidden space-y-3 sm:space-y-4">
+      <div className="block lg:hidden max-h-[500px] overflow-y-auto space-y-3 sm:space-y-4">
         {data.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
             {isEditMode ? '목표 추가 버튼을 클릭하여 프로젝트 목표를 추가하세요.' : '등록된 목표가 없습니다.'}
