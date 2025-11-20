@@ -434,66 +434,66 @@ export default function TimeManagementDashboard() {
 
       {/* 새 세션 생성 Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-[600px] p-2 sm:p-4 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>새 시간관리 세션 생성</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-base sm:text-lg">새 시간관리 세션 생성</DialogTitle>
+            <DialogDescription className="text-xs sm:text-sm">
               새로운 시간관리 세션을 시작합니다. 세션명과 설명을 입력해주세요.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="sessionName" className="text-right">
+          <div className="grid gap-2 sm:gap-4 py-2 sm:py-4">
+            <div className="grid grid-cols-1 sm:grid-cols-4 sm:items-center gap-2 sm:gap-4">
+              <Label htmlFor="sessionName" className="text-xs sm:text-sm font-semibold sm:text-right">
                 세션명 *
               </Label>
               <Input
                 id="sessionName"
                 value={newSessionName}
                 onChange={(e) => setNewSessionName(e.target.value)}
-                className="col-span-3 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                className="sm:col-span-3 !h-7 sm:!h-8 !min-h-7 !max-h-7 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                 placeholder="예: 2024년 2학기 시간관리"
                 maxLength={200}
               />
             </div>
-            <div className="grid grid-cols-4 items-start gap-4">
-              <Label htmlFor="description" className="text-right mt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-4 sm:items-start gap-2 sm:gap-4">
+              <Label htmlFor="description" className="text-xs sm:text-sm font-semibold sm:text-right sm:mt-2">
                 목표 *
               </Label>
               <Input
                 id="description"
                 value={newSessionDescription}
                 onChange={(e) => setNewSessionDescription(e.target.value)}
-                className="col-span-3 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                className="sm:col-span-3 !h-7 sm:!h-8 !min-h-7 !max-h-7 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                 placeholder="세션에 대한 간단한 목표를 입력하세요."
               />
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label className="text-right">
+            <div className="grid grid-cols-1 sm:grid-cols-4 sm:items-center gap-2 sm:gap-4">
+              <Label className="text-xs sm:text-sm font-semibold sm:text-right">
                 해당 기간 *
               </Label>
-              <div className="col-span-3 flex gap-2">
+              <div className="sm:col-span-3 flex flex-col sm:flex-row gap-2">
                 <DatePicker
                   value={newStartDate}
                   onChange={setNewStartDate}
                   placeholder="시작일"
-                  className="flex-1"
+                  className="w-full sm:flex-1 !h-7 sm:!h-8 !min-h-7 !max-h-7 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm"
                 />
-                <span className="self-center text-gray-500">~</span>
+                <span className="hidden sm:inline self-center text-gray-500 text-xs sm:text-sm">~</span>
                 <DatePicker
                   value={newEndDate}
                   onChange={setNewEndDate}
                   placeholder="종료일"
-                  className="flex-1"
+                  className="w-full sm:flex-1 !h-7 sm:!h-8 !min-h-7 !max-h-7 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm"
                   minDate={newStartDate ? new Date(newStartDate) : undefined}
                 />
               </div>
             </div>
-            <div className="grid grid-cols-4 items-start gap-4">
-              <Label className="text-right mt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-4 sm:items-start gap-2 sm:gap-4">
+              <Label className="text-xs sm:text-sm font-semibold sm:text-right sm:mt-2">
                 활성화할 섹션 *
               </Label>
-              <div className="col-span-3 space-y-2">
-                <p className="text-sm text-gray-500 mb-2">
+              <div className="sm:col-span-3 space-y-1 sm:space-y-2">
+                <p className="text-[10px] sm:text-xs text-gray-500 mb-1 sm:mb-2">
                   진행할 섹션을 최소 1개 이상 선택하세요 (기본: 모두 선택)
                 </p>
                 {SECTION_LIST.map((section) => (
@@ -511,7 +511,7 @@ export default function TimeManagementDashboard() {
                     />
                     <label
                       htmlFor={`enable-${section.id}`}
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                      className="text-xs sm:text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                     >
                       {section.name}
                     </label>
@@ -520,11 +520,12 @@ export default function TimeManagementDashboard() {
               </div>
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex flex-col sm:flex-row gap-1 sm:gap-2 pt-2 sm:pt-4">
             <Button
               type="button"
               variant="outline"
               onClick={() => setIsCreateDialogOpen(false)}
+              className="w-full sm:w-auto !h-7 sm:!h-8 !min-h-7 !max-h-7 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm"
             >
               취소
             </Button>
@@ -539,7 +540,7 @@ export default function TimeManagementDashboard() {
                 !newEndDate ||
                 enabledSections.length === 0
               }
-              className="bg-secondary-600 hover:bg-secondary-700"
+              className="w-full sm:w-auto !h-7 sm:!h-8 !min-h-7 !max-h-7 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm bg-secondary-600 hover:bg-secondary-700"
             >
               {isCreating ? '생성 중...' : '세션 생성'}
             </Button>

@@ -240,7 +240,7 @@ export function SchoolTimetableSection({
       </div>
 
       {/* 모바일: 카드 */}
-      <div className="block min-[1100px]:hidden space-y-4">
+      <div className="block min-[1100px]:hidden max-h-[500px] overflow-y-auto space-y-4">
         {DAYS_OF_WEEK.map((day) => (
           <Card key={day} className="p-4 gap-2 bg-white border-0">
             <h3 className="text-base font-bold text-gray-800 mb-2">

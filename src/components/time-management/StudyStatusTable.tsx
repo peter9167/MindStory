@@ -314,7 +314,7 @@ export default function StudyStatusTable({
       </div>
 
       {/* 모바일 카드 뷰 */}
-      <div className="block min-[1100px]:hidden space-y-3 sm:space-y-4">
+      <div className="block min-[1100px]:hidden max-h-[500px] overflow-y-auto space-y-3 sm:space-y-4">
         {data.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
             <p>등록된 학습 현황이 없습니다.</p>

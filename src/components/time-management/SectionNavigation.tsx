@@ -64,41 +64,41 @@ export function SectionNavigation({
   const currentNumber = currentIndex + 1;
 
   return (
-    <div className="sticky top-4 z-50 mb-6 flex justify-center px-2 pointer-events-none">
-      <div className="w-full bg-gradient-to-r from-primary-50 via-white to-primary-50 border-2 border-primary-600 shadow-2xl rounded-3xl px-3 py-3 md:px-6 max-w-3xl">
+    <div className="sticky top-4 z-50 mb-10 md:mb-10 flex justify-center px-2 pointer-events-none">
+      <div className="w-full bg-gradient-to-r from-primary-50 via-white to-primary-50 border-2 border-primary-600 shadow-2xl rounded-3xl px-2 py-2 md:px-4 md:py-2 max-w-3xl">
         {/* 모바일: 2줄 구조 / 데스크탑: 1줄 구조 */}
-        <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-0">
+        <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-0">
           {/* 첫 번째 줄: 네비게이션 버튼 + 섹션 정보 */}
-          <div className="flex items-center justify-between gap-2 md:gap-4 md:flex-1">
+          <div className="flex items-center justify-between gap-2 md:gap-3 md:flex-1">
             {/* 이전 섹션 버튼 */}
             {previousSection ? (
               <Button
                 variant="outline"
                 onClick={() => onNavigate(previousSection)}
-                className="group flex items-center gap-1.5 border-2 border-primary-600 text-primary-700 hover:bg-primary-600 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg px-2 py-1.5 md:px-3 rounded-full h-9 flex-shrink-0 pointer-events-auto"
+                className="group flex items-center gap-1 border-2 border-primary-600 text-primary-700 hover:bg-primary-600 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg px-1.5 py-1 md:px-2 rounded-full h-7 md:h-8 flex-shrink-0 pointer-events-auto"
               >
-                <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
+                <ChevronLeft className="h-3.5 w-3.5 md:h-4 md:w-4 transition-transform group-hover:-translate-x-1" />
                 {sections[previousSection].isCompleted && (
-                  <CheckCircle className="h-3.5 w-3.5 text-green-600 group-hover:text-green-200 hidden sm:block" />
+                  <CheckCircle className="h-3 w-3 md:h-3.5 md:w-3.5 text-green-600 group-hover:text-green-200 hidden sm:block" />
                 )}
               </Button>
             ) : (
-              <div className="w-9 flex-shrink-0" />
+              <div className="w-7 md:w-8 flex-shrink-0" />
             )}
 
             {/* 현재 섹션 정보 - 모바일에서는 progress 제외 */}
-            <div className="flex items-center gap-2 bg-white px-3 md:px-4 py-2 rounded-full shadow-lg border-2 border-primary-300 flex-1 min-w-0">
-              <div className="w-7 h-7 rounded-full bg-primary-600 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
+            <div className="flex items-center gap-1.5 md:gap-2 bg-white px-2 md:px-3 py-1 md:py-1.5 rounded-full shadow-lg border-2 border-primary-300 flex-1 min-w-0">
+              <div className="w-6 h-6 md:w-6 md:h-6 rounded-full bg-primary-600 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
                 {currentNumber}
               </div>
-              <h2 className="text-sm md:text-sm font-bold text-gray-900 truncate">
+              <h2 className="text-xs md:text-sm font-bold text-gray-900 truncate">
                 {SECTION_TITLES[currentSectionId]}
               </h2>
               {sections[currentSectionId].isCompleted && (
-                <CheckCircle className="h-4 w-4 text-green-600 flex-shrink-0" />
+                <CheckCircle className="h-3.5 w-3.5 md:h-4 md:w-4 text-green-600 flex-shrink-0" />
               )}
               {sections[currentSectionId].isLocked && (
-                <Lock className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                <Lock className="h-3.5 w-3.5 md:h-4 md:w-4 text-gray-400 flex-shrink-0" />
               )}
 
               {/* 데스크탑에서만 progress 표시 */}
@@ -121,23 +121,23 @@ export function SectionNavigation({
                 variant="outline"
                 onClick={() => onNavigate(nextSection)}
                 disabled={sections[nextSection].isLocked}
-                className="group flex items-center gap-1.5 border-2 border-primary-600 text-primary-700 hover:bg-primary-600 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-primary-700 px-2 py-1.5 md:px-3 rounded-full h-9 flex-shrink-0 pointer-events-auto"
+                className="group flex items-center gap-1 border-2 border-primary-600 text-primary-700 hover:bg-primary-600 hover:text-white transition-all duration-300 shadow-md hover:shadow-lg disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-primary-700 px-1.5 py-1 md:px-2 rounded-full h-7 md:h-8 flex-shrink-0 pointer-events-auto"
               >
                 {sections[nextSection].isLocked && (
-                  <Lock className="h-3.5 w-3.5 hidden sm:block" />
+                  <Lock className="h-3 w-3 md:h-3.5 md:w-3.5 hidden sm:block" />
                 )}
                 {sections[nextSection].isCompleted && (
-                  <CheckCircle className="h-3.5 w-3.5 text-green-600 group-hover:text-green-200 hidden sm:block" />
+                  <CheckCircle className="h-3 w-3 md:h-3.5 md:w-3.5 text-green-600 group-hover:text-green-200 hidden sm:block" />
                 )}
-                <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                <ChevronRight className="h-3.5 w-3.5 md:h-4 md:w-4 transition-transform group-hover:translate-x-1" />
               </Button>
             ) : (
-              <div className="w-9 flex-shrink-0" />
+              <div className="w-7 md:w-8 flex-shrink-0" />
             )}
           </div>
 
           {/* 두 번째 줄: Progress (모바일에서만 표시) */}
-          <div className="flex md:hidden items-center justify-center gap-2 px-3">
+          <div className="flex md:hidden items-center justify-center gap-2 px-2">
             <div className="h-1.5 bg-gray-200 rounded-full w-32 overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-primary-500 to-primary-600 transition-all duration-500"
