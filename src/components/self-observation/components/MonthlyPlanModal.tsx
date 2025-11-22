@@ -241,7 +241,7 @@ export default function MonthlyPlanModal({
                   onDatesChange={setCopyTargetDates}
                   placeholder="복사할 날짜 선택"
                   {...getHighlightDates(sessionData, fixedScheduleData)}
-                  className="!h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm"
+                  className="!h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm"
                   columns={3}
                 />
               </div>
@@ -250,7 +250,7 @@ export default function MonthlyPlanModal({
                 disabled={copyTargetDates.length === 0}
                 variant="outline"
                 size="sm"
-                className="!w-6 !h-6 !min-h-6 !max-h-6 sm:!w-7 sm:!h-7 sm:!min-h-7 sm:!max-h-7 p-0 text-primary-600 hover:text-primary-700 hover:bg-primary-50 shrink-0"
+                className="!w-7 !h-7 !min-h-7 !max-h-7 sm:!w-8 sm:!h-8 sm:!min-h-8 sm:!max-h-8 p-0 text-primary-600 hover:text-primary-700 hover:bg-primary-50 shrink-0"
                 title="복사"
               >
                 <Copy className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
@@ -268,64 +268,66 @@ export default function MonthlyPlanModal({
               <Button
                 onClick={handleAddSubject}
                 size="sm"
-                className="whitespace-nowrap !h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm px-1.5 sm:px-2"
+                className="whitespace-nowrap !h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm px-1.5 sm:px-2"
               >
                 <Plus className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
                 <span className="hidden xs:inline">과목 </span>추가
               </Button>
             </div>
 
-            <div className="space-y-2 sm:space-y-2.5 max-h-[250px] sm:max-h-[300px] overflow-y-auto">
+            <div className="space-y-2 sm:space-y-2.5 max-h-[350px] sm:max-h-[500px] overflow-y-auto">
               {subjects.map((item) => (
-                <div key={item.id} className="rounded px-1 sm:px-2 pt-1 sm:pt-1.5 pb-1.5 sm:pb-2 space-y-1 sm:space-y-1.5 bg-white shadow-sm border border-gray-200">
-                  {/* 첫 번째 줄: 과목, 교재명, 출판사 */}
-                  <div className="flex gap-0.5 sm:gap-1 items-end w-full">
-                    {/* 과목 Select */}
-                    <div className="flex-1">
-                      <Label className="text-xs sm:text-sm font-semibold text-gray-600 mb-0.5 block text-center">과목</Label>
-                      <SubjectSelect
-                        value={item.subject || ''}
-                        onChange={(value) => handleCustomSubjectChange(item.id, value)}
-                        placeholder="과목"
-                        className="!h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm text-center"
-                      />
+                <div key={item.id} className="rounded px-1 sm:px-2 pt-1 sm:pt-1.5 pb-1.5 sm:pb-2 bg-white shadow-sm border border-gray-200">
+                  <div className="flex flex-col sm:flex-row gap-1 sm:gap-1.5 sm:items-start">
+                    {/* 입력 필드들 */}
+                    <div className="flex gap-0.5 sm:gap-1 items-end flex-1">
+                      {/* 과목 Select */}
+                      <div className="flex-1">
+                        <Label className="text-xs sm:text-sm font-semibold text-gray-600 mb-0.5 block text-center">과목</Label>
+                        <SubjectSelect
+                          value={item.subject || ''}
+                          onChange={(value) => handleCustomSubjectChange(item.id, value)}
+                          placeholder="과목"
+                          className="!h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm text-center"
+                        />
+                      </div>
+
+                      {/* 교재명 */}
+                      <div className="flex-1">
+                        <Label className="text-xs sm:text-sm font-semibold text-gray-600 mb-0.5 block text-center">교재명</Label>
+                        <DebouncedInput
+                          value={item.textbook || ''}
+                          onChange={(value) => handleTextbookChange(item.id, value)}
+                          placeholder="교재명"
+                          className="!h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm text-center"
+                          debounceMs={2000}
+                        />
+                      </div>
+
+                      {/* 출판사 */}
+                      <div className="flex-1">
+                        <Label className="text-xs sm:text-sm font-semibold text-gray-600 mb-0.5 block text-center">출판사</Label>
+                        <DebouncedInput
+                          value={item.publisher || ''}
+                          onChange={(value) => handlePublisherChange(item.id, value)}
+                          placeholder="출판사"
+                          className="!h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm text-center"
+                          debounceMs={2000}
+                        />
+                      </div>
                     </div>
 
-                    {/* 교재명 */}
-                    <div className="flex-1">
-                      <Label className="text-xs sm:text-sm font-semibold text-gray-600 mb-0.5 block text-center">교재명</Label>
-                      <DebouncedInput
-                        value={item.textbook || ''}
-                        onChange={(value) => handleTextbookChange(item.id, value)}
-                        placeholder="교재명"
-                        className="!h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm text-center"
-                        debounceMs={2000}
-                      />
-                    </div>
-
-                    {/* 출판사 */}
-                    <div className="flex-1">
-                      <Label className="text-xs sm:text-sm font-semibold text-gray-600 mb-0.5 block text-center">출판사</Label>
-                      <DebouncedInput
-                        value={item.publisher || ''}
-                        onChange={(value) => handlePublisherChange(item.id, value)}
-                        placeholder="출판사"
-                        className="!h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm text-center"
-                        debounceMs={2000}
-                      />
-                    </div>
+                    {/* 삭제 버튼 */}
+                    <Button
+                      onClick={() => handleRemoveSubject(item.id)}
+                      variant="outline"
+                      size="sm"
+                      className="w-full sm:w-auto sm:self-end !h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm text-red-600 hover:text-red-700 hover:bg-red-50 px-1.5 sm:px-2"
+                    >
+                      <Trash2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
+                      삭제
+                    </Button>
                   </div>
-
-                  {/* 두 번째 줄: 삭제 버튼 */}
-                  <Button
-                    onClick={() => handleRemoveSubject(item.id)}
-                    variant="outline"
-                    size="sm"
-                    className="w-full sm:w-auto sm:ml-auto !h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm text-red-600 hover:text-red-700 hover:bg-red-50 px-1.5 sm:px-2"
-                  >
-                    <Trash2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
-                    삭제
-                  </Button>
                 </div>
               ))}
             </div>
@@ -333,10 +335,10 @@ export default function MonthlyPlanModal({
         </div>
 
         <DialogFooter className="grid grid-cols-2 gap-1 sm:gap-1.5">
-          <Button variant="outline" onClick={onClose} className="w-full !h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm">
+          <Button variant="outline" onClick={onClose} className="w-full !h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm">
             취소
           </Button>
-          <Button onClick={handleSave} className="w-full !h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm">
+          <Button onClick={handleSave} className="w-full !h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm">
             저장
           </Button>
         </DialogFooter>

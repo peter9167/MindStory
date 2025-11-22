@@ -25,6 +25,7 @@ import {
 import type { MonthlyPlan, MonthlyPlanCalendarEvent, PlanType } from '@/types/monthly-plan';
 import { Calendar, Download, Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { v4 as uuidv4 } from 'uuid';
 import dayjs, { formatDateString, formatDateFromLocal } from '@/utils/dayjs';
@@ -60,6 +61,12 @@ export default function MonthlyPlanning({
   onHandlerReady
 }: MonthlyPlanningProps = {}) {
   const isEditMode = true;
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // URL 파라미터에서 초기 탭과 날짜 읽기
+  const urlTab = searchParams.get('tab') as 'monthly' | 'weekly' | 'daily' | null;
+  const urlDate = searchParams.get('date');
 
   // useAutoSave 훅 사용
   const plansHandler = useAutoSave<MonthlyPlan>({
@@ -73,8 +80,10 @@ export default function MonthlyPlanning({
   // 학습 로드맵 데이터 (과목/교재/출판사)
   const [subjectStudies, setSubjectStudies] = useState<DailySubjectStudy[]>([]);
 
-  // 탭 상태
-  const [selectedTab, setSelectedTab] = useState<'monthly' | 'weekly' | 'daily'>('monthly');
+  // 탭 상태 (URL 파라미터 우선)
+  const [selectedTab, setSelectedTab] = useState<'monthly' | 'weekly' | 'daily'>(
+    urlTab || 'monthly'
+  );
 
   // 모달 상태
   const [isMonthlyModalOpen, setIsMonthlyModalOpen] = useState(false);
@@ -89,9 +98,9 @@ export default function MonthlyPlanning({
   const [selectedWeekStart, setSelectedWeekStart] = useState('');
   const [selectedWeekEnd, setSelectedWeekEnd] = useState('');
 
-  // 일일 뷰 상태 (초기값: 오늘 날짜)
+  // 일일 뷰 상태 (URL 파라미터 우선, 없으면 오늘 날짜)
   const [selectedDailyDate, setSelectedDailyDate] = useState(
-    dayjs().format('YYYY-MM-DD')
+    urlDate || dayjs().format('YYYY-MM-DD')
   );
 
   // 학습 로드맵 복사 상태
@@ -114,6 +123,20 @@ export default function MonthlyPlanning({
       });
     }
   }, [plansHandler.data, onDataChange, plansHandler.isLoading]);
+
+  // URL 파라미터 변경 감지 및 상태 업데이트
+  useEffect(() => {
+    const urlTab = searchParams.get('tab') as 'monthly' | 'weekly' | 'daily' | null;
+    const urlDate = searchParams.get('date');
+
+    if (urlTab && urlTab !== selectedTab) {
+      setSelectedTab(urlTab);
+    }
+
+    if (urlDate && urlDate !== selectedDailyDate) {
+      setSelectedDailyDate(urlDate);
+    }
+  }, [searchParams, selectedTab, selectedDailyDate]);
 
   // 학습 로드맵 데이터 로드
   useEffect(() => {
@@ -167,6 +190,26 @@ export default function MonthlyPlanning({
   const handleViewChange = useCallback((start: Date) => {
     setCurrentMonth(dayjs(start).format('YYYY-MM'));
   }, []);
+
+  /**
+   * 탭 변경 핸들러 (URL 파라미터 업데이트 포함)
+   */
+  const handleTabChange = useCallback((newTab: 'monthly' | 'weekly' | 'daily') => {
+    setSelectedTab(newTab);
+
+    // URL 업데이트 (히스토리에 추가하지 않고 현재 URL만 변경)
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', newTab);
+
+    // 일일 탭인 경우 현재 선택된 날짜도 URL에 포함
+    if (newTab === 'daily') {
+      params.set('date', selectedDailyDate);
+    } else {
+      params.delete('date');
+    }
+
+    router.replace(`?${params.toString()}`, { scroll: false });
+  }, [router, selectedDailyDate]);
 
   /**
    * 학습 로드맵에서 가져오기 버튼 핸들러 (수동 트리거)
@@ -752,7 +795,7 @@ export default function MonthlyPlanning({
           </div>
         </CardHeader>
         <CardContent>
-          <Tabs value={selectedTab} onValueChange={(value) => setSelectedTab(value as PlanType)}>
+          <Tabs value={selectedTab} onValueChange={(value) => handleTabChange(value as 'monthly' | 'weekly' | 'daily')}>
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="monthly">월간</TabsTrigger>
               <TabsTrigger value="weekly">주간</TabsTrigger>

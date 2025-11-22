@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/table';
 import { formatMinutesToTimeString } from '@/lib/time-utils';
 import type { DailyPlan } from '@/types/monthly-plan';
-import { FileText, Plus, Trash2, GripVertical, Download, Loader2 } from 'lucide-react';
+import { FileText, Plus, Trash2, GripVertical, Download, Loader2, Sparkles } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -40,7 +40,7 @@ const COLUMN_WIDTHS = {
   startTime: 'w-[85px]',
   endTime: 'w-[85px]',
   category: 'w-[85px]',
-  actions: 'w-[80px]',
+  actions: 'w-[130px]',
 };
 
 interface DailyPlanCardProps {
@@ -51,11 +51,26 @@ interface DailyPlanCardProps {
   onRemovePlan: (planId: string) => void;
   onUpdatePlan: (planId: string, field: string, value: any) => void;
   onOpenDetail: (plan: DailyPlan) => void;
+  onOpenQuiz: (plan: DailyPlan) => void;
   onReorder?: (plans: DailyPlan[]) => void;
   onCopyFromWeekly?: () => void;
   isManualCopying?: boolean;
   isEditMode?: boolean;
 }
+
+// AI 문제 생성 가능 여부 확인
+const canGenerateQuiz = (plan: DailyPlan): boolean => {
+  // 최소 조건: 과목명 필수
+  if (!plan.subject || plan.subject.trim() === '') return false;
+
+  // 추천 조건: 학습 내용 or 상세 내용 중 하나라도 있어야 함
+  const hasContent =
+    (plan.learningContent && plan.learningContent.trim() !== '') ||
+    (plan.selfStudyStory && plan.selfStudyStory.trim() !== '') ||
+    (plan.coreTalk && plan.coreTalk.trim() !== '');
+
+  return hasContent;
+};
 
 // 드래그 가능한 일일 계획 행 (데스크탑)
 function DraggableDailyPlanRow({
@@ -64,7 +79,8 @@ function DraggableDailyPlanRow({
   isEditMode,
   onUpdatePlan,
   onRemovePlan,
-  onOpenDetail
+  onOpenDetail,
+  onOpenQuiz
 }: {
   plan: DailyPlan;
   index: number;
@@ -72,6 +88,7 @@ function DraggableDailyPlanRow({
   onUpdatePlan: (planId: string, field: string, value: any) => void;
   onRemovePlan: (planId: string) => void;
   onOpenDetail: (plan: DailyPlan) => void;
+  onOpenQuiz: (plan: DailyPlan) => void;
 }) {
   const {
     attributes,
@@ -236,7 +253,7 @@ function DraggableDailyPlanRow({
         )}
       </TableCell>
 
-      {/* 상세보기/삭제 버튼 */}
+      {/* 상세보기/AI문제/삭제 버튼 */}
       {isEditMode && (
         <TableCell className={`text-center p-1 ${COLUMN_WIDTHS.actions}`}>
           <div className="flex justify-center gap-1">
@@ -245,30 +262,55 @@ function DraggableDailyPlanRow({
               size="sm"
               onClick={() => onOpenDetail(plan)}
               className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 h-9 w-9 p-0"
+              title="상세보기"
             >
               <FileText className="h-4 w-4" />
             </Button>
             <Button
               variant="ghost"
               size="sm"
+              onClick={() => onOpenQuiz(plan)}
+              disabled={!canGenerateQuiz(plan)}
+              className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 h-9 w-9 p-0 disabled:opacity-40"
+              title={canGenerateQuiz(plan) ? "AI 문제" : "학습 내용을 먼저 입력해주세요"}
+            >
+              <Sparkles className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => onRemovePlan(plan.id)}
               className="text-red-600 hover:text-red-700 hover:bg-red-50 h-9 w-9 p-0"
+              title="삭제"
             >
-              <Trash2 className="h-3 w-3" />
+              <Trash2 className="h-3.5 w-3.5" />
             </Button>
           </div>
         </TableCell>
       )}
       {!isEditMode && (
         <TableCell className={`text-center p-1 ${COLUMN_WIDTHS.actions}`}>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onOpenDetail(plan)}
-            className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 h-9 w-9 p-0"
-          >
-            <FileText className="h-4 w-4" />
-          </Button>
+          <div className="flex justify-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onOpenDetail(plan)}
+              className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 h-9 w-9 p-0"
+              title="상세보기"
+            >
+              <FileText className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onOpenQuiz(plan)}
+              disabled={!canGenerateQuiz(plan)}
+              className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 h-9 w-9 p-0 disabled:opacity-40"
+              title={canGenerateQuiz(plan) ? "AI 문제" : "학습 내용을 먼저 입력해주세요"}
+            >
+              <Sparkles className="h-4 w-4" />
+            </Button>
+          </div>
         </TableCell>
       )}
     </tr>
@@ -283,6 +325,7 @@ export default function DailyPlanCard({
   onRemovePlan,
   onUpdatePlan,
   onOpenDetail,
+  onOpenQuiz,
   onReorder,
   onCopyFromWeekly,
   isManualCopying = false,
@@ -492,6 +535,7 @@ export default function DailyPlanCard({
                       onUpdatePlan={onUpdatePlan}
                       onRemovePlan={onRemovePlan}
                       onOpenDetail={onOpenDetail}
+                      onOpenQuiz={onOpenQuiz}
                     />
                   ))}
                 </SortableContext>
@@ -658,16 +702,27 @@ export default function DailyPlanCard({
                   )}
                 </div>
 
-                {/* 상세보기 버튼 */}
-                <div className="pt-2">
+                {/* 상세보기 / AI문제 버튼 */}
+                <div className="pt-2 flex gap-2">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => onOpenDetail(plan)}
-                    className="w-full h-9"
+                    className="flex-1 h-9"
                   >
                     <FileText className="h-4 w-4 mr-2" />
                     상세보기
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onOpenQuiz(plan)}
+                    disabled={!canGenerateQuiz(plan)}
+                    className="flex-1 h-9 disabled:opacity-40"
+                    title={canGenerateQuiz(plan) ? "AI 문제" : "학습 내용을 먼저 입력해주세요"}
+                  >
+                    <Sparkles className="h-4 w-4 mr-2" />
+                    AI문제
                   </Button>
                 </div>
               </div>

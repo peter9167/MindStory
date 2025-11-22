@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -40,6 +41,8 @@ export default function DailyPlanView({
   onNavigateToWeekly,
   isEditMode = true,
 }: DailyPlanViewProps) {
+  const router = useRouter();
+
   // 수동 복사 상태
   const [showOverwriteConfirm, setShowOverwriteConfirm] = useState(false);
   const [isManualCopying, setIsManualCopying] = useState(false);
@@ -188,15 +191,23 @@ export default function DailyPlanView({
     setSelectedPlanForDetail(null);
   }, []);
 
-  // 상세 필드 업데이트
-  const handleUpdateDetailField = useCallback(
-    (field: string, value: string) => {
+  // AI 문제 페이지로 이동
+  const handleOpenQuiz = useCallback((plan: DailyPlan) => {
+    // Quiz 페이지에서 돌아올 때 일일 탭으로 복귀하도록 tab=daily 파라미터 포함
+    router.push(`/self-observation/daily/quiz?planId=${plan.id}&date=${selectedDate}&sessionId=${sessionId}&returnTab=daily`);
+  }, [router, selectedDate, sessionId]);
+
+  // 상세 정보 저장
+  const handleSaveDetail = useCallback(
+    (updates: { selfStudyStory?: string; coreTalk?: string; reflection?: string }) => {
       if (!selectedPlanForDetail) return;
-      handleUpdatePlan(selectedPlanForDetail.id, field, value);
-      // 모달 내부 상태도 업데이트
-      setSelectedPlanForDetail((prev) =>
-        prev ? { ...prev, [field]: value } : null
-      );
+
+      // 각 필드를 개별적으로 업데이트
+      Object.entries(updates).forEach(([field, value]) => {
+        if (value !== undefined) {
+          handleUpdatePlan(selectedPlanForDetail.id, field, value);
+        }
+      });
     },
     [selectedPlanForDetail, handleUpdatePlan]
   );
@@ -238,6 +249,7 @@ export default function DailyPlanView({
           onRemovePlan={handleRemovePlan}
           onUpdatePlan={handleUpdatePlan}
           onOpenDetail={handleOpenDetail}
+          onOpenQuiz={handleOpenQuiz}
           onReorder={handleReorderPlans}
           onCopyFromWeekly={isEditMode ? handleCopyFromWeeklyClick : undefined}
           isManualCopying={isManualCopying}
@@ -305,8 +317,7 @@ export default function DailyPlanView({
           isOpen={detailModalOpen}
           onClose={handleCloseDetail}
           plan={selectedPlanForDetail}
-          onUpdate={handleUpdateDetailField}
-          isSaving={dailyPlanHandler.isSaving}
+          onSave={handleSaveDetail}
         />
       )}
     </>

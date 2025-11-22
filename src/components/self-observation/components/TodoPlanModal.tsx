@@ -185,31 +185,33 @@ export default function TodoPlanModal({
               <Button
                 onClick={handleAddTodo}
                 size="sm"
-                className="whitespace-nowrap !h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm px-1.5 sm:px-2"
+                className="whitespace-nowrap !h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm px-1.5 sm:px-2"
               >
                 <Plus className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
                 <span className="hidden xs:inline">할일 </span>추가
               </Button>
             </div>
 
-            <div className="space-y-1.5 sm:space-y-2 max-h-[250px] sm:max-h-[300px] overflow-y-auto">
+            <div className="space-y-2 sm:space-y-2.5 max-h-[350px] sm:max-h-[500px] overflow-y-auto">
               {todos.map((item, index) => (
-                <div key={item.id} className="rounded px-1 sm:px-1.5 py-1 sm:py-1.5 bg-white shadow-sm border border-gray-200">
-                  <div className="flex items-center gap-0.5">
-                    <Input
-                      value={item.planContent}
-                      onChange={(e) => handleUpdateTodo(item.id, e.target.value)}
-                      placeholder={`할일 ${index + 1}`}
-                      className="flex-1 !h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm text-center border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
-                    />
+                <div key={item.id} className="rounded px-1 sm:px-2 pt-1 sm:pt-1.5 pb-1.5 sm:pb-2 bg-white shadow-sm border border-gray-200">
+                  <div className="flex flex-col sm:flex-row gap-1 sm:gap-1.5 sm:items-start">
+                    <div className="flex-1">
+                      <Input
+                        value={item.planContent}
+                        onChange={(e) => handleUpdateTodo(item.id, e.target.value)}
+                        placeholder={`할일 ${index + 1}`}
+                        className="!h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm text-center border-gray-700 placeholder:text-gray-500 focus-visible:ring-0"
+                      />
+                    </div>
                     <Button
                       onClick={() => handleRemoveTodo(item.id)}
                       variant="outline"
                       size="sm"
-                      className="!w-6 !h-6 !min-h-6 !max-h-6 sm:!w-7 sm:!h-7 sm:!min-h-7 sm:!max-h-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 shrink-0"
-                      title="삭제"
+                      className="w-full sm:w-auto sm:self-end !h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm text-red-600 hover:text-red-700 hover:bg-red-50 px-1.5 sm:px-2"
                     >
-                      <Trash2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                      <Trash2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
+                      삭제
                     </Button>
                   </div>
                 </div>
@@ -219,10 +221,10 @@ export default function TodoPlanModal({
         </div>
 
         <DialogFooter className="grid grid-cols-2 gap-1 sm:gap-1.5">
-          <Button variant="outline" onClick={onClose} className="w-full !h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm">
+          <Button variant="outline" onClick={onClose} className="w-full !h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm">
             취소
           </Button>
-          <Button onClick={handleSave} className="w-full !h-6 !min-h-6 !max-h-6 sm:!h-7 sm:!min-h-7 sm:!max-h-7 text-xs sm:text-sm">
+          <Button onClick={handleSave} className="w-full !h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm">
             저장
           </Button>
         </DialogFooter>
