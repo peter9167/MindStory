@@ -256,7 +256,11 @@ export default function SelfObservationTable({
 
       // 시간 계산
       if (record.startTime !== null && record.endTime !== null) {
-        const duration = Number(record.endTime) - Number(record.startTime);
+        let duration = Number(record.endTime) - Number(record.startTime);
+        // 자정을 넘어가는 경우 (예: 23:00 ~ 07:00)
+        if (duration < 0) {
+          duration += 1440; // 24시간(1440분) 추가
+        }
         group.totalMinutes += duration;
       }
     });
@@ -469,7 +473,7 @@ export default function SelfObservationTable({
                             onClick={() => toggleGroup(group.activity)}
                             className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-md py-2 px-4 transition-colors"
                           >
-                            <span className="whitespace-nowrap">종합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
+                            <span className="whitespace-nowrap">총합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
                             {expandedGroups.has(group.activity) ? (
                               <ChevronUp className="h-4 w-4 flex-shrink-0" />
                             ) : (
@@ -564,7 +568,7 @@ export default function SelfObservationTable({
                           onClick={() => toggleGroup(group.activity)}
                           className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-md py-2 px-4 transition-colors"
                         >
-                          <span className="whitespace-nowrap">종합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
+                          <span className="whitespace-nowrap">총합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
                           {expandedGroups.has(group.activity) ? (
                             <ChevronUp className="h-4 w-4 flex-shrink-0" />
                           ) : (
@@ -668,7 +672,7 @@ export default function SelfObservationTable({
                           onClick={() => toggleGroup(group.activity)}
                           className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-md py-2 px-4 transition-colors"
                         >
-                          <span className="whitespace-nowrap">종합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
+                          <span className="whitespace-nowrap">총합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
                           {expandedGroups.has(group.activity) ? (
                             <ChevronUp className="h-4 w-4 flex-shrink-0" />
                           ) : (
@@ -799,7 +803,7 @@ export default function SelfObservationTable({
                         onClick={() => toggleGroup(group.activity)}
                         className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-md py-2 px-4 transition-colors"
                       >
-                        <span className="whitespace-nowrap">종합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
+                        <span className="whitespace-nowrap">총합: {formatMinutesToTimeString(group.totalMinutes)} ({group.timeSlots.length}개)</span>
                         {expandedGroups.has(group.activity) ? (
                           <ChevronUp className="h-4 w-4 flex-shrink-0" />
                         ) : (

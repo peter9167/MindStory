@@ -22,6 +22,12 @@ interface AutoSaveConfig<T> {
 
   // Auto-save 지연 시간 (밀리초, 기본 1000ms = 1초)
   debounceMs?: number;
+
+  // 데이터 변경 시 콜백 (초기 로드 제외)
+  onChange?: (data: T[]) => void;
+
+  // 데이터 로드 완료 시 콜백
+  onLoad?: (data: T[]) => void;
 }
 
 interface AutoSaveOperations<T> {
@@ -84,6 +90,11 @@ export function useAutoSave<T extends { id: string }>(
       setIsLoading(true);
       const loadedData = await configRef.current.loadData(configRef.current.sessionId);
       setData(loadedData);
+
+      // onLoad 콜백 호출
+      if (configRef.current.onLoad) {
+        configRef.current.onLoad(loadedData);
+      }
     } catch (error) {
       console.error('Failed to load data:', error);
     } finally {
@@ -133,6 +144,15 @@ export function useAutoSave<T extends { id: string }>(
       }
     };
   }, [data, debounceMs, autoSave]);
+
+  // 데이터 변경 시 onChange 콜백 호출
+  useEffect(() => {
+    if (isInitialLoadRef.current) return; // 초기 로드 시에는 호출 안 함
+
+    if (configRef.current.onChange) {
+      configRef.current.onChange(data);
+    }
+  }, [data]);
 
   // 언마운트 시에만 즉시 저장
   useEffect(() => {

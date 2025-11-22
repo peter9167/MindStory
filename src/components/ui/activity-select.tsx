@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select';
 
 // 시간 유형별 활동 목록
-const FIXED_ACTIVITIES = ['수면', '아침 식사', '점심 식사', '저녁 식사', '이동', '학교', '학원', '과외'];
+const FIXED_ACTIVITIES = ['수면', '식사', '이동', '학교', '학원', '과외'];
 const NET_STUDY_ACTIVITIES = ['마인드스토리', '공부'];
 const AVAILABLE_ACTIVITIES = ['숙제', '준비', '휴식', '인적교류', '취미', 'TV', '스마트폰', '종교', '게임', '운동'];
 const ALL_PREDEFINED = [...FIXED_ACTIVITIES, ...NET_STUDY_ACTIVITIES, ...AVAILABLE_ACTIVITIES];
@@ -34,6 +34,7 @@ interface ActivitySelectProps {
   // 직접 입력 시 Time Type 선택
   timeType?: { isFixed: boolean; isNetStudy: boolean } | null;
   onTimeTypeChange?: (timeType: { isFixed: boolean; isNetStudy: boolean }) => void;
+  readOnlyType?: boolean;  // 기존 커스텀 활동인 경우 타입 변경 불가
 }
 
 export function ActivitySelect({
@@ -47,6 +48,7 @@ export function ActivitySelect({
   debounceMs = 2000,
   timeType = null,
   onTimeTypeChange,
+  readOnlyType = false,
 }: ActivitySelectProps) {
   const [mode, setMode] = React.useState<'select' | 'input'>('select');
   const [localValue, setLocalValue] = React.useState(value);
@@ -178,55 +180,118 @@ export function ActivitySelect({
     );
   }
 
+  // 커스텀 활동인지 확인 (기본 활동이 아닌 경우)
+  const isCustomActivity = value && !ALL_PREDEFINED.includes(value);
+
   return (
-    <Select value={value} onValueChange={handleSelectChange} disabled={disabled}>
-      <SelectTrigger className={cn('text-gray-800 data-[placeholder]:text-gray-500 border-gray-700 focus-visible:ring-0', className)}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent className="max-h-[300px]" align="center">
-        {/* 기타 (회색) - 직접 입력 + 커스텀 활동들 */}
-        <SelectGroup>
-          <SelectLabel className="px-2 py-1.5 text-sm font-semibold text-gray-700 bg-gray-50">기타</SelectLabel>
-          <SelectItem value={DIRECT_INPUT} className="pl-6">
-            {DIRECT_INPUT}
-          </SelectItem>
-          {customActivities.map(act => (
-            <SelectItem key={act} value={act} className="pl-6">
-              {act}
+    <div className="space-y-3">
+      <Select value={value} onValueChange={handleSelectChange} disabled={disabled}>
+        <SelectTrigger className={cn('text-gray-800 data-[placeholder]:text-gray-500 border-gray-700 focus-visible:ring-0', className)}>
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent className="max-h-[300px]" align="center">
+          {/* 기타 (회색) - 직접 입력 + 커스텀 활동들 */}
+          <SelectGroup>
+            <SelectLabel className="px-2 py-1.5 text-sm font-semibold text-gray-700 bg-gray-50">기타</SelectLabel>
+            <SelectItem value={DIRECT_INPUT} className="pl-6">
+              {DIRECT_INPUT}
             </SelectItem>
-          ))}
-        </SelectGroup>
+            {customActivities.map(act => (
+              <SelectItem key={act} value={act} className="pl-6">
+                {act}
+              </SelectItem>
+            ))}
+          </SelectGroup>
 
-        {/* 고정 (빨강) */}
-        <SelectGroup>
-          <SelectLabel className="px-2 py-1.5 text-sm font-semibold text-secondary-700 bg-secondary-50 mt-1">고정</SelectLabel>
-          {FIXED_ACTIVITIES.map(act => (
-            <SelectItem key={act} value={act} className="pl-6">
-              {act}
-            </SelectItem>
-          ))}
-        </SelectGroup>
+          {/* 고정 (빨강) */}
+          <SelectGroup>
+            <SelectLabel className="px-2 py-1.5 text-sm font-semibold text-secondary-700 bg-secondary-50 mt-1">고정</SelectLabel>
+            {FIXED_ACTIVITIES.map(act => (
+              <SelectItem key={act} value={act} className="pl-6">
+                {act}
+              </SelectItem>
+            ))}
+          </SelectGroup>
 
-        {/* 순공 (보라) */}
-        <SelectGroup>
-          <SelectLabel className="px-2 py-1.5 text-sm font-semibold text-purple-700 bg-purple-50 mt-1">순공</SelectLabel>
-          {NET_STUDY_ACTIVITIES.map(act => (
-            <SelectItem key={act} value={act} className="pl-6">
-              {act}
-            </SelectItem>
-          ))}
-        </SelectGroup>
+          {/* 순공 (보라) */}
+          <SelectGroup>
+            <SelectLabel className="px-2 py-1.5 text-sm font-semibold text-purple-700 bg-purple-50 mt-1">순공</SelectLabel>
+            {NET_STUDY_ACTIVITIES.map(act => (
+              <SelectItem key={act} value={act} className="pl-6">
+                {act}
+              </SelectItem>
+            ))}
+          </SelectGroup>
 
-        {/* 가용 (초록) */}
-        <SelectGroup>
-          <SelectLabel className="px-2 py-1.5 text-sm font-semibold text-primary-700 bg-primary-50 mt-1">가용</SelectLabel>
-          {AVAILABLE_ACTIVITIES.map(act => (
-            <SelectItem key={act} value={act} className="pl-6">
-              {act}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
+          {/* 가용 (초록) */}
+          <SelectGroup>
+            <SelectLabel className="px-2 py-1.5 text-sm font-semibold text-primary-700 bg-primary-50 mt-1">가용</SelectLabel>
+            {AVAILABLE_ACTIVITIES.map(act => (
+              <SelectItem key={act} value={act} className="pl-6">
+                {act}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+
+      {/* 활동이 선택된 경우 타입 선택 버튼 표시 */}
+      {onTimeTypeChange && value && (
+        <div className="space-y-1.5">
+          {readOnlyType && isCustomActivity && (
+            <p className="text-xs text-gray-500">
+              ※ 기존 커스텀 활동은 등록된 타입으로 자동 설정됩니다
+            </p>
+          )}
+          <div className="flex gap-1.5 sm:gap-2">
+            <Button
+              type="button"
+              size="sm"
+              disabled={readOnlyType}
+              onClick={() => !readOnlyType && onTimeTypeChange({ isFixed: true, isNetStudy: false })}
+              className={cn(
+                'flex-1 text-xs h-8 px-2 sm:px-3',
+                timeType?.isFixed && !timeType?.isNetStudy
+                  ? 'bg-secondary-600 hover:bg-secondary-700'
+                  : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200',
+                readOnlyType && 'opacity-60 cursor-not-allowed'
+              )}
+            >
+              고정
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={readOnlyType}
+              onClick={() => !readOnlyType && onTimeTypeChange({ isFixed: false, isNetStudy: true })}
+              className={cn(
+                'flex-1 text-xs h-8 px-2 sm:px-3',
+                !timeType?.isFixed && timeType?.isNetStudy
+                  ? 'bg-purple-600 hover:bg-purple-700 text-white'
+                  : 'bg-purple-100 text-purple-700 hover:bg-purple-200',
+                readOnlyType && 'opacity-60 cursor-not-allowed'
+              )}
+            >
+              순공
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={readOnlyType}
+              onClick={() => !readOnlyType && onTimeTypeChange({ isFixed: false, isNetStudy: false })}
+              className={cn(
+                'flex-1 text-xs h-8 px-2 sm:px-3',
+                !timeType?.isFixed && !timeType?.isNetStudy
+                  ? 'bg-primary-600 hover:bg-primary-700 text-white'
+                  : 'bg-primary-100 text-primary-700 hover:bg-primary-200',
+                readOnlyType && 'opacity-60 cursor-not-allowed'
+              )}
+            >
+              가용
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

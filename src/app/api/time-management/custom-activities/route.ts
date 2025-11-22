@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       DEFAULT_CATEGORIES.flatMap(category => category.activities)
     );
 
-    // TimeSlot에서 activity와 개수 추출
+    // TimeSlot에서 activity, isFixed, isNetStudy 추출
     const timeSlots = await prisma.timeSlot.findMany({
       where: {
         fixedScheduleSettings: {
@@ -46,7 +46,9 @@ export async function GET(request: NextRequest) {
         }
       },
       select: {
-        activity: true
+        activity: true,
+        isFixed: true,
+        isNetStudy: true
       }
     });
 
@@ -63,30 +65,85 @@ export async function GET(request: NextRequest) {
       }
     });
 
-    // 활동별 사용 횟수 계산
-    const activityCounts = new Map<string, number>();
+    // 활동별 타입별 사용 횟수 계산 (같은 이름의 활동은 하나의 타입만 가져야 함)
+    const activityTypeCount = new Map<string, Map<string, { count: number; isFixed: boolean; isNetStudy: boolean }>>();
 
     timeSlots.forEach(slot => {
       if (slot.activity && slot.activity.trim()) {
         const activity = slot.activity.trim();
-        activityCounts.set(activity, (activityCounts.get(activity) || 0) + 1);
+        const typeKey = `${slot.isFixed}-${slot.isNetStudy}`;
+
+        if (!activityTypeCount.has(activity)) {
+          activityTypeCount.set(activity, new Map());
+        }
+        const typeMap = activityTypeCount.get(activity)!;
+
+        if (typeMap.has(typeKey)) {
+          typeMap.get(typeKey)!.count++;
+        } else {
+          typeMap.set(typeKey, {
+            count: 1,
+            isFixed: slot.isFixed,
+            isNetStudy: slot.isNetStudy
+          });
+        }
       }
     });
 
+    // SelfObservationRecord 처리 (가용시간으로 간주)
     selfObservationRecords.forEach(record => {
       if (record.activity && record.activity.trim()) {
         const activity = record.activity.trim();
-        activityCounts.set(activity, (activityCounts.get(activity) || 0) + 1);
+        const typeKey = 'false-false'; // 가용시간
+
+        if (!activityTypeCount.has(activity)) {
+          activityTypeCount.set(activity, new Map());
+        }
+        const typeMap = activityTypeCount.get(activity)!;
+
+        if (typeMap.has(typeKey)) {
+          typeMap.get(typeKey)!.count++;
+        } else {
+          typeMap.set(typeKey, {
+            count: 1,
+            isFixed: false,
+            isNetStudy: false
+          });
+        }
       }
     });
 
-    // DEFAULT_CATEGORIES에 없는 활동만 필터링하고 사용 횟수와 함께 반환
-    const customActivities = Array.from(activityCounts.entries())
+    // 활동별로 가장 많이 사용된 타입 선택
+    const activityData = new Map<string, { count: number; isFixed: boolean; isNetStudy: boolean }>();
+
+    for (const [activity, typeMap] of activityTypeCount.entries()) {
+      let maxCount = 0;
+      let selectedType = { isFixed: false, isNetStudy: false };
+      let totalCount = 0;
+
+      for (const typeData of typeMap.values()) {
+        totalCount += typeData.count;
+        if (typeData.count > maxCount) {
+          maxCount = typeData.count;
+          selectedType = { isFixed: typeData.isFixed, isNetStudy: typeData.isNetStudy };
+        }
+      }
+
+      activityData.set(activity, {
+        count: totalCount,
+        ...selectedType
+      });
+    }
+
+    // DEFAULT_CATEGORIES에 없는 활동만 필터링하고 타입 정보와 사용 횟수 함께 반환
+    const customActivities = Array.from(activityData.entries())
       .filter(([activity]) => !defaultActivities.has(activity))
       .filter(([activity]) => activity !== 'custom') // 'custom'은 제외
-      .map(([activity, count]) => ({
+      .map(([activity, data]) => ({
         name: activity,
-        usageCount: count
+        isFixed: data.isFixed,
+        isNetStudy: data.isNetStudy,
+        usageCount: data.count
       }))
       .sort((a, b) => a.name.localeCompare(b.name)); // 이름 순 정렬
 
@@ -130,9 +187,9 @@ export async function DELETE(request: NextRequest) {
     }
 
     // 트랜잭션으로 안전하게 삭제
-    await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       // TimeSlot에서 해당 활동을 사용하는 레코드 삭제
-      await tx.timeSlot.deleteMany({
+      const timeSlotsDeleted = await tx.timeSlot.deleteMany({
         where: {
           fixedScheduleSettings: {
             userId,
@@ -143,7 +200,7 @@ export async function DELETE(request: NextRequest) {
       });
 
       // SelfObservationRecord에서 해당 활동을 사용하는 레코드 삭제
-      await tx.selfObservationRecord.deleteMany({
+      const selfObservationDeleted = await tx.selfObservationRecord.deleteMany({
         where: {
           selfObservation: {
             userId,
@@ -152,9 +209,18 @@ export async function DELETE(request: NextRequest) {
           activity: activityName
         }
       });
+
+      return {
+        timeSlotsDeleted: timeSlotsDeleted.count,
+        selfObservationRecordsDeleted: selfObservationDeleted.count
+      };
     });
 
-    return NextResponse.json({ success: true, message: '활동이 삭제되었습니다.' });
+    return NextResponse.json({
+      success: true,
+      message: '활동이 삭제되었습니다.',
+      ...result
+    });
   } catch (error) {
     console.error('Failed to delete custom activity:', error);
     return NextResponse.json(

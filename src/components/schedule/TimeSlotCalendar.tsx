@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 
 // FullCalendar 이벤트 인터페이스
 interface CalendarEvent {
@@ -307,18 +308,18 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
   } | null>(null);
   const [editActivityInput, setEditActivityInput] = useState('');
   const [editCustomTimeType, setEditCustomTimeType] = useState<{ isFixed: boolean; isNetStudy: boolean }>({ isFixed: false, isNetStudy: false });
+  const [bulkUpdateActivityName, setBulkUpdateActivityName] = useState(false);
 
-  // 사용자 정의 활동 목록 (DB 기반)
-  const [customActivities, setCustomActivities] = useState<string[]>([]);
+  // 사용자 정의 활동 목록 (DB 기반, 타입 정보 포함)
+  const [customActivities, setCustomActivities] = useState<Array<{ name: string; isFixed: boolean; isNetStudy: boolean; usageCount: number }>>([]);
 
   // DB에서 사용자 정의 활동 로드
   const loadCustomActivities = useCallback(async () => {
     try {
       const response = await fetch(`/api/time-management/custom-activities?sessionId=${sessionId}`);
       if (response.ok) {
-        const activities: { name: string; usageCount: number }[] = await response.json();
-        // API 응답에서 활동 이름만 추출
-        setCustomActivities(activities.map(a => a.name));
+        const activities: { name: string; isFixed: boolean; isNetStudy: boolean; usageCount: number }[] = await response.json();
+        setCustomActivities(activities);
       }
     } catch (error) {
       console.error('Failed to load custom activities:', error);
@@ -326,7 +327,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
   }, [sessionId]);
 
   // Optimistic Update: 새 활동을 즉시 customActivities에 추가
-  const addCustomActivityOptimistic = useCallback((activity: string) => {
+  const addCustomActivityOptimistic = useCallback((activity: string, isFixed: boolean, isNetStudy: boolean) => {
     const trimmedActivity = activity.trim();
     if (!trimmedActivity || trimmedActivity === '직접입력') {
       return;
@@ -334,11 +335,11 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 
     setCustomActivities(prev => {
       // 이미 존재하면 추가하지 않음
-      if (prev.includes(trimmedActivity)) {
+      if (prev.find(a => a.name === trimmedActivity)) {
         return prev;
       }
-      // 새 활동 추가 후 알파벳순 정렬
-      return [...prev, trimmedActivity].sort();
+      // 새 활동 추가 후 이름순 정렬
+      return [...prev, { name: trimmedActivity, isFixed, isNetStudy, usageCount: 1 }].sort((a, b) => a.name.localeCompare(b.name));
     });
   }, []);
 
@@ -347,10 +348,56 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     loadCustomActivities();
   }, [loadCustomActivities]);
 
+  // 활동 선택 시 타입 자동 적용 (추가 다이얼로그)
+  useEffect(() => {
+    if (!activityInput) return;
+
+    // 기본 활동인 경우 기본 타입 적용
+    const FIXED_ACTIVITIES = ['수면', '식사', '이동', '학교', '학원', '과외'];
+    const NET_STUDY_ACTIVITIES = ['마인드스토리', '공부'];
+
+    if (FIXED_ACTIVITIES.includes(activityInput)) {
+      setCustomTimeType({ isFixed: true, isNetStudy: false });
+    } else if (NET_STUDY_ACTIVITIES.includes(activityInput)) {
+      setCustomTimeType({ isFixed: false, isNetStudy: true });
+    } else {
+      // 가용 활동 또는 커스텀 활동
+      const existingActivity = customActivities.find(a => a.name === activityInput);
+      if (existingActivity) {
+        // 기존 커스텀 활동이면 등록된 타입 사용
+        setCustomTimeType({ isFixed: existingActivity.isFixed, isNetStudy: existingActivity.isNetStudy });
+      }
+      // 가용 활동이거나 새로운 커스텀 활동이면 타입 변경 안 함 (사용자가 선택)
+    }
+  }, [activityInput, customActivities]);
+
+  // 활동 선택 시 타입 자동 적용 (수정 다이얼로그)
+  useEffect(() => {
+    if (!editActivityInput) return;
+
+    // 기본 활동인 경우 기본 타입 적용
+    const FIXED_ACTIVITIES = ['수면', '식사', '이동', '학교', '학원', '과외'];
+    const NET_STUDY_ACTIVITIES = ['마인드스토리', '공부'];
+
+    if (FIXED_ACTIVITIES.includes(editActivityInput)) {
+      setEditCustomTimeType({ isFixed: true, isNetStudy: false });
+    } else if (NET_STUDY_ACTIVITIES.includes(editActivityInput)) {
+      setEditCustomTimeType({ isFixed: false, isNetStudy: true });
+    } else {
+      // 가용 활동 또는 커스텀 활동
+      const existingActivity = customActivities.find(a => a.name === editActivityInput);
+      if (existingActivity) {
+        // 기존 커스텀 활동이면 등록된 타입 사용
+        setEditCustomTimeType({ isFixed: existingActivity.isFixed, isNetStudy: existingActivity.isNetStudy });
+      }
+      // 가용 활동이거나 새로운 커스텀 활동이면 타입 변경 안 함 (사용자가 선택)
+    }
+  }, [editActivityInput, customActivities]);
+
   // forwardRef로 메서드 노출
   useImperativeHandle(ref, () => ({
     loadCustomActivities,
-    getCustomActivities: () => customActivities,
+    getCustomActivities: () => customActivities.map(a => a.name),
     gotoDate: (date: Date) => {
       calendarRef.current?.getApi().gotoDate(date);
     }
@@ -474,18 +521,24 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     }
 
     // 정의된 활동 목록
-    const ALL_PREDEFINED = ['수면', '아침 식사', '점심 식사', '저녁 식사', '이동', '학교', '학원', '과외', '마인드스토리', '공부', '숙제', '준비', '휴식', '인적교류', '취미', 'TV', '스마트폰', '종교', '게임', '운동'];
+    const ALL_PREDEFINED = ['수면', '식사', '이동', '학교', '학원', '과외', '마인드스토리', '공부', '숙제', '준비', '휴식', '인적교류', '취미', 'TV', '스마트폰', '종교', '게임', '운동'];
 
     // 직접 입력인 경우 customTimeType 사용
     let isFixed: boolean;
     let isNetStudy: boolean;
 
-    if (!ALL_PREDEFINED.includes(finalActivity) && !customActivities.includes(finalActivity)) {
+    const existingCustomActivity = customActivities.find(a => a.name === finalActivity);
+
+    if (!ALL_PREDEFINED.includes(finalActivity) && !existingCustomActivity) {
       // 완전히 새로운 커스텀 활동 -> customTimeType 사용
       isFixed = customTimeType.isFixed;
       isNetStudy = customTimeType.isNetStudy;
+    } else if (existingCustomActivity) {
+      // 이미 등록된 커스텀 활동 -> DB에서 가져온 타입 사용
+      isFixed = existingCustomActivity.isFixed;
+      isNetStudy = existingCustomActivity.isNetStudy;
     } else {
-      // 기본 활동 또는 이미 등록된 커스텀 활동 -> timeType 파라미터 사용
+      // 기본 활동 -> timeType 파라미터 사용
       isFixed = timeType === 'fixed';
       isNetStudy = timeType === 'net';
     }
@@ -506,8 +559,8 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
       );
 
       // Optimistic Update: 커스텀 활동이고 기존에 없으면 customActivities에 추가
-      if (!ALL_PREDEFINED.includes(finalActivity) && !customActivities.includes(finalActivity)) {
-        addCustomActivityOptimistic(finalActivity);
+      if (!ALL_PREDEFINED.includes(finalActivity) && !customActivities.find(a => a.name === finalActivity)) {
+        addCustomActivityOptimistic(finalActivity, isFixed, isNetStudy);
       }
 
       toast.success('시간 슬롯이 추가되었습니다.');
@@ -551,6 +604,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     setEditingTimeSlot(null);
     setEditActivityInput('');
     setEditCustomTimeType({ isFixed: false, isNetStudy: false });
+    setBulkUpdateActivityName(false);
   };
 
   // 일괄 변경 함수 (자동 실행)
@@ -563,13 +617,11 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
       return 0;
     }
 
-    // 같은 활동명을 가진 다른 타임슬롯 찾기 (시간 유형이 현재와 같은 것만)
+    // 같은 활동명을 가진 모든 다른 타임슬롯 찾기 (타입 무관 - 같은 이름이면 모두 같은 타입이어야 함)
     const affectedSlots = timeSlots.filter(slot => {
       if (slot.id === excludeId) return false;
       if (slot.activity.trim() !== activity.trim()) return false;
-
-      const slotType = slot.isNetStudy ? 'net' : slot.isFixed ? 'fixed' : 'available';
-      return slotType === currentType;
+      return true;
     });
 
     if (affectedSlots.length === 0) {
@@ -588,7 +640,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
   };
 
   // 수정 완료 핸들러 (고정시간 또는 가용시간 또는 순공시간)
-  const handleUpdateTimeSlot = (timeType: 'fixed' | 'available' | 'net') => {
+  const handleUpdateTimeSlot = () => {
     if (!editingTimeSlot) return;
 
     const finalActivity = editActivityInput.trim();
@@ -599,21 +651,11 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     }
 
     // 정의된 활동 목록
-    const ALL_PREDEFINED = ['수면', '아침 식사', '점심 식사', '저녁 식사', '이동', '학교', '학원', '과외', '마인드스토리', '공부', '숙제', '준비', '휴식', '인적교류', '취미', 'TV', '스마트폰', '종교', '게임', '운동'];
+    const ALL_PREDEFINED = ['수면', '식사', '이동', '학교', '학원', '과외', '마인드스토리', '공부', '숙제', '준비', '휴식', '인적교류', '취미', 'TV', '스마트폰', '종교', '게임', '운동'];
 
-    // 직접 입력인 경우 editCustomTimeType 사용
-    let isFixed: boolean;
-    let isNetStudy: boolean;
-
-    if (!ALL_PREDEFINED.includes(finalActivity) && !customActivities.includes(finalActivity)) {
-      // 완전히 새로운 커스텀 활동 -> editCustomTimeType 사용
-      isFixed = editCustomTimeType.isFixed;
-      isNetStudy = editCustomTimeType.isNetStudy;
-    } else {
-      // 기본 활동 또는 이미 등록된 커스텀 활동 -> timeType 파라미터 사용
-      isFixed = timeType === 'fixed';
-      isNetStudy = timeType === 'net';
-    }
+    // 사용자가 선택한 타입 사용 (editCustomTimeType)
+    const isFixed = editCustomTimeType.isFixed;
+    const isNetStudy = editCustomTimeType.isNetStudy;
 
     // 활동명이 변경되지 않고 시간 유형만 변경된 경우 → 일괄 변경 로직
     const activityUnchanged = finalActivity === editingTimeSlot.activity;
@@ -621,11 +663,11 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     if (activityUnchanged) {
       // 현재 타임슬롯 업데이트
       onUpdateTimeSlot(editingTimeSlot.id, {
-        isFixed: timeType === 'fixed',
-        isNetStudy: timeType === 'net'
+        isFixed,
+        isNetStudy
       });
 
-      // 일괄 변경 자동 실행
+      // 일괄 변경 자동 실행 (같은 이름의 모든 활동 타입 변경)
       const affectedCount = performBulkUpdate(
         finalActivity,
         editingTimeSlot.isFixed,
@@ -636,7 +678,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
       );
 
       if (affectedCount > 0) {
-        const newTypeName = timeType === 'fixed' ? '고정시간' : timeType === 'net' ? '순공시간' : '가용시간';
+        const newTypeName = isNetStudy ? '순공시간' : isFixed ? '고정시간' : '가용시간';
         toast.success(`'${finalActivity}' 타임슬롯 ${affectedCount + 1}개가 ${newTypeName}(으)로 변경되었습니다.`);
       } else {
         toast.success('시간 슬롯이 수정되었습니다.');
@@ -659,19 +701,37 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     }
 
     try {
-      onUpdateTimeSlot(editingTimeSlot.id, {
-        activity: finalActivity,
-        isFixed: timeType === 'fixed',
-        isNetStudy: timeType === 'net'
-      });
+      // 일괄 변경 옵션이 선택된 경우, 같은 이름의 모든 타임슬롯 활동명 변경
+      if (bulkUpdateActivityName) {
+        const affectedSlots = timeSlots.filter(slot =>
+          slot.activity.trim() === editingTimeSlot.activity.trim()
+        );
+
+        affectedSlots.forEach(slot => {
+          onUpdateTimeSlot(slot.id, {
+            activity: finalActivity,
+            isFixed,
+            isNetStudy
+          });
+        });
+
+        toast.success(`'${editingTimeSlot.activity}' 타임슬롯 ${affectedSlots.length}개가 '${finalActivity}'(으)로 변경되었습니다.`);
+      } else {
+        // 현재 타임슬롯만 변경
+        onUpdateTimeSlot(editingTimeSlot.id, {
+          activity: finalActivity,
+          isFixed,
+          isNetStudy
+        });
+
+        toast.success('시간 슬롯이 수정되었습니다.');
+      }
 
       // Optimistic Update: 커스텀 활동이고 기존에 없으면 customActivities에 추가
       const ALL_PREDEFINED = ['수면', '아침 식사', '점심 식사', '저녁 식사', '이동', '학교', '학원', '과외', '마인드스토리', '공부', '숙제', '준비', '휴식', '인적교류', '취미', 'TV', '스마트폰', '종교', '게임', '운동'];
-      if (!ALL_PREDEFINED.includes(finalActivity) && !customActivities.includes(finalActivity)) {
-        addCustomActivityOptimistic(finalActivity);
+      if (!ALL_PREDEFINED.includes(finalActivity) && !customActivities.find(a => a.name === finalActivity)) {
+        addCustomActivityOptimistic(finalActivity, isFixed, isNetStudy);
       }
-
-      toast.success('시간 슬롯이 수정되었습니다.');
 
       // 커스텀 활동 목록 리로드 (활동명 변경 시 이전 활동명 제거)
       setTimeout(() => {
@@ -1034,10 +1094,11 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
                 onChange={(value) => setActivityInput(value)}
                 placeholder="활동 선택"
                 className="w-full"
-                customActivities={customActivities}
+                customActivities={customActivities.map(a => a.name)}
                 enableDebounce={false}
                 timeType={customTimeType}
                 onTimeTypeChange={setCustomTimeType}
+                readOnlyType={customActivities.some(a => a.name === activityInput)}
               />
             </div>
           </div>
@@ -1056,7 +1117,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
                 }
 
                 // 기본 활동 목록
-                const FIXED_ACTIVITIES = ['수면', '아침 식사', '점심 식사', '저녁 식사', '이동', '학교', '학원', '과외'];
+                const FIXED_ACTIVITIES = ['수면', '식사', '이동', '학교', '학원', '과외'];
                 const NET_STUDY_ACTIVITIES = ['마인드스토리', '공부'];
 
                 // 시간 유형 결정
@@ -1106,19 +1167,36 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
                 onChange={(value) => setEditActivityInput(value)}
                 placeholder="활동 선택"
                 className="w-full"
-                customActivities={customActivities}
+                customActivities={customActivities.map(a => a.name)}
                 enableDebounce={false}
                 timeType={editCustomTimeType}
                 onTimeTypeChange={setEditCustomTimeType}
+                readOnlyType={false}
               />
             </div>
+
+            {/* 활동명이 변경된 경우 일괄 변경 옵션 표시 */}
+            {editingTimeSlot && editActivityInput.trim() !== editingTimeSlot.activity && editActivityInput.trim() && (
+              <div className="flex items-center space-x-2 pt-2">
+                <Checkbox
+                  id="bulk-update-name"
+                  checked={bulkUpdateActivityName}
+                  onCheckedChange={(checked) => setBulkUpdateActivityName(checked === true)}
+                />
+                <Label
+                  htmlFor="bulk-update-name"
+                  className="text-sm font-normal cursor-pointer"
+                >
+                  같은 이름의 모든 &apos;{editingTimeSlot.activity}&apos; 타임슬롯을 함께 변경
+                </Label>
+              </div>
+            )}
           </div>
 
           <DialogFooter className="gap-2">
             <Button
-              variant="outline"
               onClick={handleDeleteTimeSlot}
-              className="mr-auto bg-secondary-600 hover:bg-secondary-700 text-white"
+              className="mr-auto bg-secondary-600 hover:bg-secondary-700"
             >
               삭제
             </Button>
@@ -1126,19 +1204,10 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
               취소
             </Button>
             <Button
-              onClick={() => handleUpdateTimeSlot('fixed')}
+              onClick={handleUpdateTimeSlot}
               className="bg-secondary-600 hover:bg-secondary-700"
             >
-              고정시간
-            </Button>
-            <Button onClick={() => handleUpdateTimeSlot('available')}>
-              가용시간
-            </Button>
-            <Button
-              onClick={() => handleUpdateTimeSlot('net')}
-              className="bg-purple-600 hover:bg-purple-700 text-white"
-            >
-              순공시간
+              저장
             </Button>
           </DialogFooter>
         </DialogContent>

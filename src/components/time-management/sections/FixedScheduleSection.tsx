@@ -42,6 +42,7 @@ import { getHighlightDates } from '@/lib/utils/highlight-dates';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { Button } from '@/components/ui/button';
 import { SectionLoading } from '@/components/ui/section-loading';
+import { CustomActivityManager } from '@/components/time-management/CustomActivityManager';
 import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import type { TimeManagementSessionData } from '@/lib/api/sessions';
@@ -49,7 +50,8 @@ import type { TimeSlotUpdateFields } from '@/types/time-management';
 import { FixedScheduleSettings } from '@/types/time-management';
 import {
   Calendar,
-  Grid3x3
+  Grid3x3,
+  Settings
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -89,13 +91,51 @@ export default function FixedScheduleSection({
   // 일괄 입력 모달 상태
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
 
+  // 커스텀 활동 관리 모달 상태
+  const [isCustomActivityManagerOpen, setIsCustomActivityManagerOpen] = useState(false);
+  const [customActivities, setCustomActivities] = useState<Array<{ name: string; isFixed: boolean; isNetStudy: boolean; usageCount: number }>>([]);
+
+  // 이전 시작일 추적 (불필요한 gotoDate 방지) - 문자열로 저장
+  const previousStartDateRef = useRef<string | null>(null);
+
   // Auto-save 핸들러로 고정 스케줄 설정 관리
   const settingsHandler = useAutoSave({
     sessionId,
     defaultItem: createDefaultFixedScheduleSettings,
     validate: validateFixedScheduleSettings,
     loadData: fixedScheduleSettingsApi.getAll,
-    saveData: fixedScheduleSettingsApi.saveAll
+    saveData: fixedScheduleSettingsApi.saveAll,
+    onLoad: (settings) => {
+      // 초기 로드 시 시작일이 있으면 달력 이동
+      const rawStartDate = settings[0]?.startDate;
+      if (rawStartDate && timeSlotCalendarRef.current) {
+        // Date 객체면 ISO 문자열로 변환, 문자열이면 그대로 사용
+        const startDateStr = rawStartDate instanceof Date
+          ? rawStartDate.toISOString().split('T')[0]
+          : (rawStartDate ?? null);
+        previousStartDateRef.current = startDateStr;
+        timeSlotCalendarRef.current.gotoDate(new Date(rawStartDate));
+      }
+    },
+    onChange: (settings) => {
+      // 시작일이 실제로 변경되었을 때만 달력 이동
+      const rawStartDate = settings[0]?.startDate;
+
+      // Date 객체면 ISO 문자열로 변환, 문자열이면 그대로 사용, undefined/null은 null로
+      const startDateStr: string | null = rawStartDate
+        ? (rawStartDate instanceof Date
+            ? rawStartDate.toISOString().split('T')[0]
+            : rawStartDate)
+        : null;
+
+      if (startDateStr !== previousStartDateRef.current) {
+        previousStartDateRef.current = startDateStr;
+
+        if (rawStartDate && timeSlotCalendarRef.current) {
+          timeSlotCalendarRef.current.gotoDate(new Date(rawStartDate));
+        }
+      }
+    }
   });
 
   // Auto-save 핸들러로 TimeSlot 관리
@@ -255,14 +295,6 @@ export default function FixedScheduleSection({
     }
   }, [onHandlerReady, unifiedHandler]);
 
-  // 시작일 변경 시 주간 시간표 자동 이동
-  useEffect(() => {
-    const startDate = settingsHandler.data[0]?.startDate;
-    if (startDate && timeSlotCalendarRef.current) {
-      timeSlotCalendarRef.current.gotoDate(new Date(startDate));
-    }
-  }, [settingsHandler.data[0]?.startDate]);
-
   // 역방향 동기화: 자기 관찰 → 주간 시간표
   useEffect(() => {
     const unsubscribe = subscribeToSelfObservationEvents((event) => {
@@ -392,6 +424,38 @@ export default function FixedScheduleSection({
 
 
   /**
+   * 커스텀 활동 로드
+   */
+  const loadCustomActivities = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/time-management/custom-activities?sessionId=${sessionId}`);
+      if (!response.ok) throw new Error('Failed to fetch custom activities');
+      const data = await response.json();
+      setCustomActivities(data);
+    } catch (error) {
+      console.error('Failed to load custom activities:', error);
+    }
+  }, [sessionId]);
+
+  /**
+   * 커스텀 활동 관리 모달 열기
+   */
+  const handleOpenCustomActivityManager = () => {
+    loadCustomActivities();
+    setIsCustomActivityManagerOpen(true);
+  };
+
+  /**
+   * 커스텀 활동 새로고침 (삭제/변경 후)
+   */
+  const handleRefreshCustomActivities = async () => {
+    await loadCustomActivities();
+    // TimeSlotCalendar의 커스텀 활동과 전체 데이터 새로고침
+    await timeSlotCalendarRef.current?.loadCustomActivities();
+    await timeSlotsHandler.reload();
+  };
+
+  /**
    * 순공시간 변경 핸들러
    */
   const handleNetStudyTimeChange = (dateStr: string, date: Date | null) => {
@@ -412,6 +476,38 @@ export default function FixedScheduleSection({
     if (!settingsHandler.data[0]?.name?.trim()) {
       toast.error('먼저 스케줄 이름을 입력해주세요.');
       return;
+    }
+
+    // 기존에 같은 활동명이 있는 경우, 타입 일괄 변경 (기본 활동 포함)
+    // 같은 이름의 활동은 하나의 타입만 가져야 하므로, 타입 무관하게 모두 변경
+    const affectedSlots = timeSlotsHandler.data.filter(slot => {
+      return slot.activity.trim() === data.activity.trim();
+    });
+
+    if (affectedSlots.length > 0) {
+      // 타입이 실제로 변경될 슬롯 수 카운트 (메시지용)
+      const changedCount = affectedSlots.filter(slot => {
+        const slotType = slot.isNetStudy ? 'net' : slot.isFixed ? 'fixed' : 'available';
+        const newType = data.isNetStudy ? 'net' : data.isFixed ? 'fixed' : 'available';
+        return slotType !== newType;
+      }).length;
+
+      // 모든 영향받는 타임슬롯 자동 업데이트 (동기적으로 처리)
+      affectedSlots.forEach(slot => {
+        timeSlotsHandler.updateItem(slot.id, {
+          isFixed: data.isFixed,
+          isNetStudy: data.isNetStudy
+        });
+      });
+
+      // 업데이트를 즉시 저장하여 안정성 보장
+      await timeSlotsHandler.saveNow();
+
+      // 실제로 타입이 변경된 슬롯이 있는 경우만 메시지 표시
+      if (changedCount > 0) {
+        const newTypeName = data.isNetStudy ? '순공시간' : data.isFixed ? '고정시간' : '가용시간';
+        toast.info(`기존 '${data.activity}' 타임슬롯 ${changedCount}개가 ${newTypeName}(으)로 변경되었습니다.`);
+      }
     }
 
     // 현재 캘린더가 보고 있는 주의 시작일 사용
@@ -790,16 +886,27 @@ export default function FixedScheduleSection({
               <AutoSaveIndicator isSaving={timeSlotsHandler.isSaving} />
             </div>
 
-            {/* 일괄 입력 버튼 (데스크톱만) */}
+            {/* 일괄 입력 및 커스텀 활동 관리 버튼 (데스크톱만) */}
             {isEditMode && (
-              <Button
-                onClick={() => setIsBatchModalOpen(true)}
-                className="hidden md:flex items-center gap-1.5 w-full md:w-auto justify-start md:justify-center"
-                size="sm"
-              >
-                <Grid3x3 className="h-4 w-4" />
-                <span className="text-sm">일괄 입력</span>
-              </Button>
+              <div className="hidden md:flex items-center gap-2">
+                <Button
+                  onClick={() => setIsBatchModalOpen(true)}
+                  className="flex items-center gap-1.5"
+                  size="sm"
+                >
+                  <Grid3x3 className="h-4 w-4" />
+                  <span className="text-sm">일괄 입력</span>
+                </Button>
+                <Button
+                  onClick={handleOpenCustomActivityManager}
+                  variant="outline"
+                  className="flex items-center gap-1.5"
+                  size="sm"
+                >
+                  <Settings className="h-4 w-4" />
+                  <span className="text-sm">커스텀 활동 관리</span>
+                </Button>
+              </div>
             )}
           </div>
         </CardHeader>
@@ -913,6 +1020,15 @@ export default function FixedScheduleSection({
         onOpenChange={setIsBatchModalOpen}
         onBatchCreate={handleBatchCreate}
         sessionId={sessionId}
+      />
+
+      {/* 커스텀 활동 관리 모달 */}
+      <CustomActivityManager
+        isOpen={isCustomActivityManagerOpen}
+        onClose={() => setIsCustomActivityManagerOpen(false)}
+        sessionId={sessionId}
+        activities={customActivities}
+        onRefresh={handleRefreshCustomActivities}
       />
     </div>
   );

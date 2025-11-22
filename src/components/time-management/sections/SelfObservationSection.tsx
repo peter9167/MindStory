@@ -53,13 +53,66 @@ export default function SelfObservationSection({
   // TimeSlot 동기화 Context
   const { subscribeToTimeSlotEvents, emitSelfObservationEvent } = useTimeSlotSync();
 
+  // 이전 날짜 추적 (불필요한 reload 방지)
+  const previousDatesRef = React.useRef<{
+    observationStartDate: string | null;
+    observationEndDate: string | null;
+  }>({ observationStartDate: null, observationEndDate: null });
+
   // useAutoSave 훅 사용
   const settingsHandler = useAutoSave<SelfObservation>({
     sessionId,
     defaultItem: createDefaultSelfObservation,
     validate: validateSelfObservation,
     loadData: selfObservationsApi.getAll,
-    saveData: selfObservationsApi.saveAll
+    saveData: selfObservationsApi.saveAll,
+    onLoad: (settings) => {
+      // 초기 로드 시 날짜가 있으면 레코드 자동 로드
+      const current = settings[0];
+      if (!current) return;
+
+      const currentStartDate = current.observationStartDate;
+      const currentEndDate = current.observationEndDate;
+
+      // 이전 값 설정
+      previousDatesRef.current = {
+        observationStartDate: currentStartDate,
+        observationEndDate: currentEndDate
+      };
+
+      // 날짜가 설정되어 있으면 reload (처음 진입 시에도 데이터 로드)
+      if (currentStartDate || currentEndDate) {
+        recordsHandlerRef.current?.reload();
+      }
+    },
+    onChange: (settings) => {
+      // 날짜가 실제로 변경되었을 때만 레코드 자동 새로고침
+      const current = settings[0];
+      if (!current) return;
+
+      const currentStartDate = current.observationStartDate;
+      const currentEndDate = current.observationEndDate;
+      const prevStartDate = previousDatesRef.current.observationStartDate;
+      const prevEndDate = previousDatesRef.current.observationEndDate;
+
+      // 날짜가 실제로 변경되었는지 확인
+      const datesChanged =
+        currentStartDate !== prevStartDate ||
+        currentEndDate !== prevEndDate;
+
+      if (datesChanged) {
+        // 이전 값 업데이트
+        previousDatesRef.current = {
+          observationStartDate: currentStartDate,
+          observationEndDate: currentEndDate
+        };
+
+        // 날짜가 설정되어 있으면 reload
+        if (currentStartDate || currentEndDate) {
+          recordsHandlerRef.current?.reload();
+        }
+      }
+    }
   });
 
   // settingsHandler를 ref에 저장 (recordsHandler에서 사용)
@@ -126,8 +179,8 @@ export default function SelfObservationSection({
       return {
         id: record.id,
         obstacleFactors: record.obstacleFactors || '',
-        startTime: String(record.startTime),
-        endTime: String(record.endTime),
+        startTime: record.startTime,
+        endTime: record.endTime,
         interruption: record.satisfactionLevel > 0 ? (satisfactionMap[record.satisfactionLevel] || '') : '',
         content: record.activity,
         method: record.conversionMethod || '',

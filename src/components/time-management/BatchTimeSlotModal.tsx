@@ -16,18 +16,11 @@ import { TimePicker } from '@/components/ui/time-picker';
 import { ActivitySelect } from '@/components/ui/activity-select';
 import { toast } from 'sonner';
 
-// 활동 목록 (시간 유형별 분류)
-const FIXED_ACTIVITIES = ['수면', '아침 식사', '점심 식사', '저녁 식사', '이동', '학교', '학원', '과외'];
-const NET_STUDY_ACTIVITIES = ['마인드스토리', '공부'];
-const AVAILABLE_ACTIVITIES = ['숙제', '준비', '휴식', '인적교류', '취미', 'TV', '스마트폰', '종교', '게임', '운동'];
-
 // 활동명 → Time Type 매핑
 const ACTIVITY_TO_TIME_TYPE: Record<string, { isFixed: boolean; isNetStudy: boolean }> = {
   // 고정
   '수면': { isFixed: true, isNetStudy: false },
-  '아침 식사': { isFixed: true, isNetStudy: false },
-  '점심 식사': { isFixed: true, isNetStudy: false },
-  '저녁 식사': { isFixed: true, isNetStudy: false },
+  '식사': { isFixed: true, isNetStudy: false },
   '이동': { isFixed: true, isNetStudy: false },
   '학교': { isFixed: true, isNetStudy: false },
   '학원': { isFixed: true, isNetStudy: false },
@@ -89,12 +82,14 @@ export default function BatchTimeSlotModal({
   const [selectedDays, setSelectedDays] = React.useState<number[]>([]);
   const [customTimeType, setCustomTimeType] = React.useState<{ isFixed: boolean; isNetStudy: boolean }>({ isFixed: false, isNetStudy: false });
 
-  // 커스텀 활동 목록
-  const [customActivities, setCustomActivities] = React.useState<string[]>([]);
+  // 커스텀 활동 목록 (타입 정보 포함)
+  const [customActivities, setCustomActivities] = React.useState<Array<{ name: string; isFixed: boolean; isNetStudy: boolean; usageCount: number }>>([]);
+  const [isLoadingActivities, setIsLoadingActivities] = React.useState(false);
 
   // 커스텀 활동 로드
   React.useEffect(() => {
     if (open && sessionId) {
+      setIsLoadingActivities(true);
       loadCustomActivities();
     }
   }, [open, sessionId]);
@@ -103,11 +98,13 @@ export default function BatchTimeSlotModal({
     try {
       const response = await fetch(`/api/time-management/custom-activities?sessionId=${sessionId}`);
       if (response.ok) {
-        const activities: { name: string; usageCount: number }[] = await response.json();
-        setCustomActivities(activities.map(a => a.name));
+        const activities: { name: string; isFixed: boolean; isNetStudy: boolean; usageCount: number }[] = await response.json();
+        setCustomActivities(activities);
       }
     } catch (error) {
       console.error('Failed to load custom activities:', error);
+    } finally {
+      setIsLoadingActivities(false);
     }
   };
 
@@ -121,6 +118,29 @@ export default function BatchTimeSlotModal({
       setCustomTimeType({ isFixed: false, isNetStudy: false });
     }
   }, [open]);
+
+  // 활동 선택 시 타입 자동 설정
+  React.useEffect(() => {
+    if (!activity) return;
+
+    // 1순위: 기본 활동의 타입 찾기
+    const activityType = ACTIVITY_TO_TIME_TYPE[activity];
+    if (activityType) {
+      setCustomTimeType(activityType);
+      return;
+    }
+
+    // 2순위: 커스텀 활동의 타입 찾기 (로딩 완료 후)
+    if (!isLoadingActivities) {
+      const customActivity = customActivities.find(a => a.name === activity);
+      if (customActivity) {
+        setCustomTimeType({ isFixed: customActivity.isFixed, isNetStudy: customActivity.isNetStudy });
+        return;
+      }
+    }
+
+    // 3순위: 새로운 활동이면 customTimeType 유지 (사용자가 직접 선택한 값)
+  }, [activity, customActivities, isLoadingActivities]);
 
   // 요일 토글
   const handleDayToggle = (dayValue: number) => {
@@ -165,19 +185,8 @@ export default function BatchTimeSlotModal({
       return;
     }
 
-    // 정의된 활동 목록
-    const ALL_PREDEFINED = [...FIXED_ACTIVITIES, ...NET_STUDY_ACTIVITIES, ...AVAILABLE_ACTIVITIES];
-
-    // Time Type 결정
-    let timeType: { isFixed: boolean; isNetStudy: boolean };
-
-    if (!ALL_PREDEFINED.includes(finalActivity) && !customActivities.includes(finalActivity)) {
-      // 완전히 새로운 커스텀 활동 -> customTimeType 사용
-      timeType = customTimeType;
-    } else {
-      // 기본 활동 또는 이미 등록된 커스텀 활동 -> 활동명에서 결정
-      timeType = ACTIVITY_TO_TIME_TYPE[finalActivity] || { isFixed: false, isNetStudy: false };
-    }
+    // Time Type은 이미 customTimeType에 설정되어 있음 (useEffect에서 자동 설정됨)
+    const timeType = customTimeType;
 
     // 일괄 생성 데이터 전달
     onBatchCreate({
@@ -210,12 +219,13 @@ export default function BatchTimeSlotModal({
             <ActivitySelect
               value={activity}
               onChange={setActivity}
-              placeholder="활동을 선택하세요"
-              customActivities={customActivities}
+              placeholder={isLoadingActivities ? "활동 목록 로딩 중..." : "활동을 선택하세요"}
+              customActivities={customActivities.map(a => a.name)}
               className="w-full justify-start text-left"
               enableDebounce={false}
               timeType={customTimeType}
               onTimeTypeChange={setCustomTimeType}
+              disabled={isLoadingActivities}
             />
           </div>
 
