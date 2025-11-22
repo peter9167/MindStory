@@ -113,7 +113,8 @@ function generateMockQuestion(
     case 'multiple-choice':
       return {
         ...baseQuestion,
-        question: `${subject} 관련 문제 ${index}: ${learningContent ? learningContent.substring(0, 30) + '...' : '개념'}에 대한 설명으로 올바른 것은?`,
+        title: `${subject} 관련 문제 ${index}: 개념의 이해`,
+        question: `${learningContent ? learningContent.substring(0, 30) + '...' : '개념'}에 대한 설명으로 올바른 것은?`,
         options: [
           '첫 번째 선택지입니다.',
           '두 번째 선택지입니다.',
@@ -127,7 +128,8 @@ function generateMockQuestion(
     case 'ox':
       return {
         ...baseQuestion,
-        question: `${subject} 관련 문제 ${index}: ${learningContent ? learningContent.substring(0, 40) + '...' : '이 설명'}은 올바른 설명이다.`,
+        title: `${subject} 관련 문제 ${index}: 개념의 참/거짓`,
+        question: `${learningContent ? learningContent.substring(0, 40) + '...' : '이 설명'}은 올바른 설명이다.`,
         correctAnswer: 'O',
         explanation: `정답은 O입니다. 이는 ${subject}에서 ${difficulty === 'easy' ? '기본적인' : difficulty === 'medium' ? '중요한' : '심화된'} 개념입니다.`,
       };
@@ -135,7 +137,8 @@ function generateMockQuestion(
     case 'short-answer':
       return {
         ...baseQuestion,
-        question: `${subject} 관련 문제 ${index}: ${learningContent ? learningContent.substring(0, 30) + '...' : '개념'}의 핵심 용어는 무엇입니까?`,
+        title: `${subject} 관련 문제 ${index}: 개념의 핵심 용어는 무엇입니까?`,
+        question: `${learningContent ? learningContent.substring(0, 30) + '...' : '개념'}의 핵심 용어는 무엇입니까?`,
         correctAnswer: subject,
         explanation: `정답은 "${subject}"입니다. 이는 학습 내용의 핵심 개념입니다.`,
       };

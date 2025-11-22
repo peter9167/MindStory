@@ -23,6 +23,7 @@ interface QuizGeneratorProps {
 export interface QuizQuestion {
   id: string;
   type: 'multiple-choice' | 'short-answer' | 'ox';
+  title?: string; // 문제 제목
   question: string;
   options?: string[]; // 객관식인 경우
   correctAnswer: string;

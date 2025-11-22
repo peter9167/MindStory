@@ -8,6 +8,7 @@ export interface QuizResult {
   sessionId: string;
   subject: string;
   textbook?: string;
+  title?: string; // 사용자 정의 제목
   date: string; // YYYY-MM-DD
   quiz: GeneratedQuiz;
   userAnswers: UserAnswers;
@@ -56,6 +57,7 @@ export function saveQuizResult(
   sessionId: string,
   subject: string,
   textbook: string | undefined,
+  title: string | undefined,
   date: string,
   quiz: GeneratedQuiz,
   userAnswers: UserAnswers
@@ -80,6 +82,7 @@ export function saveQuizResult(
     sessionId,
     subject,
     textbook,
+    title,
     date,
     quiz,
     userAnswers,

@@ -3,14 +3,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Calendar, BookOpen } from 'lucide-react';
 import type { DailyPlan } from '@/types/monthly-plan';
 import { dailyPlanApi } from '@/lib/api/daily-plans';
 import { type GeneratedQuiz } from '@/components/quiz/QuizGenerator';
@@ -23,16 +16,6 @@ import { toast } from 'sonner';
 // 탭 타입
 type QuizTab = 'solve' | 'result' | 'history';
 
-// 퀴즈 생성 가능 여부 체크
-const canGenerateQuiz = (plan: DailyPlan): boolean => {
-  if (!plan.subject || plan.subject.trim() === '') return false;
-  const hasContent =
-    (plan.learningContent && plan.learningContent.trim() !== '') ||
-    (plan.selfStudyStory && plan.selfStudyStory.trim() !== '') ||
-    (plan.coreTalk && plan.coreTalk.trim() !== '');
-  return hasContent;
-};
-
 function QuizPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -44,7 +27,6 @@ function QuizPageContent() {
 
   const [currentTab, setCurrentTab] = useState<QuizTab>('solve');
   const [plan, setPlan] = useState<DailyPlan | null>(null);
-  const [allPlans, setAllPlans] = useState<DailyPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedQuiz, setGeneratedQuiz] = useState<GeneratedQuiz | null>(null);
@@ -77,8 +59,6 @@ function QuizPageContent() {
           return;
         }
 
-        // 모든 계획과 현재 계획 저장
-        setAllPlans(plans);
         setPlan(foundPlan);
       } catch (error) {
         console.error('Failed to load plan:', error);
@@ -100,16 +80,6 @@ function QuizPageContent() {
     const tab = returnTab || 'monthly';
     router.push(`/time-management/${sessionId}?tab=${tab}&date=${date}#section-monthlyPlanning`);
   };
-
-  // 과목 선택 시 URL 업데이트
-  const handleSubjectChange = (newPlanId: string) => {
-    const params = new URLSearchParams(window.location.search);
-    params.set('planId', newPlanId);
-    router.replace(`?${params.toString()}`, { scroll: false });
-  };
-
-  // 퀴즈 생성 가능한 과목 목록 필터링
-  const availablePlans = allPlans.filter(canGenerateQuiz);
 
   // 자동 퀴즈 생성
   useEffect(() => {
@@ -168,6 +138,7 @@ function QuizPageContent() {
         sessionId,
         plan.subject,
         plan.textbook,
+        undefined,
         date,
         generatedQuiz,
         answers
@@ -207,129 +178,110 @@ function QuizPageContent() {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 py-3 sm:py-4">
-          <div className="flex items-center justify-between">
-            {/* 뒤로 가기 버튼 */}
-            <Button
-              variant="ghost"
-              onClick={handleBack}
-              className="gap-2"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">일일 계획으로</span>
-            </Button>
-
-            {/* 제목 */}
-            <h1 className="text-lg sm:text-xl font-bold text-gray-900">
-              AI 문제 풀이
-            </h1>
-
-            {/* 빈 공간 (레이아웃 균형) */}
-            <div className="w-9 h-9"></div>
-          </div>
-        </div>
-      </div>
-
-      {/* Info Bar */}
-      <div className="bg-primary-50 border-b border-primary-100">
         <div className="max-w-7xl mx-auto px-4 py-3">
-          <div className="flex flex-col gap-3">
-            {/* 상단: 날짜와 과목 선택 */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div className="text-sm text-gray-600">
-                📅 {formatDateToFull(date!)}
-              </div>
-              {availablePlans.length > 1 && (
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-gray-700">과목 선택:</span>
-                  <Select value={plan.id} onValueChange={handleSubjectChange}>
-                    <SelectTrigger className="w-[180px] h-8 border-gray-700 justify-center text-center text-sm data-[placeholder]:text-gray-500 focus-visible:ring-0">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availablePlans.map((p) => (
-                        <SelectItem key={p.id} value={p.id} className="text-sm">
-                          {p.subject}
-                          {p.textbook && ` - ${p.textbook}`}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+          <div className="flex flex-col gap-2">
+            {/* 상단: 뒤로가기 + 제목 */}
+            <div className="flex items-center gap-3">
+              <Button
+                variant="ghost"
+                onClick={handleBack}
+                className="gap-2 h-9"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">일일 계획으로</span>
+              </Button>
+              <h1 className="text-base sm:text-lg font-bold text-gray-900">
+                AI 문제 풀이
+              </h1>
             </div>
-            {/* 하단: 과목 정보 */}
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-gray-700">과목:</span>
-                <span className="text-sm font-bold text-gray-900">{plan.subject}</span>
+
+            {/* 하단: 날짜 + 과목 */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <div className="flex items-center gap-2 bg-primary-50 px-3 py-1.5 rounded border border-gray-300">
+                <Calendar className="h-4 w-4 text-primary-600" />
+                <span className="text-sm font-semibold text-gray-800">{formatDateToFull(date!)}</span>
               </div>
-              {plan.textbook && (
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-gray-700">교재:</span>
-                  <span className="text-sm text-gray-900">{plan.textbook}</span>
+
+              <div className="flex items-center gap-2">
+                <div className="inline-flex items-center gap-1.5 bg-primary-600 text-white px-3 py-1.5 rounded shadow-sm">
+                  <BookOpen className="h-3.5 w-3.5" />
+                  <span className="text-sm font-bold">{plan.subject}</span>
                 </div>
-              )}
+                {plan.textbook && (
+                  <div className="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded border border-gray-300">
+                    <span className="text-xs font-semibold text-gray-600">교재:</span>
+                    <span className="text-sm font-semibold text-gray-900">{plan.textbook}</span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Tab Navigation */}
-      <div className="bg-white border-b border-gray-200">
+      <div className="bg-white border-b border-gray-300">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="flex gap-1 sm:gap-2">
+          <div className="flex gap-1">
             <button
               onClick={() => generatedQuiz && setCurrentTab('solve')}
               disabled={!generatedQuiz}
-              className={`px-4 py-3 text-sm sm:text-base font-medium border-b-2 transition-colors ${
+              className={`px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
                 currentTab === 'solve'
-                  ? 'border-primary-600 text-primary-600'
+                  ? 'border-primary-600 text-primary-600 bg-primary-50'
                   : generatedQuiz
-                  ? 'border-transparent text-gray-500 hover:text-gray-700'
-                  : 'border-transparent text-gray-400 cursor-not-allowed'
+                  ? 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                  : 'border-transparent text-gray-400 cursor-not-allowed opacity-50'
               }`}
             >
-              문제 풀이
+              📝 문제 풀이
             </button>
             <button
               onClick={() => userAnswers && Object.keys(userAnswers).length > 0 && setCurrentTab('result')}
               disabled={!userAnswers || Object.keys(userAnswers).length === 0}
-              className={`px-4 py-3 text-sm sm:text-base font-medium border-b-2 transition-colors ${
+              className={`px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
                 currentTab === 'result'
-                  ? 'border-primary-600 text-primary-600'
+                  ? 'border-primary-600 text-primary-600 bg-primary-50'
                   : userAnswers && Object.keys(userAnswers).length > 0
-                  ? 'border-transparent text-gray-500 hover:text-gray-700'
-                  : 'border-transparent text-gray-400 cursor-not-allowed'
+                  ? 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                  : 'border-transparent text-gray-400 cursor-not-allowed opacity-50'
               }`}
             >
-              결과
+              🎯 결과
             </button>
             <button
               onClick={() => setCurrentTab('history')}
-              className={`px-4 py-3 text-sm sm:text-base font-medium border-b-2 transition-colors ${
+              className={`px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
                 currentTab === 'history'
-                  ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                  ? 'border-primary-600 text-primary-600 bg-primary-50'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
               }`}
             >
-              이전 결과
+              📚 이전 결과
             </button>
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      <div className="max-w-7xl mx-auto px-4 py-4 sm:py-6">
         {isGenerating && (
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-12">
+          <div className="bg-primary-50 border border-gray-300 rounded-lg p-6 sm:p-8 shadow-sm">
             <div className="text-center space-y-4">
-              <Loader2 className="h-16 w-16 animate-spin text-primary-600 mx-auto" />
-              <h2 className="text-2xl font-bold text-gray-900">AI가 문제를 생성하고 있습니다</h2>
-              <p className="text-gray-600">
-                학습 내용을 바탕으로 10개의 주관식 문제를 만들고 있어요.<br />
-                잠시만 기다려주세요!
-              </p>
+              <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-100 rounded-full">
+                <Loader2 className="h-8 w-8 animate-spin text-primary-600" />
+              </div>
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900">
+                AI가 문제를 생성하고 있습니다
+              </h2>
+              <div className="max-w-md mx-auto space-y-2">
+                <p className="text-sm text-gray-700">
+                  학습 내용을 바탕으로 10개의 주관식 문제를 만들고 있어요.
+                </p>
+                <p className="text-sm text-gray-600">
+                  잠시만 기다려주세요! 곧 멋진 문제가 준비됩니다. ✨
+                </p>
+              </div>
             </div>
           </div>
         )}

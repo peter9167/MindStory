@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle, XCircle, RotateCcw, Home } from 'lucide-react';
 import type { GeneratedQuiz } from './QuizGenerator';
 import type { UserAnswers } from './QuizSolver';
@@ -48,96 +47,82 @@ export default function QuizResult({ quiz, userAnswers, onRetry, onBackToSetup }
   const isPassed = score >= 60;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* 점수 카드 */}
-      <Card className={isPassed ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}>
-        <CardContent className="pt-6">
-          <div className="text-center space-y-4">
-            <div className="text-6xl font-bold" style={{ color: isPassed ? '#16a34a' : '#dc2626' }}>
-              {score}점
-            </div>
-            <div className="text-xl font-semibold text-gray-700">
-              {correctCount} / {totalQuestions} 정답
-            </div>
-            <div className="text-lg text-gray-600">
-              {isPassed ? '🎉 합격입니다!' : '💪 조금 더 노력해보세요!'}
-            </div>
+      <div className={`rounded-lg p-3 border ${isPassed ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
+        <div className="text-center">
+          <div className={`text-3xl font-bold mb-2 ${isPassed ? 'text-green-700' : 'text-red-700'}`}>
+            {score}점
           </div>
-        </CardContent>
-      </Card>
+          <div className="inline-flex items-center gap-1.5 bg-white rounded px-3 py-1 border border-gray-300">
+            <span className="text-xs text-gray-600">정답률</span>
+            <span className="text-sm font-bold text-gray-900">{correctCount} / {totalQuestions}</span>
+          </div>
+        </div>
+      </div>
 
       {/* 문제별 결과 */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-gray-800">문제별 결과</h3>
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <h3 className="text-base font-bold text-gray-900">문제별 결과</h3>
+          <span className="text-xs text-gray-600">({correctCount}/{totalQuestions})</span>
+        </div>
+
         {quiz.questions.map((question, index) => {
           const result = results[question.id];
           return (
-            <Card
-              key={question.id}
-              className={result.isCorrect ? 'border-green-300' : 'border-red-300'}
-            >
-              <CardHeader>
-                <div className="flex items-start gap-3">
+            <div key={question.id} className={`rounded-lg border overflow-hidden ${result.isCorrect ? 'border-green-300' : 'border-red-300'}`}>
+              {/* 문제 헤더 */}
+              <div className={`px-3 py-3 ${result.isCorrect ? 'bg-green-100' : 'bg-red-100'}`}>
+                <div className="flex items-start gap-2">
                   {result.isCorrect ? (
-                    <CheckCircle className="h-6 w-6 text-green-600 flex-shrink-0 mt-1" />
+                    <CheckCircle className="h-4 w-4 text-green-600 flex-shrink-0 mt-0.5" />
                   ) : (
-                    <XCircle className="h-6 w-6 text-red-600 flex-shrink-0 mt-1" />
+                    <XCircle className="h-4 w-4 text-red-600 flex-shrink-0 mt-0.5" />
                   )}
-                  <div className="flex-1">
-                    <div className="text-sm text-gray-600 mb-1">
-                      문제 {index + 1}.{' '}
-                      {question.type === 'multiple-choice' && '객관식'}
-                      {question.type === 'short-answer' && '주관식'}
-                      {question.type === 'ox' && 'OX 퀴즈'}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="inline-flex px-2 py-0.5 rounded bg-white text-xs font-semibold whitespace-nowrap">
+                        문제 {index + 1}. {question.type === 'multiple-choice' ? '객관식' : question.type === 'short-answer' ? '주관식' : 'OX 퀴즈'}
+                      </span>
+                      {question.title && (
+                        <span className="text-sm font-bold text-gray-900 truncate">{question.title}</span>
+                      )}
                     </div>
-                    <CardTitle className="text-base leading-relaxed">
-                      {question.question}
-                    </CardTitle>
+                    <p className="text-sm leading-relaxed text-gray-900">{question.question}</p>
                   </div>
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {/* 사용자 답변 */}
-                <div className="p-3 rounded-lg bg-gray-50 border border-gray-200">
-                  <div className="text-sm font-semibold text-gray-700 mb-1">내 답변:</div>
-                  <div className={`text-base ${result.isCorrect ? 'text-green-700' : 'text-red-700'}`}>
+              </div>
+
+              {/* 답변 영역 */}
+              <div className="p-3 bg-white space-y-2">
+                {/* 내 답변 */}
+                <div className={`p-2.5 rounded border ${result.isCorrect ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
+                  <div className="text-xs font-bold text-gray-700 mb-1">내 답변</div>
+                  <div className={`text-sm font-semibold ${result.isCorrect ? 'text-green-700' : 'text-red-700'}`}>
                     {result.userAnswer || '(답변 없음)'}
                   </div>
                 </div>
 
-                {/* 정답 (오답인 경우에만 표시) */}
+                {/* 정답 */}
                 {!result.isCorrect && (
-                  <div className="p-3 rounded-lg bg-green-50 border border-green-200">
-                    <div className="text-sm font-semibold text-gray-700 mb-1">정답:</div>
-                    <div className="text-base text-green-700">{result.correctAnswer}</div>
+                  <div className="p-2.5 rounded bg-green-50 border border-green-300">
+                    <div className="text-xs font-bold text-gray-700 mb-1">정답</div>
+                    <div className="text-sm font-semibold text-green-700">{result.correctAnswer}</div>
                   </div>
                 )}
 
                 {/* 해설 */}
                 {question.explanation && (
-                  <div className="p-3 rounded-lg bg-blue-50 border border-blue-200">
-                    <div className="text-sm font-semibold text-gray-700 mb-1">해설:</div>
-                    <div className="text-sm text-gray-900 whitespace-pre-wrap">
-                      {question.explanation}
-                    </div>
+                  <div className="p-2.5 rounded bg-blue-50 border border-blue-200">
+                    <div className="text-xs font-bold text-gray-700 mb-1">💡 해설</div>
+                    <p className="text-sm text-gray-900 whitespace-pre-wrap leading-relaxed">{question.explanation}</p>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           );
         })}
-      </div>
-
-      {/* 액션 버튼 */}
-      <div className="flex gap-3 pt-4">
-        <Button variant="outline" onClick={onBackToSetup} className="flex-1">
-          <Home className="h-4 w-4 mr-2" />
-          처음으로
-        </Button>
-        <Button onClick={onRetry} className="flex-1">
-          <RotateCcw className="h-4 w-4 mr-2" />
-          다시 풀기
-        </Button>
       </div>
     </div>
   );

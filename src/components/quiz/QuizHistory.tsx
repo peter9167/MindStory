@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Trash2, Calendar, BookOpen, Award } from 'lucide-react';
+import { Trash2, Calendar, BookOpen, Award, CheckCircle } from 'lucide-react';
 import type { QuizResult } from '@/lib/quiz-storage';
 import { getQuizResultsBySession, deleteQuizResult } from '@/lib/quiz-storage';
 import QuizResult from './QuizResult';
@@ -90,77 +90,96 @@ export default function QuizHistory({ sessionId, onViewResult }: QuizHistoryProp
 
   // 목록 보기 모드
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {results.length === 0 ? (
-        <Card className="bg-gray-50">
-          <CardContent className="py-12 text-center">
-            <p className="text-gray-600">아직 풀이 기록이 없습니다.</p>
-            <p className="text-sm text-gray-500 mt-2">문제를 풀고 제출하면 여기에 기록됩니다.</p>
-          </CardContent>
-        </Card>
+        <div className="bg-gray-100 rounded-lg p-8 text-center shadow-sm border border-gray-300">
+          <div className="text-4xl mb-3">📝</div>
+          <h3 className="text-lg font-bold text-gray-800 mb-1.5">아직 풀이 기록이 없습니다</h3>
+          <p className="text-sm text-gray-600">문제를 풀고 제출하면 여기에 기록됩니다.</p>
+        </div>
       ) : (
         <>
-          <div className="text-sm text-gray-600 mb-2">
-            총 <span className="font-semibold text-gray-900">{results.length}개</span>의 풀이 기록
+          <div className="flex items-center gap-2 mb-2">
+            <Award className="h-5 w-5 text-primary-600" />
+            <div>
+              <h3 className="text-base sm:text-lg font-bold text-gray-900">풀이 기록</h3>
+              <p className="text-xs sm:text-sm text-gray-600">
+                총 <span className="font-semibold text-primary-600">{results.length}개</span>의 기록
+              </p>
+            </div>
           </div>
-          {results.map((result) => (
-            <Card
-              key={result.id}
-              className="hover:shadow-md transition-shadow cursor-pointer"
-              onClick={() => handleViewResult(result)}
-            >
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <BookOpen className="h-4 w-4 text-primary-600" />
-                      {result.subject}
-                      {result.textbook && (
-                        <span className="text-sm font-normal text-gray-600">
-                          - {result.textbook}
-                        </span>
-                      )}
-                    </CardTitle>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setDeleteConfirm(result.id);
-                    }}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="flex items-center gap-2 text-sm">
-                    <Calendar className="h-4 w-4 text-gray-500" />
-                    <span className="text-gray-700">{formatDate(result.date)}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm">
-                    <Award className="h-4 w-4 text-gray-500" />
-                    <span
-                      className={`font-semibold ${
-                        result.score >= 60 ? 'text-green-600' : 'text-red-600'
-                      }`}
+
+          <div className="overflow-x-auto rounded-md border border-gray-300">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-[#3d7a5e]">
+                  <th className="py-2 px-3 text-center text-xs font-semibold text-white border-r border-gray-300">
+                    과목
+                  </th>
+                  <th className="py-2 px-3 text-center text-xs font-semibold text-white border-r border-gray-300">
+                    제목
+                  </th>
+                  <th className="py-2 px-3 text-center text-xs font-semibold text-white border-r border-gray-300">
+                    날짜
+                  </th>
+                  <th className="py-2 px-3 text-center text-xs font-semibold text-white border-r border-gray-300">
+                    점수
+                  </th>
+                  <th className="py-2 px-3 text-center text-xs font-semibold text-white border-r border-gray-300">
+                    정답수
+                  </th>
+                  <th className="py-2 px-3 text-center text-xs font-semibold text-white w-12">
+                    삭제
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {results.map((result) => {
+                  const isPassed = result.score >= 60;
+                  return (
+                    <tr
+                      key={result.id}
+                      className="bg-white hover:bg-primary-50/30 cursor-pointer border-b border-gray-300 last:border-b-0"
+                      onClick={() => handleViewResult(result)}
                     >
-                      {result.score}점
-                    </span>
-                  </div>
-                  <div className="text-sm text-gray-600">
-                    정답: {result.correctCount}/{result.totalCount}
-                  </div>
-                  <div className="text-sm text-gray-500 text-right sm:text-left">
-                    {formatDateTime(result.solvedAt)}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                      <td className="py-2 px-3 text-center text-xs text-gray-800 font-medium">
+                        {result.subject}
+                      </td>
+                      <td className="py-2 px-3 text-center text-xs text-gray-800">
+                        {result.quiz.questions[0]?.title || result.textbook || '-'}
+                      </td>
+                      <td className="py-2 px-3 text-center text-xs text-gray-800">
+                        {formatDate(result.date)}
+                      </td>
+                      <td className="py-2 px-3 text-center">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold ${
+                          isPassed ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                        }`}>
+                          {result.score}점
+                        </span>
+                      </td>
+                      <td className="py-2 px-3 text-center text-xs text-gray-800">
+                        {result.correctCount}/{result.totalCount}
+                      </td>
+                      <td className="py-2 px-3 text-center">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleteConfirm(result.id);
+                          }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
 
