@@ -19,6 +19,8 @@ import { Label } from '@/components/ui/label';
 import { MultiDateSelector } from '@/components/ui/multi-date-selector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SubjectSelect } from '@/components/ui/subject-select';
+import { TextbookSelect } from '@/components/ui/textbook-select';
+import { PublisherSelect } from '@/components/ui/publisher-select';
 import {
   Table,
   TableBody,
@@ -53,6 +55,7 @@ import {
 import { strategicSubjectPlanApi } from '@/lib/api/strategic-subject-plans';
 import { studyPlansApi, otherPlansApi, type StudyPlan } from '@/lib/api/project-planning';
 import { formatMinutesToDuration, parseMinutesToDate } from '@/lib/time-utils';
+import { getMiraenTextbooksBySubject } from '@/lib/data/miraen-textbooks';
 import {
   Download,
   Plus,
@@ -64,8 +67,8 @@ import { toast } from 'sonner';
 // 과목별 학습 테이블 컬럼 너비
 const SUBJECT_STUDIES_COLUMN_WIDTHS = {
   subject: 'w-[70px]',
-  textbook: 'w-[105px]',
-  publisher: 'w-[85px]',
+  textbook: 'w-[150px]',
+  publisher: 'w-[100px]',
   learningContent: 'w-[170px]',
   studyChapters: 'w-[75px]',
   studyPages: 'w-[75px]',
@@ -73,6 +76,40 @@ const SUBJECT_STUDIES_COLUMN_WIDTHS = {
   dailyGoal: 'w-[85px]',
   studyDate: 'w-[115px]',
   actions: 'w-[40px]',
+};
+
+const LEARNING_CONTENT_DELIMITER = ' > ';
+const LEARNING_CONTENT_DIRECT_INPUT = '__LEARNING_CONTENT_DIRECT_INPUT__';
+
+interface ParsedLearningContent {
+  unit?: string;
+  lesson?: string;
+}
+
+const buildLearningContentValue = (unit?: string, lesson?: string) => {
+  if (unit && lesson) return `${unit}${LEARNING_CONTENT_DELIMITER}${lesson}`;
+  if (unit) return unit;
+  return '';
+};
+
+const parseLearningContentValue = (
+  value: string | null | undefined,
+  units: { name: string; lessons: string[] }[]
+): ParsedLearningContent => {
+  if (!value) return {};
+
+  const [rawUnit, rawLesson] = value.split(LEARNING_CONTENT_DELIMITER).map(part => part.trim());
+  const matchedUnit = units.find(unit => unit.name === rawUnit);
+  if (!matchedUnit) {
+    return {};
+  }
+
+  const matchedLesson = rawLesson && matchedUnit.lessons.includes(rawLesson) ? rawLesson : undefined;
+
+  return {
+    unit: matchedUnit.name,
+    lesson: matchedLesson
+  };
 };
 
 // 그 밖의 계획 테이블 컬럼 너비
@@ -104,6 +141,11 @@ interface EmbeddedLearningRoadmapProps {
   hasPendingChanges?: boolean;
   isAutoSaving?: boolean;
   onHandlerReady?: (handler: any) => void;
+}
+
+interface ParsedLearningContent {
+  unit?: string;
+  lesson?: string;
 }
 
 export default function EmbeddedLearningRoadmap({
@@ -155,6 +197,9 @@ export default function EmbeddedLearningRoadmap({
     loadData: roadmapOtherPlanApi.getAll,
     saveData: roadmapOtherPlanApi.saveAll
   });
+
+  const [customLearningContentRows, setCustomLearningContentRows] = useState<Record<string, boolean>>({});
+  const [directInputLockedRows, setDirectInputLockedRows] = useState<Record<string, boolean>>({});
 
   // subjectStudiesHandler를 ref로 관리 (이벤트 발행 시 사용)
   const subjectStudiesHandlerRef = React.useRef(subjectStudiesHandler);
@@ -946,8 +991,30 @@ export default function EmbeddedLearningRoadmap({
                     // 날짜 비교 (낮은 날짜부터 높은 순서로)
                     return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
                   })
-                  .map((row) => (
-                    <TableRow key={row.id} className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0 h-[60px]">
+                  .map((row) => {
+                    const miraenTextbooks = getMiraenTextbooksBySubject(row.subject);
+                    const textbookOptions = miraenTextbooks.map(book => book.name);
+                    const publisherOptions = Array.from(
+                      new Set(miraenTextbooks.map(book => book.publisher))
+                    );
+                    const selectedBook = miraenTextbooks.find(book => book.name === row.textbook);
+                    const availableUnits = selectedBook?.units ?? [];
+                    const unitOptions = availableUnits.map(unit => unit.name);
+                    const parsedLearningContent = parseLearningContentValue(row.learningContent, availableUnits);
+                    const hasPresetUnits = unitOptions.length > 0;
+                    const storedCustomFlag = customLearningContentRows[row.id];
+                    const defaultCustomMode = !hasPresetUnits ? true : !parsedLearningContent.unit;
+                    const isCustomInput = storedCustomFlag !== undefined ? storedCustomFlag : defaultCustomMode;
+                    const selectValue = !isCustomInput ? parsedLearningContent.unit : undefined;
+                    const selectedUnitForLessons = !isCustomInput ? parsedLearningContent.unit : undefined;
+                    const lessonOptions = selectedUnitForLessons
+                      ? availableUnits.find(unit => unit.name === selectedUnitForLessons)?.lessons ?? []
+                      : [];
+                    const selectedLesson = !isCustomInput ? parsedLearningContent.lesson : undefined;
+                    const learningContentValue = row.learningContent || '';
+
+                    return (
+                      <TableRow key={row.id} className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0 h-[60px]">
                       {/* 과목 */}
                       <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.subject}`}>
                         {isEditMode ? (
@@ -973,14 +1040,29 @@ export default function EmbeddedLearningRoadmap({
                       {/* 교재명 */}
                       <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.textbook}`}>
                         {isEditMode ? (
-                          <DebouncedInput
-                            value={row.textbook}
-                            onChange={(value) => handleUpdateSubjectStudy(row.id, { textbook: value })}
-                            placeholder="교재명"
-                            className="h-9 text-center w-full"
+                      <TextbookSelect
+                        value={row.textbook}
+                        onChange={(value) => {
+                          const updates: Partial<SubjectStudy> = { textbook: value };
+                          const matchedBook = miraenTextbooks.find(book => book.name === value);
+                          if (matchedBook) {
+                            updates.publisher = matchedBook.publisher;
+                            updates.learningContent = '';
+                            setCustomLearningContentRows(prev => ({ ...prev, [row.id]: false }));
+                          } else {
+                            setCustomLearningContentRows(prev => ({ ...prev, [row.id]: true }));
+                          }
+                          handleUpdateSubjectStudy(row.id, updates);
+                        }}
+                            placeholder={textbookOptions.length > 0 ? '교재 선택' : '교재명 입력'}
+                            className="h-9 w-full"
+                            options={textbookOptions}
+                            disabled={!row.subject}
+                            isDirectInputLocked={directInputLockedRows[row.id] || false}
+                            onDirectInputSelected={() => setDirectInputLockedRows(prev => ({ ...prev, [row.id]: true }))}
                           />
                         ) : (
-                          <div className="text-sm text-center">
+                          <div className="text-sm text-center truncate px-2" title={row.textbook || '-'}>
                             {row.textbook || '-'}
                           </div>
                         )}
@@ -989,14 +1071,16 @@ export default function EmbeddedLearningRoadmap({
                       {/* 출판사 */}
                       <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.publisher}`}>
                         {isEditMode ? (
-                          <DebouncedInput
+                          <PublisherSelect
                             value={row.publisher}
                             onChange={(value) => handleUpdateSubjectStudy(row.id, { publisher: value })}
-                            placeholder="출판사"
-                            className="h-9 text-center w-full"
+                            placeholder={publisherOptions.length > 0 ? '출판사 선택' : '출판사 입력'}
+                            className="h-9 w-full"
+                            options={publisherOptions}
+                            disabled={!row.textbook}
                           />
                         ) : (
-                          <div className="text-sm text-center">
+                          <div className="text-sm text-center truncate px-2" title={row.publisher || '-'}>
                             {row.publisher || '-'}
                           </div>
                         )}
@@ -1005,14 +1089,69 @@ export default function EmbeddedLearningRoadmap({
                       {/* 학습내용 */}
                       <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.learningContent}`}>
                         {isEditMode ? (
-                          <DebouncedInput
-                            value={row.learningContent}
-                            onChange={(value) => handleUpdateSubjectStudy(row.id, { learningContent: value })}
-                            placeholder="학습내용"
-                            className="h-9 text-center w-full"
-                          />
+                          hasPresetUnits && !isCustomInput ? (
+                            <div className="space-y-1.5">
+                              <Select
+                                value={selectValue}
+                                onValueChange={(unitName) => {
+                                  if (unitName === LEARNING_CONTENT_DIRECT_INPUT) {
+                                    setCustomLearningContentRows(prev => ({ ...prev, [row.id]: true }));
+                                    handleUpdateSubjectStudy(row.id, { learningContent: '' });
+                                    return;
+                                  }
+                                  setCustomLearningContentRows(prev => ({ ...prev, [row.id]: false }));
+                                  handleUpdateSubjectStudy(row.id, { learningContent: unitName });
+                                }}
+                                disabled={!row.textbook}
+                              >
+                                <SelectTrigger className="h-9 w-full text-sm justify-center [&>span]:truncate [&>span]:block">
+                                  <SelectValue placeholder="대단원 선택" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {unitOptions.map(unit => (
+                                    <SelectItem key={unit} value={unit}>
+                                      {unit}
+                                    </SelectItem>
+                                  ))}
+                                  <SelectItem value={LEARNING_CONTENT_DIRECT_INPUT}>
+                                    직접 입력
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+
+                              {selectedUnitForLessons && lessonOptions.length > 0 && (
+                                <Select
+                                  value={selectedLesson || undefined}
+                                  onValueChange={(lessonName) => {
+                                    const newValue = buildLearningContentValue(selectedUnitForLessons, lessonName);
+                                    handleUpdateSubjectStudy(row.id, { learningContent: newValue });
+                                  }}
+                                  disabled={!row.textbook}
+                                >
+                                  <SelectTrigger className="h-9 w-full text-sm justify-center [&>span]:truncate [&>span]:block">
+                                    <SelectValue placeholder="중단원 선택" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {lessonOptions.map(lesson => (
+                                      <SelectItem key={lesson} value={lesson}>
+                                        {lesson}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              )}
+                            </div>
+                          ) : (
+                            <DebouncedInput
+                              value={learningContentValue}
+                              onChange={(value) => handleUpdateSubjectStudy(row.id, { learningContent: value })}
+                              placeholder="학습내용을 입력하세요"
+                              className="h-9 text-center w-full"
+                              disabled={!row.textbook}
+                            />
+                          )
                         ) : (
-                          <div className="text-sm text-center">
+                          <div className="text-sm text-center truncate px-2" title={row.learningContent || '-'}>
                             {row.learningContent || '-'}
                           </div>
                         )}
@@ -1130,7 +1269,8 @@ export default function EmbeddedLearningRoadmap({
                         </TableCell>
                       )}
                     </TableRow>
-                  ))}
+                    );
+                  })}
               </TableBody>
             </Table>
           </div>
@@ -1149,7 +1289,29 @@ export default function EmbeddedLearningRoadmap({
                   if (!b.studyDate) return -1;
                   return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
                 })
-                .map((row) => (
+                .map((row) => {
+                  const miraenTextbooks = getMiraenTextbooksBySubject(row.subject);
+                  const textbookOptions = miraenTextbooks.map(book => book.name);
+                  const publisherOptions = Array.from(
+                    new Set(miraenTextbooks.map(book => book.publisher))
+                  );
+                  const selectedBook = miraenTextbooks.find(book => book.name === row.textbook);
+                  const availableUnits = selectedBook?.units ?? [];
+                  const unitOptions = availableUnits.map(unit => unit.name);
+                  const parsedLearningContent = parseLearningContentValue(row.learningContent, availableUnits);
+                  const hasPresetUnits = unitOptions.length > 0;
+                  const storedCustomFlag = customLearningContentRows[row.id];
+                  const defaultCustomMode = !hasPresetUnits ? true : !parsedLearningContent.unit;
+                  const isCustomInput = storedCustomFlag !== undefined ? storedCustomFlag : defaultCustomMode;
+                  const selectValue = !isCustomInput ? parsedLearningContent.unit : undefined;
+                  const selectedUnitForLessons = !isCustomInput ? parsedLearningContent.unit : undefined;
+                  const lessonOptions = selectedUnitForLessons
+                    ? availableUnits.find(unit => unit.name === selectedUnitForLessons)?.lessons ?? []
+                    : [];
+                  const selectedLesson = !isCustomInput ? parsedLearningContent.lesson : undefined;
+                  const learningContentValue = row.learningContent || '';
+
+                  return (
                   <div key={row.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
                     {/* 과목 */}
                     <div>
@@ -1180,14 +1342,29 @@ export default function EmbeddedLearningRoadmap({
                     <div>
                       <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">교재명</Label>
                       {isEditMode ? (
-                        <Input
-                          value={row.textbook}
-                          onChange={(e) => handleUpdateSubjectStudy(row.id, { textbook: e.target.value })}
-                          placeholder="교재명"
-                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                    <TextbookSelect
+                      value={row.textbook}
+                      onChange={(value) => {
+                        const updates: Partial<SubjectStudy> = { textbook: value };
+                        const matchedBook = miraenTextbooks.find(book => book.name === value);
+                        if (matchedBook) {
+                          updates.publisher = matchedBook.publisher;
+                          updates.learningContent = '';
+                          setCustomLearningContentRows(prev => ({ ...prev, [row.id]: false }));
+                        } else {
+                          setCustomLearningContentRows(prev => ({ ...prev, [row.id]: true }));
+                        }
+                        handleUpdateSubjectStudy(row.id, updates);
+                      }}
+                          placeholder={textbookOptions.length > 0 ? '교재 선택' : '교재명 입력'}
+                          className="h-9 text-sm text-left"
+                          options={textbookOptions}
+                          disabled={!row.subject}
+                          isDirectInputLocked={directInputLockedRows[row.id] || false}
+                          onDirectInputSelected={() => setDirectInputLockedRows(prev => ({ ...prev, [row.id]: true }))}
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{row.textbook || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium truncate" title={row.textbook || '-'}>{row.textbook || '-'}</div>
                       )}
                     </div>
 
@@ -1195,14 +1372,16 @@ export default function EmbeddedLearningRoadmap({
                     <div>
                       <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">출판사</Label>
                       {isEditMode ? (
-                        <Input
+                        <PublisherSelect
                           value={row.publisher}
-                          onChange={(e) => handleUpdateSubjectStudy(row.id, { publisher: e.target.value })}
-                          placeholder="출판사"
-                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
+                          onChange={(value) => handleUpdateSubjectStudy(row.id, { publisher: value })}
+                          placeholder={publisherOptions.length > 0 ? '출판사 선택' : '출판사 입력'}
+                          className="h-9 text-sm text-left"
+                          options={publisherOptions}
+                          disabled={!row.textbook}
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{row.publisher || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium truncate" title={row.publisher || '-'}>{row.publisher || '-'}</div>
                       )}
                     </div>
 
@@ -1210,14 +1389,69 @@ export default function EmbeddedLearningRoadmap({
                     <div>
                       <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">학습내용</Label>
                       {isEditMode ? (
-                        <Input
-                          value={row.learningContent}
-                          onChange={(e) => handleUpdateSubjectStudy(row.id, { learningContent: e.target.value })}
-                          placeholder="학습내용"
-                          className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
-                        />
+                        hasPresetUnits && !isCustomInput ? (
+                          <div className="space-y-2">
+                            <Select
+                              value={selectValue}
+                              onValueChange={(unitName) => {
+                                if (unitName === LEARNING_CONTENT_DIRECT_INPUT) {
+                                  setCustomLearningContentRows(prev => ({ ...prev, [row.id]: true }));
+                                  handleUpdateSubjectStudy(row.id, { learningContent: '' });
+                                  return;
+                                }
+                                setCustomLearningContentRows(prev => ({ ...prev, [row.id]: false }));
+                                handleUpdateSubjectStudy(row.id, { learningContent: unitName });
+                              }}
+                              disabled={!row.textbook}
+                            >
+                              <SelectTrigger className="h-9 w-full text-sm justify-start [&>span]:truncate [&>span]:block">
+                                <SelectValue placeholder="대단원 선택" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {unitOptions.map(unit => (
+                                  <SelectItem key={unit} value={unit}>
+                                    {unit}
+                                  </SelectItem>
+                                ))}
+                                <SelectItem value={LEARNING_CONTENT_DIRECT_INPUT}>
+                                  직접 입력
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+
+                            {selectedUnitForLessons && lessonOptions.length > 0 && (
+                              <Select
+                                value={selectedLesson || undefined}
+                                onValueChange={(lessonName) => {
+                                  const newValue = buildLearningContentValue(selectedUnitForLessons, lessonName);
+                                  handleUpdateSubjectStudy(row.id, { learningContent: newValue });
+                                }}
+                                disabled={!row.textbook}
+                              >
+                                <SelectTrigger className="h-9 w-full text-sm justify-start [&>span]:truncate [&>span]:block">
+                                  <SelectValue placeholder="중단원 선택" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {lessonOptions.map(lesson => (
+                                    <SelectItem key={lesson} value={lesson}>
+                                      {lesson}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            )}
+                          </div>
+                        ) : (
+                          <DebouncedInput
+                            value={learningContentValue}
+                            onChange={(value) => handleUpdateSubjectStudy(row.id, { learningContent: value })}
+                            placeholder="학습내용"
+                            className="text-sm text-left"
+                            disabled={!row.textbook}
+                          />
+                        )
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{row.learningContent || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium truncate" title={row.learningContent || '-'}>{row.learningContent || '-'}</div>
                       )}
                     </div>
 
@@ -1332,7 +1566,8 @@ export default function EmbeddedLearningRoadmap({
                       </div>
                     )}
                   </div>
-                ))
+                );
+                })
             )}
           </div>
         </CardContent>

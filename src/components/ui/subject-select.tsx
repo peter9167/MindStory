@@ -12,7 +12,22 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-const PREDEFINED_SUBJECTS = ['국어', '수학', '영어', '사회', '과학', '역사'] as const;
+const PREDEFINED_SUBJECTS = [
+  '국어',
+  '수학',
+  '영어',
+  '사회',
+  '과학',
+  '역사',
+  '도덕',
+  '기술·가정',
+  '체육',
+  '음악',
+  '미술',
+  '한문',
+  '정보',
+  '제2외국어'
+] as const;
 const DIRECT_INPUT = '직접입력';
 
 interface SubjectSelectProps {

@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { DebouncedInput } from '@/components/ui/debounced-input';
 import { Label } from '@/components/ui/label';
+import { PublisherSelect } from '@/components/ui/publisher-select';
 import { RolePerformanceSelect } from '@/components/ui/role-performance-select';
 import {
   Select,
@@ -12,6 +13,7 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import { SubjectSelect } from '@/components/ui/subject-select';
+import { TextbookSelect } from '@/components/ui/textbook-select';
 import {
   Table,
   TableBody,
@@ -144,11 +146,11 @@ export default function StudyStatusTable({
                     {/* 교재명 */}
                     <TableCell className={`text-center ${COLUMN_WIDTHS.textbookName} px-2 bg-white`}>
                       {isEditMode ? (
-                        <DebouncedInput
+                        <TextbookSelect
                           value={item.textbookName}
                           onChange={(value) => handleEditChange(item.id, 'textbookName', value)}
-                          className="w-full text-[11px] min-[1325px]:text-sm placeholder:text-[11px] min-[1325px]:placeholder:text-sm"
-                          placeholder="교재명"
+                          className="!w-full text-[11px] min-[1325px]:text-sm placeholder:text-[11px] min-[1325px]:placeholder:text-sm"
+                          placeholder="교재명 선택"
                         />
                       ) : (
                         <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4">
@@ -160,11 +162,11 @@ export default function StudyStatusTable({
                     {/* 출판사 */}
                     <TableCell className={`text-center ${COLUMN_WIDTHS.publisher} px-2 bg-white`}>
                       {isEditMode ? (
-                        <DebouncedInput
+                        <PublisherSelect
                           value={item.publisher || ''}
                           onChange={(value) => handleEditChange(item.id, 'publisher', value)}
-                          className="w-full text-[11px] min-[1325px]:text-sm placeholder:text-[11px] min-[1325px]:placeholder:text-sm"
-                          placeholder="출판사"
+                          className="!w-full text-[11px] min-[1325px]:text-sm placeholder:text-[11px] min-[1325px]:placeholder:text-sm"
+                          placeholder="출판사 선택"
                         />
                       ) : (
                         <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4">
@@ -351,10 +353,10 @@ export default function StudyStatusTable({
                     교재명 <span className="text-yellow-400">*</span>
                   </Label>
                   {isEditMode ? (
-                    <DebouncedInput
+                    <TextbookSelect
                       value={item.textbookName}
                       onChange={(value) => handleEditChange(item.id, 'textbookName', value)}
-                      placeholder="교재명"
+                      placeholder="교재명 선택"
                       className="text-sm text-left"
                     />
                   ) : (
@@ -370,10 +372,10 @@ export default function StudyStatusTable({
                     출판사
                   </Label>
                   {isEditMode ? (
-                    <DebouncedInput
+                    <PublisherSelect
                       value={item.publisher || ''}
                       onChange={(value) => handleEditChange(item.id, 'publisher', value)}
-                      placeholder="출판사"
+                      placeholder="출판사 선택"
                       className="text-sm text-left"
                     />
                   ) : (

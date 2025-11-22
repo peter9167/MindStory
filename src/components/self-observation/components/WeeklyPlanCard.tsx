@@ -6,6 +6,15 @@ import { TimePicker } from '@/components/ui/time-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SubjectSelect } from '@/components/ui/subject-select';
+import { TextbookSelect } from '@/components/ui/textbook-select';
+import { PublisherSelect } from '@/components/ui/publisher-select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -15,18 +24,55 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { parseMinutesToDate, formatMinutesToDuration, formatMinutesToTimeString } from '@/lib/time-utils';
+import { getMiraenTextbooksBySubject } from '@/lib/data/miraen-textbooks';
 import type { WeeklyPlan } from '@/types/monthly-plan';
 import { Plus, Trash2, GripVertical, ChevronRight } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useMemo, useState } from 'react';
+
+// 학습내용 구분자 및 상수
+const LEARNING_CONTENT_DELIMITER = ' > ';
+const LEARNING_CONTENT_DIRECT_INPUT = '__LEARNING_CONTENT_DIRECT_INPUT__';
+
+interface ParsedLearningContent {
+  unit?: string;
+  lesson?: string;
+}
+
+const buildLearningContentValue = (unit?: string, lesson?: string) => {
+  if (unit && lesson) return `${unit}${LEARNING_CONTENT_DELIMITER}${lesson}`;
+  if (unit) return unit;
+  return '';
+};
+
+const parseLearningContentValue = (
+  value: string | null | undefined,
+  units: { name: string; lessons: string[] }[]
+): ParsedLearningContent => {
+  if (!value) return {};
+
+  const [rawUnit, rawLesson] = value.split(LEARNING_CONTENT_DELIMITER).map(part => part.trim());
+  const matchedUnit = units.find(unit => unit.name === rawUnit);
+  if (!matchedUnit) {
+    return {};
+  }
+
+  const matchedLesson = rawLesson && matchedUnit.lessons.includes(rawLesson) ? rawLesson : undefined;
+
+  return {
+    unit: matchedUnit.name,
+    lesson: matchedLesson
+  };
+};
 
 // 주간 계획 테이블 컬럼 너비
 const COLUMN_WIDTHS = {
   order: 'w-[60px]',         // 순서 (드래그 포함)
   subject: 'w-[70px]',
-  textbook: 'w-[105px]',
-  publisher: 'w-[85px]',
+  textbook: 'w-[150px]',
+  publisher: 'w-[100px]',
   learningContent: 'w-[170px]',
   studyChapters: 'w-[75px]',
   studyPages: 'w-[75px]',
@@ -54,13 +100,21 @@ function DraggableSubjectRow({
   index,
   isEditMode,
   onUpdatePlan,
-  onRemoveSubject
+  onRemoveSubject,
+  customLearningContentRows,
+  setCustomLearningContentRows,
+  directInputLockedRows,
+  setDirectInputLockedRows
 }: {
   plan: WeeklyPlan;
   index: number;
   isEditMode: boolean;
   onUpdatePlan: (planId: string, field: string, value: any) => void;
   onRemoveSubject: (planId: string) => void;
+  customLearningContentRows: Record<string, boolean>;
+  setCustomLearningContentRows: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+  directInputLockedRows: Record<string, boolean>;
+  setDirectInputLockedRows: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
 }) {
   const {
     attributes,
@@ -76,6 +130,24 @@ function DraggableSubjectRow({
     transition,
     opacity: isDragging ? 0.5 : 1
   };
+
+  // 교재 및 학습내용 옵션 계산
+  const miraenTextbooks = getMiraenTextbooksBySubject(plan.subject);
+  const textbookOptions = miraenTextbooks.map(book => book.name);
+  const publisherOptions = Array.from(
+    new Set(miraenTextbooks.map(book => book.publisher))
+  );
+  const selectedBook = miraenTextbooks.find(book => book.name === plan.textbook);
+  const availableUnits = selectedBook?.units ?? [];
+  const unitOptions = availableUnits.map(unit => unit.name);
+  const parsedLearningContent = parseLearningContentValue(plan.learningContent, availableUnits);
+  const hasPresetUnits = unitOptions.length > 0;
+  const isCustomInput = customLearningContentRows[plan.id] || false;
+  const selectValue = parsedLearningContent.unit || undefined;
+  const selectedUnitForLessons = parsedLearningContent.unit;
+  const selectedLesson = parsedLearningContent.lesson;
+  const lessonOptions = availableUnits.find(u => u.name === selectedUnitForLessons)?.lessons ?? [];
+  const learningContentValue = plan.learningContent || '';
 
   return (
     <tr ref={setNodeRef} style={style} className={`hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0 ${isDragging ? 'z-50' : ''}`}>
@@ -108,44 +180,123 @@ function DraggableSubjectRow({
       {/* 교재명 */}
       <TableCell className={`text-center p-1 ${COLUMN_WIDTHS.textbook}`}>
         {isEditMode ? (
-          <Input
+          <TextbookSelect
             value={plan.textbook || ''}
-            onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
-            placeholder="교재명"
-            className="w-full text-center text-xs h-9"
+            onChange={(value) => {
+              const updates: Partial<WeeklyPlan> = { textbook: value };
+              const matchedBook = miraenTextbooks.find(book => book.name === value);
+              if (matchedBook) {
+                updates.publisher = matchedBook.publisher;
+                updates.learningContent = '';
+                setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: false }));
+              } else {
+                setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: true }));
+              }
+              // Update all changed fields
+              Object.entries(updates).forEach(([field, val]) => {
+                onUpdatePlan(plan.id, field, val);
+              });
+            }}
+            placeholder={textbookOptions.length > 0 ? '교재 선택' : '교재명 입력'}
+            className="h-9 w-full"
+            options={textbookOptions}
+            disabled={!plan.subject}
+            isDirectInputLocked={directInputLockedRows[plan.id] || false}
+            onDirectInputSelected={() => setDirectInputLockedRows(prev => ({ ...prev, [plan.id]: true }))}
           />
         ) : (
-          <span className="text-xs">{plan.textbook || '-'}</span>
+          <div className="text-xs text-center truncate px-2" title={plan.textbook || '-'}>
+            {plan.textbook || '-'}
+          </div>
         )}
       </TableCell>
 
       {/* 출판사 */}
       <TableCell className={`text-center p-1 ${COLUMN_WIDTHS.publisher}`}>
         {isEditMode ? (
-          <Input
+          <PublisherSelect
             value={plan.publisher || ''}
-            onChange={(e) => onUpdatePlan(plan.id, 'publisher', e.target.value)}
-            placeholder="출판사"
-            className="w-full text-center text-xs h-9"
+            onChange={(value) => onUpdatePlan(plan.id, 'publisher', value)}
+            placeholder={publisherOptions.length > 0 ? '출판사 선택' : '출판사 입력'}
+            className="h-9 w-full"
+            options={publisherOptions}
+            disabled={!plan.textbook}
           />
         ) : (
-          <span className="text-xs">{plan.publisher || '-'}</span>
+          <div className="text-xs text-center truncate px-2" title={plan.publisher || '-'}>
+            {plan.publisher || '-'}
+          </div>
         )}
       </TableCell>
 
       {/* 학습내용 */}
       <TableCell className={`text-center p-1 ${COLUMN_WIDTHS.learningContent}`}>
         {isEditMode ? (
-          <Input
-            value={plan.learningContent || ''}
-            onChange={(e) =>
-              onUpdatePlan(plan.id, 'learningContent', e.target.value)
-            }
-            placeholder="학습내용"
-            className="w-full text-center text-xs h-9"
-          />
+          hasPresetUnits && !isCustomInput ? (
+            <div className="space-y-1.5">
+              <Select
+                value={selectValue}
+                onValueChange={(unitName) => {
+                  if (unitName === LEARNING_CONTENT_DIRECT_INPUT) {
+                    setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: true }));
+                    onUpdatePlan(plan.id, 'learningContent', '');
+                    return;
+                  }
+                  setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: false }));
+                  onUpdatePlan(plan.id, 'learningContent', unitName);
+                }}
+                disabled={!plan.textbook}
+              >
+                <SelectTrigger className="h-9 w-full text-xs justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
+                  <SelectValue placeholder="대단원 선택" />
+                </SelectTrigger>
+                <SelectContent>
+                  {unitOptions.map(unit => (
+                    <SelectItem key={unit} value={unit}>
+                      {unit}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value={LEARNING_CONTENT_DIRECT_INPUT}>
+                    직접 입력
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+
+              {selectedUnitForLessons && lessonOptions.length > 0 && (
+                <Select
+                  value={selectedLesson || undefined}
+                  onValueChange={(lessonName) => {
+                    const newValue = buildLearningContentValue(selectedUnitForLessons, lessonName);
+                    onUpdatePlan(plan.id, 'learningContent', newValue);
+                  }}
+                  disabled={!plan.textbook}
+                >
+                  <SelectTrigger className="h-9 w-full text-xs justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
+                    <SelectValue placeholder="중단원 선택" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {lessonOptions.map(lesson => (
+                      <SelectItem key={lesson} value={lesson}>
+                        {lesson}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          ) : (
+            <Input
+              value={learningContentValue}
+              onChange={(e) => onUpdatePlan(plan.id, 'learningContent', e.target.value)}
+              placeholder="학습내용을 입력하세요"
+              className="h-9 text-center text-xs w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
+              disabled={!plan.textbook}
+            />
+          )
         ) : (
-          <span className="text-xs">{plan.learningContent || '-'}</span>
+          <div className="text-xs text-center truncate px-2" title={plan.learningContent || '-'}>
+            {plan.learningContent || '-'}
+          </div>
         )}
       </TableCell>
 
@@ -255,6 +406,11 @@ export default function WeeklyPlanCard({
   onNavigateToDaily,
   isEditMode = true,
 }: WeeklyPlanCardProps) {
+  // 학습내용 직접 입력 모드 추적
+  const [customLearningContentRows, setCustomLearningContentRows] = useState<Record<string, boolean>>({});
+  // 교재명 직접입력 잠금 추적
+  const [directInputLockedRows, setDirectInputLockedRows] = useState<Record<string, boolean>>({});
+
   // 센서 설정
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -397,6 +553,10 @@ export default function WeeklyPlanCard({
                         isEditMode={isEditMode}
                         onUpdatePlan={onUpdatePlan}
                         onRemoveSubject={onRemoveSubject}
+                        customLearningContentRows={customLearningContentRows}
+                        setCustomLearningContentRows={setCustomLearningContentRows}
+                        directInputLockedRows={directInputLockedRows}
+                        setDirectInputLockedRows={setDirectInputLockedRows}
                       />
                     ))}
                   </SortableContext>
@@ -415,7 +575,26 @@ export default function WeeklyPlanCard({
         {/* 모바일 카드 뷰 */}
         {weeklyPlans.length > 0 ? (
           <div className="md:hidden max-h-[400px] overflow-y-auto space-y-3 sm:space-y-4">
-            {weeklyPlans.map((plan, index) => (
+            {weeklyPlans.map((plan, index) => {
+              // 교재 및 학습내용 옵션 계산 (mobile view)
+              const miraenTextbooks = getMiraenTextbooksBySubject(plan.subject);
+              const textbookOptions = miraenTextbooks.map(book => book.name);
+              const publisherOptions = Array.from(
+                new Set(miraenTextbooks.map(book => book.publisher))
+              );
+              const selectedBook = miraenTextbooks.find(book => book.name === plan.textbook);
+              const availableUnits = selectedBook?.units ?? [];
+              const unitOptions = availableUnits.map(unit => unit.name);
+              const parsedLearningContent = parseLearningContentValue(plan.learningContent, availableUnits);
+              const hasPresetUnits = unitOptions.length > 0;
+              const isCustomInput = customLearningContentRows[plan.id] || false;
+              const selectValue = parsedLearningContent.unit || undefined;
+              const selectedUnitForLessons = parsedLearningContent.unit;
+              const selectedLesson = parsedLearningContent.lesson;
+              const lessonOptions = availableUnits.find(u => u.name === selectedUnitForLessons)?.lessons ?? [];
+              const learningContentValue = plan.learningContent || '';
+
+              return (
                 <div key={plan.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-300">
                   <div className="flex items-center justify-between mb-2">
                     <div className="font-semibold text-gray-900">과목 {index + 1}</div>
@@ -451,11 +630,29 @@ export default function WeeklyPlanCard({
                     <div>
                       <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">교재명</Label>
                       {isEditMode ? (
-                        <Input
+                        <TextbookSelect
                           value={plan.textbook || ''}
-                          onChange={(e) => onUpdatePlan(plan.id, 'textbook', e.target.value)}
-                          placeholder="교재명"
-                          className="h-9 text-sm text-center placeholder:text-gray-500 focus-visible:ring-0"
+                          onChange={(value) => {
+                            const updates: Partial<WeeklyPlan> = { textbook: value };
+                            const matchedBook = miraenTextbooks.find(book => book.name === value);
+                            if (matchedBook) {
+                              updates.publisher = matchedBook.publisher;
+                              updates.learningContent = '';
+                              setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: false }));
+                            } else {
+                              setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: true }));
+                            }
+                            // Update all changed fields
+                            Object.entries(updates).forEach(([field, val]) => {
+                              onUpdatePlan(plan.id, field, val);
+                            });
+                          }}
+                          placeholder={textbookOptions.length > 0 ? '교재 선택' : '교재명 입력'}
+                          className="h-9 w-full text-sm"
+                          options={textbookOptions}
+                          disabled={!plan.subject}
+                          isDirectInputLocked={directInputLockedRows[plan.id] || false}
+                          onDirectInputSelected={() => setDirectInputLockedRows(prev => ({ ...prev, [plan.id]: true }))}
                         />
                       ) : (
                         <div className="text-sm text-gray-900 font-medium text-center">{plan.textbook || '-'}</div>
@@ -466,11 +663,13 @@ export default function WeeklyPlanCard({
                     <div>
                       <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">출판사</Label>
                       {isEditMode ? (
-                        <Input
+                        <PublisherSelect
                           value={plan.publisher || ''}
-                          onChange={(e) => onUpdatePlan(plan.id, 'publisher', e.target.value)}
-                          placeholder="출판사"
-                          className="h-9 text-sm text-center placeholder:text-gray-500 focus-visible:ring-0"
+                          onChange={(value) => onUpdatePlan(plan.id, 'publisher', value)}
+                          placeholder={publisherOptions.length > 0 ? '출판사 선택' : '출판사 입력'}
+                          className="h-9 w-full text-sm"
+                          options={publisherOptions}
+                          disabled={!plan.textbook}
                         />
                       ) : (
                         <div className="text-sm text-gray-900 font-medium text-center">{plan.publisher || '-'}</div>
@@ -481,12 +680,67 @@ export default function WeeklyPlanCard({
                     <div>
                       <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">학습내용</Label>
                       {isEditMode ? (
-                        <Input
-                          value={plan.learningContent || ''}
-                          onChange={(e) => onUpdatePlan(plan.id, 'learningContent', e.target.value)}
-                          placeholder="학습내용"
-                          className="h-9 text-sm text-center placeholder:text-gray-500 focus-visible:ring-0"
-                        />
+                        hasPresetUnits && !isCustomInput ? (
+                          <div className="space-y-1.5">
+                            <Select
+                              value={selectValue}
+                              onValueChange={(unitName) => {
+                                if (unitName === LEARNING_CONTENT_DIRECT_INPUT) {
+                                  setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: true }));
+                                  onUpdatePlan(plan.id, 'learningContent', '');
+                                  return;
+                                }
+                                setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: false }));
+                                onUpdatePlan(plan.id, 'learningContent', unitName);
+                              }}
+                              disabled={!plan.textbook}
+                            >
+                              <SelectTrigger className="h-9 w-full text-sm justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
+                                <SelectValue placeholder="대단원 선택" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {unitOptions.map(unit => (
+                                  <SelectItem key={unit} value={unit}>
+                                    {unit}
+                                  </SelectItem>
+                                ))}
+                                <SelectItem value={LEARNING_CONTENT_DIRECT_INPUT}>
+                                  직접 입력
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+
+                            {selectedUnitForLessons && lessonOptions.length > 0 && (
+                              <Select
+                                value={selectedLesson || undefined}
+                                onValueChange={(lessonName) => {
+                                  const newValue = buildLearningContentValue(selectedUnitForLessons, lessonName);
+                                  onUpdatePlan(plan.id, 'learningContent', newValue);
+                                }}
+                                disabled={!plan.textbook}
+                              >
+                                <SelectTrigger className="h-9 w-full text-sm justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
+                                  <SelectValue placeholder="중단원 선택" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {lessonOptions.map(lesson => (
+                                    <SelectItem key={lesson} value={lesson}>
+                                      {lesson}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            )}
+                          </div>
+                        ) : (
+                          <Input
+                            value={learningContentValue}
+                            onChange={(e) => onUpdatePlan(plan.id, 'learningContent', e.target.value)}
+                            placeholder="학습내용을 입력하세요"
+                            className="h-9 text-sm text-center w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
+                            disabled={!plan.textbook}
+                          />
+                        )
                       ) : (
                         <div className="text-sm text-gray-900 font-medium text-center">{plan.learningContent || '-'}</div>
                       )}
@@ -580,8 +834,9 @@ export default function WeeklyPlanCard({
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })}
+          </div>
         ) : (
           <div className="md:hidden text-center py-4 text-gray-500">
             <p className="text-sm">과목이 없습니다.</p>
