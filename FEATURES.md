@@ -1797,8 +1797,8 @@ SubjectContents    DailyPlans
 #### Accent (노란색) - 세션 기간 강조
 
 ```css
---color-yellow-50: #fefce8   /* 세션 기간 배경 */
---color-yellow-100: #fef9c3  /* hover */
+--color-yellow-200: #fef08a   /* 세션 기간 배경 */
+--color-yellow-300: #fde047  /* hover */
 ```
 
 ### 7.2 버튼 사용 규칙
@@ -2131,11 +2131,11 @@ highlightEndDate?: Date | null;    // 세션 종료일
 ```css
 /* 세션 기간 내 날짜 */
 .sessionPeriod {
-  background-color: #fefce8;  /* bg-yellow-50 */
+  background-color: #fef08a;  /* bg-yellow-200 */
 }
 
 .sessionPeriod:hover {
-  background-color: #fef9c3;  /* hover:bg-yellow-100 */
+  background-color: #fef3c7;  /* 부드러운 hover */
 }
 ```
 

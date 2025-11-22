@@ -138,12 +138,32 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     monthlyPlanning: null
   });
 
+  // 고정 시간표 데이터 로드 함수 (별도 분리)
+  const loadFixedScheduleData = useCallback(async () => {
+    try {
+      const fixedSchedules = await fixedScheduleSettingsApi.getAll(sessionId);
+      if (fixedSchedules && fixedSchedules.length > 0) {
+        setFixedScheduleData(fixedSchedules[0]); // 첫 번째 고정 시간표 사용
+      } else {
+        setFixedScheduleData(null);
+      }
+    } catch (error) {
+      console.error('고정 시간표 데이터 로드 실패:', error);
+      setFixedScheduleData(null);
+    }
+  }, [sessionId]);
+
   // 세션 데이터 로드 (배치 방식)
   useEffect(() => {
     loadSessionData();
   }, [sessionId]);
 
-
+  // 섹션 전환 시 고정 시간표 데이터 reload (최신 날짜 반영)
+  useEffect(() => {
+    if (expandedSection) {
+      loadFixedScheduleData();
+    }
+  }, [expandedSection, loadFixedScheduleData]);
 
   const loadSessionData = async () => {
     try {
@@ -154,17 +174,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
       setSessionData(session);
 
       // 고정 시간표 데이터 로드 (달력 강조용)
-      try {
-        const fixedSchedules = await fixedScheduleSettingsApi.getAll(sessionId);
-        if (fixedSchedules && fixedSchedules.length > 0) {
-          setFixedScheduleData(fixedSchedules[0]); // 첫 번째 고정 시간표 사용
-        } else {
-          setFixedScheduleData(null);
-        }
-      } catch (error) {
-        console.error('고정 시간표 데이터 로드 실패:', error);
-        setFixedScheduleData(null);
-      }
+      await loadFixedScheduleData();
 
       // 세션 데이터로부터 섹션 상태 복원
       const completedSections = {

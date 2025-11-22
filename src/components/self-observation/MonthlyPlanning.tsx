@@ -802,6 +802,8 @@ export default function MonthlyPlanning({
                   isEditMode={isEditMode}
                   sessionStartDate={sessionData?.startDate}
                   sessionEndDate={sessionData?.endDate}
+                  fixedScheduleStartDate={fixedScheduleData?.startDate ?? null}
+                  fixedScheduleEndDate={fixedScheduleData?.endDate ?? null}
                 />
               </div>
 

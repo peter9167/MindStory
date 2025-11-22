@@ -13,8 +13,10 @@ interface MonthlyCalendarProps {
   onMoveEvent?: (monthlyPlanId: string, newDate: string, eventType?: 'subjects' | 'todo', currentDate?: string) => void;
   onViewChange?: (start: Date, end: Date) => void;
   isEditMode: boolean;
-  sessionStartDate?: string;
-  sessionEndDate?: string;
+  sessionStartDate?: string;  // 세션 기간 시작일 (YYYY-MM-DD)
+  sessionEndDate?: string;    // 세션 기간 종료일 (YYYY-MM-DD)
+  fixedScheduleStartDate?: Date | null;  // 고정시간표 시작일 (우선순위 높음)
+  fixedScheduleEndDate?: Date | null;    // 고정시간표 종료일 (우선순위 높음)
 }
 
 export default function MonthlyCalendar({
@@ -27,6 +29,8 @@ export default function MonthlyCalendar({
   isEditMode,
   sessionStartDate,
   sessionEndDate,
+  fixedScheduleStartDate,
+  fixedScheduleEndDate,
 }: MonthlyCalendarProps) {
 
   // 날짜 클릭 핸들러
@@ -106,17 +110,24 @@ export default function MonthlyCalendar({
     }
   };
 
-  // 세션 기간 강조 함수
+  // 세션 기간 강조 함수 (우선순위: 고정시간표 > 세션 기간)
   const getDayCellClassNames = (arg: any) => {
-    if (!sessionStartDate || !sessionEndDate) {
-      return [];
-    }
-
     const dateStr = dayjs(arg.date).format('YYYY-MM-DD');
 
-    // YYYY-MM-DD 문자열 형식으로 비교 (사전순 = 날짜순)
-    if (dateStr >= sessionStartDate && dateStr <= sessionEndDate) {
-      return ['session-highlight'];
+    // 1. 고정시간표 기간이 설정되어 있으면 우선 사용
+    if (fixedScheduleStartDate && fixedScheduleEndDate) {
+      const fixedStart = dayjs(fixedScheduleStartDate).format('YYYY-MM-DD');
+      const fixedEnd = dayjs(fixedScheduleEndDate).format('YYYY-MM-DD');
+
+      if (dateStr >= fixedStart && dateStr <= fixedEnd) {
+        return ['session-highlight'];
+      }
+    }
+    // 2. 고정시간표가 없으면 세션 기간 사용
+    else if (sessionStartDate && sessionEndDate) {
+      if (dateStr >= sessionStartDate && dateStr <= sessionEndDate) {
+        return ['session-highlight'];
+      }
     }
 
     return [];

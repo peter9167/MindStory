@@ -53,19 +53,19 @@ interface CalendarEvent {
 // 색상 테마 - MindStory 디자인 시스템 사용
 const EVENT_COLORS = {
   fixed: {
-    backgroundColor: 'var(--color-secondary-50)',
+    backgroundColor: 'var(--color-secondary-500)',
     borderColor: 'var(--color-secondary-500)',
-    textColor: 'var(--color-secondary-700)'
+    textColor: '#ffffff'
   },
   available: {
-    backgroundColor: 'var(--color-primary-50)',
+    backgroundColor: 'var(--color-primary-500)',
     borderColor: 'var(--color-primary-500)',
-    textColor: 'var(--color-primary-600)'
+    textColor: '#ffffff'
   },
   netStudy: {
-    backgroundColor: '#faf5ff',
+    backgroundColor: '#9333ea',
     borderColor: '#9333ea',
-    textColor: '#7e22ce'
+    textColor: '#ffffff'
   }
 };
 
@@ -81,6 +81,11 @@ interface TimeSlotCalendarProps {
   onDateRangeChange?: (start: Date, end: Date) => void;
   initialDate?: Date;  // 초기 표시할 날짜 (해당 주 표시)
   onBatchInput?: () => void;  // 일괄 입력 버튼 클릭 핸들러
+  // 세션 기간 하이라이트용
+  sessionStartDate?: string;  // YYYY-MM-DD 형식
+  sessionEndDate?: string;    // YYYY-MM-DD 형식
+  fixedScheduleStartDate?: Date | null;  // 고정시간표 시작일 (우선순위 높음)
+  fixedScheduleEndDate?: Date | null;    // 고정시간표 종료일 (우선순위 높음)
 }
 
 // forwardRef로 노출할 메서드 타입 정의
@@ -104,9 +109,9 @@ interface MobileWeekViewProps {
 function MobileWeekView({ timeSlots, currentDateRange, isEditMode, onAddTimeSlot, onEditTimeSlot, onNavigate, onBatchInput }: MobileWeekViewProps) {
   // 시간 유형별 색상
   const getTimeTypeColor = (isFixed: boolean, isNetStudy: boolean) => {
-    if (isFixed) return 'bg-secondary-50 border-secondary-200 text-secondary-700';
-    if (isNetStudy) return 'bg-purple-50 border-purple-200 text-purple-700';
-    return 'bg-primary-50 border-primary-200 text-primary-700';
+    if (isFixed) return 'bg-secondary-500 text-white';
+    if (isNetStudy) return 'bg-purple-600 text-white';
+    return 'bg-primary-500 text-white';
   };
 
   const getTimeTypeBadge = (isFixed: boolean, isNetStudy: boolean) => {
@@ -281,6 +286,10 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     onDateRangeChange,
     initialDate,
     onBatchInput,
+    sessionStartDate,
+    sessionEndDate,
+    fixedScheduleStartDate,
+    fixedScheduleEndDate,
   },
   ref
 ) => {
@@ -761,6 +770,30 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
     }
   };
 
+  // 세션 기간 강조 함수 (우선순위: 고정시간표 > 세션 기간)
+  const getDayCellClassNames = useCallback((arg: any) => {
+    // 1. 고정시간표 기간이 설정되어 있으면 우선 사용
+    if (fixedScheduleStartDate && fixedScheduleEndDate) {
+      const dateStr = dayjs(arg.date).format('YYYY-MM-DD');
+      const fixedStart = dayjs(fixedScheduleStartDate).format('YYYY-MM-DD');
+      const fixedEnd = dayjs(fixedScheduleEndDate).format('YYYY-MM-DD');
+
+      if (dateStr >= fixedStart && dateStr <= fixedEnd) {
+        return ['session-highlight'];
+      }
+    }
+    // 2. 고정시간표가 없으면 세션 기간 사용
+    else if (sessionStartDate && sessionEndDate) {
+      const dateStr = dayjs(arg.date).format('YYYY-MM-DD');
+
+      if (dateStr >= sessionStartDate && dateStr <= sessionEndDate) {
+        return ['session-highlight'];
+      }
+    }
+
+    return [];
+  }, [sessionStartDate, sessionEndDate, fixedScheduleStartDate, fixedScheduleEndDate]);
+
   // 모바일 네비게이션 핸들러
   const handleMobileNavigate = useCallback((direction: 'prev' | 'next') => {
     if (!currentDateRange) return;
@@ -989,6 +1022,13 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
           }
         }}
         eventClick={(info) => {
+          // 월간 뷰에서 이벤트 클릭 시 주간 뷰로 이동
+          const currentView = calendarRef.current?.getApi().view.type;
+          if (currentView === 'dayGridMonth' && info.event.start) {
+            calendarRef.current?.getApi().changeView('timeGridWeek', info.event.start);
+            return;
+          }
+
           if (isEditMode) {
             const { timeSlotId, activity, isFixed, isNetStudy } = info.event.extendedProps;
 
@@ -1040,6 +1080,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
             setIsAddDialogOpen(true);
           }
         }}
+        dayCellClassNames={getDayCellClassNames}
       />
         </div>
       ) : (

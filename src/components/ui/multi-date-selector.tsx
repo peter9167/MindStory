@@ -21,6 +21,8 @@ interface MultiDateSelectorProps {
   className?: string;
   highlightStartDate?: Date | null; // 세션 시작일
   highlightEndDate?: Date | null;   // 세션 종료일
+  fixedScheduleStartDate?: Date | null; // 고정시간표 시작일 (우선순위 높음)
+  fixedScheduleEndDate?: Date | null;   // 고정시간표 종료일 (우선순위 높음)
   columns?: 2 | 3; // Badge 그리드 열 개수
 }
 
@@ -31,12 +33,30 @@ export function MultiDateSelector({
   className,
   highlightStartDate,
   highlightEndDate,
+  fixedScheduleStartDate,
+  fixedScheduleEndDate,
   columns = 2
 }: MultiDateSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
 
-  // 세션 기간 날짜 배열 생성 (노란색 강조용)
+  // 세션 기간 날짜 배열 생성 (노란색 강조용, 우선순위: 고정시간표 > 세션 기간)
   const sessionPeriodDates = useMemo(() => {
+    // 1. 고정시간표 기간이 있으면 우선 사용
+    if (fixedScheduleStartDate && fixedScheduleEndDate) {
+      const dates: Date[] = [];
+      const start = new Date(fixedScheduleStartDate);
+      const end = new Date(fixedScheduleEndDate);
+      start.setHours(0, 0, 0, 0);
+      end.setHours(0, 0, 0, 0);
+
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        dates.push(new Date(d));
+      }
+
+      return dates;
+    }
+
+    // 2. 고정시간표가 없으면 세션 기간 사용
     if (!highlightStartDate || !highlightEndDate) return [];
 
     const dates: Date[] = [];
@@ -51,7 +71,7 @@ export function MultiDateSelector({
     }
 
     return dates;
-  }, [highlightStartDate, highlightEndDate]);
+  }, [highlightStartDate, highlightEndDate, fixedScheduleStartDate, fixedScheduleEndDate]);
 
   // 날짜 선택 핸들러
   const handleDateSelect = (dates: Date[] | undefined) => {
@@ -107,7 +127,7 @@ export function MultiDateSelector({
               sessionPeriod: sessionPeriodDates
             }}
             modifiersClassNames={{
-              sessionPeriod: 'bg-yellow-50 hover:bg-yellow-100'
+              sessionPeriod: 'bg-yellow-200 hover:bg-yellow-200'
             }}
           />
         </PopoverContent>

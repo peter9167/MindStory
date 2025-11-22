@@ -66,6 +66,14 @@ interface DatePickerProps {
    * 세션 기간 강조 종료일 (노란색 배경)
    */
   highlightEndDate?: Date | null;
+  /**
+   * 고정시간표 시작일 (우선순위 높음)
+   */
+  fixedScheduleStartDate?: Date | null;
+  /**
+   * 고정시간표 종료일 (우선순위 높음)
+   */
+  fixedScheduleEndDate?: Date | null;
 }
 
 /**
@@ -87,14 +95,32 @@ export default function DatePicker({
   maxDate,
   highlightStartDate,
   highlightEndDate,
+  fixedScheduleStartDate,
+  fixedScheduleEndDate,
 }: DatePickerProps) {
   const [isOpen, setIsOpen] = React.useState(false);
 
   // 문자열 날짜를 Date 객체로 변환 (유효한 날짜인지 확인)
   const dateValue = value && isValidDateString(value) ? new Date(value) : undefined;
 
-  // 세션 기간 날짜 배열 생성 (노란색 강조용)
+  // 세션 기간 날짜 배열 생성 (노란색 강조용, 우선순위: 고정시간표 > 세션 기간)
   const sessionPeriodDates = React.useMemo(() => {
+    // 1. 고정시간표 기간이 있으면 우선 사용
+    if (fixedScheduleStartDate && fixedScheduleEndDate) {
+      const dates: Date[] = [];
+      const start = new Date(fixedScheduleStartDate);
+      const end = new Date(fixedScheduleEndDate);
+      start.setHours(0, 0, 0, 0);
+      end.setHours(0, 0, 0, 0);
+
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        dates.push(new Date(d));
+      }
+
+      return dates;
+    }
+
+    // 2. 고정시간표가 없으면 세션 기간 사용
     if (!highlightStartDate || !highlightEndDate) return [];
 
     const dates: Date[] = [];
@@ -109,7 +135,7 @@ export default function DatePicker({
     }
 
     return dates;
-  }, [highlightStartDate, highlightEndDate]);
+  }, [highlightStartDate, highlightEndDate, fixedScheduleStartDate, fixedScheduleEndDate]);
 
   // minDate가 제공되면 시간 정보 제거하여 날짜만 비교하도록 설정
   let effectiveMinDate: Date | undefined;
@@ -172,7 +198,7 @@ export default function DatePicker({
             sessionPeriod: sessionPeriodDates
           }}
           modifiersClassNames={{
-            sessionPeriod: 'bg-yellow-50 hover:bg-yellow-100'
+            sessionPeriod: 'bg-yellow-200 hover:bg-yellow-200'
           }}
         />
       </PopoverContent>

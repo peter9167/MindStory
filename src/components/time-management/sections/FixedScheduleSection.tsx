@@ -945,6 +945,10 @@ export default function FixedScheduleSection({
             onDateRangeChange={(start, end) => setCurrentDateRange({ start, end })}
             initialDate={settingsHandler.data[0]?.startDate ? new Date(settingsHandler.data[0].startDate) : undefined}
             onBatchInput={() => setIsBatchModalOpen(true)}
+            sessionStartDate={sessionData?.startDate ?? undefined}
+            sessionEndDate={sessionData?.endDate ?? undefined}
+            fixedScheduleStartDate={settingsHandler.data[0]?.startDate ?? null}
+            fixedScheduleEndDate={settingsHandler.data[0]?.endDate ?? null}
           />
           )}
 

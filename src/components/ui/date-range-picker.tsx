@@ -55,6 +55,14 @@ interface DateRangePickerProps {
    * 세션 기간 강조 종료일 (노란색 배경)
    */
   highlightEndDate?: Date | null;
+  /**
+   * 고정시간표 시작일 (우선순위 높음)
+   */
+  fixedScheduleStartDate?: Date | null;
+  /**
+   * 고정시간표 종료일 (우선순위 높음)
+   */
+  fixedScheduleEndDate?: Date | null;
 }
 
 /**
@@ -77,7 +85,9 @@ export default function DateRangePicker({
   disabled = false,
   className,
   highlightStartDate,
-  highlightEndDate
+  highlightEndDate,
+  fixedScheduleStartDate,
+  fixedScheduleEndDate
 }: DateRangePickerProps) {
   const [internalStartDate, setInternalStartDate] = React.useState<Date | undefined>();
   const [internalEndDate, setInternalEndDate] = React.useState<Date | undefined>();
@@ -100,8 +110,24 @@ export default function DateRangePicker({
     return date;
   }, []);
 
-  // 세션 기간 날짜 배열 생성 (노란색 강조용)
+  // 세션 기간 날짜 배열 생성 (노란색 강조용, 우선순위: 고정시간표 > 세션 기간)
   const sessionPeriodDates = React.useMemo(() => {
+    // 1. 고정시간표 기간이 있으면 우선 사용
+    if (fixedScheduleStartDate && fixedScheduleEndDate) {
+      const dates: Date[] = [];
+      const start = new Date(fixedScheduleStartDate);
+      const end = new Date(fixedScheduleEndDate);
+      start.setHours(0, 0, 0, 0);
+      end.setHours(0, 0, 0, 0);
+
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        dates.push(new Date(d));
+      }
+
+      return dates;
+    }
+
+    // 2. 고정시간표가 없으면 세션 기간 사용
     if (!highlightStartDate || !highlightEndDate) return [];
 
     const dates: Date[] = [];
@@ -116,7 +142,7 @@ export default function DateRangePicker({
     }
 
     return dates;
-  }, [highlightStartDate, highlightEndDate]);
+  }, [highlightStartDate, highlightEndDate, fixedScheduleStartDate, fixedScheduleEndDate]);
 
   // value prop에서 날짜 범위 파싱 (문자열 모드)
   React.useEffect(() => {
@@ -247,7 +273,7 @@ export default function DateRangePicker({
                 sessionPeriod: sessionPeriodDates
               }}
               modifiersClassNames={{
-                sessionPeriod: 'bg-yellow-50 hover:bg-yellow-100'
+                sessionPeriod: 'bg-yellow-200 hover:bg-yellow-200'
               }}
             />
           </PopoverContent>
@@ -297,7 +323,7 @@ export default function DateRangePicker({
                 sessionPeriod: sessionPeriodDates
               }}
               modifiersClassNames={{
-                sessionPeriod: 'bg-yellow-50 hover:bg-yellow-100'
+                sessionPeriod: 'bg-yellow-200 hover:bg-yellow-200'
               }}
             />
           </PopoverContent>
