@@ -27,6 +27,7 @@ import StrategicSubjectSelectionSection from './sections/StrategicSubjectSelecti
 import StudyStatusSection from './sections/StudyStatusSection';
 import ChatbotButton from '@/components/chatbot/ChatbotButton';
 import { type SectionKey } from '@/lib/chatbot-sections';
+import { ActivityReportModal } from './ActivityReportModal';
 
 interface SessionBasedTimeManagementProps {
   sessionId: string;
@@ -91,6 +92,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
     title: '',
     items: []
   });
+
+  // 활동보고서 모달 상태
+  const [activityReportModalOpen, setActivityReportModalOpen] = useState(false);
 
   // 섹션 진행 상태
   const [sections, setSections] = useState<SessionProgressState>({
@@ -803,16 +807,21 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               </SectionWrapper>
             </div>
 
-            {/* 전체 완료 축하 메시지 */}
+            {/* 활동보고서 작성 */}
             {isAllCompleted && (
               <div className="mt-12 text-center bg-gradient-to-r from-green-50 to-blue-50 p-8 rounded-lg border border-green-200">
-                <div className="text-6xl mb-4">🎉</div>
-                <h2 className="text-2xl font-bold text-green-800 mb-2">
-                  모든 시간관리 단계를 완료했습니다!
-                </h2>
-                <p className="text-green-700 text-lg">
-                  체계적인 시간관리 시스템이 구축되었습니다. 이제 정기적으로 업데이트하며 관리해보세요.
+                <h3 className="text-lg font-semibold text-gray-800 mb-2">
+                  프로그램 활동보고서 작성
+                </h3>
+                <p className="text-sm text-gray-600 mb-4">
+                  시간관리 프로그램을 마치며 활동보고서를 작성하고 다운로드하세요.
                 </p>
+                <Button
+                  onClick={() => setActivityReportModalOpen(true)}
+                  size="lg"
+                >
+                  활동보고서 작성
+                </Button>
               </div>
             )}
 
@@ -822,6 +831,13 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               onClose={() => setValidationModal(prev => ({ ...prev, isOpen: false }))}
               title={validationModal.title}
               items={validationModal.items}
+            />
+
+            {/* 활동보고서 모달 */}
+            <ActivityReportModal
+              isOpen={activityReportModalOpen}
+              onClose={() => setActivityReportModalOpen(false)}
+              sessionName={sessionData.sessionName}
             />
 
           </div>

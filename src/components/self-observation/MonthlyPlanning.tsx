@@ -779,9 +779,9 @@ export default function MonthlyPlanning({
         <CardContent>
           <Tabs value={selectedTab} onValueChange={(value) => handleTabChange(value as 'monthly' | 'weekly' | 'daily')}>
             <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="monthly">월간</TabsTrigger>
-              <TabsTrigger value="weekly">주간</TabsTrigger>
-              <TabsTrigger value="daily">일일</TabsTrigger>
+              <TabsTrigger value="monthly">📅 월간</TabsTrigger>
+              <TabsTrigger value="weekly">📆 주간</TabsTrigger>
+              <TabsTrigger value="daily">📝 일일</TabsTrigger>
             </TabsList>
 
             <TabsContent value="monthly" className="space-y-4 mt-4">

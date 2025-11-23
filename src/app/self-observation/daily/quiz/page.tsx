@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Calendar, BookOpen, Sparkles, Lightbulb } from 'lucide-react';
+import { ChevronLeft, Loader2, Calendar, BookOpen, Sparkles, Lightbulb } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { SectionLoading } from '@/components/ui/section-loading';
 import {
@@ -183,14 +183,15 @@ function QuizPageContent() {
         <div className="max-w-7xl mx-auto px-4 py-3">
           <div className="flex flex-col gap-2">
             {/* 상단: 뒤로가기 + 제목 */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col gap-2">
               <Button
-                variant="ghost"
+                variant="outline"
+                size="sm"
                 onClick={handleBack}
-                className="gap-2 h-9"
+                className="inline-flex w-full md:w-fit px-2 justify-start bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
               >
-                <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">일일 계획으로</span>
+                <ChevronLeft className="h-4 w-4 mr-1" />
+                일일 계획으로
               </Button>
               <h1 className="text-base sm:text-lg font-bold text-gray-900">
                 AI 문제 풀이
@@ -226,14 +227,11 @@ function QuizPageContent() {
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex gap-1">
             <button
-              onClick={() => generatedQuiz && setCurrentTab('solve')}
-              disabled={!generatedQuiz}
+              onClick={() => setCurrentTab('solve')}
               className={`px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
                 currentTab === 'solve'
                   ? 'border-primary-600 text-primary-600 bg-primary-50'
-                  : generatedQuiz
-                  ? 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-                  : 'border-transparent text-gray-400 cursor-not-allowed opacity-50'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
               }`}
             >
               📝 문제 풀이

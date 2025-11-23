@@ -100,7 +100,7 @@ export const SECTION_GUIDES: Record<SectionKey, SectionGuide> = {
  */
 export function generateInitialMessage(sectionKey: SectionKey | null): string {
   if (!sectionKey) {
-    return '안녕하세요! 저는 AI Teacher입니다. 📚\n\n시간관리의 각 섹션에서 학습을 도와드립니다. 궁금한 점이 있으시면 언제든 물어보세요!';
+    return '안녕하세요! 저는 AI Teacher입니다. 📚\n\n시간관리 프로그램을 시작하려면 **섹션을 선택**해주세요.\n\n각 섹션에 들어가시면 해당 활동에 대한 목표와 방법을 안내해드리고, 궁금한 점이 있으시면 언제든 질문해주세요! 💡';
   }
 
   const guide = SECTION_GUIDES[sectionKey];

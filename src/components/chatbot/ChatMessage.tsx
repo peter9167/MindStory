@@ -41,7 +41,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
 
       <div className={`flex flex-col ${isAI ? 'items-start' : 'items-end'} max-w-[75%]`}>
         <div
-          className={`rounded-lg px-3 py-2 ${
+          className={`rounded-md px-3 py-2 ${
             isAI
               ? 'bg-white border border-gray-300'
               : 'bg-primary-600 text-white'
@@ -61,10 +61,10 @@ export default function ChatMessage({ message }: ChatMessageProps) {
                   h2: ({ children }) => <h2 className="text-base font-bold mb-2">{children}</h2>,
                   h3: ({ children }) => <h3 className="text-sm font-bold mb-1">{children}</h3>,
                   code: ({ children }) => (
-                    <code className="bg-gray-100 px-1 py-0.5 rounded text-xs">{children}</code>
+                    <code className="bg-gray-100 px-1 py-0.5 rounded-md text-xs">{children}</code>
                   ),
                   pre: ({ children }) => (
-                    <pre className="bg-gray-100 p-2 rounded text-xs overflow-x-auto mb-2">
+                    <pre className="bg-gray-100 p-2 rounded-md text-xs overflow-x-auto mb-2">
                       {children}
                     </pre>
                   ),

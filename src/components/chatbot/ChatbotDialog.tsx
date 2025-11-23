@@ -40,6 +40,15 @@ export default function ChatbotDialog({ open, onOpenChange, currentSection }: Ch
       };
       setMessages([initialMessage]);
       setLastSection(currentSection);
+    } else if (open && messages.length === 0) {
+      // Dialog가 열렸는데 메시지가 없으면 초기 메시지 표시
+      const initialMessage: Message = {
+        id: uuidv4(),
+        role: 'assistant',
+        content: generateInitialMessage(currentSection),
+        timestamp: new Date(),
+      };
+      setMessages([initialMessage]);
     }
   }, [open, currentSection, lastSection]);
 
@@ -105,18 +114,33 @@ export default function ChatbotDialog({ open, onOpenChange, currentSection }: Ch
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md sm:max-w-lg max-h-[90vh] sm:max-h-[600px] p-0 flex flex-col">
+    <>
+      <style jsx global>{`
+        [data-slot="dialog-overlay"] {
+          background-color: transparent !important;
+          pointer-events: none;
+        }
+        [data-slot="dialog-content"] {
+          pointer-events: auto;
+        }
+      `}</style>
+      <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
+        <DialogContent className="!fixed !bottom-24 !right-6 !top-auto !left-auto !translate-x-0 !translate-y-0 w-[340px] sm:w-[380px] max-h-[85vh] p-0 flex flex-col rounded-md overflow-hidden">
         {/* 헤더 */}
-        <DialogHeader className="px-4 py-3 border-b border-gray-300">
+        <DialogHeader className="px-4 py-4 border-b border-gray-300">
           <div className="flex items-center gap-3">
-            <Image
-              src="/teacher.png"
-              alt="AI Teacher"
-              width={40}
-              height={40}
-              className="rounded-full"
-            />
+            <div
+              className="w-11 h-11 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0"
+              style={{ backgroundColor: 'hsl(42deg 76.92% 94.9%)' }}
+            >
+              <Image
+                src="/teacher.png"
+                alt="AI Teacher"
+                width={36}
+                height={36}
+                className="rounded-full"
+              />
+            </div>
             <div>
               <DialogTitle className="text-base font-bold text-gray-900">
                 AI Teacher
@@ -135,16 +159,19 @@ export default function ChatbotDialog({ open, onOpenChange, currentSection }: Ch
           ))}
           {isLoading && (
             <div className="flex gap-2 justify-start">
-              <div className="flex-shrink-0">
+              <div
+                className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden flex items-center justify-center"
+                style={{ backgroundColor: 'hsl(42deg 76.92% 94.9%)' }}
+              >
                 <Image
                   src="/teacher.png"
                   alt="AI Teacher"
-                  width={32}
-                  height={32}
-                  className="rounded-full"
+                  width={24}
+                  height={24}
+                  className="object-cover"
                 />
               </div>
-              <div className="bg-white border border-gray-300 rounded-lg px-3 py-2">
+              <div className="bg-white border border-gray-300 rounded-md px-3 py-2">
                 <Loader2 className="h-4 w-4 animate-spin text-primary-600" />
               </div>
             </div>
@@ -161,7 +188,7 @@ export default function ChatbotDialog({ open, onOpenChange, currentSection }: Ch
               onKeyPress={handleKeyPress}
               placeholder="메시지를 입력하세요..."
               disabled={isLoading}
-              className="flex-1 border-gray-700 focus-visible:ring-0"
+              className="flex-1 border-gray-300 focus-visible:ring-0 focus:border-gray-300 rounded-md"
             />
             <Button
               onClick={handleSend}
@@ -175,5 +202,6 @@ export default function ChatbotDialog({ open, onOpenChange, currentSection }: Ch
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 }
