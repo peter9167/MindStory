@@ -219,6 +219,7 @@ function WeeklySectionPrintPageContent() {
   return (
     <div id="weekly-plan-print-area" className="print-container">
       <div className="content-wrapper">
+      <img src="/logo.jpeg" alt="" className="watermark-logo" />
       <style jsx global>{`
         @media print {
           @page {
@@ -313,6 +314,26 @@ function WeeklySectionPrintPageContent() {
           max-width: 1400px;
           width: 100%;
         }
+
+        .watermark-logo {
+          display: none;
+        }
+
+        @media print {
+          .watermark-logo {
+            display: block;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            width: 600px;
+            height: 600px;
+            opacity: 0.04;
+            pointer-events: none;
+            z-index: 0;
+          }
+        }
+
 
         .print-title {
           text-align: center;
