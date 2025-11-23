@@ -778,10 +778,25 @@ export default function MonthlyPlanning({
         </CardHeader>
         <CardContent>
           <Tabs value={selectedTab} onValueChange={(value) => handleTabChange(value as 'monthly' | 'weekly' | 'daily')}>
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="monthly">📅 월간</TabsTrigger>
-              <TabsTrigger value="weekly">📆 주간</TabsTrigger>
-              <TabsTrigger value="daily">📝 일일</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-3 h-auto p-0 bg-transparent gap-2">
+              <TabsTrigger
+                value="monthly"
+                className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 data-[state=active]:bg-white data-[state=active]:border-primary-600 data-[state=active]:text-gray-900 data-[state=active]:font-semibold h-9"
+              >
+                📅 월간
+              </TabsTrigger>
+              <TabsTrigger
+                value="weekly"
+                className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 data-[state=active]:bg-white data-[state=active]:border-primary-600 data-[state=active]:text-gray-900 data-[state=active]:font-semibold h-9"
+              >
+                📆 주간
+              </TabsTrigger>
+              <TabsTrigger
+                value="daily"
+                className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 data-[state=active]:bg-white data-[state=active]:border-primary-600 data-[state=active]:text-gray-900 data-[state=active]:font-semibold h-9"
+              >
+                📝 일일
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="monthly" className="space-y-4 mt-4">

@@ -58,13 +58,37 @@ export default function QuizSolver({ quiz, onComplete }: QuizSolverProps) {
   const renderQuestionInput = () => {
     switch (currentQuestion.type) {
       case 'multiple-choice':
+        // options 유효성 검사
+        if (!currentQuestion.options || currentQuestion.options.length === 0) {
+          console.error('객관식 문제에 options가 없습니다:', currentQuestion);
+          return (
+            <div className="bg-red-50 border border-red-300 rounded-lg p-4">
+              <p className="text-base text-red-700 font-bold mb-3 text-center">⚠️ 문제 생성 오류</p>
+              <p className="text-sm text-red-600 mb-2">
+                이 문제의 보기가 생성되지 않았습니다.
+              </p>
+              <p className="text-xs text-red-500">
+                문제: {currentQuestion.question}
+              </p>
+              <div className="mt-4 text-center">
+                <Button
+                  onClick={() => window.location.reload()}
+                  className="bg-secondary-600 hover:bg-secondary-700"
+                >
+                  문제 다시 생성하기
+                </Button>
+              </div>
+            </div>
+          );
+        }
+
         return (
           <RadioGroup
             value={answers[currentQuestion.id] || ''}
             onValueChange={handleAnswerChange}
           >
             <div className="space-y-2">
-              {currentQuestion.options?.map((option, index) => {
+              {currentQuestion.options.map((option, index) => {
                 const isSelected = answers[currentQuestion.id] === option;
                 return (
                   <div
@@ -209,7 +233,8 @@ export default function QuizSolver({ quiz, onComplete }: QuizSolverProps) {
         </Button>
         <Button
           onClick={handleNext}
-          className={`flex-1 h-9 text-sm font-semibold ${
+          disabled={!answers[currentQuestion.id]}
+          className={`flex-1 h-9 text-sm font-semibold disabled:opacity-40 ${
             isLastQuestion
               ? 'bg-secondary-600 hover:bg-secondary-700'
               : ''
@@ -224,22 +249,38 @@ export default function QuizSolver({ quiz, onComplete }: QuizSolverProps) {
       <Card className="bg-gray-50 border-gray-300 shadow-sm">
         <CardContent className="p-3">
           <div className="flex justify-center items-center gap-1.5">
-            {quiz.questions.map((_, index) => (
-              <button
-                key={index}
-                onClick={() => setCurrentQuestionIndex(index)}
-                className={`w-8 h-8 rounded-full font-semibold text-xs transition-colors ${
-                  index === currentQuestionIndex
-                    ? 'bg-primary-600 text-white'
-                    : answers[quiz.questions[index].id]
-                    ? 'bg-green-500 text-white'
-                    : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
-                }`}
-                aria-label={`문제 ${index + 1}번으로 이동`}
-              >
-                {index + 1}
-              </button>
-            ))}
+            {quiz.questions.map((_, index) => {
+              const hasAnswer = answers[quiz.questions[index].id];
+
+              // 순서대로만 이동 가능: 이전 문제들이 모두 풀렸는지 확인
+              let canNavigate = true;
+              for (let i = 0; i < index; i++) {
+                if (!answers[quiz.questions[i].id]) {
+                  canNavigate = false;
+                  break;
+                }
+              }
+
+              return (
+                <button
+                  key={index}
+                  onClick={() => canNavigate && setCurrentQuestionIndex(index)}
+                  disabled={!canNavigate}
+                  className={`w-8 h-8 rounded-full font-semibold text-xs transition-colors ${
+                    index === currentQuestionIndex
+                      ? 'bg-primary-600 text-white'
+                      : hasAnswer
+                      ? 'bg-green-500 text-white hover:bg-green-600'
+                      : canNavigate
+                      ? 'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                      : 'bg-gray-200 text-gray-400 cursor-not-allowed opacity-50'
+                  }`}
+                  aria-label={`문제 ${index + 1}번으로 이동`}
+                >
+                  {index + 1}
+                </button>
+              );
+            })}
           </div>
         </CardContent>
       </Card>

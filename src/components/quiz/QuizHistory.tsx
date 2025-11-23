@@ -32,15 +32,19 @@ export default function QuizHistory({ sessionId, onViewResult }: QuizHistoryProp
     loadResults();
   }, [sessionId]);
 
-  const loadResults = () => {
-    const data = getQuizResultsBySession(sessionId);
+  const loadResults = async () => {
+    const data = await getQuizResultsBySession(sessionId);
     setResults(data);
   };
 
-  const handleDelete = (resultId: string) => {
-    deleteQuizResult(resultId);
-    loadResults();
-    setDeleteConfirm(null);
+  const handleDelete = async (resultId: string) => {
+    try {
+      await deleteQuizResult(resultId);
+      await loadResults();
+      setDeleteConfirm(null);
+    } catch (error) {
+      console.error('퀴즈 삭제 실패:', error);
+    }
   };
 
   const handleViewResult = (result: QuizResult) => {
@@ -163,15 +167,14 @@ export default function QuizHistory({ sessionId, onViewResult }: QuizHistoryProp
                       </td>
                       <td className="py-2 px-3 text-center">
                         <Button
-                          variant="ghost"
                           size="sm"
-                          className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          className="bg-secondary-600 hover:bg-secondary-700 p-1"
                           onClick={(e) => {
                             e.stopPropagation();
                             setDeleteConfirm(result.id);
                           }}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-2 w-2" />
                         </Button>
                       </td>
                     </tr>
@@ -185,9 +188,9 @@ export default function QuizHistory({ sessionId, onViewResult }: QuizHistoryProp
 
       {/* 삭제 확인 다이얼로그 */}
       <AlertDialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
           <AlertDialogHeader>
-            <AlertDialogTitle>풀이 기록 삭제</AlertDialogTitle>
+            <AlertDialogTitle className="text-secondary-600">풀이 기록 삭제</AlertDialogTitle>
             <AlertDialogDescription>
               이 풀이 기록을 삭제하시겠습니까?
               <br />

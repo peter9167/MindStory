@@ -163,24 +163,54 @@ function createQuizPrompt(request: QuizGenerateRequest): string {
     : `
     {
       "type": "multiple-choice",
-      "question": "문제 내용",
-      "options": ["보기1", "보기2", "보기3", "보기4"],
-      "correctAnswer": "정답 보기 (options 중 하나와 정확히 일치)",
-      "explanation": "해설"
+      "question": "다음 중 가장 적절한 것은?",
+      "options": [
+        "첫 번째 보기 내용",
+        "두 번째 보기 내용",
+        "세 번째 보기 내용",
+        "네 번째 보기 내용"
+      ],
+      "correctAnswer": "첫 번째 보기 내용",
+      "explanation": "정답이 첫 번째 보기인 이유를 설명합니다."
     }`;
 
   return `
 당신은 학습 평가 전문가입니다. 학습자가 입력한 정보를 바탕으로 ${questionTypeText} ${request.questionCount}개를 생성해주세요.
 
-학습자 정보:
-- 과목: ${request.subject}
-${request.textbook ? `- 교재명: ${request.textbook}` : ''}
-${request.publisher ? `- 출판사: ${request.publisher}` : ''}
-${request.learningContent ? `- 학습내용: ${request.learningContent}` : ''}
-${request.selfStudyStory ? `- SSS (공부 내용 요약): ${request.selfStudyStory}` : ''}
-${request.coreTalk ? `- 핵심 talk (예상 문제): ${request.coreTalk}` : ''}
+⚠️⚠️⚠️ 절대 규칙 ⚠️⚠️⚠️
+1. 반드시 "${request.subject}" 과목에 관련된 문제만 출제하세요
+2. 다른 과목의 내용은 절대 포함하지 마세요
+3. 아래 학습 정보를 올바르게 활용해서 문제를 만드세요
 
-위 정보를 모두 균등하게 반영하여 ${questionTypeText} ${request.questionCount}개를 생성해주세요.
+학습자 정보:
+- **과목**: ${request.subject}
+${request.textbook ? `- **교재명**: ${request.textbook}` : ''}
+${request.publisher ? `- **출판사**: ${request.publisher}` : ''}
+${request.learningContent ? `- **학습내용 (교과서 범위)**: ${request.learningContent}` : ''}
+${request.selfStudyStory ? `- **SSS (학생이 공부한 내용 요약)**: ${request.selfStudyStory}` : ''}
+${request.coreTalk ? `- **핵심 talk (학생이 예상한 문제)**: ${request.coreTalk}` : ''}
+
+⚠️⚠️⚠️ 매우 중요한 문제 출제 원칙 ⚠️⚠️⚠️
+
+**우선순위 1: 학습내용(교과서 범위)에서 문제 출제 (70-80%)**
+- 위의 "학습내용"에 명시된 교과서 범위와 단원에서 출제되는 전형적인 문제를 만드세요
+- 교과서와 ${request.textbook ? request.textbook : '교재'}에 나올 법한 문제를 출제하세요
+
+**우선순위 2: SSS와 핵심 talk는 참고만 (20-30%)**
+- SSS와 핵심 talk는 학생이 이미 공부한 내용입니다
+- 이것을 그대로 문제로 내지 마세요!
+- 대신, 이것과 비슷한 난이도/유형의 문제를 학습내용 범위 내에서 출제하세요
+- SSS와 핵심 talk를 보고 어떤 유형의 문제를 내면 좋을지 참고만 하세요
+
+예시:
+- SSS: "과거완료 시제의 용법을 공부했다"
+- 핵심 talk: "과거완료와 과거시제의 차이"
+→ ❌ 나쁜 문제: "과거완료와 과거시제의 차이는?" (학생이 이미 공부한 내용)
+→ ✅ 좋은 문제: 학습내용 범위 내의 다른 과거완료 예문으로 새로운 문제 출제
+
+❌ 절대 금지:
+- SSS나 핵심 talk에 적힌 내용을 그대로 문제로 만들지 마세요
+- 학생이 이미 정리한 내용을 다시 물어보지 마세요
 
 문제 생성 순서:
 1. 먼저 ${questionTypeText} ${request.questionCount}개를 생성하세요
@@ -207,22 +237,34 @@ ${request.coreTalk ? `- 핵심 talk (예상 문제): ${request.coreTalk}` : ''}
 ❌ 나쁜 제목: "II. 함수 > 1. 함수의 뜻과 그래프"
 
 문제 생성 요구사항:
+- **과목 엄수**: 반드시 "${request.subject}" 과목의 내용만 출제
+- **학습내용 우선**: 70-80%는 학습내용(교과서 범위)에서 직접 출제
+- **SSS/핵심톡 활용**: 20-30%는 SSS/핵심톡과 비슷한 유형으로 학습내용에서 출제
 - **${questionTypeText} ${request.questionCount}개**: 모든 문제는 ${questionTypeText}로 작성
-${request.questionType === 'multiple-choice' ? '- 각 문제는 4개의 보기를 제공하고, 그 중 1개만 정답입니다\n- 보기는 명확하고 혼동되지 않게 작성하세요\n- 정답은 options 배열의 값과 정확히 일치해야 합니다' : '- 각 문제는 O(맞다) 또는 X(틀리다)로 답할 수 있는 명확한 진술이어야 합니다\n- 진술은 명확하고 애매하지 않게 작성하세요'}
-- 학습내용, SSS, 핵심 talk의 정보를 균등하게 반영
+${request.questionType === 'multiple-choice' ? '- ⚠️ **매우 중요**: 각 문제는 반드시 "options" 배열에 4개의 보기를 포함해야 합니다\n- options 배열이 없거나 비어있으면 문제가 표시되지 않습니다\n- 보기는 학습내용(교과서 범위)에서 나올 수 있는 내용으로 작성하세요\n- 정답(correctAnswer)은 반드시 options 배열의 값 중 하나와 정확히 일치해야 합니다\n- 예시: "options": ["보기1", "보기2", "보기3", "보기4"], "correctAnswer": "보기1"' : '- 각 문제는 O(맞다) 또는 X(틀리다)로 답할 수 있는 명확한 진술이어야 합니다\n- 진술은 학습내용(교과서 범위)에서 나올 수 있는 내용이어야 합니다\n- 진술은 명확하고 애매하지 않게 작성하세요'}
+- 교과서에 나올 법한 전형적인 문제 유형으로 출제
 - 암기형 문제와 이해/응용형 문제를 적절히 섞어서 출제
 - 각 문제는 간결하고 명확하게 작성
-- 해설은 왜 그것이 정답인지 설명
+- 해설은 왜 그것이 정답인지 "${request.subject}" 과목의 개념으로 설명
+
+❌ 절대 금지 사항:
+- "${request.subject}"이 아닌 다른 과목의 문제 출제 금지
+- SSS나 핵심 talk에 적힌 내용을 그대로 문제로 만들기 금지
+- 학습내용 범위를 벗어난 문제 출제 금지
+- 일반 상식이나 학습 정보와 무관한 문제 출제 금지
 
 난이도: ${request.difficulty === 'easy' ? '쉬움' : request.difficulty === 'medium' ? '보통' : '어려움'}
 
-다음 JSON 형식으로만 응답해주세요. 다른 설명은 포함하지 마세요:
+⚠️ **매우 중요 - 반드시 지켜야 할 JSON 형식**:
 
 {
   "title": "문제를 종합적으로 분석한 핵심 주제 제목",
-  "questions": [${questionTypeExamples}
+  "questions": [${questionTypeExamples}${request.questionType === 'multiple-choice' ? ',\n    {\n      "type": "multiple-choice",\n      "question": "두 번째 문제 내용",\n      "options": [\n        "보기 1",\n        "보기 2",\n        "보기 3",\n        "보기 4"\n      ],\n      "correctAnswer": "보기 1",\n      "explanation": "해설"\n    }' : ''}
+    ... (총 ${request.questionCount}개)
   ]
 }
+
+${request.questionType === 'multiple-choice' ? '⚠️⚠️⚠️ 객관식 문제 필수 사항 ⚠️⚠️⚠️\n- 모든 문제에 "options" 배열이 반드시 있어야 합니다!\n- options가 없으면 문제가 표시되지 않습니다!\n- options는 반드시 4개의 문자열 배열입니다!\n- correctAnswer는 반드시 options 중 하나와 정확히 일치해야 합니다!' : ''}
 
 중요: 반드시 유효한 JSON 형식만 출력하세요. 마크다운 코드 블록이나 다른 텍스트는 포함하지 마세요.
 `;
@@ -267,6 +309,31 @@ function parseQuizResponse(response: string): {
 
     if (!parsed.title || !parsed.questions || !Array.isArray(parsed.questions)) {
       throw new Error('JSON 구조가 올바르지 않습니다.');
+    }
+
+    // 각 문제 유효성 검사
+    for (let i = 0; i < parsed.questions.length; i++) {
+      const question = parsed.questions[i];
+
+      // 객관식 문제는 반드시 options가 있어야 함
+      if (question.type === 'multiple-choice') {
+        if (!question.options || !Array.isArray(question.options) || question.options.length === 0) {
+          console.error(`문제 ${i + 1}번에 options가 없습니다:`, question);
+          throw new Error(`문제 ${i + 1}번에 보기가 생성되지 않았습니다.`);
+        }
+
+        // 정답이 options에 포함되어 있는지 확인
+        if (!question.options.includes(question.correctAnswer)) {
+          console.error(`문제 ${i + 1}번의 정답이 보기에 없습니다:`, question);
+          throw new Error(`문제 ${i + 1}번의 정답이 보기에 포함되어 있지 않습니다.`);
+        }
+      }
+
+      // 필수 필드 확인
+      if (!question.question || !question.correctAnswer) {
+        console.error(`문제 ${i + 1}번의 필수 필드가 누락되었습니다:`, question);
+        throw new Error(`문제 ${i + 1}번의 필수 필드가 누락되었습니다.`);
+      }
     }
 
     return parsed;

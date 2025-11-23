@@ -18,17 +18,35 @@ export interface QuizResult {
   solvedAt: string; // ISO timestamp
 }
 
-const STORAGE_KEY = 'quiz-results';
-
 /**
- * localStorage에서 모든 퀴즈 결과 가져오기
+ * API에서 모든 퀴즈 결과 가져오기
+ * @deprecated 이 함수는 sessionId를 알 수 없어서 사용 불가. getQuizResultsBySession을 사용하세요.
  */
 export function getAllQuizResults(): QuizResult[] {
-  if (typeof window === 'undefined') return [];
+  console.warn('getAllQuizResults는 deprecated입니다. getQuizResultsBySession을 사용하세요.');
+  return [];
+}
 
+/**
+ * 특정 sessionId의 퀴즈 결과만 가져오기
+ */
+export async function getQuizResultsBySession(sessionId: string): Promise<QuizResult[]> {
   try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : [];
+    const response = await fetch(`/api/quiz/results?sessionId=${sessionId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      console.error('퀴즈 결과 조회 실패:', response.statusText);
+      return [];
+    }
+
+    const result = await response.json();
+    return result.success ? result.data : [];
   } catch (error) {
     console.error('Failed to load quiz results:', error);
     return [];
@@ -36,23 +54,35 @@ export function getAllQuizResults(): QuizResult[] {
 }
 
 /**
- * 특정 sessionId의 퀴즈 결과만 가져오기
- */
-export function getQuizResultsBySession(sessionId: string): QuizResult[] {
-  return getAllQuizResults().filter((result) => result.sessionId === sessionId);
-}
-
-/**
  * 특정 planId의 퀴즈 결과만 가져오기
  */
-export function getQuizResultsByPlan(planId: string): QuizResult[] {
-  return getAllQuizResults().filter((result) => result.planId === planId);
+export async function getQuizResultsByPlan(planId: string): Promise<QuizResult[]> {
+  try {
+    const response = await fetch(`/api/quiz/results?planId=${planId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      console.error('퀴즈 결과 조회 실패:', response.statusText);
+      return [];
+    }
+
+    const result = await response.json();
+    return result.success ? result.data : [];
+  } catch (error) {
+    console.error('Failed to load quiz results:', error);
+    return [];
+  }
 }
 
 /**
- * 퀴즈 결과 저장
+ * 퀴즈 결과 저장 (DB에 저장)
  */
-export function saveQuizResult(
+export async function saveQuizResult(
   planId: string,
   sessionId: string,
   subject: string,
@@ -61,7 +91,7 @@ export function saveQuizResult(
   date: string,
   quiz: GeneratedQuiz,
   userAnswers: UserAnswers
-): QuizResult {
+): Promise<QuizResult> {
   // 채점
   let correctCount = 0;
   quiz.questions.forEach((question) => {
@@ -92,45 +122,58 @@ export function saveQuizResult(
     solvedAt: new Date().toISOString(),
   };
 
-  // 기존 결과 가져오기
-  const allResults = getAllQuizResults();
-
-  // 새 결과 추가 (최신순)
-  allResults.unshift(result);
-
-  // 저장 (최대 100개까지만 보관)
-  const limitedResults = allResults.slice(0, 100);
-
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(limitedResults));
+    // API로 저장
+    const response = await fetch('/api/quiz/results', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify(result),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      console.error('퀴즈 결과 저장 실패:', error);
+      throw new Error(error.message || '퀴즈 결과 저장에 실패했습니다.');
+    }
+
+    return result;
   } catch (error) {
     console.error('Failed to save quiz result:', error);
+    throw error;
   }
-
-  return result;
 }
 
 /**
- * 특정 퀴즈 결과 삭제
+ * 특정 퀴즈 결과 삭제 (DB에서 삭제)
  */
-export function deleteQuizResult(resultId: string): void {
-  const allResults = getAllQuizResults();
-  const filtered = allResults.filter((result) => result.id !== resultId);
-
+export async function deleteQuizResult(resultId: string): Promise<void> {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+    const response = await fetch(`/api/quiz/results/${resultId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      console.error('퀴즈 결과 삭제 실패:', error);
+      throw new Error(error.message || '퀴즈 결과 삭제에 실패했습니다.');
+    }
   } catch (error) {
     console.error('Failed to delete quiz result:', error);
+    throw error;
   }
 }
 
 /**
  * 모든 퀴즈 결과 삭제
+ * @deprecated DB에서는 개별 삭제만 지원합니다.
  */
 export function clearAllQuizResults(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch (error) {
-    console.error('Failed to clear quiz results:', error);
-  }
+  console.warn('clearAllQuizResults는 DB 모드에서 지원하지 않습니다. 개별 삭제를 사용하세요.');
 }
