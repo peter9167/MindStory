@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { SectionLoading } from '@/components/ui/section-loading';
 
 /**
  * 개별 고정 시간표 페이지 → 통합 시간관리로 리다이렉트
@@ -15,10 +16,7 @@ export default function FixedScheduleRedirectPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4" />
-        <p className="text-gray-600">통합 시간관리 페이지로 이동 중...</p>
-      </div>
+      <SectionLoading />
     </div>
   );
 }

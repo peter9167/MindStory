@@ -3,7 +3,16 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2, Calendar, BookOpen } from 'lucide-react';
+import { ArrowLeft, Loader2, Calendar, BookOpen, Sparkles, Lightbulb } from 'lucide-react';
+import { Label } from '@/components/ui/label';
+import { SectionLoading } from '@/components/ui/section-loading';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { DailyPlan } from '@/types/monthly-plan';
 import { dailyPlanApi } from '@/lib/api/daily-plans';
 import { type GeneratedQuiz } from '@/components/quiz/QuizGenerator';
@@ -31,6 +40,7 @@ function QuizPageContent() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedQuiz, setGeneratedQuiz] = useState<GeneratedQuiz | null>(null);
   const [userAnswers, setUserAnswers] = useState<UserAnswers>({});
+  const [questionType, setQuestionType] = useState<'multiple-choice' | 'ox'>('multiple-choice');
 
   // 날짜 포맷 함수
   const formatDateToFull = (dateStr: string) => {
@@ -100,7 +110,7 @@ function QuizPageContent() {
           learningContent: plan.learningContent,
           selfStudyStory: plan.selfStudyStory,
           coreTalk: plan.coreTalk,
-          questionType: 'short-answer',
+          questionType: questionType,
           questionCount: 10,
           difficulty: 'medium',
         }),
@@ -157,10 +167,7 @@ function QuizPageContent() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto mb-4" />
-          <p className="text-gray-600">데이터를 불러오는 중...</p>
-        </div>
+        <SectionLoading />
       </div>
     );
   }
@@ -260,24 +267,58 @@ function QuizPageContent() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 py-4 sm:py-6">
-        {/* 문제 생성 전 버튼 표시 */}
+        {/* 문제 생성 전 설정 및 버튼 표시 */}
         {!isGenerating && !generatedQuiz && currentTab === 'solve' && (
-          <div className="bg-white border border-gray-300 rounded-lg p-6 sm:p-8 shadow-sm">
-            <div className="text-center space-y-4">
-              <div className="text-5xl mb-3">✨</div>
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900">
-                AI 문제 생성하기
-              </h2>
-              <p className="text-sm text-gray-700">
-                학습 내용을 바탕으로 주관식 문제 10개를 생성합니다.
-              </p>
+          <div className="bg-white border border-gray-300 rounded-lg p-6 shadow-sm max-w-lg mx-auto">
+            <div className="space-y-6">
+              {/* 아이콘 & 제목 */}
+              <div className="text-center space-y-3">
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl shadow-md">
+                  <Sparkles className="w-8 h-8 text-white" />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="text-xl sm:text-2xl font-bold text-gray-900">
+                    AI 문제 생성하기
+                  </h2>
+                  <p className="text-sm text-gray-600">
+                    학습 내용을 바탕으로 문제를 생성합니다.
+                  </p>
+                </div>
+              </div>
+
+              {/* 문제 유형 선택 */}
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-gray-700">문제 유형</Label>
+                <Select value={questionType} onValueChange={(value: any) => setQuestionType(value)}>
+                  <SelectTrigger className="border-gray-300 text-center data-[placeholder]:text-gray-500 focus-visible:ring-0 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="multiple-choice">객관식 (4지선다)</SelectItem>
+                    <SelectItem value="ox">OX 퀴즈</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-gray-500 text-center leading-relaxed">
+                  {questionType === 'multiple-choice'
+                    ? '4개의 보기 중 정답을 선택하는 문제 10개가 생성됩니다.'
+                    : 'O(맞다) 또는 X(틀리다)로 답하는 문제 10개가 생성됩니다.'}
+                </p>
+              </div>
+
+              {/* 생성 버튼 */}
               <Button
                 onClick={generateQuiz}
-                className="w-full sm:w-auto"
+                className="w-full"
                 size="lg"
               >
                 AI 문제 생성하기
               </Button>
+
+              {/* 안내 메시지 */}
+              <div className="flex items-center justify-center gap-1.5 text-xs text-gray-500">
+                <Lightbulb className="w-3.5 h-3.5" />
+                <span>생성된 문제는 언제든지 수정할 수 있습니다</span>
+              </div>
             </div>
           </div>
         )}
@@ -294,7 +335,7 @@ function QuizPageContent() {
               </h2>
               <div className="max-w-md mx-auto space-y-2">
                 <p className="text-sm text-gray-700">
-                  학습 내용을 바탕으로 10개의 주관식 문제를 만들고 있어요.
+                  학습 내용을 바탕으로 10개의 {questionType === 'multiple-choice' ? '객관식' : 'OX'} 문제를 만들고 있어요.
                 </p>
                 <p className="text-sm text-gray-600">
                   잠시만 기다려주세요! 곧 멋진 문제가 준비됩니다. ✨
@@ -332,10 +373,7 @@ export default function QuizPage() {
   return (
     <Suspense fallback={
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto mb-4" />
-          <p className="text-gray-600">로딩 중...</p>
-        </div>
+        <SectionLoading />
       </div>
     }>
       <QuizPageContent />

@@ -139,7 +139,10 @@ function DraggableGradeRow({
               </div>
               {canDelete && (
                 <Button
-                  onClick={() => onDeleteGradeRow(row.id)}
+                  onClick={() => {
+                    if (!confirm('해당 시험표를 삭제하시겠습니까?')) return;
+                    onDeleteGradeRow(row.id);
+                  }}
                   className="bg-secondary-600 hover:bg-secondary-700"
                   size="sm"
                 >
@@ -242,11 +245,14 @@ function DraggableGradeRow({
                   <TableCell>
                     <div className="flex justify-center">
                       <Button
-                        onClick={() => onDeleteSubject(row.id, subjectScore.id)}
-                        className="bg-secondary-600 hover:bg-secondary-700"
+                        onClick={() => {
+                          if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
+                          onDeleteSubject(row.id, subjectScore.id);
+                        }}
+                        className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
                         size="sm"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
                       </Button>
                     </div>
                   </TableCell>
@@ -335,7 +341,10 @@ function DraggableGradeRow({
               <div className="pt-2 border-t border-gray-200">
                 <div className="text-xs text-gray-500 mb-1">작업</div>
                 <Button
-                  onClick={() => onDeleteSubject(row.id, subjectScore.id)}
+                  onClick={() => {
+                    if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
+                    onDeleteSubject(row.id, subjectScore.id);
+                  }}
                   className="bg-secondary-600 hover:bg-secondary-700 w-full"
                   size="sm"
                 >

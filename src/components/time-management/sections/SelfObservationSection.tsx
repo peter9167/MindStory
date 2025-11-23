@@ -703,8 +703,7 @@ export default function SelfObservationSection({
               <div className="text-xl">📅</div>
               <div className="flex-1">
                 <p className="text-sm font-bold text-secondary-900">
-                  선택한 날짜 범위 ({new Date(currentSettings.observationStartDate).toLocaleDateString('ko-KR')} ~ {new Date(currentSettings.observationEndDate).toLocaleDateString('ko-KR')})의
-                  고정 시간표 데이터를 불러옵니다.
+                  선택한 날짜 범위 ({new Date(currentSettings.observationStartDate).toLocaleDateString('ko-KR')} ~ {new Date(currentSettings.observationEndDate).toLocaleDateString('ko-KR')})의 고정 시간표 데이터를 불러옵니다.
                 </p>
               </div>
             </div>

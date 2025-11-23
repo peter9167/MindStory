@@ -1,6 +1,5 @@
 export { default as SelfObservationTable } from './SelfObservationTable';
 export { default as StrategicSubjectSelection } from './StrategicSubjectSelection';
-export { default as LearningRoadmap } from './LearningRoadmap';
 export { default as MonthlyPlanning } from './MonthlyPlanning';
 export type { ObservationRow } from './SelfObservationTable';
 

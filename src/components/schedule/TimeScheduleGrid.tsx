@@ -126,9 +126,11 @@ export function TimeScheduleGrid({
                             </Badge>
                             <Button
                               size="sm"
-                              variant="ghost"
-                              className="h-4 w-4 p-0 opacity-0 group-hover:opacity-100 hover:bg-destructive hover:text-destructive-foreground"
-                              onClick={(e) => handleDeleteSlot(e, timeSlot.id)}
+                              className="h-4 w-4 p-0 opacity-0 group-hover:opacity-100 bg-secondary-600 hover:bg-secondary-700"
+                              onClick={(e) => {
+                            if (!confirm('해당 시간표를 삭제하시겠습니까?')) return;
+                            handleDeleteSlot(e, timeSlot.id);
+                          }}
                             >
                               <Trash2 className="h-3 w-3" />
                             </Button>

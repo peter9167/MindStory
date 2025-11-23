@@ -1,0 +1,179 @@
+'use client';
+
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Loader2, Send } from 'lucide-react';
+import ChatMessage, { type Message } from './ChatMessage';
+import { type SectionKey, generateInitialMessage, getSectionTitle } from '@/lib/chatbot-sections';
+import { v4 as uuidv4 } from 'uuid';
+import { toast } from 'sonner';
+import Image from 'next/image';
+
+interface ChatbotDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  currentSection: SectionKey | null;
+}
+
+export default function ChatbotDialog({ open, onOpenChange, currentSection }: ChatbotDialogProps) {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [lastSection, setLastSection] = useState<SectionKey | null>(null);
+
+  // 섹션이 변경되면 초기 메시지 표시
+  useEffect(() => {
+    if (open && currentSection !== lastSection) {
+      const initialMessage: Message = {
+        id: uuidv4(),
+        role: 'assistant',
+        content: generateInitialMessage(currentSection),
+        timestamp: new Date(),
+      };
+      setMessages([initialMessage]);
+      setLastSection(currentSection);
+    }
+  }, [open, currentSection, lastSection]);
+
+  // 메시지 추가 시 스크롤
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const handleSend = async () => {
+    if (!input.trim() || isLoading) return;
+
+    const userMessage: Message = {
+      id: uuidv4(),
+      role: 'user',
+      content: input.trim(),
+      timestamp: new Date(),
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      const response = await fetch('/api/chatbot/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messages: messages.slice(-10), // 최근 10개만 전송 (토큰 절약)
+          userMessage: userMessage.content,
+          currentSection,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('응답을 받을 수 없습니다.');
+      }
+
+      const data = await response.json();
+
+      const aiMessage: Message = {
+        id: uuidv4(),
+        role: 'assistant',
+        content: data.message,
+        timestamp: new Date(),
+      };
+
+      setMessages((prev) => [...prev, aiMessage]);
+    } catch (error) {
+      console.error('Chatbot error:', error);
+      toast.error('응답을 받는 중 오류가 발생했습니다.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md sm:max-w-lg max-h-[90vh] sm:max-h-[600px] p-0 flex flex-col">
+        {/* 헤더 */}
+        <DialogHeader className="px-4 py-3 border-b border-gray-300">
+          <div className="flex items-center gap-3">
+            <Image
+              src="/teacher.png"
+              alt="AI Teacher"
+              width={40}
+              height={40}
+              className="rounded-full"
+            />
+            <div>
+              <DialogTitle className="text-base font-bold text-gray-900">
+                AI Teacher
+              </DialogTitle>
+              <p className="text-xs text-gray-600 mt-0.5">
+                {currentSection ? getSectionTitle(currentSection) : '시간관리'}
+              </p>
+            </div>
+          </div>
+        </DialogHeader>
+
+        {/* 메시지 영역 */}
+        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 bg-gray-50 min-h-0">
+          {messages.map((message) => (
+            <ChatMessage key={message.id} message={message} />
+          ))}
+          {isLoading && (
+            <div className="flex gap-2 justify-start">
+              <div className="flex-shrink-0">
+                <Image
+                  src="/teacher.png"
+                  alt="AI Teacher"
+                  width={32}
+                  height={32}
+                  className="rounded-full"
+                />
+              </div>
+              <div className="bg-white border border-gray-300 rounded-lg px-3 py-2">
+                <Loader2 className="h-4 w-4 animate-spin text-primary-600" />
+              </div>
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* 입력 영역 */}
+        <div className="px-4 py-3 border-t border-gray-300 bg-white">
+          <div className="flex gap-2">
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder="메시지를 입력하세요..."
+              disabled={isLoading}
+              className="flex-1 border-gray-700 focus-visible:ring-0"
+            />
+            <Button
+              onClick={handleSend}
+              disabled={!input.trim() || isLoading}
+              size="icon"
+              className="flex-shrink-0"
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

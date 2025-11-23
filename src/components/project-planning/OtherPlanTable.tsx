@@ -119,11 +119,14 @@ function OtherPlanRow({
         <td className="px-2 py-3 text-center bg-white">
           <div className="flex justify-center">
             <Button
-              onClick={() => onDelete(plan.id)}
+              onClick={() => {
+                if (!confirm('해당 항목을 삭제하시겠습니까?')) return;
+                onDelete(plan.id);
+              }}
               size="sm"
-              className="bg-secondary-600 hover:bg-secondary-700"
+              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
             >
-              <Trash2 className="h-3 w-3" />
+              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
             </Button>
           </div>
         </td>

@@ -3,6 +3,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import ValidationModal from '@/components/ui/validation-modal';
+import { SectionLoading } from '@/components/ui/section-loading';
 import { SubjectStudySyncProvider } from '@/contexts/SubjectStudySyncContext';
 import { TimeSlotSyncProvider } from '@/contexts/TimeSlotSyncContext';
 import {
@@ -24,6 +25,8 @@ import ProjectPlanningSection from './sections/ProjectPlanningSection';
 import SelfObservationSection from './sections/SelfObservationSection';
 import StrategicSubjectSelectionSection from './sections/StrategicSubjectSelectionSection';
 import StudyStatusSection from './sections/StudyStatusSection';
+import ChatbotButton from '@/components/chatbot/ChatbotButton';
+import { type SectionKey } from '@/lib/chatbot-sections';
 
 interface SessionBasedTimeManagementProps {
   sessionId: string;
@@ -531,10 +534,7 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
   if (isSessionLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto mb-4" />
-          <p className="text-gray-600">세션을 불러오는 중...</p>
-        </div>
+        <SectionLoading />
       </div>
     );
   }
@@ -825,6 +825,9 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
             />
 
           </div>
+
+          {/* AI Teacher 챗봇 */}
+          <ChatbotButton currentSection={expandedSection as SectionKey | null} />
         </div>
       </SubjectStudySyncProvider>
     </TimeSlotSyncProvider>

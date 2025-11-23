@@ -383,10 +383,13 @@ export default function DailyStudyDetailModal({
                             <Button
                               type="button"
                               size="sm"
-                              className="bg-secondary-600 hover:bg-secondary-700"
-                              onClick={() => handleRemoveSubject(subject.tempId)}
+                              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
+                              onClick={() => {
+                          if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
+                          handleRemoveSubject(subject.tempId);
+                        }}
                             >
-                              <Trash2 className="w-4 h-4 text-white" />
+                              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -410,9 +413,12 @@ export default function DailyStudyDetailModal({
                           type="button"
                           size="sm"
                           className="bg-secondary-600 hover:bg-secondary-700 !h-6 !w-6 sm:!h-7 sm:!w-7 p-0 -mr-1"
-                          onClick={() => handleRemoveSubject(subject.tempId)}
+                          onClick={() => {
+                          if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
+                          handleRemoveSubject(subject.tempId);
+                        }}
                         >
-                          <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white" />
+                          <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                         </Button>
                       </div>
 

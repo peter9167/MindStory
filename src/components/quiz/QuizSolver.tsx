@@ -69,6 +69,7 @@ export default function QuizSolver({ quiz, onComplete }: QuizSolverProps) {
                 return (
                   <div
                     key={index}
+                    onClick={() => handleAnswerChange(option)}
                     className={`flex items-center space-x-2 p-2.5 sm:p-3 rounded-lg border transition-colors cursor-pointer ${
                       isSelected
                         ? 'border-primary-500 bg-primary-50'
@@ -97,6 +98,7 @@ export default function QuizSolver({ quiz, onComplete }: QuizSolverProps) {
           >
             <div className="grid grid-cols-2 gap-2">
               <div
+                onClick={() => handleAnswerChange('O')}
                 className={`flex items-center justify-center space-x-2 p-3 rounded-lg border transition-colors cursor-pointer ${
                   answers[currentQuestion.id] === 'O'
                     ? 'border-green-500 bg-green-50'
@@ -109,6 +111,7 @@ export default function QuizSolver({ quiz, onComplete }: QuizSolverProps) {
                 </Label>
               </div>
               <div
+                onClick={() => handleAnswerChange('X')}
                 className={`flex items-center justify-center space-x-2 p-3 rounded-lg border transition-colors cursor-pointer ${
                   answers[currentQuestion.id] === 'X'
                     ? 'border-red-500 bg-red-50'
@@ -122,18 +125,6 @@ export default function QuizSolver({ quiz, onComplete }: QuizSolverProps) {
               </div>
             </div>
           </RadioGroup>
-        );
-
-      case 'short-answer':
-        return (
-          <div>
-            <Input
-              value={answers[currentQuestion.id] || ''}
-              onChange={(e) => handleAnswerChange(e.target.value)}
-              placeholder="답을 입력하세요"
-              className="text-sm sm:text-base p-2.5 border-gray-700 text-center placeholder:text-gray-500 focus-visible:ring-0"
-            />
-          </div>
         );
 
       default:

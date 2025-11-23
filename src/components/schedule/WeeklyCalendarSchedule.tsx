@@ -346,9 +346,11 @@ export default function WeeklyCalendarSchedule({
                   {isEditMode && (
                     <Button
                       size="sm"
-                      variant="ghost"
-                      onClick={() => onDelete(row.id)}
-                      className="mt-2 h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                      onClick={() => {
+                  if (!confirm('해당 시간표를 삭제하시겠습니까?')) return;
+                  onDelete(row.id);
+                }}
+                      className="mt-2 bg-secondary-600 hover:bg-secondary-700 h-6 w-6 p-0"
                     >
                       <Trash2 className="h-3 w-3" />
                     </Button>

@@ -17,6 +17,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import DailyPlanCard from './DailyPlanCard';
 import DailyPlanDetailModal from './DailyPlanDetailModal';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
+import { SectionLoading } from '@/components/ui/section-loading';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { toast } from 'sonner';
 import type { DailyPlan } from '@/types/monthly-plan';
@@ -241,20 +242,24 @@ export default function DailyPlanView({
         </div>
 
         {/* 일일 계획 카드 */}
-        <DailyPlanCard
-          date={selectedDate}
-          dayOfWeek={getDayOfWeek(selectedDate)}
-          dailyPlans={dailyPlanHandler.data}
-          onAddPlan={handleAddPlan}
-          onRemovePlan={handleRemovePlan}
-          onUpdatePlan={handleUpdatePlan}
-          onOpenDetail={handleOpenDetail}
-          onOpenQuiz={handleOpenQuiz}
-          onReorder={handleReorderPlans}
-          onCopyFromWeekly={isEditMode ? handleCopyFromWeeklyClick : undefined}
-          isManualCopying={isManualCopying}
-          isEditMode={isEditMode}
-        />
+        {dailyPlanHandler.isLoading ? (
+          <SectionLoading />
+        ) : (
+          <DailyPlanCard
+            date={selectedDate}
+            dayOfWeek={getDayOfWeek(selectedDate)}
+            dailyPlans={dailyPlanHandler.data}
+            onAddPlan={handleAddPlan}
+            onRemovePlan={handleRemovePlan}
+            onUpdatePlan={handleUpdatePlan}
+            onOpenDetail={handleOpenDetail}
+            onOpenQuiz={handleOpenQuiz}
+            onReorder={handleReorderPlans}
+            onCopyFromWeekly={isEditMode ? handleCopyFromWeeklyClick : undefined}
+            isManualCopying={isManualCopying}
+            isEditMode={isEditMode}
+          />
+        )}
       </div>
 
       {/* 복사 완료 모달 */}

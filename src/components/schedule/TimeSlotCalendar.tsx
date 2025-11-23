@@ -15,6 +15,7 @@ import { Grid3x3 } from 'lucide-react';
 // shadcn/ui 컴포넌트
 import { ActivitySelect } from '@/components/ui/activity-select';
 import { Button } from '@/components/ui/button';
+import { SectionLoading } from '@/components/ui/section-loading';
 import {
   Dialog,
   DialogContent,
@@ -167,7 +168,7 @@ function MobileWeekView({ timeSlots, currentDateRange, isEditMode, onAddTimeSlot
   };
 
   if (!currentDateRange) {
-    return <div className="text-center py-8 text-gray-500">날짜 범위를 불러오는 중...</div>;
+    return <SectionLoading />;
   }
 
   return (

@@ -8,14 +8,14 @@ interface QuizGenerateRequest {
   learningContent?: string;
   selfStudyStory?: string;
   coreTalk?: string;
-  questionType: 'multiple-choice' | 'short-answer' | 'ox' | 'mixed';
+  questionType: 'multiple-choice' | 'ox';
   questionCount: number;
   difficulty: 'easy' | 'medium' | 'hard';
 }
 
 interface QuizQuestion {
   id: string;
-  type: 'multiple-choice' | 'short-answer' | 'ox';
+  type: 'multiple-choice' | 'ox';
   title?: string;
   question: string;
   options?: string[];
@@ -61,7 +61,7 @@ async function generateQuizWithGemini(request: QuizGenerateRequest) {
 
   try {
     const response = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
       {
         method: 'POST',
         headers: {
@@ -151,8 +151,26 @@ async function generateQuizWithGemini(request: QuizGenerateRequest) {
  * 퀴즈 생성 프롬프트 작성
  */
 function createQuizPrompt(request: QuizGenerateRequest): string {
+  const questionTypeText = request.questionType === 'ox' ? 'OX 문제' : '객관식 4지선다 문제';
+  const questionTypeExamples = request.questionType === 'ox'
+    ? `
+    {
+      "type": "ox",
+      "question": "문제 내용 (O/X로 답할 수 있는 진술)",
+      "correctAnswer": "O 또는 X",
+      "explanation": "해설"
+    }`
+    : `
+    {
+      "type": "multiple-choice",
+      "question": "문제 내용",
+      "options": ["보기1", "보기2", "보기3", "보기4"],
+      "correctAnswer": "정답 보기 (options 중 하나와 정확히 일치)",
+      "explanation": "해설"
+    }`;
+
   return `
-당신은 학습 평가 전문가입니다. 학습자가 입력한 정보를 바탕으로 주관식 문제 10개를 생성해주세요.
+당신은 학습 평가 전문가입니다. 학습자가 입력한 정보를 바탕으로 ${questionTypeText} ${request.questionCount}개를 생성해주세요.
 
 학습자 정보:
 - 과목: ${request.subject}
@@ -162,11 +180,11 @@ ${request.learningContent ? `- 학습내용: ${request.learningContent}` : ''}
 ${request.selfStudyStory ? `- SSS (공부 내용 요약): ${request.selfStudyStory}` : ''}
 ${request.coreTalk ? `- 핵심 talk (예상 문제): ${request.coreTalk}` : ''}
 
-위 정보를 모두 균등하게 반영하여 주관식 문제 10개를 생성해주세요.
+위 정보를 모두 균등하게 반영하여 ${questionTypeText} ${request.questionCount}개를 생성해주세요.
 
 문제 생성 순서:
-1. 먼저 주관식 문제 10개를 생성하세요
-2. 생성한 10개 문제를 모두 읽고 분석하세요
+1. 먼저 ${questionTypeText} ${request.questionCount}개를 생성하세요
+2. 생성한 ${request.questionCount}개 문제를 모두 읽고 분석하세요
 3. 문제들의 공통 주제와 핵심 개념을 파악하여 제목을 만드세요
 
 제목 생성 규칙 (매우 중요):
@@ -177,7 +195,7 @@ ${request.coreTalk ? `- 핵심 talk (예상 문제): ${request.coreTalk}` : ''}
    - 과목명, 교재명, 출판사명을 제목에 넣지 마세요
 
 ✅ **반드시 지켜야 할 사항**:
-   - 10개 문제를 직접 분석해서 핵심 주제를 도출하세요
+   - ${request.questionCount}개 문제를 직접 분석해서 핵심 주제를 도출하세요
    - 간결하고 의미있는 설명형 제목을 만드세요
    - 학생이 "아, 이게 무슨 내용이었지" 바로 알 수 있게 작성
 
@@ -189,11 +207,12 @@ ${request.coreTalk ? `- 핵심 talk (예상 문제): ${request.coreTalk}` : ''}
 ❌ 나쁜 제목: "II. 함수 > 1. 함수의 뜻과 그래프"
 
 문제 생성 요구사항:
-- **주관식 문제 10개**: 모든 문제는 주관식으로 작성
+- **${questionTypeText} ${request.questionCount}개**: 모든 문제는 ${questionTypeText}로 작성
+${request.questionType === 'multiple-choice' ? '- 각 문제는 4개의 보기를 제공하고, 그 중 1개만 정답입니다\n- 보기는 명확하고 혼동되지 않게 작성하세요\n- 정답은 options 배열의 값과 정확히 일치해야 합니다' : '- 각 문제는 O(맞다) 또는 X(틀리다)로 답할 수 있는 명확한 진술이어야 합니다\n- 진술은 명확하고 애매하지 않게 작성하세요'}
 - 학습내용, SSS, 핵심 talk의 정보를 균등하게 반영
 - 암기형 문제와 이해/응용형 문제를 적절히 섞어서 출제
 - 각 문제는 간결하고 명확하게 작성
-- 정답은 핵심만 간략하게, 해설은 왜 그것이 정답인지 설명
+- 해설은 왜 그것이 정답인지 설명
 
 난이도: ${request.difficulty === 'easy' ? '쉬움' : request.difficulty === 'medium' ? '보통' : '어려움'}
 
@@ -201,13 +220,7 @@ ${request.coreTalk ? `- 핵심 talk (예상 문제): ${request.coreTalk}` : ''}
 
 {
   "title": "문제를 종합적으로 분석한 핵심 주제 제목",
-  "questions": [
-    {
-      "type": "short-answer",
-      "question": "문제 내용",
-      "correctAnswer": "정답",
-      "explanation": "해설"
-    }
+  "questions": [${questionTypeExamples}
   ]
 }
 

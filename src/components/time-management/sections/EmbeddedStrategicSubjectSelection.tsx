@@ -3,6 +3,7 @@
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionLoading } from '@/components/ui/section-loading';
 import { DebouncedInput } from '@/components/ui/debounced-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -66,7 +67,7 @@ const GRADE_TABLE_COLUMN_WIDTHS = {
     subject: 'w-[100px]',
     score: 'w-[100px]',
     grade: 'w-[100px]',
-    actions: 'w-[40px]',
+    actions: 'w-[55px]',
   }
 };
 
@@ -79,7 +80,7 @@ const STRATEGIC_SUBJECT_COLUMN_WIDTHS = {
   targetGrade: 'w-[100px]',
   materials: 'w-[150px]',
   resources: 'w-[150px]',
-  actions: 'w-[40px]',
+  actions: 'w-[55px]',
 };
 
 // 시험 범위 테이블 컬럼 너비
@@ -88,7 +89,7 @@ const EXAM_SCOPE_COLUMN_WIDTHS = {
   expectedRange: 'w-[100px]',
   countOrPages: 'w-[100px]',
   materials: 'w-[100px]',
-  actions: 'w-[40px]',
+  actions: 'w-[55px]',
 };
 
 // 교육 단계별 등급 옵션 (모든 단계 고정 5등급)
@@ -202,11 +203,15 @@ function GradeRow({
         <TableCell className={`text-center bg-white py-4 ${GRADE_TABLE_COLUMN_WIDTHS.edit.actions}`}>
           <div className="flex justify-center">
             <Button
-              onClick={() => onDelete(subject.id)}
-              className="bg-secondary-600 hover:bg-secondary-700"
+              onClick={() => {
+                if (confirm('해당 과목을 삭제하시겠습니까?')) {
+                  onDelete(subject.id);
+                }
+              }}
+              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
               size="sm"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
             </Button>
           </div>
         </TableCell>
@@ -292,11 +297,15 @@ function OtherSubjectRow({
         <TableCell className={`text-center bg-white py-4 ${GRADE_TABLE_COLUMN_WIDTHS.edit.actions}`}>
           <div className="flex justify-center">
             <Button
-              onClick={() => onDelete(subject.id)}
-              className="bg-secondary-600 hover:bg-secondary-700"
+              onClick={() => {
+                if (confirm('해당 과목을 삭제하시겠습니까?')) {
+                  onDelete(subject.id);
+                }
+              }}
+              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
               size="sm"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
             </Button>
           </div>
         </TableCell>
@@ -387,11 +396,15 @@ function ExamScopeRow({
         <TableCell className="text-center bg-white py-4">
           <div className="flex justify-center">
             <Button
-              onClick={() => onDelete(scope.id)}
-              className="bg-secondary-600 hover:bg-secondary-700"
+              onClick={() => {
+                if (confirm('해당 시험 범위를 삭제하시겠습니까?')) {
+                  onDelete(scope.id);
+                }
+              }}
+              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
               size="sm"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
             </Button>
           </div>
         </TableCell>
@@ -564,11 +577,15 @@ function StrategicRow({
         <TableCell className="text-center bg-white py-4">
           <div className="flex justify-center">
             <Button
-              onClick={() => onDelete(plan.id)}
-              className="bg-secondary-600 hover:bg-secondary-700"
+              onClick={() => {
+                if (confirm('해당 전략 과목을 삭제하시겠습니까?')) {
+                  onDelete(plan.id);
+                }
+              }}
+              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
               size="sm"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
             </Button>
           </div>
         </TableCell>
@@ -660,6 +677,9 @@ export default function EmbeddedStrategicSubjectSelection({
   }, [strategicPlansHandler, emitStrategicSubjectEvent]);
 
   const handleStrategicPlanDelete = useCallback((id: string) => {
+    if (!confirm('해당 전략 과목을 삭제하시겠습니까?')) {
+      return;
+    }
     strategicPlansHandler.deleteItem(id);
 
     // DELETE 이벤트 발행
@@ -835,29 +855,23 @@ export default function EmbeddedStrategicSubjectSelection({
     }, 0);
   }, [educationLevel, strategicSubjectsHandler, strategicPlansHandler, otherSubjectsHandler]);
 
-  if (isLoadingBasicInfo || strategicSubjectsHandler.isLoading || strategicPlansHandler.isLoading ||
-    otherSubjectsHandler.isLoading || examScopesHandler.isLoading) {
-    return (
-      <div className="flex items-center justify-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
-        <span className="ml-3 text-gray-600">데이터를 불러오는 중...</span>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       {/* 현재 내신 성적 */}
       <Card className="gap-1">
         <CardContent>
-          {/* Header */}
-          <div className="flex flex-col gap-1 mb-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">현재 내신 성적</h3>
-              <AutoSaveIndicator isSaving={strategicSubjectsHandler.isSaving} />
-            </div>
-            <p className="text-sm text-gray-500">과목별 성적을 입력해주세요</p>
-          </div>
+          {isLoadingBasicInfo || strategicSubjectsHandler.isLoading ? (
+            <SectionLoading />
+          ) : (
+            <>
+              {/* Header */}
+              <div className="flex flex-col gap-1 mb-4">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">현재 내신 성적</h3>
+                  <AutoSaveIndicator isSaving={strategicSubjectsHandler.isSaving} />
+                </div>
+                <p className="text-sm text-gray-500">과목별 성적을 입력해주세요</p>
+              </div>
 
           {/* 기본 정보 인라인 */}
           <div className="flex flex-col space-y-2 sm:space-y-0 sm:flex-row sm:items-center sm:gap-3 mb-4">
@@ -1143,20 +1157,26 @@ export default function EmbeddedStrategicSubjectSelection({
               </div>
             ))}
           </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
       {/* 전략과목 선정하기 */}
       <Card className="gap-1">
         <CardContent>
-          {/* Header */}
-          <div className="flex flex-col gap-1 mb-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">전략과목 선정하기</h3>
-              <AutoSaveIndicator isSaving={strategicPlansHandler.isSaving} />
-            </div>
-            <p className="text-sm text-gray-500">우선순위별로 전략과목을 선정해주세요</p>
-          </div>
+          {strategicPlansHandler.isLoading ? (
+            <SectionLoading />
+          ) : (
+            <>
+              {/* Header */}
+              <div className="flex flex-col gap-1 mb-4">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">전략과목 선정하기</h3>
+                  <AutoSaveIndicator isSaving={strategicPlansHandler.isSaving} />
+                </div>
+                <p className="text-sm text-gray-500">우선순위별로 전략과목을 선정해주세요</p>
+              </div>
 
           {/* 과목 추가 버튼 */}
           {isEditMode && (
@@ -1365,20 +1385,26 @@ export default function EmbeddedStrategicSubjectSelection({
               </div>
             ))}
           </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
       {/* 기타 과목 */}
       <Card className="gap-1">
         <CardContent>
-          {/* Header */}
-          <div className="flex flex-col gap-1 mb-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">기타 과목</h3>
-              <AutoSaveIndicator isSaving={otherSubjectsHandler.isSaving} />
-            </div>
-            <p className="text-sm text-gray-500">전략과목 외의 다른 과목들을 입력해주세요</p>
-          </div>
+          {otherSubjectsHandler.isLoading ? (
+            <SectionLoading />
+          ) : (
+            <>
+              {/* Header */}
+              <div className="flex flex-col gap-1 mb-4">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">기타 과목</h3>
+                  <AutoSaveIndicator isSaving={otherSubjectsHandler.isSaving} />
+                </div>
+                <p className="text-sm text-gray-500">전략과목 외의 다른 과목들을 입력해주세요</p>
+              </div>
 
           {/* 과목 추가 버튼 */}
           {isEditMode && (
@@ -1564,20 +1590,26 @@ export default function EmbeddedStrategicSubjectSelection({
               </div>
             ))}
           </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
       {/* 예상 시험 범위 */}
       <Card className="gap-1">
         <CardContent>
-          {/* Header */}
-          <div className="flex flex-col gap-1 mb-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">예상 시험 범위</h3>
-              <AutoSaveIndicator isSaving={examScopesHandler.isSaving} />
-            </div>
-            <p className="text-sm text-gray-500">과목별 예상 시험 범위를 입력해주세요</p>
-          </div>
+          {examScopesHandler.isLoading ? (
+            <SectionLoading />
+          ) : (
+            <>
+              {/* Header */}
+              <div className="flex flex-col gap-1 mb-4">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">예상 시험 범위</h3>
+                  <AutoSaveIndicator isSaving={examScopesHandler.isSaving} />
+                </div>
+                <p className="text-sm text-gray-500">과목별 예상 시험 범위를 입력해주세요</p>
+              </div>
 
           {/* 과목 추가 버튼 */}
           {isEditMode && (
@@ -1709,6 +1741,8 @@ export default function EmbeddedStrategicSubjectSelection({
               </div>
             ))}
           </div>
+            </>
+          )}
         </CardContent>
       </Card>
     </div>

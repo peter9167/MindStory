@@ -12,6 +12,7 @@ import {
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionLoading } from '@/components/ui/section-loading';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import type { DailySubjectStudy } from '@/lib/api/learning-roadmap';
@@ -758,25 +759,6 @@ export default function MonthlyPlanning({
     }
   };
 
-  if (plansHandler.isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="w-5 h-5" />
-            월간 계획 수립
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex justify-center items-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600" />
-            <span className="ml-2 text-gray-600">데이터를 불러오는 중...</span>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   // 월간 계획은 모두 같은 데이터를 사용 (planType 필드 제거됨)
   const getFilteredData = () => {
     return plansHandler.data;
@@ -803,63 +785,69 @@ export default function MonthlyPlanning({
             </TabsList>
 
             <TabsContent value="monthly" className="space-y-4 mt-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-xs sm:text-sm text-gray-600">
-                  달력에서 날짜를 클릭하여 월간 과목 계획을 작성하세요.
-                </p>
-                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                  <Button
-                    onClick={handleCopyFromRoadmap}
-                    disabled={isCopyingFromRoadmap || !currentMonth}
-                    variant="outline"
-                    size="sm"
-                    className="flex items-center justify-center gap-2 border-primary-600 text-primary-600 hover:bg-primary-50"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span className="hidden sm:inline">학습로드맵의 과목별 학습</span>
-                    <span className="sm:hidden">과목</span>
-                  </Button>
-                  <Button
-                    onClick={handleCopyTodos}
-                    disabled={isCopyingFromRoadmap || !currentMonth}
-                    variant="outline"
-                    size="sm"
-                    className="flex items-center justify-center gap-2 border-orange-600 text-orange-600 hover:bg-orange-50"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span className="hidden sm:inline">학습로드맵의 그 밖의 공부 외의 계획</span>
-                    <span className="sm:hidden">할일</span>
-                  </Button>
-                </div>
-              </div>
+              {plansHandler.isLoading ? (
+                <SectionLoading />
+              ) : (
+                <>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-xs sm:text-sm text-gray-600">
+                      달력에서 날짜를 클릭하여 월간 과목 계획을 작성하세요.
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                      <Button
+                        onClick={handleCopyFromRoadmap}
+                        disabled={isCopyingFromRoadmap || !currentMonth}
+                        variant="outline"
+                        size="sm"
+                        className="flex items-center justify-center gap-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+                      >
+                        <Download className="h-4 w-4" />
+                        <span className="hidden sm:inline">학습로드맵의 과목별 학습</span>
+                        <span className="sm:hidden">과목</span>
+                      </Button>
+                      <Button
+                        onClick={handleCopyTodos}
+                        disabled={isCopyingFromRoadmap || !currentMonth}
+                        variant="outline"
+                        size="sm"
+                        className="flex items-center justify-center gap-2 border-orange-600 text-orange-600 hover:bg-orange-50"
+                      >
+                        <Download className="h-4 w-4" />
+                        <span className="hidden sm:inline">학습로드맵의 그 밖의 공부 외의 계획</span>
+                        <span className="sm:hidden">할일</span>
+                      </Button>
+                    </div>
+                  </div>
 
-              {/* 데스크톱: FullCalendar */}
-              <div className="hidden md:block">
-                <MonthlyCalendar
-                  events={convertToCalendarEvents(getFilteredData())}
-                  onDateClick={handleDateClick}
-                  onEventClick={handleEventClick}
-                  onCopyEvent={handleCopyEvent}
-                  onMoveEvent={handleMoveEvent}
-                  onViewChange={handleViewChange}
-                  isEditMode={isEditMode}
-                  sessionStartDate={sessionData?.startDate}
-                  sessionEndDate={sessionData?.endDate}
-                  fixedScheduleStartDate={fixedScheduleData?.startDate ?? null}
-                  fixedScheduleEndDate={fixedScheduleData?.endDate ?? null}
-                />
-              </div>
+                  {/* 데스크톱: FullCalendar */}
+                  <div className="hidden md:block">
+                    <MonthlyCalendar
+                      events={convertToCalendarEvents(getFilteredData())}
+                      onDateClick={handleDateClick}
+                      onEventClick={handleEventClick}
+                      onCopyEvent={handleCopyEvent}
+                      onMoveEvent={handleMoveEvent}
+                      onViewChange={handleViewChange}
+                      isEditMode={isEditMode}
+                      sessionStartDate={sessionData?.startDate}
+                      sessionEndDate={sessionData?.endDate}
+                      fixedScheduleStartDate={fixedScheduleData?.startDate ?? null}
+                      fixedScheduleEndDate={fixedScheduleData?.endDate ?? null}
+                    />
+                  </div>
 
-              {/* 모바일: 주차 카드 뷰 */}
-              <div className="md:hidden">
-                <MonthlyWeekCardsView
-                  currentMonth={currentMonth}
-                  events={convertToCalendarEvents(getFilteredData())}
-                  onWeekSelect={handleWeekSelect}
-                  onEventClick={handleEventClick}
-                  onDateClick={handleDateClick}
-                />
-              </div>
+                  {/* 모바일: 주차 카드 뷰 */}
+                  <div className="md:hidden">
+                    <MonthlyWeekCardsView
+                      currentMonth={currentMonth}
+                      events={convertToCalendarEvents(getFilteredData())}
+                      onWeekSelect={handleWeekSelect}
+                      onEventClick={handleEventClick}
+                      onDateClick={handleDateClick}
+                    />
+                  </div>
+                </>
+              )}
             </TabsContent>
 
             <TabsContent value="weekly" className="space-y-4 mt-4">

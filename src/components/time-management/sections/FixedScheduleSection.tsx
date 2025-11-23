@@ -56,7 +56,6 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import TimeSlotCalendar, { TimeSlotCalendarRef } from '../../schedule/TimeSlotCalendar';
-import { AITutorGuide } from '../AITutorGuide';
 import BatchTimeSlotModal, { BatchTimeSlotData } from '../BatchTimeSlotModal';
 
 // 주간 시간 통계 테이블 컬럼 너비
@@ -170,11 +169,6 @@ export default function FixedScheduleSection({
   // NetStudyTime 로드 및 상태 관리 (날짜 범위에 따라 동적 로드)
   const [netStudyTimes, setNetStudyTimes] = useState<any[]>([]);
   const [isLoadingNetStudyTimes, setIsLoadingNetStudyTimes] = useState(false);
-
-  // AI 가이드 초기 펼침 상태 계산
-  const hasData = timeSlotsHandler.data.length > 0;
-  const alreadyShown = typeof window !== 'undefined' && localStorage.getItem('ai-teacher-shown-fixedSchedule');
-  const shouldBeExpanded = !hasData && !isCompleted && !alreadyShown;
 
   // NetStudyTime 로드 함수
   const loadNetStudyTimes = useCallback(async () => {
@@ -758,21 +752,6 @@ export default function FixedScheduleSection({
 
   return (
     <div className="space-y-6">
-      <AITutorGuide
-        title="AI 학습 가이드"
-        objectives={[
-          "① 주간 고정 스케줄을 체계적으로 관리하고 시간대별 활동을 계획하여 규칙적인 생활 패턴을 구축할 수 있다.",
-          "② 반복되는 일정들을 미리 설정하여 효율적인 시간 배분을 실현하고 학습 시간을 확보할 수 있다."
-        ]}
-        method="시작일과 종료일을 설정하고, 주간 시간표에 고정적으로 반복되는 활동들(수업, 식사, 수면 등)을 배치하여 체계적인 일정 관리 기반을 마련한다."
-        requiredFields={[
-          "스케줄 이름, 시작일, 종료일",
-          "시간표 편집: 일반 클릭으로 활동 내용 수정",
-          "복사 단축키: Ctrl/Cmd + 드래그"
-        ]}
-        enhanced={shouldBeExpanded}
-        initiallyExpanded={shouldBeExpanded}
-      />
 
       {/* 기간 설정 */}
       <Card className="bg-white gap-1">

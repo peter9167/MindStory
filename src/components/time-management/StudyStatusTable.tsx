@@ -77,9 +77,12 @@ export default function StudyStatusTable({
   };
 
   /**
-   * 항목 삭제 처리 (useBatchDataHandler가 confirm과 toast 처리)
+   * 항목 삭제 처리
    */
   const handleDelete = (id: string) => {
+    if (!confirm('해당 과목을 삭제하시겠습니까?')) {
+      return;
+    }
     onDelete(id);
   };
 

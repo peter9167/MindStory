@@ -22,7 +22,7 @@ interface QuizGeneratorProps {
 
 export interface QuizQuestion {
   id: string;
-  type: 'multiple-choice' | 'short-answer' | 'ox';
+  type: 'multiple-choice' | 'ox';
   title?: string; // 문제 제목
   question: string;
   options?: string[]; // 객관식인 경우
@@ -43,7 +43,7 @@ export interface GeneratedQuiz {
 }
 
 export default function QuizGenerator({ plan, onQuizGenerated }: QuizGeneratorProps) {
-  const [questionType, setQuestionType] = useState<'multiple-choice' | 'short-answer' | 'ox' | 'mixed'>('multiple-choice');
+  const [questionType, setQuestionType] = useState<'multiple-choice' | 'ox'>('multiple-choice');
   const [questionCount, setQuestionCount] = useState('5');
   const [difficulty, setDifficulty] = useState('medium');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -159,10 +159,8 @@ export default function QuizGenerator({ plan, onQuizGenerated }: QuizGeneratorPr
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="multiple-choice">객관식</SelectItem>
-                  <SelectItem value="short-answer">주관식</SelectItem>
+                  <SelectItem value="multiple-choice">객관식 (4지선다)</SelectItem>
                   <SelectItem value="ox">OX 퀴즈</SelectItem>
-                  <SelectItem value="mixed">혼합형</SelectItem>
                 </SelectContent>
               </Select>
             </div>

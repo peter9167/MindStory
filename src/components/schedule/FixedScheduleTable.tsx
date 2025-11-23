@@ -94,9 +94,11 @@ function DraggableScheduleRow({
             {!row.isFixed && (
               <Button
                 size="sm"
-                variant="ghost"
-                onClick={() => onDelete(row.id)}
-                className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                onClick={() => {
+                if (!confirm('해당 시간표를 삭제하시겠습니까?')) return;
+                onDelete(row.id);
+              }}
+                className="bg-secondary-600 hover:bg-secondary-700 h-8 w-8 p-0"
               >
                 <Trash2 className="h-4 w-4" />
               </Button>

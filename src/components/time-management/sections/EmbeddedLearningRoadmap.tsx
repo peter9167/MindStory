@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SubjectTypeBadge } from '@/components/ui/subject-type-badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { SectionLoading } from '@/components/ui/section-loading';
 import { TimePicker } from '@/components/ui/time-picker';
 import { Input } from '@/components/ui/input';
 import { DebouncedInput } from '@/components/ui/debounced-input';
@@ -71,10 +72,10 @@ const SUBJECT_STUDIES_COLUMN_WIDTHS = {
   publisher: 'w-[100px]',
   learningContent: 'w-[170px]',
   studyChapters: 'w-[75px]',
-  studyPages: 'w-[75px]',
-  allocatedDuration: 'w-[105px]',
+  studyPages: 'w-[65px]',
+  allocatedDuration: 'w-[85px]',
   dailyGoal: 'w-[85px]',
-  studyDate: 'w-[115px]',
+  studyDate: 'w-[100px]',
   actions: 'w-[40px]',
 };
 
@@ -119,7 +120,7 @@ const OTHER_PLANS_COLUMN_WIDTHS = {
   focusItems: 'w-[140px]',
   achievementStrategy: 'w-[120px]',
   thingsToGiveUp: 'w-[140px]',
-  actions: 'w-[40px]',
+  actions: 'w-[55px]',
 };
 
 interface StrategicSubjectInfo {
@@ -238,6 +239,9 @@ export default function EmbeddedLearningRoadmap({
    * SubjectStudy 삭제 (순방향 연동 제거)
    */
   const handleDeleteSubjectStudy = useCallback((id: string) => {
+    if (!confirm('해당 과목을 삭제하시겠습니까?')) {
+      return;
+    }
     subjectStudiesHandler.deleteItem(id);
     // 순방향 연동 제거: 삭제는 독립적으로 동작
   }, [subjectStudiesHandler]);
@@ -271,6 +275,9 @@ export default function EmbeddedLearningRoadmap({
    * RoadmapOtherPlan 삭제 (순방향 연동 제거)
    */
   const handleDeleteRoadmapOtherPlan = useCallback((id: string) => {
+    if (!confirm('해당 계획을 삭제하시겠습니까?')) {
+      return;
+    }
     studyPlansHandler.deleteItem(id);
     // 순방향 연동 제거: 삭제는 독립적으로 동작
   }, [studyPlansHandler]);
@@ -752,28 +759,23 @@ export default function EmbeddedLearningRoadmap({
     }
   }, [isEditMode, sessionId, studyPlansHandler]);
 
-  if (studyGoalsHandler.isLoading || subjectStudiesHandler.isLoading || studyPlansHandler.isLoading) {
-    return (
-      <div className="flex items-center justify-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
-        <span className="ml-3 text-gray-600">데이터를 불러오는 중...</span>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       {/* 학습 목표 */}
       <Card className="gap-1">
         <CardContent>
-          {/* Header */}
-          <div className="flex flex-col gap-1 mb-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">학습 목표</h3>
-              <AutoSaveIndicator isSaving={studyGoalsHandler.isSaving} />
-            </div>
-            <p className="text-sm text-gray-500">세션 정보와 학습 목표를 설정해주세요 (선택사항)</p>
-          </div>
+          {studyGoalsHandler.isLoading ? (
+            <SectionLoading />
+          ) : (
+            <>
+              {/* Header */}
+              <div className="flex flex-col gap-1 mb-4">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">학습 목표</h3>
+                  <AutoSaveIndicator isSaving={studyGoalsHandler.isSaving} />
+                </div>
+                <p className="text-sm text-gray-500">세션 정보와 학습 목표를 설정해주세요 (선택사항)</p>
+              </div>
 
           <div className="grid grid-cols-1 min-[1375px]:grid-cols-2 gap-4 min-[1375px]:gap-8">
             {/* 왼쪽 블록: 기본 정보 */}
@@ -899,20 +901,26 @@ export default function EmbeddedLearningRoadmap({
               </div>
             </div>
           </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
       {/* 과목별 학습 */}
       <Card className="gap-1">
         <CardContent>
-          {/* Header */}
-          <div className="flex flex-col gap-1 mb-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">과목별 학습</h3>
-              <AutoSaveIndicator isSaving={subjectStudiesHandler.isSaving} />
-            </div>
-            <p className="text-sm text-gray-500">과목별 학습 내용과 목표를 설정해주세요</p>
-          </div>
+          {subjectStudiesHandler.isLoading ? (
+            <SectionLoading />
+          ) : (
+            <>
+              {/* Header */}
+              <div className="flex flex-col gap-1 mb-4">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0 whitespace-nowrap">과목별 학습</h3>
+                  <AutoSaveIndicator isSaving={subjectStudiesHandler.isSaving} />
+                </div>
+                <p className="text-sm text-gray-500">과목별 학습 내용과 목표를 설정해주세요</p>
+              </div>
 
           <div className="flex items-center justify-between mb-4">
             <div></div>
@@ -970,7 +978,7 @@ export default function EmbeddedLearningRoadmap({
                   <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.textbook}`}>교재명</TableHead>
                   <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.publisher}`}>출판사</TableHead>
                   <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.learningContent}`}>학습내용</TableHead>
-                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyChapters}`}>학습 단원 개수</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 px-1 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyChapters}`}>학습 단원 개수</TableHead>
                   <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.studyPages}`}>학습 쪽 수</TableHead>
                   <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.allocatedDuration}`}>할당 시간</TableHead>
                   <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 ${SUBJECT_STUDIES_COLUMN_WIDTHS.dailyGoal}`}>하루목표</TableHead>
@@ -1179,7 +1187,7 @@ export default function EmbeddedLearningRoadmap({
                           <DebouncedInput
                             value={row.studyPages}
                             onChange={(value) => handleUpdateSubjectStudy(row.id, { studyPages: value })}
-                            placeholder="예: 50"
+                            placeholder="30"
                             className="text-center h-9 w-full"
                           />
                         ) : (
@@ -1260,11 +1268,10 @@ export default function EmbeddedLearningRoadmap({
                         <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.actions}`}>
                           <Button
                             onClick={() => handleDeleteSubjectStudy(row.id)}
-                            variant="outline"
                             size="sm"
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50 h-8 w-8 p-0"
+                            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
                           </Button>
                         </TableCell>
                       )}
@@ -1570,20 +1577,26 @@ export default function EmbeddedLearningRoadmap({
                 })
             )}
           </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
       {/* 그 밖의 공부 외의 계획과 메타인지 */}
       <Card className="gap-1">
         <CardContent>
-          {/* Header */}
-          <div className="flex flex-col gap-1 mb-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0">그 밖의 공부 외의 계획과 메타인지</h3>
-              <AutoSaveIndicator isSaving={studyPlansHandler.isSaving} />
-            </div>
-            <p className="text-sm text-gray-500">학습 외 계획과 메타인지 전략을 수립해주세요 (선택사항)</p>
-          </div>
+          {studyPlansHandler.isLoading ? (
+            <SectionLoading />
+          ) : (
+            <>
+              {/* Header */}
+              <div className="flex flex-col gap-1 mb-4">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-lg md:text-xl font-semibold text-gray-800 m-0">그 밖의 공부 외의 계획과 메타인지</h3>
+                  <AutoSaveIndicator isSaving={studyPlansHandler.isSaving} />
+                </div>
+                <p className="text-sm text-gray-500">학습 외 계획과 메타인지 전략을 수립해주세요 (선택사항)</p>
+              </div>
 
           <div className="flex items-center justify-between mb-4">
             <div />
@@ -1750,11 +1763,10 @@ export default function EmbeddedLearningRoadmap({
                         <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.actions}`}>
                           <Button
                             onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
-                            variant="outline"
                             size="sm"
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50 h-8 w-8 p-0"
+                            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
                           </Button>
                         </TableCell>
                       )}
@@ -1879,6 +1891,8 @@ export default function EmbeddedLearningRoadmap({
                 ))
             )}
           </div>
+            </>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import DatePicker from '@/components/ui/date-picker';
+import { SectionLoading } from '@/components/ui/section-loading';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -247,10 +248,7 @@ export default function TimeManagementDashboard() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto mb-4" />
-          <p className="text-gray-600">세션 목록을 불러오는 중...</p>
-        </div>
+        <SectionLoading />
       </div>
     );
   }
@@ -340,11 +338,11 @@ export default function TimeManagementDashboard() {
                         <Edit3 className="h-4 w-4" />
                       </Button>
                       <Button
-                        variant="secondary"
                         size="sm"
+                        className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
                         onClick={() => handleDeleteSession(session.id, session.sessionName)}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
                       </Button>
                     </div>
                   </CardHeader>

@@ -382,12 +382,14 @@ function DraggableSubjectRow({
       {isEditMode && (
         <TableCell className={`text-center p-1 ${COLUMN_WIDTHS.actions}`}>
           <Button
-            variant="ghost"
             size="sm"
-            onClick={() => onRemoveSubject(plan.id)}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50 h-9 w-9 p-0"
+            onClick={() => {
+              if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
+              onRemoveSubject(plan.id);
+            }}
+            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
           >
-            <Trash2 className="h-3 w-3" />
+            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
           </Button>
         </TableCell>
       )}
@@ -600,10 +602,12 @@ export default function WeeklyPlanCard({
                     <div className="font-semibold text-gray-900">과목 {index + 1}</div>
                     {isEditMode && (
                       <Button
-                        variant="ghost"
                         size="sm"
-                        onClick={() => onRemoveSubject(plan.id)}
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        onClick={() => {
+              if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
+              onRemoveSubject(plan.id);
+            }}
+                        className="bg-secondary-600 hover:bg-secondary-700"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>

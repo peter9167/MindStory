@@ -143,11 +143,14 @@ function DraggableRow({
       {isEditMode && (
         <TableCell>
           <Button
-            onClick={() => onDelete(scope.id)}
-            className="bg-secondary-600 hover:bg-secondary-700"
+            onClick={() => {
+              if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
+              onDelete(scope.id);
+            }}
+            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
             size="sm"
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
           </Button>
         </TableCell>
       )}
@@ -318,7 +321,10 @@ export default function ExamScopesTable({
             {isEditMode && (
               <div className="pt-2 border-t border-border">
                 <Button
-                  onClick={() => onDelete(scope.id)}
+                  onClick={() => {
+                    if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
+                    onDelete(scope.id);
+                  }}
                   className="bg-secondary-600 hover:bg-secondary-700 w-full"
                   size="sm"
                 >

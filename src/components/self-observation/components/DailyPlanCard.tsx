@@ -418,13 +418,15 @@ function DraggableDailyPlanRow({
               <Sparkles className="h-4 w-4" />
             </Button>
             <Button
-              variant="ghost"
               size="sm"
-              onClick={() => onRemovePlan(plan.id)}
-              className="text-red-600 hover:text-red-700 hover:bg-red-50 h-9 w-9 p-0"
+              onClick={() => {
+              if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
+              onRemovePlan(plan.id);
+            }}
+              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
               title="삭제"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
             </Button>
           </div>
         </TableCell>
@@ -729,10 +731,12 @@ export default function DailyPlanCard({
                 <div className="text-base font-bold text-gray-800">과목 {index + 1}</div>
                 {isEditMode && (
                   <Button
-                    variant="ghost"
                     size="sm"
-                    onClick={() => onRemovePlan(plan.id)}
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50 h-9 w-9 p-0"
+                    onClick={() => {
+              if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
+              onRemovePlan(plan.id);
+            }}
+                    className="bg-secondary-600 hover:bg-secondary-700 h-9 w-9 p-0"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

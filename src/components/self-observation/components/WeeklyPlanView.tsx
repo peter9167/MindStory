@@ -15,6 +15,7 @@ import {
 import { ChevronLeft, ChevronRight, Download, Loader2, Printer } from 'lucide-react';
 import WeeklyPlanCard from './WeeklyPlanCard';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
+import { SectionLoading } from '@/components/ui/section-loading';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { toast } from 'sonner';
 import type { WeeklyPlan } from '@/types/monthly-plan';
@@ -203,6 +204,11 @@ export default function WeeklyPlanView({
     const url = `/print/weekly-section?sessionId=${sessionId}&weekStartDate=${weekStartDate}&weekEndDate=${weekEndDate}&mode=worksheet&autoPrint=true`;
     window.open(url, '_blank');
   }, [sessionId, weekStartDate, weekEndDate]);
+
+  // 로딩 중일 때
+  if (weeklyPlanHandler.isLoading) {
+    return <SectionLoading />;
+  }
 
   return (
     <>

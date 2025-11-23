@@ -158,11 +158,14 @@ function PlanRow({
       {isEditMode && (
         <td className="px-4 py-3 text-center w-[80px] bg-white">
           <Button
-            onClick={() => onDelete(plan.id)}
+            onClick={() => {
+            if (!confirm('해당 항목을 삭제하시겠습니까?')) return;
+            onDelete(plan.id);
+          }}
             size="sm"
-            className="bg-secondary-600 hover:bg-secondary-700"
+            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
           </Button>
         </td>
       )}
@@ -183,6 +186,7 @@ export default function StudyPlanTable({
    * 항목 삭제 처리 (useBatchDataHandler가 confirm과 toast 처리)
    */
   const handleDelete = (id: string) => {
+    if (!confirm('해당 항목을 삭제하시겠습니까?')) return;
     onDelete(id);
   };
 

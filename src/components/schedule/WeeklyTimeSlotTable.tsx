@@ -3,6 +3,7 @@
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SectionLoading } from '@/components/ui/section-loading';
 import {
   Table,
   TableBody,
@@ -97,7 +98,10 @@ function DraggableTimeSlotRow({
                   key={day.key}
                   size="sm"
                   variant="ghost"
-                  onClick={() => onDelete(slot.id)}
+                  onClick={() => {
+                  if (!confirm('해당 시간표를 삭제하시겠습니까?')) return;
+                  onDelete(slot.id);
+                }}
                   className="h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
                   title={`${day.label}요일 슬롯 삭제`}
                 >
@@ -357,12 +361,7 @@ export default function WeeklyTimeSlotTable({
   }, [editingCell, editValue, isEditMode, startEdit, saveEdit, handleKeyPress, onUpdate]);
 
   if (isLoading) {
-    return (
-      <div className="text-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
-        <p className="text-sm text-gray-500 mt-2">로딩 중...</p>
-      </div>
-    );
+    return <SectionLoading />;
   }
 
   if (timeSlotRows.length === 0) {
