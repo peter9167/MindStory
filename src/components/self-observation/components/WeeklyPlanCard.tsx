@@ -468,9 +468,10 @@ export default function WeeklyPlanCard({
             {onNavigateToDaily && (
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={() => onNavigateToDaily(date)}
+                className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
               >
                 일일 계획 보기
                 <ChevronRight className="w-4 h-4 ml-1" />
@@ -497,7 +498,7 @@ export default function WeeklyPlanCard({
                 variant="outline"
                 size="sm"
                 onClick={() => onNavigateToDaily(date)}
-                className="flex items-center justify-center gap-1.5 w-full"
+                className="flex items-center justify-center gap-1.5 w-full bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
               >
                 일일 계획 보기
                 <ChevronRight className="w-4 h-4" />

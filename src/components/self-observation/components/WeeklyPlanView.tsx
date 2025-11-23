@@ -223,7 +223,7 @@ export default function WeeklyPlanView({
                 disabled={isManualCopying}
                 size="sm"
                 variant="outline"
-                className="flex items-center justify-center gap-1 w-full"
+                className="flex items-center justify-center gap-1 w-full bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
               >
                 {isManualCopying ? (
                   <>
@@ -257,7 +257,7 @@ export default function WeeklyPlanView({
           )}
 
           {/* 주 목록으로 */}
-          <Button variant="outline" size="sm" onClick={onBackToSelector} className="w-full">
+          <Button variant="outline" size="sm" onClick={onBackToSelector} className="w-full bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400">
             <ChevronLeft className="h-4 w-4 mr-1" />
             주 목록으로
           </Button>
@@ -271,7 +271,7 @@ export default function WeeklyPlanView({
         {/* 데스크톱: 가로 배치 (주 목록 | 제목 | 월간/프린트) */}
         <div className="hidden md:flex items-center justify-between">
           {/* 왼쪽: 주 목록으로 */}
-          <Button variant="outline" size="sm" onClick={onBackToSelector}>
+          <Button variant="outline" size="sm" onClick={onBackToSelector} className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400">
             <ChevronLeft className="h-4 w-4 mr-1" />
             주 목록으로
           </Button>
@@ -287,7 +287,7 @@ export default function WeeklyPlanView({
                 disabled={isManualCopying}
                 size="sm"
                 variant="outline"
-                className="flex items-center gap-2"
+                className="flex items-center gap-1.5 bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
               >
                 {isManualCopying ? (
                   <>

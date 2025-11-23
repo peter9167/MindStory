@@ -799,7 +799,7 @@ export default function MonthlyPlanning({
                         disabled={isCopyingFromRoadmap || !currentMonth}
                         variant="outline"
                         size="sm"
-                        className="flex items-center justify-center gap-2 border-primary-600 text-primary-600 hover:bg-primary-50"
+                        className="flex items-center justify-center gap-1.5 bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
                       >
                         <Download className="h-4 w-4" />
                         <span className="hidden sm:inline">학습로드맵의 과목별 학습</span>
@@ -810,7 +810,7 @@ export default function MonthlyPlanning({
                         disabled={isCopyingFromRoadmap || !currentMonth}
                         variant="outline"
                         size="sm"
-                        className="flex items-center justify-center gap-2 border-orange-600 text-orange-600 hover:bg-orange-50"
+                        className="flex items-center justify-center gap-1.5 bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
                       >
                         <Download className="h-4 w-4" />
                         <span className="hidden sm:inline">학습로드맵의 그 밖의 공부 외의 계획</span>

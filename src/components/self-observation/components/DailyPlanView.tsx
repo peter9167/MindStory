@@ -219,17 +219,17 @@ export default function DailyPlanView({
         {/* 헤더 */}
         <div className="flex flex-col gap-2 mb-4">
           {onNavigateToWeekly && (
-            <Button variant="outline" size="sm" onClick={onNavigateToWeekly} className="inline-flex w-full md:w-fit px-2 justify-start">
+            <Button variant="outline" size="sm" onClick={onNavigateToWeekly} className="inline-flex w-full md:w-fit px-2 justify-start bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400">
               <ChevronLeft className="h-4 w-4 mr-1" />
               주간으로
             </Button>
           )}
 
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" size="sm" onClick={handlePrevDay} className="w-full justify-center">
+            <Button variant="outline" size="sm" onClick={handlePrevDay} className="w-full justify-center bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400">
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="sm" onClick={handleNextDay} className="w-full justify-center">
+            <Button variant="outline" size="sm" onClick={handleNextDay} className="w-full justify-center bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400">
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>

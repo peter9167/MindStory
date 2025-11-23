@@ -149,7 +149,7 @@ export default function WeekSelector({
             variant="outline"
             size="sm"
             onClick={handlePrevMonth}
-            className="w-full justify-center"
+            className="w-full justify-center bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -157,7 +157,7 @@ export default function WeekSelector({
             variant="outline"
             size="sm"
             onClick={handleNextMonth}
-            className="w-full justify-center"
+            className="w-full justify-center bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -181,7 +181,7 @@ export default function WeekSelector({
               className={`w-full justify-between h-auto py-3 px-4 ${
                 week.hasPlans
                   ? 'border-primary-500 bg-primary-50 hover:bg-primary-100'
-                  : 'hover:bg-gray-50'
+                  : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
               }`}
               onClick={() => isEditMode && onWeekSelect(week)}
             >
