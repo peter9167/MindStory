@@ -81,50 +81,45 @@ function QuizPageContent() {
     router.push(`/time-management/${sessionId}?tab=${tab}&date=${date}#section-monthlyPlanning`);
   };
 
-  // 자동 퀴즈 생성
-  useEffect(() => {
-    const generateQuiz = async () => {
-      if (!plan || generatedQuiz || isGenerating) return;
+  // 퀴즈 생성 함수
+  const generateQuiz = async () => {
+    if (!plan || isGenerating) return;
 
-      setIsGenerating(true);
+    setIsGenerating(true);
 
-      try {
-        const response = await fetch('/api/ai/quiz/generate', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            subject: plan.subject,
-            textbook: plan.textbook,
-            publisher: plan.publisher,
-            learningContent: plan.learningContent,
-            selfStudyStory: plan.selfStudyStory,
-            coreTalk: plan.coreTalk,
-            questionType: 'short-answer',
-            questionCount: 10,
-            difficulty: 'medium',
-          }),
-        });
+    try {
+      const response = await fetch('/api/ai/quiz/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          subject: plan.subject,
+          textbook: plan.textbook,
+          publisher: plan.publisher,
+          learningContent: plan.learningContent,
+          selfStudyStory: plan.selfStudyStory,
+          coreTalk: plan.coreTalk,
+          questionType: 'short-answer',
+          questionCount: 10,
+          difficulty: 'medium',
+        }),
+      });
 
-        if (!response.ok) {
-          throw new Error('문제 생성에 실패했습니다.');
-        }
-
-        const quiz: GeneratedQuiz = await response.json();
-        setGeneratedQuiz(quiz);
-        toast.success(`${quiz.questions.length}개의 문제가 생성되었습니다!`);
-      } catch (error: any) {
-        console.error('Quiz generation error:', error);
-        toast.error(error.message || '문제 생성 중 오류가 발생했습니다.');
-        handleBack(); // 에러 시 뒤로 가기
-      } finally {
-        setIsGenerating(false);
+      if (!response.ok) {
+        throw new Error('문제 생성에 실패했습니다.');
       }
-    };
 
-    generateQuiz();
-  }, [plan, generatedQuiz, isGenerating]);
+      const quiz: GeneratedQuiz = await response.json();
+      setGeneratedQuiz(quiz);
+      toast.success(`${quiz.questions.length}개의 문제가 생성되었습니다!`);
+    } catch (error: any) {
+      console.error('Quiz generation error:', error);
+      toast.error(error.message || '문제 생성 중 오류가 발생했습니다.');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   // 퀴즈 제출 핸들러
   const handleQuizComplete = (answers: UserAnswers) => {
@@ -265,6 +260,29 @@ function QuizPageContent() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 py-4 sm:py-6">
+        {/* 문제 생성 전 버튼 표시 */}
+        {!isGenerating && !generatedQuiz && currentTab === 'solve' && (
+          <div className="bg-white border border-gray-300 rounded-lg p-6 sm:p-8 shadow-sm">
+            <div className="text-center space-y-4">
+              <div className="text-5xl mb-3">✨</div>
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900">
+                AI 문제 생성하기
+              </h2>
+              <p className="text-sm text-gray-700">
+                학습 내용을 바탕으로 주관식 문제 10개를 생성합니다.
+              </p>
+              <Button
+                onClick={generateQuiz}
+                className="w-full sm:w-auto"
+                size="lg"
+              >
+                AI 문제 생성하기
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* 문제 생성 중 로딩 */}
         {isGenerating && (
           <div className="bg-primary-50 border border-gray-300 rounded-lg p-6 sm:p-8 shadow-sm">
             <div className="text-center space-y-4">
@@ -286,10 +304,12 @@ function QuizPageContent() {
           </div>
         )}
 
+        {/* 문제 풀이 */}
         {!isGenerating && currentTab === 'solve' && generatedQuiz && (
           <QuizSolver quiz={generatedQuiz} onComplete={handleQuizComplete} />
         )}
 
+        {/* 결과 */}
         {!isGenerating && currentTab === 'result' && generatedQuiz && (
           <QuizResult
             quiz={generatedQuiz}
@@ -299,6 +319,7 @@ function QuizPageContent() {
           />
         )}
 
+        {/* 이전 결과 */}
         {currentTab === 'history' && sessionId && (
           <QuizHistory sessionId={sessionId} />
         )}

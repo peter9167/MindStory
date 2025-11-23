@@ -146,7 +146,7 @@ export default function QuizHistory({ sessionId, onViewResult }: QuizHistoryProp
                         {result.subject}
                       </td>
                       <td className="py-2 px-3 text-center text-xs text-gray-800">
-                        {result.quiz.questions[0]?.title || result.textbook || '-'}
+                        {result.quiz.title || result.textbook || '-'}
                       </td>
                       <td className="py-2 px-3 text-center text-xs text-gray-800">
                         {formatDate(result.date)}

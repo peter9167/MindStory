@@ -31,6 +31,7 @@ export interface QuizQuestion {
 }
 
 export interface GeneratedQuiz {
+  title: string; // 유니크한 문제 세트 제목
   questions: QuizQuestion[];
   metadata: {
     subject: string;

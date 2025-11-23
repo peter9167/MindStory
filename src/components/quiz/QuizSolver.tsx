@@ -143,6 +143,15 @@ export default function QuizSolver({ quiz, onComplete }: QuizSolverProps) {
 
   return (
     <div className="space-y-3 sm:space-y-4">
+      {/* 전체 퀴즈 제목 */}
+      {quiz.title && (
+        <div className="bg-white border border-gray-300 rounded-lg p-3 sm:p-4 shadow-sm">
+          <h2 className="text-base sm:text-lg font-bold text-gray-900 text-center">
+            {quiz.title}
+          </h2>
+        </div>
+      )}
+
       {/* 진행 상황 */}
       <div className="bg-primary-50 border border-gray-300 rounded-lg p-3 sm:p-4 shadow-sm">
         <div className="space-y-2">

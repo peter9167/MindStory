@@ -48,6 +48,15 @@ export default function QuizResult({ quiz, userAnswers, onRetry, onBackToSetup }
 
   return (
     <div className="space-y-3">
+      {/* 전체 퀴즈 제목 */}
+      {quiz.title && (
+        <div className="bg-white border border-gray-300 rounded-lg p-3 sm:p-4 shadow-sm">
+          <h2 className="text-base sm:text-lg font-bold text-gray-900 text-center">
+            {quiz.title}
+          </h2>
+        </div>
+      )}
+
       {/* 점수 카드 */}
       <div className={`rounded-lg p-3 border ${isPassed ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
         <div className="text-center">
