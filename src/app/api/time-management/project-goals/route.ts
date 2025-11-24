@@ -19,6 +19,7 @@ export async function GET(request: NextRequest) {
 
     const url = new URL(request.url);
     const sessionId = url.searchParams.get('sessionId');
+    const projectPlanId = url.searchParams.get('projectPlanId');
 
     if (!sessionId) {
       return NextResponse.json(
@@ -28,17 +29,27 @@ export async function GET(request: NextRequest) {
     }
 
     // ProjectPlan을 통해 ProjectGoal 조회
-    const projectPlan = await prisma.projectPlan.findFirst({
-      where: {
-        userId: authResult.user.id,
-        sessionId
-      },
-      include: {
-        projectGoals: {
-          orderBy: { createdAt: 'asc' }
-        }
-      }
-    });
+    // projectPlanId가 있으면 우선 사용, 없으면 sessionId로 찾기
+    const projectPlan = projectPlanId
+      ? await prisma.projectPlan.findUnique({
+          where: { id: projectPlanId },
+          include: {
+            projectGoals: {
+              orderBy: { createdAt: 'asc' }
+            }
+          }
+        })
+      : await prisma.projectPlan.findFirst({
+          where: {
+            userId: authResult.user.id,
+            sessionId
+          },
+          include: {
+            projectGoals: {
+              orderBy: { createdAt: 'asc' }
+            }
+          }
+        });
 
     // ProjectPlan이 없으면 빈 배열 반환
     const projectGoals = projectPlan?.projectGoals || [];
@@ -74,7 +85,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { sessionId, data } = body;
+    const { sessionId, data, projectPlanId } = body;
 
     if (!sessionId) {
       return NextResponse.json(
@@ -87,17 +98,23 @@ export async function PUT(request: NextRequest) {
     const validatedData = Array.isArray(data) ? data : [];
     await prisma.$transaction(async (tx) => {
       // 1. ProjectPlan 찾기 또는 생성
-      let projectPlan = await tx.projectPlan.findFirst({
-        where: {
-          userId: authResult.user!.id,
-          sessionId
-        }
-      });
+      // projectPlanId가 있으면 명시적으로 해당 ID 사용 (경쟁 조건 방지)
+      let projectPlan = projectPlanId
+        ? await tx.projectPlan.findUnique({
+            where: { id: projectPlanId }
+          })
+        : await tx.projectPlan.findFirst({
+            where: {
+              userId: authResult.user!.id,
+              sessionId
+            }
+          });
 
       if (!projectPlan) {
-        // ProjectPlan이 없으면 생성 (기본값으로)
+        // ProjectPlan이 없으면 생성 (projectPlanId가 있으면 사용)
         projectPlan = await tx.projectPlan.create({
           data: {
+            id: projectPlanId || undefined,  // projectPlanId가 있으면 사용
             user: {
               connect: { id: authResult.user!.id }
             },

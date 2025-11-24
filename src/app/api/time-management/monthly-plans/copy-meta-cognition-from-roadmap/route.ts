@@ -30,10 +30,21 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     const userId = authResult.user.id;
 
-    // 1. 학습 로드맵의 MetaCognition 조회
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== userId) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
+
+    // 1. 학습 로드맵의 MetaCognition 조회 (userId 제거)
     const metaCognitions = await prisma.metaCognition.findMany({
       where: {
-        userId,
         sessionId
       }
     });

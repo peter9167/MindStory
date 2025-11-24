@@ -16,6 +16,7 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('sessionId');
+    const strategicSelectionId = searchParams.get('strategicSelectionId');
 
     if (!sessionId) {
       return NextResponse.json(
@@ -24,13 +25,28 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // StrategicSubjectSelection 찾기
-    const strategicSelection = await prisma.strategicSubjectSelection.findFirst({
-      where: {
-        userId: authResult.user.id,
-        sessionId
-      }
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
     });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
+
+    // StrategicSubjectSelection 찾기 (strategicSelectionId 우선)
+    const strategicSelection = strategicSelectionId
+      ? await prisma.strategicSubjectSelection.findUnique({
+          where: { id: strategicSelectionId }
+        })
+      : await prisma.strategicSubjectSelection.findFirst({
+          where: {
+            sessionId
+          }
+        });
 
     if (!strategicSelection) {
       // 없으면 빈 배열 반환
@@ -80,7 +96,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { sessionId, data } = body;
+    const { sessionId, data, strategicSelectionId } = body;
 
     if (!sessionId) {
       return NextResponse.json(
@@ -91,24 +107,41 @@ export async function PUT(request: NextRequest) {
 
     const validatedData = Array.isArray(data) ? data : [];
 
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
+
     await prisma.$transaction(async (tx) => {
-      let strategicSelection = await tx.strategicSubjectSelection.findFirst({
-        where: {
-          userId: authResult.user!.id,
-          sessionId
-        }
-      });
+      let strategicSelection = strategicSelectionId
+        ? await tx.strategicSubjectSelection.findUnique({
+            where: { id: strategicSelectionId }
+          })
+        : await tx.strategicSubjectSelection.findFirst({
+            where: {
+              sessionId
+            }
+          });
 
       if (!strategicSelection) {
         strategicSelection = await tx.strategicSubjectSelection.create({
           data: {
-            userId: authResult.user!.id,
+            id: strategicSelectionId || undefined,
             sessionId,
             gradeLevel: 1,
             semester: 1,
             examType: '',
             educationStage: '',
-            ratingSystem: ''
+            ratingSystem: '',
+            otherSubjectsText: null,
+            totalScore: null
           }
         });
       }

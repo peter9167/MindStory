@@ -19,7 +19,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const body = await request.json();
-    const { sessionId, date } = body;
+    const { sessionId, date, weekStartDate, weekEndDate } = body;
 
     if (!sessionId || !date) {
       return NextResponse.json(
@@ -28,16 +28,48 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    const userId = authResult.user.id;
     const targetDate = parseDateString(date);
+    const weekStart = weekStartDate ? parseDateString(weekStartDate) : null;
+    const weekEnd = weekEndDate ? parseDateString(weekEndDate) : null;
+
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
 
     // 주간 계획 조회 (해당 날짜의 계획만)
+    // weekStartDate와 weekEndDate가 제공되면 현재 주의 데이터만 조회
+    const whereCondition: any = {
+      sessionId,
+      date: targetDate
+    };
+
+    if (weekStart && weekEnd) {
+      whereCondition.weekStartDate = weekStart;
+      whereCondition.weekEndDate = weekEnd;
+    }
+
     const weeklyPlans = await prisma.weeklyPlan.findMany({
-      where: {
-        userId,
-        sessionId,
-        date: targetDate
-      }
+      where: whereCondition
+    });
+
+    console.log('[일일 복사] 주간 계획 조회:', {
+      date: targetDate,
+      weeklyPlansCount: weeklyPlans.length,
+      subjects: weeklyPlans.map(p => ({
+        id: p.id,
+        subject: p.subject,
+        date: p.date,
+        weekStartDate: p.weekStartDate,
+        weekEndDate: p.weekEndDate
+      }))
     });
 
     if (weeklyPlans.length === 0) {
@@ -52,18 +84,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     // 트랜잭션으로 일일 계획 덮어쓰기
     await prisma.$transaction(async (tx) => {
-      // 기존 일일 계획 전체 삭제 (덮어쓰기)
+      // 주간에서 가져온 항목만 삭제 (수동 추가 항목 보호)
       await tx.dailyPlan.deleteMany({
         where: {
-          userId,
           sessionId,
-          date: targetDate
+          date: targetDate,
+          sourceWeeklyPlanId: { not: null }
         }
       });
 
       // 새 일일 계획 생성
       const dataToCreate = weeklyPlans.map(item => ({
-        userId,
         sessionId,
         date: targetDate,
         weeklyPlanId: item.id,

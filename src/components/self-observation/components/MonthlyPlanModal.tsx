@@ -9,11 +9,12 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { DebouncedInput } from '@/components/ui/debounced-input';
 import { Label } from '@/components/ui/label';
 import { SubjectSelect } from '@/components/ui/subject-select';
+import { TextbookSelect } from '@/components/ui/textbook-select';
+import { PublisherSelect } from '@/components/ui/publisher-select';
 import { Plus, Trash2, Copy } from 'lucide-react';
+import { getMiraenTextbooksBySubject } from '@/lib/data/miraen-textbooks';
 import { v4 as uuidv4 } from 'uuid';
 import type { MonthlyPlan } from '@/types/monthly-plan';
 import type { DailySubjectStudy } from '@/lib/api/learning-roadmap';
@@ -89,9 +90,6 @@ export default function MonthlyPlanModal({
     }
   }, [existingPlan, isOpen, availableSubjectStudies]);
 
-  // 필터링 로직: 중복 제거
-  const uniqueSubjects = [...new Set(availableSubjectStudies.map(s => s.subject))].filter(s => s.trim());
-
   // 과목 추가
   const handleAddSubject = () => {
     setSubjects([...subjects, { id: uuidv4(), subject: '' }]);
@@ -104,21 +102,6 @@ export default function MonthlyPlanModal({
       toast.info('모든 과목이 삭제되어 계획이 제거됩니다.');
     }
     setSubjects(newSubjects);
-  };
-
-  // 과목 선택/변경
-  const handleSubjectChange = (id: string, value: string) => {
-    if (value === '__custom__') {
-      // 직접입력 모드
-      setSubjects(subjects.map((s) =>
-        s.id === id ? { ...s, subject: '' } : s
-      ));
-    } else {
-      // 과목 선택
-      setSubjects(subjects.map((s) =>
-        s.id === id ? { ...s, subject: value } : s
-      ));
-    }
   };
 
   // 직접 입력 핸들러
@@ -170,9 +153,9 @@ export default function MonthlyPlanModal({
           monthlyPlanId: planId,
           date: selectedDate,
           subject: s.subject,
-          textbook: s.textbook || null,
-          publisher: s.publisher || null,
-          sourceSubjectStudyId: s.sourceSubjectStudyId || null,
+          textbook: s.textbook || undefined,
+          publisher: s.publisher || undefined,
+          sourceSubjectStudyId: s.sourceSubjectStudyId || undefined,
           displayColor: 'primary' as const,
         })),
         ...existingTodos, // 기존 할일 유지
@@ -223,7 +206,7 @@ export default function MonthlyPlanModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={onClose} modal={true}>
       <DialogContent className="w-[calc(100vw-2rem)] max-w-md p-2 sm:p-3" showCloseButton={false}>
         <DialogHeader className="text-center">
           <DialogTitle className="text-base sm:text-lg font-semibold">
@@ -234,14 +217,14 @@ export default function MonthlyPlanModal({
         <div className="space-y-2 py-2">
           {/* 다른 날짜로 복사 */}
           {onCopyToDate && subjects.length > 0 && (
-            <div className="flex gap-2 sm:gap-3 items-center w-full">
+            <div className="flex gap-2 items-center w-full">
               <div className="flex-1">
                 <MultiDateSelector
                   selectedDates={copyTargetDates}
                   onDatesChange={setCopyTargetDates}
                   placeholder="복사할 날짜 선택"
                   {...getHighlightDates(sessionData, fixedScheduleData)}
-                  className="!h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm"
+                  className="h-9 text-sm"
                   columns={3}
                 />
               </div>
@@ -250,10 +233,10 @@ export default function MonthlyPlanModal({
                 disabled={copyTargetDates.length === 0}
                 variant="outline"
                 size="sm"
-                className="!w-7 !h-7 !min-h-7 !max-h-7 sm:!w-8 sm:!h-8 sm:!min-h-8 sm:!max-h-8 p-0 text-primary-600 hover:text-primary-700 hover:bg-primary-50 shrink-0"
+                className="h-9 w-9 p-0 text-primary-600 hover:text-primary-700 hover:bg-primary-50 shrink-0"
                 title="복사"
               >
-                <Copy className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                <Copy className="h-4 w-4" />
               </Button>
             </div>
           )}
@@ -268,79 +251,92 @@ export default function MonthlyPlanModal({
               <Button
                 onClick={handleAddSubject}
                 size="sm"
-                className="whitespace-nowrap !h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm px-1.5 sm:px-2"
+                className="whitespace-nowrap h-9 text-sm px-3"
               >
-                <Plus className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
-                <span className="hidden xs:inline">과목 </span>추가
+                <Plus className="h-4 w-4 mr-1" />
+                추가
               </Button>
             </div>
 
             <div className="space-y-2 sm:space-y-2.5 max-h-[350px] sm:max-h-[500px] overflow-y-auto">
-              {subjects.map((item) => (
-                <div key={item.id} className="rounded px-1 sm:px-2 pt-1 sm:pt-1.5 pb-1.5 sm:pb-2 bg-white shadow-sm border border-gray-200">
-                  <div className="flex flex-col sm:flex-row gap-1 sm:gap-1.5 sm:items-start">
-                    {/* 입력 필드들 */}
-                    <div className="flex gap-0.5 sm:gap-1 items-end flex-1">
+              {subjects.map((item) => {
+                // 과목별 미래엔 교재 데이터 가져오기
+                const miraenTextbooks = getMiraenTextbooksBySubject(item.subject);
+                const textbookOptions = miraenTextbooks.map(book => book.name);
+                const publisherOptions = Array.from(
+                  new Set(miraenTextbooks.map(book => book.publisher))
+                );
+
+                return (
+                  <div key={item.id} className="rounded px-2 py-2 bg-white shadow-sm border border-gray-200">
+                    <div className="flex gap-2 items-center">
                       {/* 과목 Select */}
-                      <div className="flex-1">
-                        <Label className="text-xs sm:text-sm font-semibold text-gray-600 mb-0.5 block text-center">과목</Label>
+                      <div className="flex-1 min-w-0">
                         <SubjectSelect
                           value={item.subject || ''}
                           onChange={(value) => handleCustomSubjectChange(item.id, value)}
                           placeholder="과목"
-                          className="!h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm text-center"
+                          className="h-9 text-sm text-center"
                         />
                       </div>
 
                       {/* 교재명 */}
-                      <div className="flex-1">
-                        <Label className="text-xs sm:text-sm font-semibold text-gray-600 mb-0.5 block text-center">교재명</Label>
-                        <DebouncedInput
+                      <div className="flex-1 min-w-0">
+                        <TextbookSelect
                           value={item.textbook || ''}
-                          onChange={(value) => handleTextbookChange(item.id, value)}
-                          placeholder="교재명"
-                          className="!h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm text-center"
-                          debounceMs={2000}
+                          onChange={(value) => {
+                            const matchedBook = miraenTextbooks.find(book => book.name === value);
+                            if (matchedBook) {
+                              // 교재 선택 시 출판사 자동 설정
+                              handleTextbookChange(item.id, value);
+                              handlePublisherChange(item.id, matchedBook.publisher);
+                            } else {
+                              // 직접 입력
+                              handleTextbookChange(item.id, value);
+                            }
+                          }}
+                          placeholder={textbookOptions.length > 0 ? '교재 선택' : '교재명'}
+                          className="h-9 text-sm text-center"
+                          options={textbookOptions}
+                          disabled={!item.subject}
                         />
                       </div>
 
                       {/* 출판사 */}
-                      <div className="flex-1">
-                        <Label className="text-xs sm:text-sm font-semibold text-gray-600 mb-0.5 block text-center">출판사</Label>
-                        <DebouncedInput
+                      <div className="flex-1 min-w-0">
+                        <PublisherSelect
                           value={item.publisher || ''}
                           onChange={(value) => handlePublisherChange(item.id, value)}
-                          placeholder="출판사"
-                          className="!h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm text-center"
-                          debounceMs={2000}
+                          placeholder={publisherOptions.length > 0 ? '출판사 선택' : '출판사'}
+                          className="h-9 text-sm text-center"
+                          options={publisherOptions}
                         />
                       </div>
-                    </div>
 
-                    {/* 삭제 버튼 */}
-                    <Button
-                      onClick={() => {
-                    if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
-                    handleRemoveSubject(item.id);
-                  }}
-                      size="sm"
-                      className="bg-secondary-600 hover:bg-secondary-700 w-full sm:w-auto sm:self-end !h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm px-1.5 sm:px-2"
-                    >
-                      <Trash2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5" />
-                      삭제
-                    </Button>
+                      {/* 삭제 버튼 */}
+                      <Button
+                        onClick={() => {
+                          if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
+                          handleRemoveSubject(item.id);
+                        }}
+                        size="sm"
+                        className="bg-secondary-600 hover:bg-secondary-700 h-9 px-2 shrink-0"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
 
-        <DialogFooter className="grid grid-cols-2 gap-1 sm:gap-1.5">
-          <Button variant="outline" onClick={onClose} className="w-full !h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm">
+        <DialogFooter className="grid grid-cols-2 gap-2">
+          <Button variant="outline" onClick={onClose} className="w-full h-9 text-sm">
             취소
           </Button>
-          <Button onClick={handleSave} className="w-full !h-7 !min-h-7 !max-h-7 sm:!h-8 sm:!min-h-8 sm:!max-h-8 text-xs sm:text-sm">
+          <Button onClick={handleSave} className="w-full h-9 text-sm">
             저장
           </Button>
         </DialogFooter>

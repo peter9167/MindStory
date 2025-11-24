@@ -17,7 +17,6 @@ export const dailyPlanApi = {
     );
 
     if (!response.ok) {
-      console.error('일일 계획 조회 실패:', response.status);
       return [];
     }
 
@@ -67,7 +66,7 @@ export const dailyPlanApi = {
   /**
    * 주간 계획에서 일일 계획으로 수동 복사 (덮어쓰기)
    */
-  async copyFromWeeklyOverwrite(sessionId: string, date: string): Promise<{
+  async copyFromWeeklyOverwrite(sessionId: string, date: string, weekStartDate: string, weekEndDate: string): Promise<{
     success: boolean;
     copied: number;
     message: string;
@@ -78,7 +77,7 @@ export const dailyPlanApi = {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ sessionId, date }),
+      body: JSON.stringify({ sessionId, date, weekStartDate, weekEndDate }),
     });
 
     if (!response.ok) {

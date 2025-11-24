@@ -627,6 +627,7 @@ export default function EmbeddedStrategicSubjectSelection({
   // 4개의 Auto-save 핸들러
   const strategicSubjectsHandler = useAutoSave<StrategicSubject>({
     sessionId,
+    parentId: basicInfo?.id,
     defaultItem: createDefaultStrategicSubject,
     validate: validateStrategicSubjects,
     loadData: strategicSubjectApi.getAll,
@@ -635,6 +636,7 @@ export default function EmbeddedStrategicSubjectSelection({
 
   const strategicPlansHandler = useAutoSave<StrategicSubjectPlan>({
     sessionId,
+    parentId: basicInfo?.id,
     defaultItem: createDefaultStrategicSubjectPlan,
     validate: validateStrategicSubjectPlans,
     loadData: strategicSubjectPlanApi.getAll,
@@ -691,6 +693,7 @@ export default function EmbeddedStrategicSubjectSelection({
 
   const otherSubjectsHandler = useAutoSave<OtherSubject>({
     sessionId,
+    parentId: basicInfo?.id,
     defaultItem: createDefaultOtherSubject,
     validate: validateOtherSubjects,
     loadData: otherSubjectApi.getAll,
@@ -699,6 +702,7 @@ export default function EmbeddedStrategicSubjectSelection({
 
   const examScopesHandler = useAutoSave<ExamScope>({
     sessionId,
+    parentId: basicInfo?.id,
     defaultItem: createDefaultExamScope,
     validate: validateExamScopes,
     loadData: examScopeApi.getAll,

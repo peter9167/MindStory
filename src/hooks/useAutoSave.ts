@@ -7,6 +7,9 @@ interface AutoSaveConfig<T> {
   sessionId: string;
   defaultItem: () => T;
 
+  // 부모 엔티티 ID (projectPlanId, strategicSelectionId 등) - 변경 시 데이터 재로드
+  parentId?: string | null;
+
   // 검증 함수 (선택사항)
   validate?: (items: T[]) => {
     hasData: boolean;
@@ -86,9 +89,23 @@ export function useAutoSave<T extends { id: string }>(
 
   // 데이터 로드
   const loadData = useCallback(async () => {
+    console.log('[useAutoSave] loadData 호출됨:', {
+      sessionId: configRef.current.sessionId,
+      parentId: configRef.current.parentId,
+      timestamp: new Date().toISOString()
+    });
+
     try {
       setIsLoading(true);
+      isInitialLoadRef.current = true; // 로드 시작 시 초기 로드로 표시
       const loadedData = await configRef.current.loadData(configRef.current.sessionId);
+
+      console.log('[useAutoSave] 데이터 로드 완료:', {
+        dataLength: loadedData.length,
+        parentId: configRef.current.parentId,
+        data: loadedData
+      });
+
       setData(loadedData);
 
       // onLoad 콜백 호출
@@ -96,17 +113,21 @@ export function useAutoSave<T extends { id: string }>(
         configRef.current.onLoad(loadedData);
       }
     } catch (error) {
-      console.error('Failed to load data:', error);
+      console.error('[useAutoSave] Failed to load data:', error);
     } finally {
       setIsLoading(false);
       isInitialLoadRef.current = false;
     }
   }, []); // dependency 제거 - ref 사용
 
-  // 초기 데이터 로드
+  // 초기 데이터 로드 (sessionId 또는 parentId 변경 시 재로드)
   useEffect(() => {
+    console.log('[useAutoSave] useEffect 트리거됨:', {
+      sessionId: config.sessionId,
+      parentId: config.parentId
+    });
     loadData();
-  }, [config.sessionId]);
+  }, [config.sessionId, config.parentId]);
 
   // Auto-save 함수
   const autoSave = useCallback(async () => {

@@ -4,10 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TimePicker } from '@/components/ui/time-picker';
 import { Input } from '@/components/ui/input';
+import { DebouncedInput } from '@/components/ui/debounced-input';
 import { Label } from '@/components/ui/label';
 import { SubjectSelect } from '@/components/ui/subject-select';
 import { TextbookSelect } from '@/components/ui/textbook-select';
 import { PublisherSelect } from '@/components/ui/publisher-select';
+import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import {
   Select,
   SelectContent,
@@ -25,6 +27,12 @@ import {
 } from '@/components/ui/table';
 import { parseMinutesToDate, formatMinutesToDuration, formatMinutesToTimeString } from '@/lib/time-utils';
 import { getMiraenTextbooksBySubject } from '@/lib/data/miraen-textbooks';
+import {
+  LEARNING_CONTENT_DELIMITER,
+  buildLearningContentValue,
+  parseLearningContentValue,
+  type ParsedLearningContent
+} from '@/lib/utils/weekly-plan-content-parser';
 import type { WeeklyPlan } from '@/types/monthly-plan';
 import { Plus, Trash2, GripVertical, ChevronRight } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
@@ -32,40 +40,8 @@ import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrate
 import { CSS } from '@dnd-kit/utilities';
 import { useMemo, useState } from 'react';
 
-// 학습내용 구분자 및 상수
-const LEARNING_CONTENT_DELIMITER = ' > ';
+// 학습내용 직접 입력 상수
 const LEARNING_CONTENT_DIRECT_INPUT = '__LEARNING_CONTENT_DIRECT_INPUT__';
-
-interface ParsedLearningContent {
-  unit?: string;
-  lesson?: string;
-}
-
-const buildLearningContentValue = (unit?: string, lesson?: string) => {
-  if (unit && lesson) return `${unit}${LEARNING_CONTENT_DELIMITER}${lesson}`;
-  if (unit) return unit;
-  return '';
-};
-
-const parseLearningContentValue = (
-  value: string | null | undefined,
-  units: { name: string; lessons: string[] }[]
-): ParsedLearningContent => {
-  if (!value) return {};
-
-  const [rawUnit, rawLesson] = value.split(LEARNING_CONTENT_DELIMITER).map(part => part.trim());
-  const matchedUnit = units.find(unit => unit.name === rawUnit);
-  if (!matchedUnit) {
-    return {};
-  }
-
-  const matchedLesson = rawLesson && matchedUnit.lessons.includes(rawLesson) ? rawLesson : undefined;
-
-  return {
-    unit: matchedUnit.name,
-    lesson: matchedLesson
-  };
-};
 
 // 주간 계획 테이블 컬럼 너비
 const COLUMN_WIDTHS = {
@@ -92,6 +68,8 @@ interface WeeklyPlanCardProps {
   onReorder?: (plans: WeeklyPlan[]) => void;
   onNavigateToDaily?: (date: string) => void;
   isEditMode?: boolean;
+  isSaving?: boolean;
+  lastSaved?: Date | null;
 }
 
 // 드래그 가능한 과목 행 (데스크탑)
@@ -285,12 +263,13 @@ function DraggableSubjectRow({
               )}
             </div>
           ) : (
-            <Input
+            <DebouncedInput
               value={learningContentValue}
-              onChange={(e) => onUpdatePlan(plan.id, 'learningContent', e.target.value)}
+              onChange={(value) => onUpdatePlan(plan.id, 'learningContent', value)}
               placeholder="학습내용을 입력하세요"
               className="h-9 text-center text-xs w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
               disabled={!plan.textbook}
+              debounceMs={2000}
             />
           )
         ) : (
@@ -303,11 +282,12 @@ function DraggableSubjectRow({
       {/* 학습단원 수 */}
       <TableCell className={`text-center p-1 ${COLUMN_WIDTHS.studyChapters}`}>
         {isEditMode ? (
-          <Input
+          <DebouncedInput
             value={plan.studyChapters || ''}
-            onChange={(e) => onUpdatePlan(plan.id, 'studyChapters', e.target.value)}
+            onChange={(value) => onUpdatePlan(plan.id, 'studyChapters', value)}
             placeholder="단원"
             className="w-full text-center text-xs h-9"
+            debounceMs={2000}
           />
         ) : (
           <span className="text-xs">{plan.studyChapters || '-'}</span>
@@ -317,11 +297,12 @@ function DraggableSubjectRow({
       {/* 학습쪽 수 */}
       <TableCell className={`text-center p-1 ${COLUMN_WIDTHS.studyPages}`}>
         {isEditMode ? (
-          <Input
+          <DebouncedInput
             value={plan.studyPages || ''}
-            onChange={(e) => onUpdatePlan(plan.id, 'studyPages', e.target.value)}
+            onChange={(value) => onUpdatePlan(plan.id, 'studyPages', value)}
             placeholder="쪽"
             className="w-full text-center text-xs h-9"
+            debounceMs={2000}
           />
         ) : (
           <span className="text-xs">{plan.studyPages || '-'}</span>
@@ -407,6 +388,8 @@ export default function WeeklyPlanCard({
   onReorder,
   onNavigateToDaily,
   isEditMode = true,
+  isSaving = false,
+  lastSaved = null,
 }: WeeklyPlanCardProps) {
   // 학습내용 직접 입력 모드 추적
   const [customLearningContentRows, setCustomLearningContentRows] = useState<Record<string, boolean>>({});
@@ -458,67 +441,66 @@ export default function WeeklyPlanCard({
 
   return (
     <Card className="mb-2">
-      <CardHeader className="pb-2">
-        {/* 데스크톱: 제목과 버튼이 같은 줄 */}
-        <div className="hidden md:flex items-center justify-between">
+      <CardHeader className="pb-1">
+        <div className="flex items-center justify-between">
+          {/* 제목 */}
           <CardTitle className="text-sm sm:text-base md:text-lg">
             📆 {formatDate(date)} ({dayOfWeek})
           </CardTitle>
-          <div className="flex items-center gap-2">
-            {onNavigateToDaily && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onNavigateToDaily(date)}
-                className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
-              >
-                일일 계획 보기
-                <ChevronRight className="w-4 h-4 ml-1" />
-              </Button>
-            )}
-            {isEditMode && (
-              <Button type="button" size="sm" onClick={onAddSubject}>
-                <Plus className="w-4 h-4 mr-1" />
-                과목 추가
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* 모바일: 제목과 버튼이 세로로 */}
-        <div className="md:hidden">
-          <CardTitle className="text-sm sm:text-base mb-3">
-            📆 {formatDate(date)} ({dayOfWeek})
-          </CardTitle>
-          <div className="flex flex-col gap-2">
-            {onNavigateToDaily && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onNavigateToDaily(date)}
-                className="flex items-center justify-center gap-1.5 w-full bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
-              >
-                일일 계획 보기
-                <ChevronRight className="w-4 h-4" />
-              </Button>
-            )}
-            {isEditMode && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={onAddSubject}
-                className="flex items-center justify-center gap-1.5 w-full"
-              >
-                <Plus className="w-4 h-4" />
-                과목 추가
-              </Button>
-            )}
-          </div>
+          {/* 저장 상태 */}
+          {isEditMode && <AutoSaveIndicator isSaving={isSaving} lastSaved={lastSaved} />}
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-2">
+        {/* 버튼들 */}
+        {/* 데스크톱 */}
+        <div className="hidden md:flex items-center justify-end gap-2">
+          {onNavigateToDaily && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onNavigateToDaily(date)}
+              className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
+            >
+              일일 계획 보기
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+          )}
+          {isEditMode && (
+            <Button type="button" size="sm" onClick={onAddSubject}>
+              <Plus className="w-4 h-4 mr-1" />
+              과목 추가
+            </Button>
+          )}
+        </div>
+
+        {/* 모바일 */}
+        <div className="md:hidden flex flex-col gap-2">
+          {onNavigateToDaily && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onNavigateToDaily(date)}
+              className="flex items-center justify-center gap-1.5 w-full bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
+            >
+              일일 계획 보기
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          )}
+          {isEditMode && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={onAddSubject}
+              className="flex items-center justify-center gap-1.5 w-full"
+            >
+              <Plus className="w-4 h-4" />
+              과목 추가
+            </Button>
+          )}
+        </div>
         {/* 데스크탑 테이블 뷰 */}
         <div className="hidden md:block overflow-x-auto border border-gray-300 rounded-md">
           <DndContext
@@ -738,12 +720,13 @@ export default function WeeklyPlanCard({
                             )}
                           </div>
                         ) : (
-                          <Input
+                          <DebouncedInput
                             value={learningContentValue}
-                            onChange={(e) => onUpdatePlan(plan.id, 'learningContent', e.target.value)}
+                            onChange={(value) => onUpdatePlan(plan.id, 'learningContent', value)}
                             placeholder="학습내용을 입력하세요"
                             className="h-9 text-sm text-center w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
                             disabled={!plan.textbook}
+                            debounceMs={2000}
                           />
                         )
                       ) : (
@@ -755,11 +738,12 @@ export default function WeeklyPlanCard({
                     <div>
                       <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">단원</Label>
                       {isEditMode ? (
-                        <Input
+                        <DebouncedInput
                           value={plan.studyChapters || ''}
-                          onChange={(e) => onUpdatePlan(plan.id, 'studyChapters', e.target.value)}
+                          onChange={(value) => onUpdatePlan(plan.id, 'studyChapters', value)}
                           placeholder="단원"
                           className="h-9 text-sm text-center placeholder:text-gray-500 focus-visible:ring-0"
+                          debounceMs={2000}
                         />
                       ) : (
                         <div className="text-sm text-gray-900 font-medium text-center">{plan.studyChapters || '-'}</div>
@@ -770,11 +754,12 @@ export default function WeeklyPlanCard({
                     <div>
                       <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">쪽</Label>
                       {isEditMode ? (
-                        <Input
+                        <DebouncedInput
                           value={plan.studyPages || ''}
-                          onChange={(e) => onUpdatePlan(plan.id, 'studyPages', e.target.value)}
+                          onChange={(value) => onUpdatePlan(plan.id, 'studyPages', value)}
                           placeholder="쪽"
                           className="h-9 text-sm text-center placeholder:text-gray-500 focus-visible:ring-0"
+                          debounceMs={2000}
                         />
                       ) : (
                         <div className="text-sm text-gray-900 font-medium text-center">{plan.studyPages || '-'}</div>

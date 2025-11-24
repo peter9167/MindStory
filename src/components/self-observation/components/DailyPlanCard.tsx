@@ -1,12 +1,9 @@
 'use client';
 
+import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import { Button } from '@/components/ui/button';
-import { TimePicker } from '@/components/ui/time-picker';
-import { Input } from '@/components/ui/input';
 import { DebouncedInput } from '@/components/ui/debounced-input';
 import { Label } from '@/components/ui/label';
-import { SubjectSelect } from '@/components/ui/subject-select';
-import { TextbookSelect } from '@/components/ui/textbook-select';
 import { PublisherSelect } from '@/components/ui/publisher-select';
 import {
   Select,
@@ -15,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { SubjectSelect } from '@/components/ui/subject-select';
 import {
   Table,
   TableBody,
@@ -23,13 +21,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { formatMinutesToTimeString } from '@/lib/time-utils';
+import { TextbookSelect } from '@/components/ui/textbook-select';
+import { TimePicker } from '@/components/ui/time-picker';
 import { getMiraenTextbooksBySubject } from '@/lib/data/miraen-textbooks';
+import { formatMinutesToTimeString } from '@/lib/time-utils';
 import type { DailyPlan } from '@/types/monthly-plan';
-import { FileText, Plus, Trash2, GripVertical, Download, Loader2, Sparkles } from 'lucide-react';
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { Download, FileText, GripVertical, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 // 학습내용 구분자 및 상수
@@ -95,6 +95,8 @@ interface DailyPlanCardProps {
   onCopyFromWeekly?: () => void;
   isManualCopying?: boolean;
   isEditMode?: boolean;
+  isSaving?: boolean;
+  lastSaved?: Date | null;
 }
 
 // AI 문제 생성 가능 여부 확인
@@ -306,12 +308,13 @@ function DraggableDailyPlanRow({
               )}
             </div>
           ) : (
-            <Input
+            <DebouncedInput
               value={learningContentValue}
-              onChange={(e) => onUpdatePlan(plan.id, 'learningContent', e.target.value)}
+              onChange={(value) => onUpdatePlan(plan.id, 'learningContent', value)}
               placeholder="학습내용을 입력하세요"
               className="h-9 text-center text-xs w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
               disabled={!plan.textbook}
+              debounceMs={2000}
             />
           )
         ) : (
@@ -420,9 +423,9 @@ function DraggableDailyPlanRow({
             <Button
               size="sm"
               onClick={() => {
-              if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
-              onRemovePlan(plan.id);
-            }}
+                if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
+                onRemovePlan(plan.id);
+              }}
               className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
               title="삭제"
             >
@@ -473,6 +476,8 @@ export default function DailyPlanCard({
   onCopyFromWeekly,
   isManualCopying = false,
   isEditMode = true,
+  isSaving = false,
+  lastSaved = null,
 }: DailyPlanCardProps) {
   // 학습내용 직접 입력 모드 추적
   const [customLearningContentRows, setCustomLearningContentRows] = useState<Record<string, boolean>>({});
@@ -534,85 +539,20 @@ export default function DailyPlanCard({
 
   return (
     <div className="mb-6 space-y-4">
-      {/* 헤더: 버튼들 (데스크톱/모바일 통합) */}
-      {/* 데스크톱 */}
-      <div className="hidden md:flex items-center justify-end gap-2">
-        {isEditMode && onCopyFromWeekly && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onCopyFromWeekly}
-            disabled={isManualCopying}
-          >
-            {isManualCopying ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                가져오는 중...
-              </>
-            ) : (
-              <>
-                <Download className="h-4 w-4 mr-1" />
-                주간 계획에서 가져오기
-              </>
-            )}
-          </Button>
-        )}
-        {isEditMode && (
-          <Button type="button" size="sm" onClick={onAddPlan}>
-            <Plus className="w-4 h-4 mr-1" />
-            과목 추가
-          </Button>
-        )}
-      </div>
-
-      {/* 모바일 */}
-      <div className="md:hidden flex flex-col gap-2">
-        {isEditMode && onCopyFromWeekly && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onCopyFromWeekly}
-            disabled={isManualCopying}
-            className="flex items-center justify-center gap-1.5 w-full"
-          >
-            {isManualCopying ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                가져오는 중...
-              </>
-            ) : (
-              <>
-                <Download className="h-4 w-4" />
-                주간 계획에서 가져오기
-              </>
-            )}
-          </Button>
-        )}
-        {isEditMode && (
-          <Button
-            type="button"
-            size="sm"
-            onClick={onAddPlan}
-            className="flex items-center justify-center gap-1.5 w-full"
-          >
-            <Plus className="w-4 h-4" />
-            과목 추가
-          </Button>
-        )}
-      </div>
-
       {/* 학습 태도 (항상 표시) */}
       {isEditMode && (
         <div className="p-4 bg-white rounded-lg border border-gray-200 shadow-sm">
           {/* 헤더 */}
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <div className="w-1 h-5 bg-primary-600 rounded-full" />
-              <h4 className="text-sm font-semibold text-gray-800">학습 태도</h4>
+              <div className="flex items-center gap-2">
+                <div className="w-1 h-5 bg-primary-600 rounded-full" />
+                <h4 className="text-sm font-semibold text-gray-800">학습 태도</h4>
+              </div>
+              <span className="text-xs text-gray-500">(1-5점)</span>
             </div>
-            <span className="text-xs text-gray-500">(1-5점)</span>
+            {/* 저장 상태 */}
+            <AutoSaveIndicator isSaving={isSaving} lastSaved={lastSaved} />
           </div>
 
           {/* 점수 입력 */}
@@ -646,6 +586,76 @@ export default function DailyPlanCard({
           </div>
         </div>
       )}
+
+      {/* 헤더: 버튼들 (데스크톱/모바일 통합) */}
+      {/* 데스크톱 */}
+      <div className="hidden md:flex items-center justify-end gap-2">
+        {isEditMode && onCopyFromWeekly && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onCopyFromWeekly}
+            disabled={isManualCopying}
+            className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
+          >
+            {isManualCopying ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                가져오는 중...
+              </>
+            ) : (
+              <>
+                <Download className="h-4 w-4 mr-1" />
+                주간 계획에서 가져오기
+              </>
+            )}
+          </Button>
+        )}
+        {isEditMode && (
+          <Button type="button" size="sm" onClick={onAddPlan}>
+            <Plus className="w-4 h-4 mr-1" />
+            과목 추가
+          </Button>
+        )}
+      </div>
+
+      {/* 모바일 */}
+      <div className="md:hidden flex flex-col gap-2">
+        {isEditMode && onCopyFromWeekly && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onCopyFromWeekly}
+            disabled={isManualCopying}
+            className="flex items-center justify-center gap-1.5 w-full bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
+          >
+            {isManualCopying ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                가져오는 중...
+              </>
+            ) : (
+              <>
+                <Download className="h-4 w-4" />
+                주간 계획에서 가져오기
+              </>
+            )}
+          </Button>
+        )}
+        {isEditMode && (
+          <Button
+            type="button"
+            size="sm"
+            onClick={onAddPlan}
+            className="flex items-center justify-center gap-1.5 w-full"
+          >
+            <Plus className="w-4 h-4" />
+            과목 추가
+          </Button>
+        )}
+      </div>
 
       {/* 데스크톱 테이블 뷰 (항상 표시) */}
       <div className="hidden md:block border border-gray-300 rounded-md overflow-x-auto">
@@ -726,250 +736,251 @@ export default function DailyPlanCard({
             const learningContentValue = plan.learningContent || '';
 
             return (
-            <div key={plan.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-300">
-              <div className="flex items-center justify-between mb-2">
-                <div className="text-base font-bold text-gray-800">과목 {index + 1}</div>
-                {isEditMode && (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-              if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
-              onRemovePlan(plan.id);
-            }}
-                    className="bg-secondary-600 hover:bg-secondary-700 h-9 w-9 p-0"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-
-              <div className="space-y-2 sm:space-y-3">
-                {/* 과목 */}
-                <div>
-                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">과목</Label>
-                  {isEditMode ? (
-                    <SubjectSelect
-                      value={plan.subject}
-                      onChange={(value) => onUpdatePlan(plan.id, 'subject', value)}
-                      placeholder="과목"
-                      className="h-9 text-sm text-center w-full justify-center"
-                    />
-                  ) : (
-                    <div className="text-sm text-gray-900 font-medium text-center">{plan.subject}</div>
-                  )}
-                </div>
-
-                {/* 교재명 */}
-                <div>
-                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">교재명</Label>
-                  {isEditMode ? (
-                    <TextbookSelect
-                      value={plan.textbook || ''}
-                      onChange={(value) => {
-                        const updates: Partial<DailyPlan> = { textbook: value };
-                        const matchedBook = miraenTextbooks.find(book => book.name === value);
-                        if (matchedBook) {
-                          updates.publisher = matchedBook.publisher;
-                          updates.learningContent = '';
-                          setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: false }));
-                        } else {
-                          setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: true }));
-                        }
-                        // Update all changed fields
-                        Object.entries(updates).forEach(([field, val]) => {
-                          onUpdatePlan(plan.id, field, val);
-                        });
+              <div key={plan.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-300">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="text-base font-bold text-gray-800">과목 {index + 1}</div>
+                  {isEditMode && (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
+                        onRemovePlan(plan.id);
                       }}
-                      placeholder={textbookOptions.length > 0 ? '교재 선택' : '교재명 입력'}
-                      className="h-9 w-full text-sm"
-                      options={textbookOptions}
-                      disabled={!plan.subject}
-                      isDirectInputLocked={directInputLockedRows[plan.id] || false}
-                      onDirectInputSelected={() => setDirectInputLockedRows(prev => ({ ...prev, [plan.id]: true }))}
-                    />
-                  ) : (
-                    <div className="text-sm text-gray-900 font-medium text-center">{plan.textbook || '-'}</div>
+                      className="bg-secondary-600 hover:bg-secondary-700 h-9 w-9 p-0"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   )}
                 </div>
 
-                {/* 출판사 */}
-                <div>
-                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">출판사</Label>
-                  {isEditMode ? (
-                    <PublisherSelect
-                      value={plan.publisher || ''}
-                      onChange={(value) => onUpdatePlan(plan.id, 'publisher', value)}
-                      placeholder={publisherOptions.length > 0 ? '출판사 선택' : '출판사 입력'}
-                      className="h-9 w-full text-sm"
-                      options={publisherOptions}
-                      disabled={!plan.textbook}
-                    />
-                  ) : (
-                    <div className="text-sm text-gray-900 font-medium text-center">{plan.publisher || '-'}</div>
-                  )}
-                </div>
+                <div className="space-y-2 sm:space-y-3">
+                  {/* 과목 */}
+                  <div>
+                    <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">과목</Label>
+                    {isEditMode ? (
+                      <SubjectSelect
+                        value={plan.subject}
+                        onChange={(value) => onUpdatePlan(plan.id, 'subject', value)}
+                        placeholder="과목"
+                        className="h-9 text-sm text-center w-full justify-center"
+                      />
+                    ) : (
+                      <div className="text-sm text-gray-900 font-medium text-center">{plan.subject}</div>
+                    )}
+                  </div>
 
-                {/* 학습내용 */}
-                <div>
-                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">학습내용</Label>
-                  {isEditMode ? (
-                    hasPresetUnits && !isCustomInput ? (
-                      <div className="space-y-1.5">
-                        <Select
-                          value={selectValue}
-                          onValueChange={(unitName) => {
-                            if (unitName === LEARNING_CONTENT_DIRECT_INPUT) {
-                              setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: true }));
-                              onUpdatePlan(plan.id, 'learningContent', '');
-                              return;
-                            }
+                  {/* 교재명 */}
+                  <div>
+                    <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">교재명</Label>
+                    {isEditMode ? (
+                      <TextbookSelect
+                        value={plan.textbook || ''}
+                        onChange={(value) => {
+                          const updates: Partial<DailyPlan> = { textbook: value };
+                          const matchedBook = miraenTextbooks.find(book => book.name === value);
+                          if (matchedBook) {
+                            updates.publisher = matchedBook.publisher;
+                            updates.learningContent = '';
                             setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: false }));
-                            onUpdatePlan(plan.id, 'learningContent', unitName);
-                          }}
-                          disabled={!plan.textbook}
-                        >
-                          <SelectTrigger className="h-9 w-full text-sm justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
-                            <SelectValue placeholder="대단원 선택" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {unitOptions.map(unit => (
-                              <SelectItem key={unit} value={unit}>
-                                {unit}
-                              </SelectItem>
-                            ))}
-                            <SelectItem value={LEARNING_CONTENT_DIRECT_INPUT}>
-                              직접 입력
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
+                          } else {
+                            setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: true }));
+                          }
+                          // Update all changed fields
+                          Object.entries(updates).forEach(([field, val]) => {
+                            onUpdatePlan(plan.id, field, val);
+                          });
+                        }}
+                        placeholder={textbookOptions.length > 0 ? '교재 선택' : '교재명 입력'}
+                        className="h-9 w-full text-sm"
+                        options={textbookOptions}
+                        disabled={!plan.subject}
+                        isDirectInputLocked={directInputLockedRows[plan.id] || false}
+                        onDirectInputSelected={() => setDirectInputLockedRows(prev => ({ ...prev, [plan.id]: true }))}
+                      />
+                    ) : (
+                      <div className="text-sm text-gray-900 font-medium text-center">{plan.textbook || '-'}</div>
+                    )}
+                  </div>
 
-                        {selectedUnitForLessons && lessonOptions.length > 0 && (
+                  {/* 출판사 */}
+                  <div>
+                    <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">출판사</Label>
+                    {isEditMode ? (
+                      <PublisherSelect
+                        value={plan.publisher || ''}
+                        onChange={(value) => onUpdatePlan(plan.id, 'publisher', value)}
+                        placeholder={publisherOptions.length > 0 ? '출판사 선택' : '출판사 입력'}
+                        className="h-9 w-full text-sm"
+                        options={publisherOptions}
+                        disabled={!plan.textbook}
+                      />
+                    ) : (
+                      <div className="text-sm text-gray-900 font-medium text-center">{plan.publisher || '-'}</div>
+                    )}
+                  </div>
+
+                  {/* 학습내용 */}
+                  <div>
+                    <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">학습내용</Label>
+                    {isEditMode ? (
+                      hasPresetUnits && !isCustomInput ? (
+                        <div className="space-y-1.5">
                           <Select
-                            value={selectedLesson || undefined}
-                            onValueChange={(lessonName) => {
-                              const newValue = buildLearningContentValue(selectedUnitForLessons, lessonName);
-                              onUpdatePlan(plan.id, 'learningContent', newValue);
+                            value={selectValue}
+                            onValueChange={(unitName) => {
+                              if (unitName === LEARNING_CONTENT_DIRECT_INPUT) {
+                                setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: true }));
+                                onUpdatePlan(plan.id, 'learningContent', '');
+                                return;
+                              }
+                              setCustomLearningContentRows(prev => ({ ...prev, [plan.id]: false }));
+                              onUpdatePlan(plan.id, 'learningContent', unitName);
                             }}
                             disabled={!plan.textbook}
                           >
                             <SelectTrigger className="h-9 w-full text-sm justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
-                              <SelectValue placeholder="중단원 선택" />
+                              <SelectValue placeholder="대단원 선택" />
                             </SelectTrigger>
                             <SelectContent>
-                              {lessonOptions.map(lesson => (
-                                <SelectItem key={lesson} value={lesson}>
-                                  {lesson}
+                              {unitOptions.map(unit => (
+                                <SelectItem key={unit} value={unit}>
+                                  {unit}
                                 </SelectItem>
                               ))}
+                              <SelectItem value={LEARNING_CONTENT_DIRECT_INPUT}>
+                                직접 입력
+                              </SelectItem>
                             </SelectContent>
                           </Select>
-                        )}
-                      </div>
+
+                          {selectedUnitForLessons && lessonOptions.length > 0 && (
+                            <Select
+                              value={selectedLesson || undefined}
+                              onValueChange={(lessonName) => {
+                                const newValue = buildLearningContentValue(selectedUnitForLessons, lessonName);
+                                onUpdatePlan(plan.id, 'learningContent', newValue);
+                              }}
+                              disabled={!plan.textbook}
+                            >
+                              <SelectTrigger className="h-9 w-full text-sm justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
+                                <SelectValue placeholder="중단원 선택" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {lessonOptions.map(lesson => (
+                                  <SelectItem key={lesson} value={lesson}>
+                                    {lesson}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
+                        </div>
+                      ) : (
+                        <DebouncedInput
+                          value={learningContentValue}
+                          onChange={(value) => onUpdatePlan(plan.id, 'learningContent', value)}
+                          placeholder="학습내용을 입력하세요"
+                          className="h-9 text-sm text-center w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
+                          disabled={!plan.textbook}
+                          debounceMs={2000}
+                        />
+                      )
                     ) : (
-                      <Input
-                        value={learningContentValue}
-                        onChange={(e) => onUpdatePlan(plan.id, 'learningContent', e.target.value)}
-                        placeholder="학습내용을 입력하세요"
-                        className="h-9 text-sm text-center w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
-                        disabled={!plan.textbook}
+                      <div className="text-sm text-gray-900 font-medium text-center">{plan.learningContent || '-'}</div>
+                    )}
+                  </div>
+
+                  {/* 시작시간 */}
+                  <div>
+                    <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">시작시간</Label>
+                    {isEditMode ? (
+                      <TimePicker
+                        value={plan.startTime ?? null}
+                        onChange={(value) => onUpdatePlan(plan.id, 'startTime', value)}
+                        minuteStep={5}
+                        placeholder="시작 시간"
+                        size="md"
+                        width="w-full"
                       />
-                    )
-                  ) : (
-                    <div className="text-sm text-gray-900 font-medium text-center">{plan.learningContent || '-'}</div>
-                  )}
-                </div>
+                    ) : (
+                      <div className="text-sm text-gray-900 font-medium">
+                        {plan.startTime !== null
+                          ? formatMinutesToTimeString(plan.startTime)
+                          : '-'}
+                      </div>
+                    )}
+                  </div>
 
-                {/* 시작시간 */}
-                <div>
-                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">시작시간</Label>
-                  {isEditMode ? (
-                    <TimePicker
-                      value={plan.startTime ?? null}
-                      onChange={(value) => onUpdatePlan(plan.id, 'startTime', value)}
-                      minuteStep={5}
-                      placeholder="시작 시간"
-                      size="md"
-                      width="w-full"
-                    />
-                  ) : (
-                    <div className="text-sm text-gray-900 font-medium">
-                      {plan.startTime !== null
-                        ? formatMinutesToTimeString(plan.startTime)
-                        : '-'}
-                    </div>
-                  )}
-                </div>
+                  {/* 끝시간 */}
+                  <div>
+                    <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">끝시간</Label>
+                    {isEditMode ? (
+                      <TimePicker
+                        value={plan.endTime ?? null}
+                        onChange={(value) => onUpdatePlan(plan.id, 'endTime', value)}
+                        minuteStep={5}
+                        placeholder="끝 시간"
+                        size="md"
+                        width="w-full"
+                      />
+                    ) : (
+                      <div className="text-sm text-gray-900 font-medium">
+                        {plan.endTime !== null
+                          ? formatMinutesToTimeString(plan.endTime)
+                          : '-'}
+                      </div>
+                    )}
+                  </div>
 
-                {/* 끝시간 */}
-                <div>
-                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">끝시간</Label>
-                  {isEditMode ? (
-                    <TimePicker
-                      value={plan.endTime ?? null}
-                      onChange={(value) => onUpdatePlan(plan.id, 'endTime', value)}
-                      minuteStep={5}
-                      placeholder="끝 시간"
-                      size="md"
-                      width="w-full"
-                    />
-                  ) : (
-                    <div className="text-sm text-gray-900 font-medium">
-                      {plan.endTime !== null
-                        ? formatMinutesToTimeString(plan.endTime)
-                        : '-'}
-                    </div>
-                  )}
-                </div>
+                  {/* 성취 만족도 */}
+                  <div>
+                    <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">성취 만족도</Label>
+                    {isEditMode ? (
+                      <Select
+                        value={plan.numberScore?.toString() || ''}
+                        onValueChange={(value) => onUpdatePlan(plan.id, 'numberScore', value ? parseInt(value) : null)}
+                      >
+                        <SelectTrigger className="h-9 w-full text-sm">
+                          <SelectValue placeholder="-" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {[1, 2, 3, 4, 5].map((score) => (
+                            <SelectItem key={score} value={score.toString()}>
+                              {score}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <div className="text-sm text-gray-900 font-medium">{plan.numberScore ?? '-'}</div>
+                    )}
+                  </div>
 
-                {/* 성취 만족도 */}
-                <div>
-                  <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">성취 만족도</Label>
-                  {isEditMode ? (
-                    <Select
-                      value={plan.numberScore?.toString() || ''}
-                      onValueChange={(value) => onUpdatePlan(plan.id, 'numberScore', value ? parseInt(value) : null)}
+                  {/* 상세보기 / AI문제 버튼 */}
+                  <div className="pt-2 flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onOpenDetail(plan)}
+                      className="flex-1 h-9"
                     >
-                      <SelectTrigger className="h-9 w-full text-sm">
-                        <SelectValue placeholder="-" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[1, 2, 3, 4, 5].map((score) => (
-                          <SelectItem key={score} value={score.toString()}>
-                            {score}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <div className="text-sm text-gray-900 font-medium">{plan.numberScore ?? '-'}</div>
-                  )}
-                </div>
-
-                {/* 상세보기 / AI문제 버튼 */}
-                <div className="pt-2 flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onOpenDetail(plan)}
-                    className="flex-1 h-9"
-                  >
-                    <FileText className="h-4 w-4 mr-2" />
-                    상세보기
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onOpenQuiz(plan)}
-                    disabled={!canGenerateQuiz(plan)}
-                    className="flex-1 h-9 disabled:opacity-40"
-                    title={canGenerateQuiz(plan) ? "AI 문제" : "학습 내용을 먼저 입력해주세요"}
-                  >
-                    <Sparkles className="h-4 w-4 mr-2" />
-                    AI문제
-                  </Button>
+                      <FileText className="h-4 w-4 mr-2" />
+                      상세보기
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onOpenQuiz(plan)}
+                      disabled={!canGenerateQuiz(plan)}
+                      className="flex-1 h-9 disabled:opacity-40"
+                      title={canGenerateQuiz(plan) ? "AI 문제" : "학습 내용을 먼저 입력해주세요"}
+                    >
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      AI문제
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
             );
           })}
         </div>

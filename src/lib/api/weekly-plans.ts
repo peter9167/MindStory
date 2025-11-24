@@ -1,5 +1,6 @@
 import { WeeklyPlan } from '@/types/monthly-plan';
 import { v4 as uuidv4 } from 'uuid';
+import { validateWeeklyPlans } from '@/lib/validations/weekly-plan';
 
 const WEEKLY_PLAN_BASE = '/api/time-management/weekly-plans';
 
@@ -17,7 +18,6 @@ export const weeklyPlanApi = {
     );
 
     if (!response.ok) {
-      console.error('주간 계획 조회 실패:', response.status);
       return [];
     }
 
@@ -131,7 +131,6 @@ export function createDefaultWeeklyPlan(weekStartDate: string, weekEndDate: stri
     publisher: null,
     learningContent: null,
     allocatedDuration: null,
-    scheduledStartTime: null,
     startTime: null,
     endTime: null,
     executionOrder: null,
@@ -144,31 +143,4 @@ export function createDefaultWeeklyPlan(weekStartDate: string, weekEndDate: stri
   };
 }
 
-/**
- * 주간 계획 검증 함수
- */
-export function validateWeeklyPlans(items: WeeklyPlan[]): {
-  hasData: boolean;
-  isValid: boolean;
-  missingItems: string[];
-} {
-  const hasData = items.length > 0;
-  const missingItems: string[] = [];
-
-  if (!hasData) {
-    missingItems.push('최소 1개 이상의 주간 계획이 필요합니다.');
-    return { hasData: false, isValid: false, missingItems };
-  }
-
-  items.forEach((item, index) => {
-    if (!item.subject?.trim()) {
-      missingItems.push(`${index + 1}번째 항목: 과목이 필요합니다.`);
-    }
-  });
-
-  return {
-    hasData,
-    isValid: missingItems.length === 0,
-    missingItems
-  };
-}
+// validateWeeklyPlans 함수는 @/lib/validations/weekly-plan에서 import하여 사용

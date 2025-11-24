@@ -35,9 +35,6 @@ export async function GET(request: NextRequest) {
           orderBy: { createdAt: 'asc' }
         },
         studyPlans: {
-          include: {
-            projectGoal: true
-          },
           orderBy: { createdAt: 'asc' }
         },
         otherPlans: {
@@ -173,7 +170,6 @@ export async function POST(request: NextRequest) {
             prisma.studyPlan.upsert({
               where: { id: plan.id },
               update: {
-                projectGoalId: plan.projectGoalId || null,
                 subject: plan.subject?.trim() || '',
                 learningContent: plan.learningContent?.trim() || '',
                 targetGoal: plan.targetGoal?.trim() || '',
@@ -184,7 +180,6 @@ export async function POST(request: NextRequest) {
               create: {
                 id: plan.id,
                 projectPlanId: projectPlan.id,
-                projectGoalId: plan.projectGoalId || null,
                 subject: plan.subject?.trim() || '',
                 learningContent: plan.learningContent?.trim() || '',
                 targetGoal: plan.targetGoal?.trim() || '',
@@ -239,9 +234,6 @@ export async function POST(request: NextRequest) {
           orderBy: { createdAt: 'asc' }
         },
         studyPlans: {
-          include: {
-            projectGoal: true
-          },
           orderBy: { createdAt: 'asc' }
         },
         otherPlans: {

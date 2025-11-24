@@ -26,8 +26,10 @@ export async function GET(request: NextRequest) {
 
     const selection = await prisma.strategicSubjectSelection.findFirst({
       where: {
-        userId: authResult.user.id,
-        sessionId
+        sessionId,
+        session: {
+          userId: authResult.user.id
+        }
       }
     });
 
@@ -67,11 +69,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 기존 데이터 확인
+    // 기존 데이터 확인 (session을 통해 userId 확인)
     const existing = await prisma.strategicSubjectSelection.findFirst({
       where: {
-        userId: authResult.user.id,
-        sessionId
+        sessionId,
+        session: {
+          userId: authResult.user.id
+        }
       }
     });
 
@@ -92,10 +96,21 @@ export async function POST(request: NextRequest) {
         }
       });
     } else {
+      // 생성 전 session 소유권 확인
+      const session = await prisma.timeManagementSession.findUnique({
+        where: { id: sessionId }
+      });
+
+      if (!session || session.userId !== authResult.user.id) {
+        return NextResponse.json(
+          { success: false, message: '세션에 대한 권한이 없습니다.' },
+          { status: 403 }
+        );
+      }
+
       // 생성
       selection = await prisma.strategicSubjectSelection.create({
         data: {
-          userId: authResult.user.id,
           sessionId,
           gradeLevel,
           semester,
@@ -148,12 +163,23 @@ export async function PUT(request: NextRequest) {
     }
 
     // Auto-save용: 검증 없이 데이터 그대로 저장 (불완전한 데이터도 허용)
-    const { gradeLevel, semester, examType, educationStage, ratingSystem } = data || {};
+    const { gradeLevel, semester, examType, educationStage, ratingSystem, otherSubjectsText, totalScore } = data || {};
+
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
 
     // 기존 데이터 확인 후 upsert
     const existing = await prisma.strategicSubjectSelection.findFirst({
       where: {
-        userId: authResult.user.id,
         sessionId
       }
     });
@@ -169,20 +195,23 @@ export async function PUT(request: NextRequest) {
           semester: semester || 1,
           examType: examType || '',
           educationStage: educationStage || '',
-          ratingSystem: ratingSystem || ''
+          ratingSystem: ratingSystem || '',
+          otherSubjectsText: otherSubjectsText || null,
+          totalScore: totalScore || null
         }
       });
     } else {
       // 생성
       selection = await prisma.strategicSubjectSelection.create({
         data: {
-          userId: authResult.user.id,
           sessionId,
           gradeLevel: gradeLevel || 1,
           semester: semester || 1,
           examType: examType || '',
           educationStage: educationStage || '',
-          ratingSystem: ratingSystem || ''
+          ratingSystem: ratingSystem || '',
+          otherSubjectsText: otherSubjectsText || null,
+          totalScore: totalScore || null
         }
       });
     }

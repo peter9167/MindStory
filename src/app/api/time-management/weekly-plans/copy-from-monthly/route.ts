@@ -28,13 +28,22 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    const userId = authResult.user.id;
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
 
     // 1. 월간 계획 조회 (날짜별로 어떤 과목을 공부할지)
     // 날짜 필터링 제거: 모든 월간 계획 데이터 가져오기
     const monthlyPlans = await prisma.monthlyPlan.findMany({
       where: {
-        userId,
         sessionId
       },
       include: {
@@ -43,13 +52,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     });
 
     // 2. SubjectContent 평탄화 (날짜 + 과목 정보)
+    // displayColor가 'orange'인 항목(할일)은 제외하고 과목만 가져오기
     const subjectContents = monthlyPlans.flatMap(plan =>
-      plan.subjectContents.map(content => ({
-        ...content,
-        monthlyPlan: {
-          date: plan.date
-        }
-      }))
+      plan.subjectContents
+        .filter(content => content.displayColor !== 'orange') // 할일 제외
+        .map(content => ({
+          ...content,
+          monthlyPlan: {
+            date: plan.date
+          }
+        }))
     );
 
     if (subjectContents.length === 0) {
@@ -68,7 +80,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const dailySubjectStudies = await prisma.dailySubjectStudy.findMany({
       where: {
         id: { in: sourceSubjectStudyIds },
-        userId,
         sessionId
       },
       select: {
@@ -92,7 +103,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       // 월간에서 가져온 기존 항목 삭제 (수동 추가 항목 유지)
       await tx.weeklyPlan.deleteMany({
         where: {
-          userId,
           sessionId,
           weekStartDate: weekStart,
           weekEndDate: weekEnd,
@@ -102,7 +112,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
       // 새 주간 계획 데이터 생성
       const dataToCreate = subjectContents.map(item => ({
-        userId,
         sessionId,
         weekStartDate: weekStart,
         weekEndDate: weekEnd,

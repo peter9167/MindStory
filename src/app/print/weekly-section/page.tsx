@@ -569,15 +569,15 @@ function WeeklySectionPrintPageContent() {
               <table className="print-table border border-gray-400">
                 <tbody>
                   <tr>
-                    <td className={`w-[25px] border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold`} rowSpan={2}>순서</td>
-                    <td className={`w-8 border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold`} rowSpan={2}>과목</td>
-                    <td className={`w-[135.5px] border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold`} rowSpan={2}>학습내용</td>
-                    <td className={`w-[42px] border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold h-0`}>단원</td>
-                    <td className={`w-[42px] border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold h-0`}>시작 시간</td>
+                    <td className="w-[25px] border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold" rowSpan={2}>순서</td>
+                    <td className="w-8 border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold" rowSpan={2}>과목</td>
+                    <td className="w-[135.5px] border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold" rowSpan={2}>학습내용</td>
+                    <td className="w-[42px] border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold h-0">단원</td>
+                    <td className="w-[42px] border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold h-0">시작 시간</td>
                   </tr>
                   <tr>
-                    <td className={`w-[42px] border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold h-0`}>쪽</td>
-                    <td className={`w-[42px] border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold h-0`}>끝 시간</td>
+                    <td className="w-[42px] border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold h-0">쪽</td>
+                    <td className="w-[42px] border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold h-0">끝 시간</td>
                   </tr>
                   {mergedData.map((item, index) => (
                     <React.Fragment key={index}>
@@ -645,15 +645,15 @@ function WeeklySectionPrintPageContent() {
               <table className="print-table border border-gray-400">
                 <tbody>
                   <tr>
-                    <td className={`w-[25px] border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold`} rowSpan={2}>순서</td>
-                    <td className={`w-8 border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold`} rowSpan={2}>과목</td>
-                    <td className={`w-[135.5px] border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold`} rowSpan={2}>학습내용</td>
-                    <td className={`w-[42px] border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold h-0`}>단원</td>
-                    <td className={`w-[42px] border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold h-0`}>시작 시간</td>
+                    <td className="w-[25px] border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold" rowSpan={2}>순서</td>
+                    <td className="w-8 border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold" rowSpan={2}>과목</td>
+                    <td className="w-[135.5px] border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold" rowSpan={2}>학습내용</td>
+                    <td className="w-[42px] border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold h-0">단원</td>
+                    <td className="w-[42px] border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold h-0">시작 시간</td>
                   </tr>
                   <tr>
-                    <td className={`w-[42px] border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold h-0`}>쪽</td>
-                    <td className={`w-[42px] border border-gray-400 text-center text-[7px] bg-primary-100 text-gray-800 font-semibold h-0`}>끝 시간</td>
+                    <td className="w-[42px] border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold h-0">쪽</td>
+                    <td className="w-[42px] border border-gray-400 text-center text-[7px] bg-primary-200 text-gray-800 font-semibold h-0">끝 시간</td>
                   </tr>
                   {mergedData.map((item, index) => (
                     <React.Fragment key={index}>

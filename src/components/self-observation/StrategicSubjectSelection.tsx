@@ -15,7 +15,7 @@ import {
   Target
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
@@ -36,6 +36,10 @@ import {
   createDefaultStrategicSubject,
   type StrategicSubject
 } from '@/lib/api/strategic-subjects';
+import {
+  strategicSubjectSelectionApi,
+  type StrategicSubjectSelection
+} from '@/lib/api/strategic-subject-selections';
 import { v4 as uuidv4 } from 'uuid';
 
 // 테이블 컴포넌트 Import
@@ -249,9 +253,57 @@ export default function StrategicSubjectSelection({
   // 교육 단계 상태 (별도 관리)
   const [educationLevel, setEducationLevel] = useState<EducationLevel>('middle-high');
 
+  // StrategicSubjectSelection ID (Pre-creation to prevent race conditions)
+  const [strategicSelectionId, setStrategicSelectionId] = useState<string | null>(null);
+  const [isInitializing, setIsInitializing] = useState(true);
+
+  // Pre-create StrategicSubjectSelection to avoid race conditions
+  useEffect(() => {
+    const ensureStrategicSelection = async () => {
+      try {
+        setIsInitializing(true);
+
+        // 1. Try to load existing StrategicSubjectSelection
+        const existing = await strategicSubjectSelectionApi.get(sessionId);
+
+        if (existing && existing.id) {
+          setStrategicSelectionId(existing.id);
+          setOtherSubjects(existing.otherSubjectsText || '');
+          setTotalScore(existing.totalScore || '');
+        } else {
+          // 2. Create new StrategicSubjectSelection with UUID
+          const newId = uuidv4();
+          await strategicSubjectSelectionApi.saveAll(sessionId, {
+            gradeLevel: 1,
+            semester: 1,
+            examType: '',
+            educationStage: '',
+            ratingSystem: '',
+            otherSubjectsText: null,
+            totalScore: null
+          });
+
+          // Verify creation and get actual ID
+          const created = await strategicSubjectSelectionApi.get(sessionId);
+          if (created && created.id) {
+            setStrategicSelectionId(created.id);
+          }
+        }
+      } catch (error) {
+        console.error('StrategicSubjectSelection 초기화 실패:', error);
+        toast.error('전략과목 선정 초기화에 실패했습니다.');
+      } finally {
+        setIsInitializing(false);
+      }
+    };
+
+    ensureStrategicSelection();
+  }, [sessionId]);
+
   // 현재 내신 성적 Auto-save
   const gradeHandler = useAutoSave<StrategicSubject>({
     sessionId,
+    parentId: strategicSelectionId,
     defaultItem: createDefaultStrategicSubject,
     validate: (items) => {
       const hasData = items.length > 0;
@@ -266,11 +318,13 @@ export default function StrategicSubjectSelection({
       return { hasData, isValid: missingItems.length === 0, missingItems };
     },
     loadData: useCallback(async (sid: string) => {
-      return await strategicSubjectApi.getAll(sid);
-    }, []),
+      if (!strategicSelectionId) return [];  // Wait until ID is ready
+      return await strategicSubjectApi.getAll(sid, strategicSelectionId);
+    }, [strategicSelectionId]),
     saveData: useCallback(async (sid: string, subjects: StrategicSubject[]) => {
-      await strategicSubjectApi.saveAll(sid, subjects);
-    }, [])
+      if (!strategicSelectionId) return;  // Wait until ID is ready
+      await strategicSubjectApi.saveAll(sid, subjects, strategicSelectionId);
+    }, [strategicSelectionId])
   });
 
   // StrategicSubject[] → GradeRow[] 변환 (UI 표시용)
@@ -282,6 +336,7 @@ export default function StrategicSubjectSelection({
   // 전략과목 선정 Auto-save
   const strategicHandler = useAutoSave<StrategicSubjectRow>({
     sessionId,
+    parentId: strategicSelectionId,
     defaultItem: createDefaultStrategicSubjectRow,
     validate: (items) => {
       const missingItems: string[] = [];
@@ -297,18 +352,21 @@ export default function StrategicSubjectSelection({
       };
     },
     loadData: useCallback(async (sid: string) => {
-      const plans = await strategicSubjectPlanApi.getAll(sid);
+      if (!strategicSelectionId) return [];  // Wait until ID is ready
+      const plans = await strategicSubjectPlanApi.getAll(sid, strategicSelectionId);
       return plans.map(planToRow);
-    }, []),
+    }, [strategicSelectionId]),
     saveData: useCallback(async (sid: string, rows: StrategicSubjectRow[]) => {
+      if (!strategicSelectionId) return;  // Wait until ID is ready
       const plans = rows.map(row => rowToStrategicPlan(row, sid));
-      await strategicSubjectPlanApi.saveAll(sid, plans);
-    }, [])
+      await strategicSubjectPlanApi.saveAll(sid, plans, strategicSelectionId);
+    }, [strategicSelectionId])
   });
 
   // 예상 시험 범위 Auto-save
   const examHandler = useAutoSave<ExamScope>({
     sessionId,
+    parentId: strategicSelectionId,
     defaultItem: createDefaultExamScope,
     validate: (items) => {
       const missingItems: string[] = [];
@@ -324,18 +382,85 @@ export default function StrategicSubjectSelection({
       };
     },
     loadData: useCallback(async (sid: string) => {
-      const exams = await examScopeApi.getAll(sid);
+      if (!strategicSelectionId) return [];  // Wait until ID is ready
+      const exams = await examScopeApi.getAll(sid, strategicSelectionId);
       return exams.map(apiExamToUI);
-    }, []),
+    }, [strategicSelectionId]),
     saveData: useCallback(async (sid: string, uiExams: ExamScope[]) => {
+      if (!strategicSelectionId) return;  // Wait until ID is ready
       const apiExams = uiExams.map(e => uiExamToAPI(e, sid));
-      await examScopeApi.saveAll(sid, apiExams);
-    }, [])
+      await examScopeApi.saveAll(sid, apiExams, strategicSelectionId);
+    }, [strategicSelectionId])
   });
 
   // 기타 과목 및 점수 상태
   const [otherSubjects, setOtherSubjects] = useState('');
   const [totalScore, setTotalScore] = useState('');
+
+  // Debounce timers for auto-save
+  const otherSubjectsTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const totalScoreTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [isSavingOtherFields, setIsSavingOtherFields] = useState(false);
+
+  // Reload all handlers when strategicSelectionId is set
+  useEffect(() => {
+    if (strategicSelectionId) {
+      gradeHandler.reload();
+      strategicHandler.reload();
+      examHandler.reload();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [strategicSelectionId]);
+
+  // Debounced auto-save for otherSubjectsText and totalScore
+  const saveOtherFields = useCallback(async (otherSubjectsText: string, totalScoreText: string) => {
+    try {
+      setIsSavingOtherFields(true);
+      await strategicSubjectSelectionApi.saveAll(sessionId, {
+        otherSubjectsText,
+        totalScore: totalScoreText
+      });
+    } catch (error) {
+      console.error('기타 과목/점수 저장 실패:', error);
+      toast.error('저장에 실패했습니다.');
+    } finally {
+      setIsSavingOtherFields(false);
+    }
+  }, [sessionId]);
+
+  /**
+   * 기타 과목 변경 핸들러 (debounced auto-save)
+   */
+  const handleOtherSubjectsChange = useCallback((value: string) => {
+    setOtherSubjects(value);
+
+    // Clear existing timer
+    if (otherSubjectsTimerRef.current) {
+      clearTimeout(otherSubjectsTimerRef.current);
+    }
+
+    // Set new timer
+    otherSubjectsTimerRef.current = setTimeout(() => {
+      saveOtherFields(value, totalScore);
+    }, 1000);
+  }, [totalScore, saveOtherFields]);
+
+  /**
+   * 점수 변경 핸들러 (debounced auto-save)
+   */
+  const handleTotalScoreChange = useCallback((value: string) => {
+    setTotalScore(value);
+
+    // Clear existing timer
+    if (totalScoreTimerRef.current) {
+      clearTimeout(totalScoreTimerRef.current);
+    }
+
+    // Set new timer
+    totalScoreTimerRef.current = setTimeout(() => {
+      saveOtherFields(otherSubjects, value);
+    }, 1000);
+  }, [otherSubjects, saveOtherFields]);
 
   /**
    * 현재 내신 성적 행 업데이트 (GradeRow의 메타데이터)
@@ -467,18 +592,24 @@ export default function StrategicSubjectSelection({
 
     try {
       // Auto-save 데이터 초기화 (빈 배열로 저장)
-      await strategicHandler.saveNow();
-      await examHandler.saveNow();
-      await strategicSubjectPlanApi.saveAll(sessionId, []);
-      await examScopeApi.saveAll(sessionId, []);
+      await gradeHandler.deleteAll();
+      await strategicHandler.deleteAll();
+      await examHandler.deleteAll();
+      await strategicSubjectApi.saveAll(sessionId, [], strategicSelectionId);
+      await strategicSubjectPlanApi.saveAll(sessionId, [], strategicSelectionId);
+      await examScopeApi.saveAll(sessionId, [], strategicSelectionId);
+      await strategicSubjectSelectionApi.saveAll(sessionId, {
+        otherSubjectsText: null,
+        totalScore: null
+      });
 
       // 로컬 상태 초기화
       setEducationLevel('middle-high');
-      setCurrentGrades([createDefaultGradeRow()]);
       setOtherSubjects('');
       setTotalScore('');
 
       // Auto-save 데이터 다시 로드
+      await gradeHandler.reload();
       await strategicHandler.reload();
       await examHandler.reload();
 
@@ -487,7 +618,7 @@ export default function StrategicSubjectSelection({
       console.error('데이터 초기화 실패:', error);
       toast.error('초기화에 실패했습니다.');
     }
-  }, [sessionId, strategicHandler, examHandler]);
+  }, [sessionId, strategicSelectionId, gradeHandler, strategicHandler, examHandler]);
 
   return (
     <div className={isEmbedded ? "" : "container mx-auto px-4 py-8"}>
@@ -622,13 +753,17 @@ export default function StrategicSubjectSelection({
 
           {/* 기타 과목 및 점수 */}
           <div className="mt-6 border rounded-lg p-4 bg-gray-50">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm font-medium text-gray-700">기타 과목 및 점수</span>
+              <AutoSaveIndicator isSaving={isSavingOtherFields} />
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-2 block">기타 과목</label>
                 {isEditMode ? (
                   <Input
                     value={otherSubjects}
-                    onChange={(e) => setOtherSubjects(e.target.value)}
+                    onChange={(e) => handleOtherSubjectsChange(e.target.value)}
                     placeholder="기타 과목을 입력하세요"
                     className="h-9"
                   />
@@ -644,7 +779,7 @@ export default function StrategicSubjectSelection({
                 {isEditMode ? (
                   <Input
                     value={totalScore}
-                    onChange={(e) => setTotalScore(e.target.value)}
+                    onChange={(e) => handleTotalScoreChange(e.target.value)}
                     placeholder="점수를 입력하세요"
                     className="h-9"
                   />

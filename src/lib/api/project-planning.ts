@@ -42,32 +42,46 @@ import { apiRequest } from './common';
 // ProjectGoal API 함수들
 export const projectGoalsApi = {
   // 모든 ProjectGoal 가져오기
-  getAll: async (sessionId: string): Promise<ProjectGoal[]> => {
+  getAll: async (sessionId: string, projectPlanId?: string | null): Promise<ProjectGoal[]> => {
     try {
-      const endpoint = sessionId ? `/project-goals?sessionId=${sessionId}` : '/project-goals';
+      let endpoint = `/project-goals?sessionId=${sessionId}`;
+      if (projectPlanId) {
+        endpoint += `&projectPlanId=${projectPlanId}`;
+      }
+
+      console.log('[projectGoalsApi.getAll] API 호출:', {
+        sessionId,
+        projectPlanId,
+        endpoint
+      });
+
       const response = await apiRequest<{ success: boolean; data?: ProjectGoal[]; message?: string }>(endpoint);
+
+      console.log('[projectGoalsApi.getAll] API 응답:', response);
 
       if (!response.success) {
         throw new Error(response.message || '프로젝트 목표를 불러오는데 실패했습니다.');
       }
 
       // 새로운 독립적인 엔드포인트에서 직접 data 반환
-      return response.data || [];
+      const result = response.data || [];
+      console.log('[projectGoalsApi.getAll] 반환 데이터:', result);
+      return result;
     } catch (error) {
-      console.error('ProjectGoal 로드 실패:', error);
+      console.error('[projectGoalsApi.getAll] 로드 실패:', error);
       return [];
     }
   },
 
   // 전체 저장 (Auto-save용)
-  saveAll: async (sessionId: string, data: ProjectGoal[]): Promise<void> => {
+  saveAll: async (sessionId: string, data: ProjectGoal[], projectPlanId?: string | null): Promise<void> => {
     const response = await fetch('/api/time-management/project-goals', {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ sessionId, data }),
+      body: JSON.stringify({ sessionId, data, projectPlanId }),
     });
 
     if (!response.ok) {
@@ -80,9 +94,12 @@ export const projectGoalsApi = {
 // StudyPlan API 함수들
 export const studyPlansApi = {
   // 모든 StudyPlan 가져오기
-  getAll: async (sessionId: string): Promise<StudyPlan[]> => {
+  getAll: async (sessionId: string, projectPlanId?: string | null): Promise<StudyPlan[]> => {
     try {
-      const endpoint = sessionId ? `/study-plans?sessionId=${sessionId}` : '/study-plans';
+      let endpoint = `/study-plans?sessionId=${sessionId}`;
+      if (projectPlanId) {
+        endpoint += `&projectPlanId=${projectPlanId}`;
+      }
       const response = await apiRequest<{ success: boolean; data?: StudyPlan[]; message?: string }>(endpoint);
 
       if (!response.success) {
@@ -98,14 +115,14 @@ export const studyPlansApi = {
   },
 
   // 전체 저장 (Auto-save용)
-  saveAll: async (sessionId: string, data: StudyPlan[]): Promise<void> => {
+  saveAll: async (sessionId: string, data: StudyPlan[], projectPlanId?: string | null): Promise<void> => {
     const response = await fetch('/api/time-management/study-plans', {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ sessionId, data }),
+      body: JSON.stringify({ sessionId, data, projectPlanId }),
     });
 
     if (!response.ok) {
@@ -118,9 +135,12 @@ export const studyPlansApi = {
 // OtherPlan API 함수들
 export const otherPlansApi = {
   // 모든 OtherPlan 가져오기
-  getAll: async (sessionId: string): Promise<OtherPlan[]> => {
+  getAll: async (sessionId: string, projectPlanId?: string | null): Promise<OtherPlan[]> => {
     try {
-      const endpoint = sessionId ? `/other-plans?sessionId=${sessionId}` : '/other-plans';
+      let endpoint = `/other-plans?sessionId=${sessionId}`;
+      if (projectPlanId) {
+        endpoint += `&projectPlanId=${projectPlanId}`;
+      }
       const response = await apiRequest<{ success: boolean; data?: OtherPlan[]; message?: string }>(endpoint);
 
       if (!response.success) {
@@ -138,7 +158,7 @@ export const otherPlansApi = {
   },
 
   // 전체 저장 (Auto-save용)
-  saveAll: async (sessionId: string, data: OtherPlan[]): Promise<void> => {
+  saveAll: async (sessionId: string, data: OtherPlan[], projectPlanId?: string | null): Promise<void> => {
     // 날짜는 이미 YYYY-MM-DD 문자열 형식이므로 변환 불필요
     const serializedData = data.map(item => ({
       ...item,
@@ -152,7 +172,7 @@ export const otherPlansApi = {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ sessionId, data: serializedData }),
+      body: JSON.stringify({ sessionId, data: serializedData, projectPlanId }),
     });
 
     if (!response.ok) {
@@ -253,10 +273,13 @@ export const validateOtherPlans = (items: OtherPlan[]) => {
 // ProjectBasicInfo API
 //===========================================
 export const projectBasicInfoApi = {
-  getAll: async (sessionId: string): Promise<ProjectBasicInfo[]> => {
+  getAll: async (sessionId: string, projectPlanId?: string | null): Promise<ProjectBasicInfo[]> => {
     try {
       // 직접 projectPlan 테이블에서 가져오기 (배치 API와 동일한 테이블)
-      const endpoint = sessionId ? `/project-plans?sessionId=${sessionId}` : '/project-plans';
+      let endpoint = `/project-plans?sessionId=${sessionId}`;
+      if (projectPlanId) {
+        endpoint += `&projectPlanId=${projectPlanId}`;
+      }
       const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(endpoint);
 
       if (!response.success) {
@@ -280,7 +303,7 @@ export const projectBasicInfoApi = {
   },
 
   // 전체 저장 (Auto-save용)
-  saveAll: async (sessionId: string, data: ProjectBasicInfo[]): Promise<void> => {
+  saveAll: async (sessionId: string, data: ProjectBasicInfo[], projectPlanId?: string | null): Promise<void> => {
     // 배열의 첫 번째 항목만 사용 (단일 기본 정보)
     const basicInfo = data[0] || { projectName: '', strategy: '' };
 
@@ -290,13 +313,13 @@ export const projectBasicInfoApi = {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ sessionId, data: basicInfo }),
+      body: JSON.stringify({ sessionId, data: basicInfo, projectPlanId }),
     });
 
     if (!response.ok) {
       const error = await response.json();
       console.error('[ProjectBasicInfo saveAll] Server error:', error);
-      console.error('[ProjectBasicInfo saveAll] Request data:', { sessionId, data: basicInfo });
+      console.error('[ProjectBasicInfo saveAll] Request data:', { sessionId, data: basicInfo, projectPlanId });
       throw new Error(error.message || '저장에 실패했습니다.');
     }
   }

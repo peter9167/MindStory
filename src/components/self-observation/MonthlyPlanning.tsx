@@ -68,6 +68,8 @@ export default function MonthlyPlanning({
   // URL 파라미터에서 초기 탭과 날짜 읽기
   const urlTab = searchParams.get('tab') as 'monthly' | 'weekly' | 'daily' | null;
   const urlDate = searchParams.get('date');
+  const urlWeekStart = searchParams.get('weekStart');
+  const urlWeekEnd = searchParams.get('weekEnd');
 
   // useAutoSave 훅 사용
   const plansHandler = useAutoSave<MonthlyPlan>({
@@ -94,10 +96,12 @@ export default function MonthlyPlanning({
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedPlan, setSelectedPlan] = useState<MonthlyPlan | undefined>(undefined);
 
-  // 주간 뷰 상태
-  const [isWeeklyViewOpen, setIsWeeklyViewOpen] = useState(false);
-  const [selectedWeekStart, setSelectedWeekStart] = useState('');
-  const [selectedWeekEnd, setSelectedWeekEnd] = useState('');
+  // 주간 뷰 상태 (URL 파라미터 우선)
+  const [isWeeklyViewOpen, setIsWeeklyViewOpen] = useState(
+    urlTab === 'weekly' && urlWeekStart && urlWeekEnd
+  );
+  const [selectedWeekStart, setSelectedWeekStart] = useState(urlWeekStart || '');
+  const [selectedWeekEnd, setSelectedWeekEnd] = useState(urlWeekEnd || '');
 
   // 일일 뷰 상태 (URL 파라미터 우선, 없으면 오늘 날짜)
   const [selectedDailyDate, setSelectedDailyDate] = useState(
@@ -414,6 +418,13 @@ export default function MonthlyPlanning({
     setSelectedWeekStart(weekStartDate);
     setSelectedWeekEnd(weekEndDate);
     setIsWeeklyViewOpen(true);
+
+    // URL 업데이트 (새로고침 시 상태 유지)
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', 'weekly');
+    params.set('weekStart', weekStartDate);
+    params.set('weekEnd', weekEndDate);
+    router.replace(`?${params.toString()}`, { scroll: false });
   };
 
   /**
@@ -430,6 +441,12 @@ export default function MonthlyPlanning({
     // 달이 바뀌면 주간 선택 화면으로 돌아가기
     if (prevWeekEnd.month() !== currentMonth || prevWeekEnd.year() !== currentYear) {
       setIsWeeklyViewOpen(false);
+
+      // URL에서 주간 파라미터 제거
+      const params = new URLSearchParams(window.location.search);
+      params.delete('weekStart');
+      params.delete('weekEnd');
+      router.replace(`?${params.toString()}`, { scroll: false });
       return;
     }
 
@@ -440,8 +457,17 @@ export default function MonthlyPlanning({
 
     const prevWeekStart = prevWeekEnd.date(prevWeekStartDay);
 
-    setSelectedWeekStart(prevWeekStart.format('YYYY-MM-DD'));
-    setSelectedWeekEnd(prevWeekEnd.format('YYYY-MM-DD'));
+    const newWeekStart = prevWeekStart.format('YYYY-MM-DD');
+    const newWeekEnd = prevWeekEnd.format('YYYY-MM-DD');
+
+    setSelectedWeekStart(newWeekStart);
+    setSelectedWeekEnd(newWeekEnd);
+
+    // URL 업데이트
+    const params = new URLSearchParams(window.location.search);
+    params.set('weekStart', newWeekStart);
+    params.set('weekEnd', newWeekEnd);
+    router.replace(`?${params.toString()}`, { scroll: false });
   };
 
   /**
@@ -459,6 +485,12 @@ export default function MonthlyPlanning({
     // 달이 바뀌거나 월말을 넘으면 주간 선택 화면으로 돌아가기
     if (nextWeekStart.month() !== currentMonth || nextWeekStart.year() !== currentYear) {
       setIsWeeklyViewOpen(false);
+
+      // URL에서 주간 파라미터 제거
+      const params = new URLSearchParams(window.location.search);
+      params.delete('weekStart');
+      params.delete('weekEnd');
+      router.replace(`?${params.toString()}`, { scroll: false });
       return;
     }
 
@@ -469,8 +501,17 @@ export default function MonthlyPlanning({
 
     const nextWeekEnd = nextWeekStart.date(nextWeekEndDay);
 
-    setSelectedWeekStart(nextWeekStart.format('YYYY-MM-DD'));
-    setSelectedWeekEnd(nextWeekEnd.format('YYYY-MM-DD'));
+    const newWeekStart = nextWeekStart.format('YYYY-MM-DD');
+    const newWeekEnd = nextWeekEnd.format('YYYY-MM-DD');
+
+    setSelectedWeekStart(newWeekStart);
+    setSelectedWeekEnd(newWeekEnd);
+
+    // URL 업데이트
+    const params = new URLSearchParams(window.location.search);
+    params.set('weekStart', newWeekStart);
+    params.set('weekEnd', newWeekEnd);
+    router.replace(`?${params.toString()}`, { scroll: false });
   };
 
   /**
@@ -478,6 +519,12 @@ export default function MonthlyPlanning({
    */
   const handleDailyDateChange = (date: string) => {
     setSelectedDailyDate(date);
+
+    // URL 업데이트 (북마크/공유/새로고침 지원)
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', 'daily');
+    params.set('date', date);
+    router.replace(`?${params.toString()}`, { scroll: false });
   };
 
   /**
@@ -486,6 +533,12 @@ export default function MonthlyPlanning({
   const handleNavigateToDailyFromWeekly = (date: string) => {
     setSelectedDailyDate(date);
     setSelectedTab('daily');
+
+    // URL 업데이트 (북마크/공유 가능하도록)
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', 'daily');
+    params.set('date', date);
+    router.replace(`?${params.toString()}`, { scroll: false });
   };
 
   /**
@@ -506,10 +559,34 @@ export default function MonthlyPlanning({
     const weekStart = currentDate.date(weekStartDay);
     const weekEnd = currentDate.date(weekEndDay);
 
-    setSelectedWeekStart(weekStart.format('YYYY-MM-DD'));
-    setSelectedWeekEnd(weekEnd.format('YYYY-MM-DD'));
+    const newWeekStart = weekStart.format('YYYY-MM-DD');
+    const newWeekEnd = weekEnd.format('YYYY-MM-DD');
+
+    setSelectedWeekStart(newWeekStart);
+    setSelectedWeekEnd(newWeekEnd);
     setIsWeeklyViewOpen(true);
     setSelectedTab('weekly');
+
+    // URL 업데이트
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', 'weekly');
+    params.set('weekStart', newWeekStart);
+    params.set('weekEnd', newWeekEnd);
+    params.delete('date');
+    router.replace(`?${params.toString()}`, { scroll: false });
+  };
+
+  /**
+   * 주간 뷰에서 주간 선택 화면으로 돌아가기
+   */
+  const handleBackToSelector = () => {
+    setIsWeeklyViewOpen(false);
+
+    // URL에서 주간 파라미터 제거
+    const params = new URLSearchParams(window.location.search);
+    params.delete('weekStart');
+    params.delete('weekEnd');
+    router.replace(`?${params.toString()}`, { scroll: false });
   };
 
   /**
@@ -817,7 +894,7 @@ export default function MonthlyPlanning({
                         className="flex items-center justify-center gap-1.5 bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
                       >
                         <Download className="h-4 w-4" />
-                        <span className="hidden sm:inline">학습로드맵의 과목별 학습</span>
+                        <span className="hidden sm:inline">학습 로드맵의 과목별 학습</span>
                         <span className="sm:hidden">과목</span>
                       </Button>
                       <Button
@@ -828,7 +905,7 @@ export default function MonthlyPlanning({
                         className="flex items-center justify-center gap-1.5 bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
                       >
                         <Download className="h-4 w-4" />
-                        <span className="hidden sm:inline">학습로드맵의 그 밖의 공부 외의 계획</span>
+                        <span className="hidden sm:inline">학습 로드맵의 그 밖의 공부 외의 계획</span>
                         <span className="sm:hidden">할일</span>
                       </Button>
                     </div>
@@ -882,7 +959,7 @@ export default function MonthlyPlanning({
                   plansHandler={plansHandler}
                   onPrevWeek={handlePrevWeek}
                   onNextWeek={handleNextWeek}
-                  onBackToSelector={() => setIsWeeklyViewOpen(false)}
+                  onBackToSelector={handleBackToSelector}
                   onNavigateToDaily={handleNavigateToDailyFromWeekly}
                   isEditMode={isEditMode}
                 />

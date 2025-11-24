@@ -28,12 +28,21 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    const userId = authResult.user.id;
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
 
     // 1. 학습 로드맵의 과목별 학습 조회
     const dailySubjectStudies = await prisma.dailySubjectStudy.findMany({
       where: {
-        userId,
         sessionId
       }
     });
@@ -51,7 +60,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const weekEnd = parseDateString(weekEndDate);
 
     const weeklyPlanItems: Array<{
-      userId: string;
       sessionId: string;
       weekStartDate: Date;
       weekEndDate: Date;
@@ -84,7 +92,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       // 각 날짜별로 WeeklyPlan 생성
       for (const date of allDates) {
         weeklyPlanItems.push({
-          userId,
           sessionId,
           weekStartDate: weekStart,
           weekEndDate: weekEnd,
@@ -117,7 +124,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       // 로드맵에서 가져온 항목만 삭제 (월간 계획 항목과 수동 추가 항목은 유지)
       await tx.weeklyPlan.deleteMany({
         where: {
-          userId,
           sessionId,
           weekStartDate: weekStart,
           weekEndDate: weekEnd,

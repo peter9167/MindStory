@@ -41,7 +41,14 @@ export function TextbookSelect({
   isDirectInputLocked = false,
   onDirectInputSelected
 }: TextbookSelectProps) {
-  const [mode, setMode] = React.useState<'select' | 'input'>('select');
+  const [mode, setMode] = React.useState<'select' | 'input'>(() => {
+    // options가 없고 value가 있으면 input 모드로 시작
+    const hasPredefined = Array.isArray(options) && options.length > 0;
+    if (!hasPredefined && value && !PREDEFINED_TEXTBOOKS.includes(value as any)) {
+      return 'input';
+    }
+    return 'select';
+  });
   const [localValue, setLocalValue] = React.useState(value ?? '');
   const debounceTimerRef = React.useRef<NodeJS.Timeout | null>(null);
   const directInputClickedRef = React.useRef(false);
@@ -110,6 +117,22 @@ export function TextbookSelect({
       }
     };
   }, []);
+
+  // value 변경 시 mode 동기화 (hasPredefinedOptions가 false인 경우만)
+  React.useEffect(() => {
+    // 사용자가 직접 "직접입력"을 선택한 경우는 무시
+    if (directInputClickedRef.current) return;
+
+    if (!hasPredefinedOptions) {
+      if (value && !optionList.includes(value)) {
+        // value가 optionList에 없으면 직접입력 모드
+        setMode('input');
+      } else {
+        // value가 optionList에 있거나 비어있으면 select 모드
+        setMode('select');
+      }
+    }
+  }, [value, hasPredefinedOptions, optionList]);
 
   if (hasPredefinedOptions) {
     return (

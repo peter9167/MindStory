@@ -29,8 +29,13 @@ export const strategicSubjectApi = {
   /**
    * 세션의 모든 StrategicSubject 조회
    */
-  async getAll(sessionId: string): Promise<StrategicSubject[]> {
-    const response = await fetch(`${BASE_URL}?sessionId=${sessionId}`, {
+  async getAll(sessionId: string, strategicSelectionId?: string | null): Promise<StrategicSubject[]> {
+    let url = `${BASE_URL}?sessionId=${sessionId}`;
+    if (strategicSelectionId) {
+      url += `&strategicSelectionId=${strategicSelectionId}`;
+    }
+
+    const response = await fetch(url, {
       method: 'GET',
       credentials: 'include',
     });
@@ -120,14 +125,14 @@ export const strategicSubjectApi = {
   /**
    * 배열 데이터 일괄 저장 (Auto-save용)
    */
-  async saveAll(sessionId: string, data: StrategicSubject[]): Promise<void> {
+  async saveAll(sessionId: string, data: StrategicSubject[], strategicSelectionId?: string | null): Promise<void> {
     const response = await fetch(BASE_URL, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ sessionId, data }),
+      body: JSON.stringify({ sessionId, data, strategicSelectionId }),
     });
 
     if (!response.ok) {

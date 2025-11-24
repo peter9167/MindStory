@@ -24,8 +24,13 @@ export const examScopeApi = {
   /**
    * 세션의 모든 ExamScope 조회
    */
-  async getAll(sessionId: string): Promise<ExamScope[]> {
-    const response = await fetch(`${BASE_URL}?sessionId=${sessionId}`, {
+  async getAll(sessionId: string, strategicSelectionId?: string | null): Promise<ExamScope[]> {
+    let url = `${BASE_URL}?sessionId=${sessionId}`;
+    if (strategicSelectionId) {
+      url += `&strategicSelectionId=${strategicSelectionId}`;
+    }
+
+    const response = await fetch(url, {
       method: 'GET',
       credentials: 'include',
     });
@@ -115,14 +120,14 @@ export const examScopeApi = {
   /**
    * 배열 데이터 일괄 저장 (Auto-save용)
    */
-  async saveAll(sessionId: string, data: ExamScope[]): Promise<void> {
+  async saveAll(sessionId: string, data: ExamScope[], strategicSelectionId?: string | null): Promise<void> {
     const response = await fetch(BASE_URL, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ sessionId, data }),
+      body: JSON.stringify({ sessionId, data, strategicSelectionId }),
     });
 
     if (!response.ok) {

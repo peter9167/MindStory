@@ -22,8 +22,8 @@ import type { WeeklyPlan } from '@/types/monthly-plan';
 import {
   weeklyPlanApi,
   createDefaultWeeklyPlan,
-  validateWeeklyPlans,
 } from '@/lib/api/weekly-plans';
+import { validateWeeklyPlans } from '@/lib/validations/weekly-plan';
 
 interface WeeklyPlanViewProps {
   weekStartDate: string; // YYYY-MM-DD
@@ -334,6 +334,8 @@ export default function WeeklyPlanView({
             onReorder={(plans) => handleReorderPlans(date, plans)}
             onNavigateToDaily={onNavigateToDaily}
             isEditMode={isEditMode}
+            isSaving={weeklyPlanHandler.isSaving}
+            lastSaved={weeklyPlanHandler.lastSaved}
           />
         ))}
       </div>

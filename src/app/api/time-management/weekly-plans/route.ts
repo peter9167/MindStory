@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { parseDateString } from '@/utils/dayjs';
+import { weeklyPlanSchema } from '@/lib/validations/weekly-plan';
 
 /**
  * GET: 주간 계획 조회
@@ -30,9 +31,20 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
+
     const weeklyPlans = await prisma.weeklyPlan.findMany({
       where: {
-        userId: authResult.user.id,
         sessionId,
         weekStartDate: parseDateString(weekStartDate),
         weekEndDate: parseDateString(weekEndDate)
@@ -43,16 +55,11 @@ export async function GET(req: NextRequest) {
       ]
     });
 
-    console.log('[GET /weekly-plans] 조회 결과:', weeklyPlans.length, '건');
-    console.log('[GET /weekly-plans] 데이터:', weeklyPlans.map(w => ({
-      subject: w.subject,
-      allocatedDuration: w.allocatedDuration,
-      date: w.date
-    })));
-
     return NextResponse.json({ success: true, data: weeklyPlans });
   } catch (error) {
-    console.error('주간 계획 조회 실패:', error);
+    if (process.env.NODE_ENV === 'development') {
+      console.error('주간 계획 조회 실패:', error);
+    }
     return NextResponse.json(
       { success: false, message: '서버 오류가 발생했습니다.' },
       { status: 500 }
@@ -85,7 +92,17 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const userId = authResult.user.id;
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
 
     // date 필드 안전 처리 함수
     const safeParseDateString = (dateValue: any, fallback: string): Date => {
@@ -111,7 +128,6 @@ export async function PUT(req: NextRequest) {
         const clientIds = data.map((item: any) => item.id);
         await tx.weeklyPlan.deleteMany({
           where: {
-            userId,
             sessionId,
             weekStartDate: parseDateString(weekStartDate),
             weekEndDate: parseDateString(weekEndDate),
@@ -140,7 +156,6 @@ export async function PUT(req: NextRequest) {
               },
               create: {
                 id: item.id,
-                userId,
                 sessionId,
                 weekStartDate: parseDateString(weekStartDate),
                 weekEndDate: parseDateString(weekEndDate),
@@ -165,7 +180,6 @@ export async function PUT(req: NextRequest) {
         // 데이터가 없으면 전체 삭제
         await tx.weeklyPlan.deleteMany({
           where: {
-            userId,
             sessionId,
             weekStartDate: parseDateString(weekStartDate),
             weekEndDate: parseDateString(weekEndDate)
@@ -176,7 +190,9 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('주간 계획 저장 실패:', error);
+    if (process.env.NODE_ENV === 'development') {
+      console.error('주간 계획 저장 실패:', error);
+    }
     return NextResponse.json(
       { success: false, message: '서버 오류가 발생했습니다.' },
       { status: 500 }
@@ -209,12 +225,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const userId = authResult.user.id;
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
 
     // 월간 계획 조회 (해당 주간 범위)
     const monthlyPlans = await prisma.monthlyPlan.findMany({
       where: {
-        userId,
         sessionId,
         date: {
           gte: parseDateString(weekStartDate),
@@ -239,7 +264,6 @@ export async function POST(req: NextRequest) {
     // 이미 복사된 항목 확인
     const existingWeeklyPlans = await prisma.weeklyPlan.findMany({
       where: {
-        userId,
         sessionId,
         weekStartDate: parseDateString(weekStartDate),
         weekEndDate: parseDateString(weekEndDate)
@@ -255,15 +279,9 @@ export async function POST(req: NextRequest) {
       s => !existingSourceIds.includes(s.id)
     );
 
-    console.log('[POST /weekly-plans] 복사할 새 항목:', newItems.map(item => ({
-      subject: item.subject,
-      allocatedDuration: item.allocatedDuration
-    })));
-
     // 새 항목 복사 (date 포함)
     if (newItems.length > 0) {
       const dataToCreate = newItems.map(item => ({
-        userId,
         sessionId,
         weekStartDate: parseDateString(weekStartDate),
         weekEndDate: parseDateString(weekEndDate),
@@ -279,12 +297,6 @@ export async function POST(req: NextRequest) {
         sourceDailyStudyId: item.sourceSubjectStudyId || null // 원본이 로드맵에서 왔다면 유지
       }));
 
-      console.log('[POST /weekly-plans] WeeklyPlan에 저장할 데이터:', dataToCreate.map(d => ({
-        subject: d.subject,
-        allocatedDuration: d.allocatedDuration,
-        date: d.date
-      })));
-
       await prisma.weeklyPlan.createMany({
         data: dataToCreate
       });
@@ -295,7 +307,9 @@ export async function POST(req: NextRequest) {
       copied: newItems.length
     });
   } catch (error) {
-    console.error('주간 계획 복사 실패:', error);
+    if (process.env.NODE_ENV === 'development') {
+      console.error('주간 계획 복사 실패:', error);
+    }
     return NextResponse.json(
       { success: false, message: '서버 오류가 발생했습니다.' },
       { status: 500 }

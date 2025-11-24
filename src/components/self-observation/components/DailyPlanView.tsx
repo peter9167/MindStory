@@ -112,9 +112,26 @@ export default function DailyPlanView({
     setIsManualCopying(true);
 
     try {
+      // 해당 날짜가 속한 주의 일요일(주 시작)과 토요일(주 끝) 계산
+      const date = new Date(selectedDate + 'T00:00:00');
+      const dayOfWeek = date.getDay(); // 0(일) ~ 6(토)
+
+      // 일요일로 이동
+      const weekStart = new Date(date);
+      weekStart.setDate(date.getDate() - dayOfWeek);
+
+      // 토요일로 이동
+      const weekEnd = new Date(date);
+      weekEnd.setDate(date.getDate() + (6 - dayOfWeek));
+
+      const weekStartDate = weekStart.toISOString().split('T')[0];
+      const weekEndDate = weekEnd.toISOString().split('T')[0];
+
       const result = await dailyPlanApi.copyFromWeeklyOverwrite(
         sessionId,
-        selectedDate
+        selectedDate,
+        weekStartDate,
+        weekEndDate
       );
 
       if (result.success) {
@@ -128,7 +145,6 @@ export default function DailyPlanView({
         toast.success(result.message || '주간 계획에서 데이터를 가져왔습니다.');
       }
     } catch (error: any) {
-      console.error('주간 계획 복사 실패:', error);
       toast.error(error.message || '주간 계획 복사에 실패했습니다.');
     } finally {
       setIsManualCopying(false);
@@ -218,13 +234,22 @@ export default function DailyPlanView({
       <div className="space-y-4">
         {/* 헤더 */}
         <div className="flex flex-col gap-2 mb-4">
-          {onNavigateToWeekly && (
-            <Button variant="outline" size="sm" onClick={onNavigateToWeekly} className="inline-flex w-full md:w-fit px-2 justify-start bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400">
-              <ChevronLeft className="h-4 w-4 mr-1" />
-              주간으로
-            </Button>
-          )}
+          {/* 주간으로 버튼과 날짜 */}
+          <div className="flex items-center justify-between gap-4">
+            {onNavigateToWeekly && (
+              <Button variant="outline" size="sm" onClick={onNavigateToWeekly} className="inline-flex w-fit px-2 justify-start bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400">
+                <ChevronLeft className="h-4 w-4 mr-1" />
+                주간으로
+              </Button>
+            )}
+            <h2 className="text-lg sm:text-xl font-semibold flex-1 text-center">
+              {formatDateWithDay(selectedDate)}
+            </h2>
+            {/* 빈 공간 (주간으로 버튼과 균형 맞추기) */}
+            {onNavigateToWeekly && <div className="w-[88px]" />}
+          </div>
 
+          {/* 이전/다음 날짜 버튼 */}
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" size="sm" onClick={handlePrevDay} className="w-full justify-center bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400">
               <ChevronLeft className="h-4 w-4" />
@@ -232,12 +257,6 @@ export default function DailyPlanView({
             <Button variant="outline" size="sm" onClick={handleNextDay} className="w-full justify-center bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400">
               <ChevronRight className="h-4 w-4" />
             </Button>
-          </div>
-
-          <div className="flex items-center justify-center">
-            <h2 className="text-lg sm:text-xl font-semibold">
-              {formatDateWithDay(selectedDate)}
-            </h2>
           </div>
         </div>
 
@@ -258,6 +277,8 @@ export default function DailyPlanView({
             onCopyFromWeekly={isEditMode ? handleCopyFromWeeklyClick : undefined}
             isManualCopying={isManualCopying}
             isEditMode={isEditMode}
+            isSaving={dailyPlanHandler.isSaving}
+            lastSaved={dailyPlanHandler.lastSaved}
           />
         )}
       </div>

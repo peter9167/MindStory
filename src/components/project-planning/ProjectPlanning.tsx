@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { AutoSaveIndicator } from '@/components/ui/auto-save-indicator';
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,43 +15,40 @@ import {
   Edit,
   Eye,
   Plus,
-  Save,
   Target,
   Trash2
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
-import { projectPlansApi, type StudyPlan as StudyPlanType, type OtherPlan as OtherPlanType, type ProjectGoal as ProjectGoalType } from '@/lib/api/project-planning';
+import { v4 as uuidv4 } from 'uuid';
+import {
+  projectBasicInfoApi,
+  projectGoalsApi,
+  studyPlansApi,
+  otherPlansApi,
+  createDefaultProjectBasicInfo,
+  createDefaultProjectGoal,
+  createDefaultStudyPlan,
+  createDefaultOtherPlan,
+  validateProjectBasicInfo,
+  validateProjectGoals,
+  validateStudyPlans,
+  type ProjectBasicInfo,
+  type ProjectGoal as ProjectGoalType,
+  type StudyPlan as StudyPlanType,
+  type OtherPlan as OtherPlanType
+} from '@/lib/api/project-planning';
+import { useAutoSave } from '@/hooks/useAutoSave';
 import OtherPlanTable from './OtherPlanTable';
 import StudyPlanTable from './StudyPlanTable';
 
 /**
- * 학습 계획 데이터 구조
+ * 타입 별칭
  */
-interface StudyPlan extends StudyPlanType { }
-
-interface ProjectGoalItem extends ProjectGoalType { }
-
-/**
- * 기타 계획 데이터 구조
- */
-interface OtherPlan extends OtherPlanType { }
-
-/**
- * 프로젝트 계획 데이터 구조
- * @interface ProjectPlan
- * @property {string} id - 고유 식별자
- * @property {string} projectName - 프로젝트명
- * @property {string} projectGoal - 프로젝트 목표
- * @property {string} strategy - 이번 계획의 전략
- */
-interface ProjectPlan {
-  id: string;
-  projectName: string;
-  projectGoal: string;
-  strategy: string;
-}
+type StudyPlan = StudyPlanType;
+type ProjectGoal = ProjectGoalType;
+type OtherPlan = OtherPlanType;
 
 /**
  * 프로젝트 계획 메인 컴포넌트
@@ -78,222 +76,183 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
   // sessionId prop으로 받기 (기본값: 'default')
   const activeSessionId = sessionId || 'default';
 
-  // 프로젝트 기본 정보 상태
-  const [projectPlan, setProjectPlan] = useState<ProjectPlan>({
-    id: '1',
-    projectName: '',
-    projectGoal: '',
-    strategy: ''
-  });
-
-  // 학습 프로젝트 계획 상태
-  const [projectGoals, setProjectGoals] = useState<ProjectGoalItem[]>([]);
-
-  // 학습 계획 목록 상태
-  const [studyPlans, setStudyPlans] = useState<StudyPlan[]>([]);
-
-  // 기타 계획 목록 상태
-  const [otherPlans, setOtherPlans] = useState<OtherPlan[]>([]);
+  // ProjectPlan ID 상태 (모든 하위 테이블이 공유)
+  const [projectPlanId, setProjectPlanId] = useState<string | null>(null);
+  const [isInitializing, setIsInitializing] = useState(true);
 
   // View/Edit 모드 상태 관리
-  const [isEditMode, setIsEditMode] = useState(true); // 기본적으로 편집 모드로 시작
-
-  // 로딩 상태
-  const [isLoading, setIsLoading] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(true);
 
   // 라우터 객체
   const router = useRouter();
 
-  // 컴포넌트 마운트시 데이터 로드
+  // 컴포넌트 마운트 시 ProjectPlan 사전 확보 (생성 또는 로드)
   useEffect(() => {
-    if (activeSessionId) {
-      loadProjectPlan();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const ensureProjectPlan = async () => {
+      console.log('[ProjectPlanning] ensureProjectPlan 시작:', {
+        activeSessionId,
+        timestamp: new Date().toISOString()
+      });
+
+      try {
+        setIsInitializing(true);
+
+        // 1. 기존 ProjectPlan 조회
+        const response = await fetch(
+          `/api/time-management/project-plans?sessionId=${activeSessionId}`,
+          { credentials: 'include' }
+        );
+
+        if (!response.ok) {
+          throw new Error('Failed to load project plan');
+        }
+
+        const result = await response.json();
+        console.log('[ProjectPlanning] ProjectPlan 조회 결과:', result);
+
+        if (result.success && result.data && result.data.id) {
+          // 기존 ProjectPlan 있음
+          console.log('[ProjectPlanning] 기존 ProjectPlan 발견:', result.data.id);
+          setProjectPlanId(result.data.id);
+        } else {
+          // 없으면 새로 생성
+          const newId = uuidv4();
+          console.log('[ProjectPlanning] 새 ProjectPlan 생성:', newId);
+
+          const createResponse = await fetch('/api/time-management/project-plans', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              sessionId: activeSessionId,
+              data: {
+                id: newId,
+                projectName: '',
+                strategy: ''
+              }
+            })
+          });
+
+          if (!createResponse.ok) {
+            throw new Error('Failed to create project plan');
+          }
+
+          setProjectPlanId(newId);
+        }
+      } catch (error) {
+        console.error('[ProjectPlanning] ensureProjectPlan 실패:', error);
+        toast.error('프로젝트 계획을 초기화하는데 실패했습니다.');
+      } finally {
+        setIsInitializing(false);
+        console.log('[ProjectPlanning] ensureProjectPlan 완료');
+      }
+    };
+
+    ensureProjectPlan();
   }, [activeSessionId]);
 
-  /**
-   * 프로젝트 계획 데이터 로드
-   */
-  const loadProjectPlan = async () => {
-    try {
-      setIsLoading(true);
-      const data = await projectPlansApi.get(activeSessionId);
+  // projectPlanId 변경 추적
+  useEffect(() => {
+    console.log('[ProjectPlanning] projectPlanId 변경됨:', projectPlanId);
+  }, [projectPlanId]);
 
-      if (data) {
-        setProjectPlan({
-          id: data.id || '1',
-          projectName: data.projectName || '',
-          projectGoal: data.projectGoal || '',
-          strategy: data.strategy || ''
-        });
-        setProjectGoals(data.projectGoals || []);
-        setStudyPlans(data.studyPlans || []);
-        setOtherPlans(data.otherPlans || []);
-      }
-    } catch (error) {
-      console.error('프로젝트 계획 로드 실패:', error);
-      toast.error('프로젝트 계획을 불러오는데 실패했습니다.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  // useAutoSave 훅 4개 (프로젝트 기본 정보, 목표, 학습 계획, 기타 계획)
+  const basicInfoHandler = useAutoSave<ProjectBasicInfo>({
+    sessionId: activeSessionId,
+    parentId: projectPlanId,
+    defaultItem: createDefaultProjectBasicInfo,
+    validate: validateProjectBasicInfo,
+    loadData: (sid) => projectBasicInfoApi.getAll(sid, projectPlanId),
+    saveData: (sid, data) => projectBasicInfoApi.saveAll(sid, data, projectPlanId),
+    debounceMs: 1000,
+  });
 
-  // 프로젝트 목표 추가 함수
-  // 새로운 빈 행을 테이블에 추가
+  const goalsHandler = useAutoSave<ProjectGoal>({
+    sessionId: activeSessionId,
+    parentId: projectPlanId,
+    defaultItem: createDefaultProjectGoal,
+    validate: validateProjectGoals,
+    loadData: (sid) => projectGoalsApi.getAll(sid, projectPlanId),
+    saveData: (sid, data) => projectGoalsApi.saveAll(sid, data, projectPlanId),
+    debounceMs: 1000,
+  });
+
+  const studyPlansHandler = useAutoSave<StudyPlan>({
+    sessionId: activeSessionId,
+    parentId: projectPlanId,
+    defaultItem: createDefaultStudyPlan,
+    validate: validateStudyPlans,
+    loadData: (sid) => studyPlansApi.getAll(sid, projectPlanId),
+    saveData: (sid, data) => studyPlansApi.saveAll(sid, data, projectPlanId),
+    debounceMs: 1000,
+  });
+
+  const otherPlansHandler = useAutoSave<OtherPlan>({
+    sessionId: activeSessionId,
+    parentId: projectPlanId,
+    defaultItem: createDefaultOtherPlan,
+    validate: () => ({ hasData: true, isValid: true, missingItems: [] }),
+    loadData: (sid) => otherPlansApi.getAll(sid, projectPlanId),
+    saveData: (sid, data) => otherPlansApi.saveAll(sid, data, projectPlanId),
+    debounceMs: 1000,
+  });
+
+  // 기본 정보 데이터 (배열의 첫 번째 항목)
+  const projectPlan = basicInfoHandler.data[0] || createDefaultProjectBasicInfo();
+
+  // 프로젝트 목표 CRUD 핸들러
   const handleAddProjectGoal = useCallback(() => {
-    const newGoal: ProjectGoalItem = {
-      id: Date.now().toString(),
-      category: '',
-      goal: '',
-      confirmed: false
-    };
-    setProjectGoals(prev => [...prev, newGoal]);
-  }, [])
+    goalsHandler.addItem();
+  }, [goalsHandler]);
 
-  const handleUpdateProjectGoal = useCallback((id: string, updateGoal: Partial<ProjectGoalItem>) => {
-    setProjectGoals(prev => {
-      return prev.map(goal => {
-        return goal.id === id ? { ...goal, ...updateGoal } : goal
-      })
-    })
-  }, [])
+  const handleUpdateProjectGoal = useCallback((id: string, updateGoal: Partial<ProjectGoal>) => {
+    goalsHandler.updateItem(id, updateGoal);
+  }, [goalsHandler]);
 
   const handleDeleteProjectGoal = useCallback((id: string) => {
     if (!confirm('해당 항목을 삭제하시겠습니까?')) return;
-    setProjectGoals(prev => prev.filter(goal => goal.id !== id));
-  }, [])
+    goalsHandler.deleteItem(id);
+  }, [goalsHandler]);
 
   /**
    * 프로젝트 기본 정보 업데이트
    */
-  const updateProjectPlan = useCallback((field: keyof ProjectPlan, value: string) => {
-    setProjectPlan(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  }, []);
+  const updateProjectPlan = useCallback((field: keyof ProjectBasicInfo, value: string) => {
+    const currentId = basicInfoHandler.data[0]?.id;
+    if (currentId) {
+      basicInfoHandler.updateItem(currentId, { [field]: value });
+    }
+  }, [basicInfoHandler]);
 
   /**
-   * 학습 계획 추가
+   * 학습 계획 CRUD 핸들러
    */
   const handleAddStudyPlan = useCallback(() => {
-    const newPlan: StudyPlan = {
-      id: Date.now().toString(),
-      subject: '',
-      learningContent: '',
-      targetGoal: '',
-      projectGoalId: undefined,
-      resources: '',
-      expectedHours: null,
-      confirmed: false
-    };
-    setStudyPlans(prev => [...prev, newPlan]);
-  }, []);
+    studyPlansHandler.addItem();
+  }, [studyPlansHandler]);
 
-  /**
-   * 학습 계획 수정
-   */
   const handleUpdateStudyPlan = useCallback((id: string, updatedPlan: Partial<StudyPlan>) => {
-    setStudyPlans(prev =>
-      prev.map(plan =>
-        plan.id === id ? { ...plan, ...updatedPlan } : plan
-      )
-    );
-  }, []);
+    studyPlansHandler.updateItem(id, updatedPlan);
+  }, [studyPlansHandler]);
 
-  /**
-   * 학습 계획 삭제
-   */
   const handleDeleteStudyPlan = useCallback((id: string) => {
-    setStudyPlans(prev => prev.filter(plan => plan.id !== id));
-  }, []);
+    studyPlansHandler.deleteItem(id);
+  }, [studyPlansHandler]);
 
   /**
-   * 기타 계획 추가
+   * 기타 계획 CRUD 핸들러
    */
   const handleAddOtherPlan = useCallback(() => {
-    const newPlan: OtherPlan = {
-      id: Date.now().toString(),
-      planContent: '',
-      expectedPeriodStartDate: null,
-      expectedPeriodEndDate: null,
-      confirmed: false
-    };
-    setOtherPlans(prev => [...prev, newPlan]);
-  }, []);
+    otherPlansHandler.addItem();
+  }, [otherPlansHandler]);
 
-  /**
-   * 기타 계획 수정
-   */
   const handleUpdateOtherPlan = useCallback((id: string, updatedPlan: Partial<OtherPlan>) => {
-    setOtherPlans(prev =>
-      prev.map(plan =>
-        plan.id === id ? { ...plan, ...updatedPlan } : plan
-      )
-    );
-  }, []);
+    otherPlansHandler.updateItem(id, updatedPlan);
+  }, [otherPlansHandler]);
 
-  /**
-   * 기타 계획 삭제
-   */
   const handleDeleteOtherPlan = useCallback((id: string) => {
-    setOtherPlans(prev => prev.filter(plan => plan.id !== id));
-  }, []);
-
-  /**
-   * 전체 프로젝트 계획 저장
-   */
-  const handleSaveProject = async () => {
-    // 프로젝트 기본 정보 검증
-    if (!projectPlan.projectName.trim() || !projectPlan.strategy.trim()) {
-      toast.error('프로젝트명과 전략을 입력해주세요.');
-      return;
-    }
-
-    // 프로젝트 목표 검증 (테이블 형태로 변경됨)
-    if (projectGoals.length === 0) {
-      toast.error('최소 하나의 프로젝트 목표를 추가해주세요.');
-      return;
-    }
-
-    // 목표가 비어있지 않은지 검증
-    const invalidGoals = projectGoals.filter(g => !g.goal.trim() || !g.category.trim());
-    if (invalidGoals.length > 0) {
-      toast.error('모든 목표의 카테고리와 내용을 입력해주세요.');
-      return;
-    }
-
-    // 학습 계획 검증
-    if (studyPlans.length === 0) {
-      toast.error('최소 하나의 학습 계획을 추가해주세요.');
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-
-      await projectPlansApi.save({
-        projectName: projectPlan.projectName,
-        projectGoal: projectPlan.projectGoal,
-        strategy: projectPlan.strategy,
-        projectGoals,
-        studyPlans,
-        otherPlans,
-        sessionId: activeSessionId
-      });
-
-      toast.success(`프로젝트 계획이 저장되었습니다. (목표 ${projectGoals.length}개, 학습 계획 ${studyPlans.length}개, 기타 계획 ${otherPlans.length}개)`);
-
-      // Edit 모드 종료
-      setIsEditMode(false);
-    } catch (error) {
-      console.error('프로젝트 계획 저장 실패:', error);
-      toast.error('프로젝트 계획 저장에 실패했습니다.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    otherPlansHandler.deleteItem(id);
+  }, [otherPlansHandler]);
 
   /**
    * 이전 단계(과목별 공부 현황)로 이동
@@ -303,34 +262,28 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
   };
 
   /**
-   * 다음 단계(고정 시간 관리)로 이동
+   * 다음 단계(고정 시간 관리)로 이동 (완료 버튼)
    */
   const handleNextToFixedSchedule = () => {
-    // 프로젝트 기본 정보 검증
-    if (!projectPlan.projectName.trim() || !projectPlan.strategy.trim()) {
-      toast.error('프로젝트명과 전략을 입력해주세요.');
+    // 검증 실행
+    const basicValidation = validateProjectBasicInfo(basicInfoHandler.data);
+    const goalsValidation = validateProjectGoals(goalsHandler.data);
+    const studyPlansValidation = validateStudyPlans(studyPlansHandler.data);
+
+    // 모든 검증 결과 수집
+    const allMissingItems = [
+      ...basicValidation.missingItems,
+      ...goalsValidation.missingItems,
+      ...studyPlansValidation.missingItems,
+    ];
+
+    // 검증 실패 시 에러 표시
+    if (allMissingItems.length > 0) {
+      toast.error('필수 항목을 모두 입력해주세요:\n' + allMissingItems.join('\n'));
       return;
     }
 
-    // 프로젝트 목표 검증 (테이블 형태로 변경됨)
-    if (projectGoals.length === 0) {
-      toast.error('최소 하나의 프로젝트 목표를 추가해주세요.');
-      return;
-    }
-
-    // 목표가 비어있지 않은지 검증
-    const invalidGoals = projectGoals.filter(g => !g.goal.trim() || !g.category.trim());
-    if (invalidGoals.length > 0) {
-      toast.error('모든 목표의 카테고리와 내용을 입력해주세요.');
-      return;
-    }
-
-    // 학습 계획 검증
-    if (studyPlans.length === 0) {
-      toast.error('최소 하나의 학습 계획을 추가해주세요.');
-      return;
-    }
-
+    // 검증 성공 시 다음 페이지로 이동
     router.push('/fixed-schedule');
   };
 
@@ -401,15 +354,21 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
         {/* 기본 프로젝트 정보 섹션 */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center space-x-3">
-              <div className="p-2 rounded-lg bg-purple-500 text-white">
-                <Target className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold">프로젝트 기본 정보</h3>
-                <p className="text-sm text-gray-500 font-normal">프로젝트의 핵심 정보를 설정합니다</p>
-              </div>
-            </CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center space-x-3">
+                <div className="p-2 rounded-lg bg-purple-500 text-white">
+                  <Target className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold">프로젝트 기본 정보</h3>
+                  <p className="text-sm text-gray-500 font-normal">프로젝트의 핵심 정보를 설정합니다</p>
+                </div>
+              </CardTitle>
+              <AutoSaveIndicator
+                isSaving={basicInfoHandler.isSaving}
+                lastSaved={basicInfoHandler.lastSaved}
+              />
+            </div>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* 프로젝트명 */}
@@ -437,6 +396,10 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
                 <div className="flex items-center space-x-2">
                   <div className="w-2 h-2 bg-green-500 rounded-full" />
                   <h4 className="font-medium text-gray-800">프로젝트 목표</h4>
+                  <AutoSaveIndicator
+                    isSaving={goalsHandler.isSaving}
+                    lastSaved={goalsHandler.lastSaved}
+                  />
                 </div>
                 {/* 편집 모드에서만 목표 추가 버튼 표시 */}
                 {isEditMode && (
@@ -477,7 +440,7 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
 
                   {/* 테이블 바디 */}
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {projectGoals.length === 0 ? (
+                    {goalsHandler.data.length === 0 ? (
                       // 목표가 없을 때 표시할 메시지
                       <tr>
                         <td colSpan={isEditMode ? 4 : 3} className="px-4 py-8 text-center text-gray-500">
@@ -486,7 +449,7 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
                       </tr>
                     ) : (
                       // 목표 목록 렌더링
-                      projectGoals.map((goal) => (
+                      goalsHandler.data.map((goal) => (
                         <tr key={goal.id} className="hover:bg-gray-50">
                           {/* 카테고리 컬럼 */}
                           <td className="px-4 py-3">
@@ -547,9 +510,9 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
               </div>
 
               {/* 목표 개수 표시 */}
-              {projectGoals.length > 0 && (
+              {goalsHandler.data.length > 0 && (
                 <div className="text-sm text-gray-500 text-right">
-                  총 {projectGoals.length}개의 목표
+                  총 {goalsHandler.data.length}개의 목표
                 </div>
               )}
             </div>
@@ -580,15 +543,21 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center space-x-3">
-                <div className="p-2 rounded-lg bg-blue-500 text-white">
-                  <BookOpen className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold">학습 계획</h3>
-                  <p className="text-sm text-gray-500 font-normal">구체적인 학습 내용과 자원을 계획합니다</p>
-                </div>
-              </CardTitle>
+              <div className="flex items-center space-x-3">
+                <CardTitle className="flex items-center space-x-3">
+                  <div className="p-2 rounded-lg bg-blue-500 text-white">
+                    <BookOpen className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold">학습 계획</h3>
+                    <p className="text-sm text-gray-500 font-normal">구체적인 학습 내용과 자원을 계획합니다</p>
+                  </div>
+                </CardTitle>
+                <AutoSaveIndicator
+                  isSaving={studyPlansHandler.isSaving}
+                  lastSaved={studyPlansHandler.lastSaved}
+                />
+              </div>
               {/* 학습 계획 추가 버튼 */}
               {isEditMode && (
                 <Button
@@ -604,8 +573,8 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
           </CardHeader>
           <CardContent>
             <StudyPlanTable
-              data={studyPlans}
-              projectGoals={projectGoals}
+              data={studyPlansHandler.data}
+              projectGoals={goalsHandler.data}
               isEditMode={isEditMode}
               onUpdate={handleUpdateStudyPlan}
               onDelete={handleDeleteStudyPlan}
@@ -617,15 +586,21 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center space-x-3">
-                <div className="p-2 rounded-lg bg-pink-500 text-white">
-                  <Calendar className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold">그 밖의 계획</h3>
-                  <p className="text-sm text-gray-500 font-normal">공부 외의 다른 계획들을 관리합니다</p>
-                </div>
-              </CardTitle>
+              <div className="flex items-center space-x-3">
+                <CardTitle className="flex items-center space-x-3">
+                  <div className="p-2 rounded-lg bg-pink-500 text-white">
+                    <Calendar className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold">그 밖의 계획</h3>
+                    <p className="text-sm text-gray-500 font-normal">공부 외의 다른 계획들을 관리합니다</p>
+                  </div>
+                </CardTitle>
+                <AutoSaveIndicator
+                  isSaving={otherPlansHandler.isSaving}
+                  lastSaved={otherPlansHandler.lastSaved}
+                />
+              </div>
               {/* 기타 계획 추가 버튼 */}
               {isEditMode && (
                 <Button
@@ -641,7 +616,7 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
           </CardHeader>
           <CardContent>
             <OtherPlanTable
-              data={otherPlans}
+              data={otherPlansHandler.data}
               isEditMode={isEditMode}
               onUpdate={handleUpdateOtherPlan}
               onDelete={handleDeleteOtherPlan}
@@ -662,35 +637,14 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
           <span>과목별 공부 현황</span>
         </Button>
 
-        {/* 중앙 저장 버튼 - Edit 모드에서만 표시 */}
-        {isEditMode && (
-          <Button
-            onClick={handleSaveProject}
-            disabled={isLoading}
-            className="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 px-8 py-3 text-base font-medium"
-          >
-            {isLoading ? (
-              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
-            ) : (
-              <Save className="h-5 w-5" />
-            )}
-            <span>{isLoading ? '저장 중...' : '프로젝트 계획 저장하기'}</span>
-          </Button>
-        )}
-
-        {/* 다음 버튼 - View 모드에서만 표시 */}
-        {!isEditMode ? (
-          <Button
-            onClick={handleNextToFixedSchedule}
-            className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 px-6 py-3 text-base font-medium"
-          >
-            <span>고정 시간 관리</span>
-            <ArrowRight className="h-5 w-5" />
-          </Button>
-        ) : (
-          // Edit 모드일 때는 빈 공간으로 유지 (레이아웃 균형을 위해)
-          <div className="w-[160px]" />
-        )}
+        {/* 다음 버튼 (완료 버튼) */}
+        <Button
+          onClick={handleNextToFixedSchedule}
+          className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 px-6 py-3 text-base font-medium"
+        >
+          <span>고정 시간 관리</span>
+          <ArrowRight className="h-5 w-5" />
+        </Button>
       </div>
     </div>
   );

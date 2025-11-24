@@ -30,10 +30,21 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     const userId = authResult.user.id;
 
-    // 1. 학습 로드맵의 DailySubjectStudy 조회
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== userId) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
+
+    // 1. 학습 로드맵의 DailySubjectStudy 조회 (userId 제거)
     const dailySubjectStudies = await prisma.dailySubjectStudy.findMany({
       where: {
-        userId,
         sessionId
       }
     });
@@ -173,6 +184,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     });
 
   } catch (error) {
+    console.error('과목 복사 중 오류:', error);
     return NextResponse.json(
       { success: false, message: '서버 오류가 발생했습니다.' },
       { status: 500 }

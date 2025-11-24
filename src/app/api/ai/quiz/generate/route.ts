@@ -1,17 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
+import { z } from 'zod';
 
-interface QuizGenerateRequest {
-  subject: string;
-  textbook?: string;
-  publisher?: string;
-  learningContent?: string;
-  selfStudyStory?: string;
-  coreTalk?: string;
-  questionType: 'multiple-choice' | 'ox';
-  questionCount: number;
-  difficulty: 'easy' | 'medium' | 'hard';
-}
+const QuizGenerateRequestSchema = z.object({
+  subject: z.string().min(1, '과목이 필요합니다').max(100),
+  textbook: z.string().max(200).optional(),
+  publisher: z.string().max(100).optional(),
+  learningContent: z.string().max(5000).optional(),
+  selfStudyStory: z.string().max(5000).optional(),
+  coreTalk: z.string().max(5000).optional(),
+  questionType: z.enum(['multiple-choice', 'ox']),
+  questionCount: z.number().int().min(1).max(20),
+  difficulty: z.enum(['easy', 'medium', 'hard'])
+});
+
+type QuizGenerateRequest = z.infer<typeof QuizGenerateRequestSchema>;
 
 interface QuizQuestion {
   id: string;
@@ -30,7 +33,18 @@ export async function POST(request: NextRequest) {
   let body: QuizGenerateRequest;
 
   try {
-    body = await request.json();
+    const rawBody = await request.json();
+
+    // Zod 검증
+    const validated = QuizGenerateRequestSchema.safeParse(rawBody);
+    if (!validated.success) {
+      return NextResponse.json(
+        { error: '입력 데이터가 올바르지 않습니다.', details: validated.error.errors },
+        { status: 400 }
+      );
+    }
+
+    body = validated.data;
 
     // Gemini API로 문제 생성
     const result = await generateQuizWithGemini(body);
@@ -351,17 +365,37 @@ function generateFallbackQuiz(request: QuizGenerateRequest) {
   // 간결한 제목 생성: 학습 내용만
   const title = `${request.learningContent || request.textbook || request.subject} 학습 평가`;
 
-  const questions: QuizQuestion[] = Array.from({ length: 10 }, (_, i) => ({
-    id: uuidv4(),
-    type: 'short-answer' as const,
-    question: `${request.subject} 관련 문제 ${i + 1}: ${
-      request.learningContent
-        ? request.learningContent.substring(0, 30) + '...'
-        : '학습 내용'
-    }에 대한 핵심 개념은 무엇입니까?`,
-    correctAnswer: `${request.subject}의 핵심 개념 ${i + 1}`,
-    explanation: `${request.subject} 학습 내용을 바탕으로 한 핵심 개념입니다.`,
-  }));
+  const questions: QuizQuestion[] = Array.from({ length: 10 }, (_, i) => {
+    const baseQuestion = {
+      id: uuidv4(),
+      type: request.questionType,
+      question: `${request.subject} 관련 문제 ${i + 1}: ${
+        request.learningContent
+          ? request.learningContent.substring(0, 30) + '...'
+          : '학습 내용'
+      }에 대한 핵심 개념은 무엇입니까?`,
+      explanation: `${request.subject} 학습 내용을 바탕으로 한 핵심 개념입니다.`,
+    };
+
+    if (request.questionType === 'multiple-choice') {
+      return {
+        ...baseQuestion,
+        options: [
+          `${request.subject}의 핵심 개념 ${i + 1}-1`,
+          `${request.subject}의 핵심 개념 ${i + 1}-2`,
+          `${request.subject}의 핵심 개념 ${i + 1}-3`,
+          `${request.subject}의 핵심 개념 ${i + 1}-4`,
+        ],
+        correctAnswer: `${request.subject}의 핵심 개념 ${i + 1}-1`,
+      };
+    } else {
+      // OX 문제
+      return {
+        ...baseQuestion,
+        correctAnswer: 'O',
+      };
+    }
+  });
 
   return {
     title,
@@ -372,6 +406,7 @@ function generateFallbackQuiz(request: QuizGenerateRequest) {
       difficulty: request.difficulty,
       questionCount: questions.length,
       generatedAt: new Date().toISOString(),
+      isFallback: true,
     },
   };
 }

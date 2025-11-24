@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { parseDateString } from '@/utils/dayjs';
+import { v4 as uuidv4 } from 'uuid';
 
 /**
  * GET: 일일 계획 조회
@@ -29,9 +30,20 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
+
     const dailyPlans = await prisma.dailyPlan.findMany({
       where: {
-        userId: authResult.user.id,
         sessionId,
         date: parseDateString(date)
       },
@@ -75,7 +87,17 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const userId = authResult.user.id;
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
 
     await prisma.$transaction(async (tx) => {
       if (data.length > 0) {
@@ -83,7 +105,6 @@ export async function PUT(req: NextRequest) {
         const clientIds = data.map((item: any) => item.id);
         await tx.dailyPlan.deleteMany({
           where: {
-            userId,
             sessionId,
             date: parseDateString(date),
             id: { notIn: clientIds }
@@ -118,7 +139,6 @@ export async function PUT(req: NextRequest) {
               },
               create: {
                 id: item.id,
-                userId,
                 sessionId,
                 date: parseDateString(date),
                 weeklyPlanId: item.weeklyPlanId || null,
@@ -150,7 +170,6 @@ export async function PUT(req: NextRequest) {
         // 데이터가 없으면 전체 삭제
         await tx.dailyPlan.deleteMany({
           where: {
-            userId,
             sessionId,
             date: parseDateString(date)
           }
@@ -193,25 +212,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const userId = authResult.user.id;
     const targetDate = parseDateString(date);
+
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
 
     // 주간 계획 조회 (해당 날짜의 계획만)
     const weeklyPlans = await prisma.weeklyPlan.findMany({
       where: {
-        userId,
         sessionId,
         date: targetDate
       }
     });
 
-    console.log('[일일 복사] 주간 계획 조회 결과:', weeklyPlans.length, '건');
-    console.log('[일일 복사] 첫 번째 항목:', weeklyPlans[0]);
-
     // 이미 복사된 항목 확인
     const existingDailyPlans = await prisma.dailyPlan.findMany({
       where: {
-        userId,
         sessionId,
         date: targetDate
       }
@@ -228,15 +253,9 @@ export async function POST(req: NextRequest) {
 
     // 새 항목 복사
     if (newItems.length > 0) {
-      console.log('[일일 복사] 복사할 항목:', newItems.map(item => ({
-        subject: item.subject,
-        textbook: item.textbook,
-        learningContent: item.learningContent
-      })));
-
       await prisma.dailyPlan.createMany({
         data: newItems.map(item => ({
-          userId,
+          id: uuidv4(),
           sessionId,
           date: targetDate,
           weeklyPlanId: item.id,

@@ -8,35 +8,30 @@ datasource db {
 }
 
 model User {
-  id                         String                      @id @default(uuid()) @db.Uuid
-  email                      String                      @unique @db.VarChar(255)
-  name                       String                      @db.VarChar(100)
-  profileImgUrl              String?                     @map("profile_img_url") @db.VarChar(500)
-  school                     String?                     @db.VarChar(100)
-  grade                      String?                     @db.VarChar(50)
-  address                    String?                     @db.VarChar(255)
-  phoneNumber                String?                     @map("phone_number") @db.VarChar(20)
-  oauthProvider              OAuthProvider               @map("oauth_provider")
-  oauthId                    String                      @map("oauth_id") @db.VarChar(255)
-  userType                   UserType?                   @map("user_type")
-  profileCompleted           Boolean                     @default(false) @map("profile_completed")
-  createdAt                  DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt                  DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(6)
-  dailyPlans                 DailyPlan[]
-  dailySubjectStudies        DailySubjectStudy[]
-  fixedScheduleSettings      FixedScheduleSettings[]
-  monthlyPlans               MonthlyPlan[]
-  projectPlans               ProjectPlan[]
-  refreshTokens              RefreshToken[]
-  roadmapOtherPlans          RoadmapOtherPlan[]
-  schoolTimetables           SchoolTimetable[]
-  selfObservations           SelfObservation[]
-  strategicSubjectSelections StrategicSubjectSelection[]
-  studyGoals                 StudyGoal[]
-  studySubjects              StudySubject[]
-  timeManagementSessions     TimeManagementSession[]
-  weeklyPlans                WeeklyPlan[]
-  quizResults                QuizResult[]
+  id                     String                  @id @default(uuid()) @db.Uuid
+  email                  String                  @unique @db.VarChar(255)
+  name                   String                  @db.VarChar(100)
+  profileImgUrl          String?                 @map("profile_img_url") @db.VarChar(500)
+  school                 String?                 @db.VarChar(100)
+  grade                  String?                 @db.VarChar(50)
+  address                String?                 @db.VarChar(255)
+  phoneNumber            String?                 @map("phone_number") @db.VarChar(20)
+  oauthProvider          OAuthProvider           @map("oauth_provider")
+  oauthId                String                  @map("oauth_id") @db.VarChar(255)
+  userType               UserType?               @map("user_type")
+  profileCompleted       Boolean                 @default(false) @map("profile_completed")
+  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  fixedScheduleSettings  FixedScheduleSettings[]
+  monthlyPlans           MonthlyPlan[]
+  projectPlans           ProjectPlan[]
+  refreshTokens          RefreshToken[]
+  schoolTimetables       SchoolTimetable[]
+  selfObservations       SelfObservation[]
+  studyGoals             StudyGoal[]
+  studySubjects          StudySubject[]
+  timeManagementSessions TimeManagementSession[]
+  quizResults            QuizResult[]
 
   @@unique([oauthProvider, oauthId])
   @@index([email])
@@ -148,29 +143,25 @@ model ProjectGoal {
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
   projectPlan   ProjectPlan @relation(fields: [projectPlanId], references: [id], onDelete: Cascade)
-  studyPlans    StudyPlan[]
 
   @@index([projectPlanId])
   @@map("project_goals")
 }
 
 model StudyPlan {
-  id              String       @id @default(uuid()) @db.Uuid
-  projectPlanId   String       @map("project_plan_id") @db.Uuid
-  subject         String       @db.VarChar(100)
-  learningContent String       @map("learning_content")
-  targetGoal      String       @map("target_goal")
+  id              String      @id @default(uuid()) @db.Uuid
+  projectPlanId   String      @map("project_plan_id") @db.Uuid
+  subject         String      @db.VarChar(100)
+  learningContent String      @map("learning_content")
+  targetGoal      String      @map("target_goal")
   resources       String
-  confirmed       Boolean      @default(false)
-  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
-  projectGoalId   String?      @map("project_goal_id") @db.Uuid
-  expectedHours   Int?         @map("expected_hours")
-  projectGoal     ProjectGoal? @relation(fields: [projectGoalId], references: [id])
-  projectPlan     ProjectPlan  @relation(fields: [projectPlanId], references: [id], onDelete: Cascade)
+  confirmed       Boolean     @default(false)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  expectedHours   Int?        @map("expected_hours")
+  projectPlan     ProjectPlan @relation(fields: [projectPlanId], references: [id], onDelete: Cascade)
 
   @@index([projectPlanId])
-  @@index([projectGoalId])
   @@map("study_plans")
 }
 
@@ -287,7 +278,6 @@ model SelfObservationRecord {
 model StrategicSubjectSelection {
   id                    String                 @id @default(uuid()) @db.Uuid
   sessionId             String                 @map("session_id") @db.Uuid
-  userId                String                 @map("user_id") @db.Uuid
   gradeLevel            Int                    @map("grade_level") @db.SmallInt
   semester              Int                    @db.SmallInt
   examType              String                 @map("exam_type") @db.VarChar(50)
@@ -301,12 +291,9 @@ model StrategicSubjectSelection {
   otherSubjects         OtherSubject[]
   strategicSubjectPlans StrategicSubjectPlan[]
   session               TimeManagementSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   strategicSubjects     StrategicSubject[]
 
-  @@index([userId])
   @@index([sessionId])
-  @@index([userId, sessionId])
   @@map("strategic_subject_selections")
 }
 
@@ -402,7 +389,6 @@ model StudyGoal {
 model DailySubjectStudy {
   id                String                @id @default(uuid()) @db.Uuid
   sessionId         String                @map("session_id") @db.Uuid
-  userId            String                @map("user_id") @db.Uuid
   subject           String                @db.VarChar(100)
   isCustomSubject   Boolean               @default(false) @map("is_custom_subject")
   createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -416,11 +402,8 @@ model DailySubjectStudy {
   studyChapters     String                @default("") @map("study_chapters")
   studyPages        String                @default("") @map("study_pages")
   session           TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
   @@index([sessionId])
-  @@index([userId, sessionId])
   @@map("daily_subject_studies")
 }
 
@@ -433,15 +416,11 @@ model RoadmapOtherPlan {
   createdAt               DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt               DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
   sessionId               String                @map("session_id") @db.Uuid
-  userId                  String                @map("user_id") @db.Uuid
   expectedPeriodStartDate DateTime?             @map("expected_period_start_date") @db.Date
   expectedPeriodEndDate   DateTime?             @map("expected_period_end_date") @db.Date
   session                 TimeManagementSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  user                    User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
   @@index([sessionId])
-  @@index([userId, sessionId])
   @@map("roadmap_other_plans")
 }
 
@@ -502,7 +481,6 @@ model SubjectContent {
 
 model WeeklyPlan {
   id                     String                 @id @default(uuid()) @db.Uuid
-  userId                 String                 @map("user_id") @db.Uuid
   sessionId              String?                @map("session_id") @db.Uuid
   weekStartDate          DateTime               @map("week_start_date") @db.Date
   weekEndDate            DateTime               @map("week_end_date") @db.Date
@@ -523,11 +501,8 @@ model WeeklyPlan {
   sourceDailyStudyId     String?                @map("source_daily_study_id") @db.Uuid
   dailyPlans             DailyPlan[]
   session                TimeManagementSession? @relation(fields: [sessionId], references: [id])
-  user                   User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
   @@index([sessionId])
-  @@index([userId, sessionId])
   @@index([weekStartDate, weekEndDate])
   @@index([sourceSubjectContentId])
   @@index([sourceDailyStudyId])
@@ -536,7 +511,6 @@ model WeeklyPlan {
 
 model DailyPlan {
   id                 String                 @id @default(uuid()) @db.Uuid
-  userId             String                 @map("user_id") @db.Uuid
   sessionId          String?                @map("session_id") @db.Uuid
   date               DateTime               @db.Date
   weeklyPlanId       String?                @map("weekly_plan_id") @db.Uuid
@@ -563,13 +537,10 @@ model DailyPlan {
   endTime            Int?                   @map("end_time")
   publisher          String?                @db.VarChar(100)
   session            TimeManagementSession? @relation(fields: [sessionId], references: [id])
-  user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   weeklyPlan         WeeklyPlan?            @relation(fields: [weeklyPlanId], references: [id])
   quizResults        QuizResult[]
 
-  @@index([userId])
   @@index([sessionId])
-  @@index([userId, sessionId])
   @@index([date])
   @@index([weeklyPlanId])
   @@index([sourceWeeklyPlanId])

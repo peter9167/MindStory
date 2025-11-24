@@ -144,6 +144,10 @@ export default function WeekSelector({
 
       {/* 월 선택 */}
       <div className="flex flex-col gap-2 mb-4">
+        <h3 className="text-lg font-semibold text-center">
+          {selectedYear}년 {selectedMonth}월
+        </h3>
+
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="outline"
@@ -162,10 +166,6 @@ export default function WeekSelector({
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
-
-        <h3 className="text-lg font-semibold text-center">
-          {selectedYear}년 {selectedMonth}월
-        </h3>
       </div>
 
       {/* 주 목록 - 리스트 형태 */}

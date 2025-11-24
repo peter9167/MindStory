@@ -24,10 +24,21 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // DailySubjectStudy 조회
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
+
+    // DailySubjectStudy 조회 (userId 제거)
     const dailySubjectStudies = await prisma.dailySubjectStudy.findMany({
       where: {
-        userId: authResult.user.id,
         sessionId
       },
       orderBy: {
@@ -81,6 +92,18 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       );
     }
 
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      return NextResponse.json(
+        { success: false, message: '세션에 대한 권한이 없습니다.' },
+        { status: 403 }
+      );
+    }
+
     // Auto-save용: 검증 없이 데이터 그대로 저장
     // (불완전한 데이터도 저장 가능 - 완료 버튼에서만 검증)
 
@@ -93,7 +116,6 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
         const clientIds = validatedData.map((item: any) => item.id);
         await tx.dailySubjectStudy.deleteMany({
           where: {
-            userId: authResult.user!.id,
             sessionId,
             id: { notIn: clientIds }
           }
@@ -118,7 +140,6 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
               },
               create: {
                 id: item.id,  // 클라이언트 UUID 사용
-                userId: authResult.user!.id,
                 sessionId,
                 subject: item.subject?.trim() || '',
                 isCustomSubject: item.isCustomSubject ?? false,

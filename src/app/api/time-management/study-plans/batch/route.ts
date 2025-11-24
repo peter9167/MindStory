@@ -12,7 +12,6 @@ export const POST = createBatchApiHandler({
       if (!data.targetGoal?.trim()) errors.push('도달 목표');
       if (!data.resources?.trim()) errors.push('활용 자원');
       if (!data.expectedHours) errors.push('예상 시간');
-      // projectGoalId는 선택사항 (임시 ID 처리를 위해)
     }
 
     if (operation === 'update') {
@@ -48,16 +47,8 @@ export const POST = createBatchApiHandler({
   },
   relationField: 'projectPlan',
   mapCreateFields: (data, userId, sessionId, relationData) => {
-    // 임시 ID 처리: temp-로 시작하면 null로 변환
-    let projectGoalId = data.projectGoalId || null;
-    if (projectGoalId && typeof projectGoalId === 'string' && projectGoalId.startsWith('temp-')) {
-      console.log('⚠️ StudyPlan: 임시 ID 감지, null로 변환:', projectGoalId);
-      projectGoalId = null;
-    }
-
     const mappedData = {
       projectPlanId: relationData.id,
-      projectGoalId,
       subject: data.subject.trim(),
       learningContent: data.learningContent.trim(),
       targetGoal: data.targetGoal.trim(),
@@ -69,8 +60,7 @@ export const POST = createBatchApiHandler({
     console.log('🎯 StudyPlan mapCreateFields:', {
       input: data,
       output: mappedData,
-      relationData: relationData?.id,
-      tempIdDetected: data.projectGoalId?.startsWith?.('temp-')
+      relationData: relationData?.id
     });
 
     return mappedData;
@@ -79,9 +69,6 @@ export const POST = createBatchApiHandler({
     const updateData: any = {};
 
     // undefined인 필드는 업데이트하지 않음 (기존 값 유지)
-    if (data.projectGoalId !== undefined) {
-      updateData.projectGoalId = data.projectGoalId || null;
-    }
     if (data.subject !== undefined) {
       updateData.subject = data.subject?.trim?.() || data.subject;
     }

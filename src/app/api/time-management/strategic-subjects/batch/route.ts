@@ -17,10 +17,18 @@ export const POST = createBatchApiHandler({
     return null;
   },
   getRelationData: async (authResult, sessionId) => {
+    // session 소유권 확인
+    const session = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
+    });
+
+    if (!session || session.userId !== authResult.user.id) {
+      throw new Error('세션에 대한 권한이 없습니다.');
+    }
+
     // StrategicSubjectSelection 찾기 또는 생성
     let strategicSelection = await prisma.strategicSubjectSelection.findFirst({
       where: {
-        userId: authResult.user.id,
         sessionId
       }
     });
@@ -29,7 +37,6 @@ export const POST = createBatchApiHandler({
       // 기본값으로 생성
       strategicSelection = await prisma.strategicSubjectSelection.create({
         data: {
-          userId: authResult.user.id,
           sessionId,
           gradeLevel: 1,
           semester: 1,

@@ -23,7 +23,8 @@ import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
 import dayjs, { parseDateString } from '@/utils/dayjs';
 import { v4 as uuidv4 } from 'uuid';
 import {
-  BarChart3
+  BarChart3,
+  Download
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -252,10 +253,22 @@ export default function SelfObservationSection({
     try {
       const timeSlots = await timeSlotsApi.getByDateRange(sessionId, startDate, endDate);
 
+      // 현재 TimeSlot ID 목록
+      const currentTimeSlotIds = new Set(timeSlots.map(slot => slot.id));
+
+      // 1. 삭제된 TimeSlot에 연결된 레코드 삭제
+      const recordsToDelete = recordsHandlerRef.current.data.filter(
+        record => record.sourceTimeSlotId && !currentTimeSlotIds.has(record.sourceTimeSlotId)
+      );
+
+      recordsToDelete.forEach(record => {
+        recordsHandlerRef.current.deleteItem(record.id);
+      });
+
       if (timeSlots && timeSlots.length > 0) {
         const autoRecords = convertTimeSlotsToRecords(timeSlots);
 
-        // 중복 방지: sourceTimeSlotId 기준
+        // 2. 기존 레코드와 비교하여 새로운 것만 추가
         const existingSourceIds = new Set(
           recordsHandlerRef.current.data
             .filter(r => r.sourceTimeSlotId)
@@ -271,9 +284,20 @@ export default function SelfObservationSection({
           recordsHandlerRef.current.addItem(record);
         });
 
-        if (uniqueAutoRecords.length > 0) {
-          toast.success(`고정 시간표에서 ${uniqueAutoRecords.length}개의 활동을 불러왔습니다.`);
+        const totalChanges = recordsToDelete.length + uniqueAutoRecords.length;
+        if (totalChanges > 0) {
+          const messages = [];
+          if (uniqueAutoRecords.length > 0) {
+            messages.push(`${uniqueAutoRecords.length}개 추가`);
+          }
+          if (recordsToDelete.length > 0) {
+            messages.push(`${recordsToDelete.length}개 삭제`);
+          }
+          toast.success(`고정 시간표 동기화: ${messages.join(', ')}`);
         }
+      } else if (recordsToDelete.length > 0) {
+        // TimeSlot이 없지만 삭제할 레코드가 있는 경우
+        toast.success(`고정 시간표 동기화: ${recordsToDelete.length}개 삭제`);
       }
     } catch (error) {
       toast.error('고정 시간표 데이터를 불러오는데 실패했습니다.');
@@ -716,17 +740,36 @@ export default function SelfObservationSection({
       {/* 2. 시간대별 자기 관찰 기록 카드 */}
       <Card className="bg-white gap-1">
         <CardHeader>
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <BarChart3 className="h-5 w-5 text-gray-600 flex-shrink-0" />
-              <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0">
-                시간대별 자기 관찰 기록
-              </CardTitle>
-              {isEditMode && (
-                <AutoSaveIndicator isSaving={recordsHandler.isSaving} />
-              )}
+          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <BarChart3 className="h-5 w-5 text-gray-600 flex-shrink-0" />
+                <CardTitle className="text-lg md:text-xl font-semibold text-gray-800 m-0">
+                  시간대별 자기 관찰 기록
+                </CardTitle>
+                {isEditMode && (
+                  <AutoSaveIndicator isSaving={recordsHandler.isSaving} />
+                )}
+              </div>
+              <p className="text-sm text-gray-500">시간대별 활동과 만족도를 기록합니다</p>
             </div>
-            <p className="text-sm text-gray-500">시간대별 활동과 만족도를 기록합니다</p>
+
+            {/* 가져오기 버튼 */}
+            {isEditMode && currentSettings?.observationStartDate && currentSettings?.observationEndDate && (
+              <Button
+                onClick={() => {
+                  recordsHandlerRef.current?.reload();
+                  toast.success('고정 시간표 데이터를 가져왔습니다.');
+                }}
+                variant="outline"
+                size="sm"
+                className="flex items-center justify-center gap-1.5 bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400"
+              >
+                <Download className="h-4 w-4" />
+                <span className="hidden sm:inline">고정 시간표에서 가져오기</span>
+                <span className="sm:hidden">가져오기</span>
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent>
