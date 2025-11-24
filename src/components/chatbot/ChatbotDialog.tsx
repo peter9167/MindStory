@@ -22,52 +22,97 @@ interface ChatbotDialogProps {
   currentSection: SectionKey | null;
 }
 
+const STORAGE_KEY = 'chatbot_messages';
+
 export default function ChatbotDialog({ open, onOpenChange, currentSection }: ChatbotDialogProps) {
-  const [messages, setMessages] = useState<Message[]>([]);
+  // sessionStorage에서 메시지 불러오기 (통합된 단일 배열)
+  const loadMessagesFromStorage = (): Message[] => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const stored = sessionStorage.getItem(STORAGE_KEY);
+      if (!stored) return [];
+      const parsed = JSON.parse(stored);
+      // timestamp를 Date 객체로 복원
+      return parsed.map((msg: { id: string; role: 'user' | 'assistant'; content: string; timestamp: string }) => ({
+        ...msg,
+        timestamp: new Date(msg.timestamp)
+      }));
+    } catch {
+      return [];
+    }
+  };
+
+  // 모든 섹션에서 공유하는 단일 메시지 배열
+  const [messages, setMessages] = useState<Message[]>(loadMessagesFromStorage);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isComposing, setIsComposing] = useState(false); // 한글 입력 중 여부
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const [lastSection, setLastSection] = useState<SectionKey | null>(null);
 
-  // 섹션이 변경되면 초기 메시지 표시
+  // messages가 변경될 때마다 sessionStorage에 저장
   useEffect(() => {
-    if (open && currentSection !== lastSection) {
-      const initialMessage: Message = {
-        id: uuidv4(),
-        role: 'assistant',
-        content: generateInitialMessage(currentSection),
-        timestamp: new Date(),
-      };
-      setMessages([initialMessage]);
-      setLastSection(currentSection);
-    } else if (open && messages.length === 0) {
-      // Dialog가 열렸는데 메시지가 없으면 초기 메시지 표시
-      const initialMessage: Message = {
-        id: uuidv4(),
-        role: 'assistant',
-        content: generateInitialMessage(currentSection),
-        timestamp: new Date(),
-      };
-      setMessages([initialMessage]);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
     }
-  }, [open, currentSection, lastSection]);
+  }, [messages]);
 
   // 메시지 추가 시 스크롤
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
+  // 처음 챗봇을 열었을 때만 환영 메시지 표시
+  useEffect(() => {
+    if (open && messages.length === 0) {
+      const welcomeMessage: Message = {
+        id: uuidv4(),
+        role: 'assistant',
+        content: '안녕하세요! 저는 AI Teacher입니다. 📚\n\n학습과 관련된 질문을 자유롭게 해주세요!\n\n💡 **팁**: `/도움말`을 입력하면 현재 섹션의 활동 가이드를 볼 수 있습니다.',
+        timestamp: new Date(),
+      };
+      setMessages([welcomeMessage]);
+    }
+  }, [open, messages.length]);
+
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
 
+    const userInput = input.trim();
+
+    // /도움말 명령어 처리 (API 호출 없이 로컬에서 처리)
+    if (userInput.startsWith('/도움말')) {
+      const userMessage: Message = {
+        id: uuidv4(),
+        role: 'user',
+        content: '/도움말',
+        timestamp: new Date(),
+      };
+
+      const helpMessage: Message = {
+        id: uuidv4(),
+        role: 'assistant',
+        content: currentSection
+          ? generateInitialMessage(currentSection)
+          : '안녕하세요! AI Teacher입니다. 📚\n\n학습과 관련된 질문을 자유롭게 해주세요!',
+        timestamp: new Date(),
+      };
+
+      setMessages((prev) => [...prev, userMessage, helpMessage]);
+      setInput('');
+      return; // API 호출 없이 종료
+    }
+
+    // 일반 메시지 처리
     const userMessage: Message = {
       id: uuidv4(),
       role: 'user',
-      content: input.trim(),
+      content: userInput,
       timestamp: new Date(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    // 새로운 메시지를 포함한 배열 생성
+    const updatedMessages = [...messages, userMessage];
+    setMessages(updatedMessages);
     setInput('');
     setIsLoading(true);
 
@@ -78,7 +123,7 @@ export default function ChatbotDialog({ open, onOpenChange, currentSection }: Ch
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          messages: messages.slice(-10), // 최근 10개만 전송 (토큰 절약)
+          messages: updatedMessages.slice(-10), // 최근 10개만 전송 (토큰 절약)
           userMessage: userMessage.content,
           currentSection,
         }),
@@ -106,11 +151,19 @@ export default function ChatbotDialog({ open, onOpenChange, currentSection }: Ch
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !isComposing) {
       e.preventDefault();
       handleSend();
     }
+  };
+
+  const handleCompositionStart = () => {
+    setIsComposing(true);
+  };
+
+  const handleCompositionEnd = () => {
+    setIsComposing(false);
   };
 
   return (
@@ -185,10 +238,12 @@ export default function ChatbotDialog({ open, onOpenChange, currentSection }: Ch
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyPress={handleKeyPress}
-              placeholder="메시지를 입력하세요..."
+              onKeyDown={handleKeyDown}
+              onCompositionStart={handleCompositionStart}
+              onCompositionEnd={handleCompositionEnd}
+              placeholder="메시지를 입력하세요 (/도움말 입력 시 섹션 가이드 표시)"
               disabled={isLoading}
-              className="flex-1 border-gray-300 focus-visible:ring-0 focus:border-gray-300 rounded-md"
+              className="flex-1 border-gray-300 focus-visible:ring-0 focus:border-gray-300 rounded-md text-sm"
             />
             <Button
               onClick={handleSend}

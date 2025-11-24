@@ -105,7 +105,9 @@ export function generateInitialMessage(sectionKey: SectionKey | null): string {
 
   const guide = SECTION_GUIDES[sectionKey];
 
-  return `안녕하세요! 저는 AI Teacher입니다. 📚
+  return `# ${guide.title}
+
+안녕하세요! 저는 AI Teacher입니다. 📚
 
 **활동 목표** 🎯
 ${guide.objectives.map((obj, index) => `${index + 1}. ${obj}`).join('\n')}

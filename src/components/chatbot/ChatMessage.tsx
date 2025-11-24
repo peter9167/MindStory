@@ -57,7 +57,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
                   ul: ({ children }) => <ul className="list-disc ml-4 mb-2">{children}</ul>,
                   ol: ({ children }) => <ol className="list-decimal ml-4 mb-2">{children}</ol>,
                   li: ({ children }) => <li className="mb-1">{children}</li>,
-                  h1: ({ children }) => <h1 className="text-base font-bold mb-2">{children}</h1>,
+                  h1: ({ children }) => <h1 className="text-lg font-bold mb-3 text-primary-700 border-b-2 border-primary-600 pb-1">{children}</h1>,
                   h2: ({ children }) => <h2 className="text-base font-bold mb-2">{children}</h2>,
                   h3: ({ children }) => <h3 className="text-sm font-bold mb-1">{children}</h3>,
                   code: ({ children }) => (

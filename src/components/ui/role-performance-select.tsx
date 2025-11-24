@@ -91,7 +91,7 @@ export function RolePerformanceSelect({
         onChange={handleInputChange}
         placeholder={placeholder}
         disabled={disabled}
-        className={`text-gray-800 placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 ${className}`}
+        className={`text-center text-gray-800 placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 ${className}`}
       />
     );
   }

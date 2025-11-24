@@ -134,8 +134,8 @@ export function SubjectSelect({
 
   return (
     <Select value={value} onValueChange={handleSelectChange} disabled={disabled}>
-      <SelectTrigger className={cn('w-full border-gray-700 justify-center text-center data-[placeholder]:text-gray-500 focus-visible:ring-0', className)}>
-        <SelectValue placeholder={placeholder} />
+      <SelectTrigger className={cn('w-full border-gray-700 justify-center text-center data-[placeholder]:text-gray-500 focus-visible:ring-0 overflow-hidden', className)}>
+        <SelectValue placeholder={placeholder} className="truncate block max-w-full" />
       </SelectTrigger>
       <SelectContent className="max-h-[300px] w-[150px]" align="center">
         <SelectGroup>
