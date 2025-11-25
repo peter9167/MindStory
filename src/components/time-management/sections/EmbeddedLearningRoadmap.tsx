@@ -989,17 +989,25 @@ export default function EmbeddedLearningRoadmap({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {subjectStudiesHandler.data
-                  .sort((a, b) => {
-                    // 날짜가 없는 경우 맨 뒤로
-                    if (!a.studyDate && !b.studyDate) return 0;
-                    if (!a.studyDate) return 1;
-                    if (!b.studyDate) return -1;
+                {subjectStudiesHandler.data.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={isEditMode ? 10 : 9} className="px-4 py-8 text-center text-gray-500">
+                      등록된 과목이 없습니다.
+                      {isEditMode && <p className="text-sm mt-2">과목 추가 버튼을 클릭하여 과목을 추가하세요.</p>}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  subjectStudiesHandler.data
+                    .sort((a, b) => {
+                      // 날짜가 없는 경우 맨 뒤로
+                      if (!a.studyDate && !b.studyDate) return 0;
+                      if (!a.studyDate) return 1;
+                      if (!b.studyDate) return -1;
 
-                    // 날짜 비교 (낮은 날짜부터 높은 순서로)
-                    return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
-                  })
-                  .map((row) => {
+                      // 날짜 비교 (낮은 날짜부터 높은 순서로)
+                      return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
+                    })
+                    .map((row) => {
                     const miraenTextbooks = getMiraenTextbooksBySubject(row.subject);
                     const textbookOptions = miraenTextbooks.map(book => book.name);
                     const publisherOptions = Array.from(
@@ -1267,17 +1275,20 @@ export default function EmbeddedLearningRoadmap({
                       {isEditMode && (
                         <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.actions}`}>
                           <Button
-                            onClick={() => handleDeleteSubjectStudy(row.id)}
+                            variant="ghost"
                             size="sm"
-                            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
+                            onClick={() => handleDeleteSubjectStudy(row.id)}
+                            className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+                            title="삭제"
                           >
-                            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </TableCell>
                       )}
                     </TableRow>
                     );
-                  })}
+                  })
+                )}
               </TableBody>
             </Table>
           </div>
@@ -1563,9 +1574,10 @@ export default function EmbeddedLearningRoadmap({
                     {isEditMode && (
                       <div className="pt-1.5 sm:pt-2 border-t border-gray-200">
                         <Button
-                          onClick={() => handleDeleteSubjectStudy(row.id)}
+                          variant="outline"
                           size="sm"
-                          className="bg-secondary-600 hover:bg-secondary-700 w-full"
+                          onClick={() => handleDeleteSubjectStudy(row.id)}
+                          className="w-full text-secondary-600 border-secondary-300 hover:bg-secondary-50 hover:border-secondary-400"
                         >
                           <Trash2 className="h-4 w-4 mr-2" />
                           삭제
@@ -1661,18 +1673,26 @@ export default function EmbeddedLearningRoadmap({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {studyPlansHandler.data
-                  .sort((a, b) => {
-                    // 날짜가 없는 경우 맨 뒤로
-                    if (!a.studyDate && !b.studyDate) return 0;
-                    if (!a.studyDate) return 1;
-                    if (!b.studyDate) return -1;
+                {studyPlansHandler.data.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={isEditMode ? 6 : 5} className="px-4 py-8 text-center text-gray-500">
+                      등록된 계획이 없습니다.
+                      {isEditMode && <p className="text-sm mt-2">계획 추가 버튼을 클릭하여 계획을 추가하세요.</p>}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  studyPlansHandler.data
+                    .sort((a, b) => {
+                      // 날짜가 없는 경우 맨 뒤로
+                      if (!a.studyDate && !b.studyDate) return 0;
+                      if (!a.studyDate) return 1;
+                      if (!b.studyDate) return -1;
 
-                    // 날짜 비교 (낮은 날짜부터 높은 순서로)
-                    return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
-                  })
-                  .map((row) => (
-                    <TableRow key={row.id} className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0 h-[60px]">
+                      // 날짜 비교 (낮은 날짜부터 높은 순서로)
+                      return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
+                    })
+                    .map((row) => (
+                      <TableRow key={row.id} className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0 h-[60px]">
                       {/* 계획 */}
                       <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.planContent}`}>
                         {isEditMode ? (
@@ -1762,16 +1782,19 @@ export default function EmbeddedLearningRoadmap({
                       {isEditMode && (
                         <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.actions}`}>
                           <Button
-                            onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
+                            variant="ghost"
                             size="sm"
-                            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
+                            onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
+                            className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+                            title="삭제"
                           >
-                            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </TableCell>
                       )}
                     </TableRow>
-                  ))}
+                    ))
+                )}
               </TableBody>
             </Table>
           </div>
@@ -1878,9 +1901,10 @@ export default function EmbeddedLearningRoadmap({
                     {isEditMode && (
                       <div className="pt-1.5 sm:pt-2 border-t border-gray-200">
                         <Button
-                          onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
+                          variant="outline"
                           size="sm"
-                          className="bg-secondary-600 hover:bg-secondary-700 w-full"
+                          onClick={() => handleDeleteRoadmapOtherPlan(row.id)}
+                          className="w-full text-secondary-600 border-secondary-300 hover:bg-secondary-50 hover:border-secondary-400"
                         >
                           <Trash2 className="h-4 w-4 mr-2" />
                           삭제

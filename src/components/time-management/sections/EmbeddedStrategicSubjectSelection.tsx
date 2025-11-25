@@ -166,7 +166,7 @@ function GradeRow({
             placeholder="점수"
             className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
             maxLength={3}
-            debounceMs={2000}
+            debounceMs={1000}
           />
         ) : (
           <div className="text-[11px] min-[1325px]:text-sm">{subject.score ?? '-'}</div>
@@ -203,15 +203,17 @@ function GradeRow({
         <TableCell className={`text-center bg-white py-4 ${GRADE_TABLE_COLUMN_WIDTHS.edit.actions}`}>
           <div className="flex justify-center">
             <Button
+              variant="ghost"
+              size="sm"
               onClick={() => {
                 if (confirm('해당 과목을 삭제하시겠습니까?')) {
                   onDelete(subject.id);
                 }
               }}
-              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
-              size="sm"
+              className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+              title="삭제"
             >
-              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+              <Trash2 className="h-4 w-4" />
             </Button>
           </div>
         </TableCell>
@@ -262,7 +264,7 @@ function OtherSubjectRow({
             placeholder="점수"
             className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
             maxLength={3}
-            debounceMs={2000}
+            debounceMs={1000}
           />
         ) : (
           <div className="text-[11px] min-[1325px]:text-sm">{subject.score ?? '-'}</div>
@@ -297,15 +299,17 @@ function OtherSubjectRow({
         <TableCell className={`text-center bg-white py-4 ${GRADE_TABLE_COLUMN_WIDTHS.edit.actions}`}>
           <div className="flex justify-center">
             <Button
+              variant="ghost"
+              size="sm"
               onClick={() => {
                 if (confirm('해당 과목을 삭제하시겠습니까?')) {
                   onDelete(subject.id);
                 }
               }}
-              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
-              size="sm"
+              className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+              title="삭제"
             >
-              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+              <Trash2 className="h-4 w-4" />
             </Button>
           </div>
         </TableCell>
@@ -350,7 +354,7 @@ function ExamScopeRow({
             onChange={(value) => onUpdate(scope.id, { expectedScope: value })}
             placeholder="예: 1단원~3단원"
             className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
-            debounceMs={2000}
+            debounceMs={1000}
           />
         ) : (
           <div className="text-[11px] min-[1325px]:text-sm">{scope.expectedScope || '-'}</div>
@@ -369,7 +373,7 @@ function ExamScopeRow({
             placeholder="쪽 수"
             className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
             min="0"
-            debounceMs={2000}
+            debounceMs={1000}
           />
         ) : (
           <div className="text-[11px] min-[1325px]:text-sm">{scope.pageCount ? `${scope.pageCount}쪽` : '-'}</div>
@@ -384,7 +388,7 @@ function ExamScopeRow({
             onChange={(value) => onUpdate(scope.id, { studyMaterials: value })}
             placeholder="활용자료"
             className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
-            debounceMs={2000}
+            debounceMs={1000}
           />
         ) : (
           <div className="text-[11px] min-[1325px]:text-sm">{scope.studyMaterials || '-'}</div>
@@ -396,15 +400,17 @@ function ExamScopeRow({
         <TableCell className="text-center bg-white py-4">
           <div className="flex justify-center">
             <Button
+              variant="ghost"
+              size="sm"
               onClick={() => {
                 if (confirm('해당 시험 범위를 삭제하시겠습니까?')) {
                   onDelete(scope.id);
                 }
               }}
-              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
-              size="sm"
+              className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+              title="삭제"
             >
-              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+              <Trash2 className="h-4 w-4" />
             </Button>
           </div>
         </TableCell>
@@ -512,7 +518,7 @@ function StrategicRow({
             placeholder="점수"
             className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
             maxLength={3}
-            debounceMs={2000}
+            debounceMs={1000}
           />
         ) : (
           <div className="text-[11px] min-[1325px]:text-sm">{plan.targetScore ?? '-'}</div>
@@ -550,7 +556,7 @@ function StrategicRow({
             onChange={(value) => onUpdate(plan.id, { studyMaterials: value })}
             placeholder="활용자료"
             className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
-            debounceMs={2000}
+            debounceMs={1000}
           />
         ) : (
           <div className="text-[11px] min-[1325px]:text-sm">{plan.studyMaterials || '-'}</div>
@@ -565,7 +571,7 @@ function StrategicRow({
             onChange={(value) => onUpdate(plan.id, { supportResources: value })}
             placeholder="활용 자원"
             className="w-full text-[11px] min-[1325px]:text-sm text-center placeholder:text-gray-500 placeholder:text-[11px] min-[1325px]:placeholder:text-sm h-9"
-            debounceMs={2000}
+            debounceMs={1000}
           />
         ) : (
           <div className="text-[11px] min-[1325px]:text-sm">{plan.supportResources || '-'}</div>
@@ -577,15 +583,13 @@ function StrategicRow({
         <TableCell className="text-center bg-white py-4">
           <div className="flex justify-center">
             <Button
-              onClick={() => {
-                if (confirm('해당 전략 과목을 삭제하시겠습니까?')) {
-                  onDelete(plan.id);
-                }
-              }}
-              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
+              variant="ghost"
               size="sm"
+              onClick={() => onDelete(plan.id)}
+              className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+              title="삭제"
             >
-              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+              <Trash2 className="h-4 w-4" />
             </Button>
           </div>
         </TableCell>
@@ -627,7 +631,6 @@ export default function EmbeddedStrategicSubjectSelection({
   // 4개의 Auto-save 핸들러
   const strategicSubjectsHandler = useAutoSave<StrategicSubject>({
     sessionId,
-    parentId: basicInfo?.id,
     defaultItem: createDefaultStrategicSubject,
     validate: validateStrategicSubjects,
     loadData: strategicSubjectApi.getAll,
@@ -636,7 +639,6 @@ export default function EmbeddedStrategicSubjectSelection({
 
   const strategicPlansHandler = useAutoSave<StrategicSubjectPlan>({
     sessionId,
-    parentId: basicInfo?.id,
     defaultItem: createDefaultStrategicSubjectPlan,
     validate: validateStrategicSubjectPlans,
     loadData: strategicSubjectPlanApi.getAll,
@@ -693,7 +695,6 @@ export default function EmbeddedStrategicSubjectSelection({
 
   const otherSubjectsHandler = useAutoSave<OtherSubject>({
     sessionId,
-    parentId: basicInfo?.id,
     defaultItem: createDefaultOtherSubject,
     validate: validateOtherSubjects,
     loadData: otherSubjectApi.getAll,
@@ -702,18 +703,62 @@ export default function EmbeddedStrategicSubjectSelection({
 
   const examScopesHandler = useAutoSave<ExamScope>({
     sessionId,
-    parentId: basicInfo?.id,
     defaultItem: createDefaultExamScope,
     validate: validateExamScopes,
     loadData: examScopeApi.getAll,
     saveData: examScopeApi.saveAll
   });
 
+  // 사용자 정보로부터 교육 단계 추론
+  const inferEducationLevelFromUser = useCallback((user: { school?: string | null; grade?: string | null }): EducationLevel => {
+    // 학년으로부터 추론 ("초등학교 1학년", "중학교 1학년", "고등학교 1학년" 형식)
+    if (user.grade) {
+      if (user.grade.includes('초등')) return 'elementary';
+      if (user.grade.includes('중학')) return 'middle';
+      if (user.grade.includes('고등')) return 'high';
+    }
+
+    // 학교명으로부터 교육 단계 추론
+    if (user.school) {
+      const schoolName = user.school.toLowerCase();
+      if (schoolName.includes('초등')) return 'elementary';
+      if (schoolName.includes('중학')) return 'middle';
+      if (schoolName.includes('고등') || schoolName.includes('고교')) return 'high';
+    }
+
+    // 기본값은 middle (중학생)
+    return 'middle';
+  }, []);
+
+  // 사용자 정보로부터 학년 추론
+  const inferGradeLevelFromUser = useCallback((user: { grade?: string | null }): number => {
+    if (user.grade) {
+      const gradeStr = user.grade.replace(/[^0-9]/g, ''); // 숫자만 추출
+      const gradeNum = parseInt(gradeStr);
+      if (!isNaN(gradeNum) && gradeNum >= 1 && gradeNum <= 6) {
+        return gradeNum;
+      }
+    }
+    return 1; // 기본값
+  }, []);
+
   // 기본 정보 로드
   useEffect(() => {
     const loadBasicInfo = async () => {
       try {
         setIsLoadingBasicInfo(true);
+
+        // 먼저 사용자 정보 가져오기
+        let userInfo = null;
+        try {
+          const userResponse = await fetch('/api/auth/me');
+          if (userResponse.ok) {
+            userInfo = await userResponse.json();
+          }
+        } catch (error) {
+          console.error('사용자 정보 로드 실패:', error);
+        }
+
         const info = await strategicSubjectSelectionApi.get(sessionId);
         if (info) {
           setBasicInfo(info);
@@ -722,9 +767,34 @@ export default function EmbeddedStrategicSubjectSelection({
           if (stage === 'elementary' || stage === 'middle' || stage === 'high') {
             setEducationLevel(stage);
           } else {
-            // 유효하지 않은 경우 기본값 유지
-            console.warn('Invalid educationStage:', info.educationStage);
+            // 유효하지 않은 경우 사용자 정보로부터 추론
+            if (userInfo) {
+              const inferredStage = inferEducationLevelFromUser(userInfo);
+              setEducationLevel(inferredStage);
+            } else {
+              console.warn('Invalid educationStage:', info.educationStage);
+            }
           }
+        } else if (userInfo) {
+          // basicInfo가 없으면 사용자 정보로부터 초기값 설정
+          const inferredStage = inferEducationLevelFromUser(userInfo);
+          const inferredGrade = inferGradeLevelFromUser(userInfo);
+
+          setEducationLevel(inferredStage);
+          setBasicInfo({
+            id: '',
+            userId: '',
+            sessionId,
+            gradeLevel: inferredGrade,
+            semester: 1,
+            examType: '중간고사',
+            educationStage: inferredStage,
+            ratingSystem: '5등급제',
+            otherSubjectsText: null,
+            totalScore: null,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          });
         }
       } catch (error) {
         console.error('기본 정보 로드 실패:', error);
@@ -735,7 +805,7 @@ export default function EmbeddedStrategicSubjectSelection({
     };
 
     loadBasicInfo();
-  }, [sessionId]);
+  }, [sessionId, inferEducationLevelFromUser, inferGradeLevelFromUser]);
 
   // 기본 정보 저장
   const saveBasicInfo = useCallback(async () => {
@@ -1112,7 +1182,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       placeholder="점수"
                       className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                       maxLength={3}
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   ) : (
                     <div className="text-sm text-gray-900 font-medium">{subject.score ?? '-'}</div>
@@ -1149,9 +1219,10 @@ export default function EmbeddedStrategicSubjectSelection({
                 {isEditMode && (
                   <div className="pt-1.5 sm:pt-2">
                     <Button
-                      onClick={() => strategicSubjectsHandler.deleteItem(subject.id)}
-                      className="bg-secondary-600 hover:bg-secondary-700 w-full"
+                      variant="outline"
                       size="sm"
+                      onClick={() => strategicSubjectsHandler.deleteItem(subject.id)}
+                      className="w-full text-secondary-600 border-secondary-300 hover:bg-secondary-50 hover:border-secondary-400"
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
                       삭제
@@ -1214,24 +1285,39 @@ export default function EmbeddedStrategicSubjectSelection({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {strategicPlansHandler.data.map((plan) => (
-                  <StrategicRow
-                    key={plan.id}
-                    plan={plan}
-                    isEditMode={isEditMode}
-                    currentGradeOptions={currentGradeOptions}
-                    onUpdate={handleStrategicPlanUpdate}
-                    onDelete={handleStrategicPlanDelete}
-                  />
-                ))}
+                {strategicPlansHandler.data.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={isEditMode ? 8 : 7} className="text-center py-4 text-gray-500 text-sm">
+                      <div className="h-9 flex items-center justify-center">
+                        추가된 항목이 없습니다
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  strategicPlansHandler.data.map((plan) => (
+                    <StrategicRow
+                      key={plan.id}
+                      plan={plan}
+                      isEditMode={isEditMode}
+                      currentGradeOptions={currentGradeOptions}
+                      onUpdate={handleStrategicPlanUpdate}
+                      onDelete={handleStrategicPlanDelete}
+                    />
+                  ))
+                )}
               </TableBody>
             </Table>
           </div>
 
           {/* 모바일 카드 뷰 */}
           <div className="block lg:hidden max-h-[400px] overflow-y-auto space-y-3 sm:space-y-4">
-            {strategicPlansHandler.data.map((plan) => (
-              <div key={plan.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
+            {strategicPlansHandler.data.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                추가된 항목이 없습니다
+              </div>
+            ) : (
+              strategicPlansHandler.data.map((plan) => (
+                <div key={plan.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
                 {/* 구분 (전략 과목) */}
                 <div>
                   <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">구분</Label>
@@ -1318,7 +1404,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       })}
                       placeholder="점수"
                       className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   ) : (
                     <div className="text-sm text-gray-900 font-medium">{plan.targetScore ?? '-'}</div>
@@ -1334,7 +1420,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       onChange={(value) => strategicPlansHandler.updateItem(plan.id, { gradeTarget: value })}
                       placeholder="등급 목표"
                       className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   ) : (
                     <div className="text-sm text-gray-900 font-medium">{plan.gradeTarget || '-'}</div>
@@ -1350,7 +1436,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       onChange={(value) => strategicPlansHandler.updateItem(plan.id, { studyMaterials: value })}
                       placeholder="활용자료"
                       className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   ) : (
                     <div className="text-sm text-gray-900 font-medium">{plan.studyMaterials || '-'}</div>
@@ -1366,7 +1452,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       onChange={(value) => strategicPlansHandler.updateItem(plan.id, { supportResources: value })}
                       placeholder="활용 자원"
                       className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   ) : (
                     <div className="text-sm text-gray-900 font-medium">{plan.supportResources || '-'}</div>
@@ -1377,9 +1463,10 @@ export default function EmbeddedStrategicSubjectSelection({
                 {isEditMode && (
                   <div className="pt-1.5 sm:pt-2">
                     <Button
-                      onClick={() => handleStrategicPlanDelete(plan.id)}
-                      className="bg-secondary-600 hover:bg-secondary-700 w-full"
+                      variant="outline"
                       size="sm"
+                      onClick={() => handleStrategicPlanDelete(plan.id)}
+                      className="w-full text-secondary-600 border-secondary-300 hover:bg-secondary-50 hover:border-secondary-400"
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
                       삭제
@@ -1387,7 +1474,8 @@ export default function EmbeddedStrategicSubjectSelection({
                   </div>
                 )}
               </div>
-            ))}
+              ))
+            )}
           </div>
             </>
           )}
@@ -1527,7 +1615,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       onChange={(value) => otherSubjectsHandler.updateItem(subject.id, { subjectName: value })}
                       placeholder="과목"
                       className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   ) : (
                     <div className="text-sm text-gray-900 font-medium">{subject.subjectName || '-'}</div>
@@ -1547,7 +1635,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       placeholder="점수"
                       className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                       maxLength={3}
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   ) : (
                     <div className="text-sm text-gray-900 font-medium">{subject.score ?? '-'}</div>
@@ -1582,9 +1670,10 @@ export default function EmbeddedStrategicSubjectSelection({
                 {isEditMode && (
                   <div className="pt-1.5 sm:pt-2">
                     <Button
-                      onClick={() => otherSubjectsHandler.deleteItem(subject.id)}
-                      className="bg-secondary-600 hover:bg-secondary-700 w-full"
+                      variant="outline"
                       size="sm"
+                      onClick={() => otherSubjectsHandler.deleteItem(subject.id)}
+                      className="w-full text-secondary-600 border-secondary-300 hover:bg-secondary-50 hover:border-secondary-400"
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
                       삭제
@@ -1644,23 +1733,38 @@ export default function EmbeddedStrategicSubjectSelection({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {examScopesHandler.data.map((scope) => (
-                  <ExamScopeRow
-                    key={scope.id}
-                    scope={scope}
-                    isEditMode={isEditMode}
-                    onUpdate={examScopesHandler.updateItem}
-                    onDelete={examScopesHandler.deleteItem}
-                  />
-                ))}
+                {examScopesHandler.data.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={isEditMode ? 5 : 4} className="text-center py-4 text-gray-500 text-sm">
+                      <div className="h-9 flex items-center justify-center">
+                        추가된 항목이 없습니다
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  examScopesHandler.data.map((scope) => (
+                    <ExamScopeRow
+                      key={scope.id}
+                      scope={scope}
+                      isEditMode={isEditMode}
+                      onUpdate={examScopesHandler.updateItem}
+                      onDelete={examScopesHandler.deleteItem}
+                    />
+                  ))
+                )}
               </TableBody>
             </Table>
           </div>
 
           {/* 모바일 카드 뷰 */}
           <div className="block lg:hidden max-h-[400px] overflow-y-auto space-y-3 sm:space-y-4">
-            {examScopesHandler.data.map((scope) => (
-              <div key={scope.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
+            {examScopesHandler.data.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                추가된 항목이 없습니다
+              </div>
+            ) : (
+              examScopesHandler.data.map((scope) => (
+                <div key={scope.id} className="rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white shadow-sm border border-gray-200">
                 {/* 과목 */}
                 <div>
                   <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">과목</Label>
@@ -1670,7 +1774,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       onChange={(value) => examScopesHandler.updateItem(scope.id, { subjectName: value })}
                       placeholder="과목"
                       className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   ) : (
                     <div className="text-sm text-gray-900 font-medium">{scope.subjectName || '-'}</div>
@@ -1686,7 +1790,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       onChange={(value) => examScopesHandler.updateItem(scope.id, { expectedScope: value })}
                       placeholder="예: 1단원~3단원"
                       className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   ) : (
                     <div className="text-sm text-gray-900 font-medium">{scope.expectedScope || '-'}</div>
@@ -1706,7 +1810,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       placeholder="쪽 수"
                       className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                       min="0"
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   ) : (
                     <div className="text-sm text-gray-900 font-medium">{scope.pageCount ? `${scope.pageCount}쪽` : '-'}</div>
@@ -1722,7 +1826,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       onChange={(value) => examScopesHandler.updateItem(scope.id, { studyMaterials: value })}
                       placeholder="교과서, 문제집 등"
                       className="text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   ) : (
                     <div className="text-sm text-gray-900 font-medium">{scope.studyMaterials || '-'}</div>
@@ -1733,9 +1837,10 @@ export default function EmbeddedStrategicSubjectSelection({
                 {isEditMode && (
                   <div className="pt-1.5 sm:pt-2">
                     <Button
-                      onClick={() => examScopesHandler.deleteItem(scope.id)}
-                      className="bg-secondary-600 hover:bg-secondary-700 w-full"
+                      variant="outline"
                       size="sm"
+                      onClick={() => examScopesHandler.deleteItem(scope.id)}
+                      className="w-full text-secondary-600 border-secondary-300 hover:bg-secondary-50 hover:border-secondary-400"
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
                       삭제
@@ -1743,7 +1848,8 @@ export default function EmbeddedStrategicSubjectSelection({
                   </div>
                 )}
               </div>
-            ))}
+              ))
+            )}
           </div>
             </>
           )}

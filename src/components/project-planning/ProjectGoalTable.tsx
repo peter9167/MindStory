@@ -91,14 +91,16 @@ function GoalRow({
       {isEditMode && (
         <td className="px-4 py-3 text-center w-[80px] bg-white">
           <Button
-            onClick={() => {
-            if (!confirm('해당 항목을 삭제하시겠습니까?')) return;
-            onDelete(goal.id);
-          }}
+            variant="ghost"
             size="sm"
-            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
+            onClick={() => {
+              if (!confirm('해당 항목을 삭제하시겠습니까?')) return;
+              onDelete(goal.id);
+            }}
+            className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+            title="삭제"
           >
-            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </td>
       )}
@@ -249,12 +251,13 @@ export default function ProjectGoalTable({
               {isEditMode && (
                 <div className="pt-1.5 sm:pt-2 border-t border-gray-300">
                   <Button
-                    onClick={() => {
-            if (!confirm('해당 항목을 삭제하시겠습니까?')) return;
-            onDelete(goal.id);
-          }}
+                    variant="outline"
                     size="sm"
-                    className="bg-secondary-600 hover:bg-secondary-700 w-full"
+                    onClick={() => {
+                      if (!confirm('해당 항목을 삭제하시겠습니까?')) return;
+                      onDelete(goal.id);
+                    }}
+                    className="w-full text-secondary-600 border-secondary-300 hover:bg-secondary-50 hover:border-secondary-400"
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
                     삭제

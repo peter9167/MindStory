@@ -180,11 +180,11 @@ await prisma.$transaction(async (tx) => {
 
 **문제:** onChange로 즉시 업데이트 시 auto-save가 매번 트리거되어 입력이 느려짐
 
-**해결:** 로컬 state + useRef 타이머로 2초 debounce
+**해결:** 로컬 state + useRef 타이머로 1초 debounce
 
 ```tsx
-// DebouncedInput: 로컬 state로 즉시 UI 반영, 2초 후 부모에 전달
-<DebouncedInput value={value} onChange={handleChange} debounceMs={2000} />
+// DebouncedInput: 로컬 state로 즉시 UI 반영, 1초 후 부모에 전달
+<DebouncedInput value={value} onChange={handleChange} debounceMs={1000} />
 ```
 
 **⚠️ DateRangePicker는 debounce 적용 안 함** (즉시 onChange 필요)

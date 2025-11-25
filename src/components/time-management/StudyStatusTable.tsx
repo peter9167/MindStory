@@ -291,11 +291,13 @@ export default function StudyStatusTable({
                         <div className="flex justify-center">
                           {/* 삭제 버튼 */}
                           <Button
-                            onClick={() => handleDelete(item.id)}
-                            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
+                            variant="ghost"
                             size="sm"
+                            onClick={() => handleDelete(item.id)}
+                            className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+                            title="삭제"
                           >
-                            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
                       </TableCell>
@@ -508,9 +510,10 @@ export default function StudyStatusTable({
                 {isEditMode && (
                   <div className="pt-1.5 sm:pt-2">
                     <Button
-                      onClick={() => handleDelete(item.id)}
-                      className="bg-secondary-600 hover:bg-secondary-700 w-full"
+                      variant="outline"
                       size="sm"
+                      onClick={() => handleDelete(item.id)}
+                      className="w-full text-secondary-600 border-secondary-300 hover:bg-secondary-50 hover:border-secondary-400"
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
                       삭제

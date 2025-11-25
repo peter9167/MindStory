@@ -7,16 +7,6 @@ import { Trash2, Calendar, BookOpen, Award, CheckCircle } from 'lucide-react';
 import type { QuizResult } from '@/lib/quiz-storage';
 import { getQuizResultsBySession, deleteQuizResult } from '@/lib/quiz-storage';
 import QuizResult from './QuizResult';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 
 interface QuizHistoryProps {
   sessionId: string;
@@ -26,7 +16,6 @@ interface QuizHistoryProps {
 export default function QuizHistory({ sessionId, onViewResult }: QuizHistoryProps) {
   const [results, setResults] = useState<QuizResult[]>([]);
   const [selectedResult, setSelectedResult] = useState<QuizResult | null>(null);
-  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
   useEffect(() => {
     loadResults();
@@ -38,10 +27,12 @@ export default function QuizHistory({ sessionId, onViewResult }: QuizHistoryProp
   };
 
   const handleDelete = async (resultId: string) => {
+    if (!confirm('이 풀이 기록을 삭제하시겠습니까?\n삭제된 기록은 복구할 수 없습니다.')) {
+      return;
+    }
     try {
       await deleteQuizResult(resultId);
       await loadResults();
-      setDeleteConfirm(null);
     } catch (error) {
       console.error('퀴즈 삭제 실패:', error);
     }
@@ -167,14 +158,16 @@ export default function QuizHistory({ sessionId, onViewResult }: QuizHistoryProp
                       </td>
                       <td className="py-2 px-3 text-center">
                         <Button
+                          variant="ghost"
                           size="sm"
-                          className="bg-secondary-600 hover:bg-secondary-700 p-1"
+                          className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+                          title="삭제"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setDeleteConfirm(result.id);
+                            handleDelete(result.id);
                           }}
                         >
-                          <Trash2 className="h-2 w-2" />
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </td>
                     </tr>
@@ -186,28 +179,6 @@ export default function QuizHistory({ sessionId, onViewResult }: QuizHistoryProp
         </>
       )}
 
-      {/* 삭제 확인 다이얼로그 */}
-      <AlertDialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
-        <AlertDialogContent className="bg-[#f0fdf7] border-[#dcfce9]">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-secondary-600">풀이 기록 삭제</AlertDialogTitle>
-            <AlertDialogDescription>
-              이 풀이 기록을 삭제하시겠습니까?
-              <br />
-              삭제된 기록은 복구할 수 없습니다.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>취소</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-secondary-600 hover:bg-secondary-700"
-              onClick={() => deleteConfirm && handleDelete(deleteConfirm)}
-            >
-              삭제
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,10 +9,10 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { 
-  User, 
-  School, 
-  MapPin, 
+import {
+  User,
+  School,
+  MapPin,
   Phone,
   Save,
   ArrowLeft,
@@ -30,9 +31,26 @@ interface ProfileFormData {
   userType: 'general' | 'camp';
 }
 
+const GRADE_OPTIONS = [
+  '초등학교 1학년',
+  '초등학교 2학년',
+  '초등학교 3학년',
+  '초등학교 4학년',
+  '초등학교 5학년',
+  '초등학교 6학년',
+  '중학교 1학년',
+  '중학교 2학년',
+  '중학교 3학년',
+  '고등학교 1학년',
+  '고등학교 2학년',
+  '고등학교 3학년'
+];
+
 export default function ProfileSettings() {
+  const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading, updateUser } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const [isDirectInput, setIsDirectInput] = useState(false);
   const [formData, setFormData] = useState<ProfileFormData>({
     name: '',
     school: '',
@@ -45,19 +63,53 @@ export default function ProfileSettings() {
   // 사용자 데이터로 폼 초기화
   useEffect(() => {
     if (user) {
+      const userGrade = user.grade || '';
       setFormData({
         name: user.name || '',
         school: user.school || '',
-        grade: user.grade || '',
+        grade: userGrade,
         address: user.address || '',
         phoneNumber: user.phoneNumber || '',
         userType: user.userType || 'general'
       });
+      // 기존 학년이 옵션에 없으면 직접입력 모드로 설정
+      if (userGrade && !GRADE_OPTIONS.includes(userGrade)) {
+        setIsDirectInput(true);
+      } else {
+        setIsDirectInput(false);
+      }
     }
   }, [user]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // 필수 필드 검증
+    if (!formData.name.trim()) {
+      toast.error('이름을 입력해주세요');
+      return;
+    }
+    if (!formData.school.trim()) {
+      toast.error('학교명을 입력해주세요');
+      return;
+    }
+    if (!formData.grade.trim()) {
+      toast.error('학년을 선택하거나 입력해주세요');
+      return;
+    }
+    if (!formData.address.trim()) {
+      toast.error('주소를 입력해주세요');
+      return;
+    }
+    if (!formData.phoneNumber.trim()) {
+      toast.error('전화번호를 입력해주세요');
+      return;
+    }
+    if (!formData.userType) {
+      toast.error('사용자 타입을 선택해주세요');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -79,6 +131,11 @@ export default function ProfileSettings() {
       const updatedUser = await response.json();
       updateUser(updatedUser);
       toast.success('프로필이 성공적으로 업데이트되었습니다!');
+
+      // 마이페이지로 이동
+      setTimeout(() => {
+        router.push('/mypage');
+      }, 500);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '프로필 업데이트에 실패했습니다.');
     } finally {
@@ -118,13 +175,12 @@ export default function ProfileSettings() {
     );
   }
 
-  // 프로필 완료 여부에 따른 조건부 렌더링
+  // 프로필 완료 여부
   const isProfileCompleted = user.profileCompleted;
-  const isMinimalEdit = isProfileCompleted && user.school && user.grade && user.address && user.phoneNumber;
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8 pb-16 max-w-2xl">
+      <div className="container mx-auto px-4 py-8 pb-16 max-w-md">
       {/* 헤더 */}
       <div className="mb-8">
         <div className="flex items-center space-x-4 mb-4">
@@ -137,10 +193,7 @@ export default function ProfileSettings() {
         </div>
         <h1 className="text-3xl font-bold text-gray-900 mb-2">프로필 설정</h1>
         <p className="text-gray-600">
-          {isMinimalEdit 
-            ? '기본 정보는 이미 입력되었습니다. 이름만 수정할 수 있습니다.'
-            : '개인 정보를 입력하여 프로필을 완성하세요.'
-          }
+          개인 정보를 수정할 수 있습니다.
         </p>
       </div>
 
@@ -169,7 +222,7 @@ export default function ProfileSettings() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* 이름 - 항상 수정 가능 */}
+            {/* 이름 */}
             <div className="space-y-2">
               <Label htmlFor="name" className="flex items-center space-x-2">
                 <User className="h-4 w-4" />
@@ -186,141 +239,112 @@ export default function ProfileSettings() {
               />
             </div>
 
-            {/* 최소 편집 모드가 아닌 경우에만 나머지 필드들 표시 */}
-            {!isMinimalEdit && (
-              <>
-                {/* 학교명 */}
-                <div className="space-y-2">
-                  <Label htmlFor="school" className="flex items-center space-x-2">
-                    <School className="h-4 w-4" />
-                    <span>학교명</span>
-                  </Label>
-                  <Input
-                    id="school"
-                    type="text"
-                    value={formData.school}
-                    onChange={(e) => handleChange('school', e.target.value)}
-                    placeholder="학교명을 입력하세요"
-                    className="text-left placeholder:text-gray-500 focus-visible:ring-0"
-                    required
-                  />
-                </div>
+            {/* 학교명 */}
+            <div className="space-y-2">
+              <Label htmlFor="school" className="flex items-center space-x-2">
+                <School className="h-4 w-4" />
+                <span>학교명</span>
+              </Label>
+              <Input
+                id="school"
+                type="text"
+                value={formData.school}
+                onChange={(e) => handleChange('school', e.target.value)}
+                placeholder="학교명을 입력하세요"
+                className="text-left placeholder:text-gray-500 focus-visible:ring-0"
+                required
+              />
+            </div>
 
-                {/* 학년 */}
-                <div className="space-y-2">
-                  <Label htmlFor="grade">학년</Label>
-                  <Select
-                    value={formData.grade}
-                    onValueChange={(value) => handleChange('grade', value)}
-                  >
-                    <SelectTrigger className="!w-full border-gray-700 !justify-start !text-left data-[placeholder]:text-gray-500 focus-visible:ring-0 [&>span]:!text-left [&>span]:!justify-start">
-                      <SelectValue placeholder="학년을 선택하세요" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="초등학교 1학년">초등학교 1학년</SelectItem>
-                      <SelectItem value="초등학교 2학년">초등학교 2학년</SelectItem>
-                      <SelectItem value="초등학교 3학년">초등학교 3학년</SelectItem>
-                      <SelectItem value="초등학교 4학년">초등학교 4학년</SelectItem>
-                      <SelectItem value="초등학교 5학년">초등학교 5학년</SelectItem>
-                      <SelectItem value="초등학교 6학년">초등학교 6학년</SelectItem>
-                      <SelectItem value="중학교 1학년">중학교 1학년</SelectItem>
-                      <SelectItem value="중학교 2학년">중학교 2학년</SelectItem>
-                      <SelectItem value="중학교 3학년">중학교 3학년</SelectItem>
-                      <SelectItem value="고등학교 1학년">고등학교 1학년</SelectItem>
-                      <SelectItem value="고등학교 2학년">고등학교 2학년</SelectItem>
-                      <SelectItem value="고등학교 3학년">고등학교 3학년</SelectItem>
-                      <SelectItem value="대학교 1학년">대학교 1학년</SelectItem>
-                      <SelectItem value="대학교 2학년">대학교 2학년</SelectItem>
-                      <SelectItem value="대학교 3학년">대학교 3학년</SelectItem>
-                      <SelectItem value="대학교 4학년">대학교 4학년</SelectItem>
-                      <SelectItem value="기타">기타</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+            {/* 학년 */}
+            <div className="space-y-2">
+              <Label htmlFor="grade">학년</Label>
+              {isDirectInput ? (
+                <Input
+                  id="grade"
+                  type="text"
+                  value={formData.grade}
+                  onChange={(e) => handleChange('grade', e.target.value)}
+                  placeholder="학년을 입력하세요"
+                  className="text-center placeholder:text-gray-500 focus-visible:ring-0"
+                  required
+                />
+              ) : (
+                <Select
+                  key={formData.grade || 'empty'}
+                  value={formData.grade || ''}
+                  onValueChange={(value) => {
+                    if (value === '직접입력') {
+                      setIsDirectInput(true);
+                      handleChange('grade', '');
+                    } else {
+                      handleChange('grade', value);
+                    }
+                  }}
+                >
+                  <SelectTrigger className="!w-full border-gray-700 !justify-center !text-center data-[placeholder]:text-gray-500 focus-visible:ring-0">
+                    <SelectValue placeholder="학년을 선택하세요" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[200px] overflow-y-auto">
+                    {GRADE_OPTIONS.map((grade) => (
+                      <SelectItem key={grade} value={grade}>{grade}</SelectItem>
+                    ))}
+                    <SelectItem value="직접입력">직접입력</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
 
-                {/* 주소 */}
-                <div className="space-y-2">
-                  <Label htmlFor="address" className="flex items-center space-x-2">
-                    <MapPin className="h-4 w-4" />
-                    <span>주소</span>
-                  </Label>
-                  <Input
-                    id="address"
-                    type="text"
-                    value={formData.address}
-                    onChange={(e) => handleChange('address', e.target.value)}
-                    placeholder="주소를 입력하세요"
-                    className="text-left placeholder:text-gray-500 focus-visible:ring-0"
-                    required
-                  />
-                </div>
+            {/* 주소 */}
+            <div className="space-y-2">
+              <Label htmlFor="address" className="flex items-center space-x-2">
+                <MapPin className="h-4 w-4" />
+                <span>주소</span>
+              </Label>
+              <Input
+                id="address"
+                type="text"
+                value={formData.address}
+                onChange={(e) => handleChange('address', e.target.value)}
+                placeholder="주소를 입력하세요"
+                className="text-left placeholder:text-gray-500 focus-visible:ring-0"
+                required
+              />
+            </div>
 
-                {/* 전화번호 */}
-                <div className="space-y-2">
-                  <Label htmlFor="phoneNumber" className="flex items-center space-x-2">
-                    <Phone className="h-4 w-4" />
-                    <span>전화번호</span>
-                  </Label>
-                  <Input
-                    id="phoneNumber"
-                    type="tel"
-                    value={formData.phoneNumber}
-                    onChange={(e) => handleChange('phoneNumber', e.target.value)}
-                    placeholder="전화번호를 입력하세요"
-                    className="text-left placeholder:text-gray-500 focus-visible:ring-0"
-                    required
-                  />
-                </div>
+            {/* 전화번호 */}
+            <div className="space-y-2">
+              <Label htmlFor="phoneNumber" className="flex items-center space-x-2">
+                <Phone className="h-4 w-4" />
+                <span>전화번호</span>
+              </Label>
+              <Input
+                id="phoneNumber"
+                type="tel"
+                value={formData.phoneNumber}
+                onChange={(e) => handleChange('phoneNumber', e.target.value)}
+                placeholder="전화번호를 입력하세요"
+                className="text-left placeholder:text-gray-500 focus-visible:ring-0"
+                required
+              />
+            </div>
 
-                {/* 사용자 타입 */}
-                <div className="space-y-2">
-                  <Label htmlFor="userType">사용자 타입</Label>
-                  <Select
-                    value={formData.userType}
-                    onValueChange={(value: 'general' | 'camp') => handleChange('userType', value)}
-                  >
-                    <SelectTrigger className="!w-full border-gray-700 !justify-start !text-left data-[placeholder]:text-gray-500 focus-visible:ring-0 [&>span]:!text-left [&>span]:!justify-start">
-                      <SelectValue placeholder="사용자 타입을 선택하세요" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="general">일반 유저</SelectItem>
-                      <SelectItem value="camp">Camp 유저</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </>
-            )}
-
-            {/* 최소 편집 모드인 경우 기존 정보 표시 */}
-            {isMinimalEdit && (
-              <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
-                <h3 className="font-medium text-gray-900 mb-3">기존 정보</h3>
-                <div className="grid gap-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">학교명:</span>
-                    <span className="text-sm font-medium">{user.school}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">학년:</span>
-                    <span className="text-sm font-medium">{user.grade}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">주소:</span>
-                    <span className="text-sm font-medium">{user.address}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">전화번호:</span>
-                    <span className="text-sm font-medium">{user.phoneNumber}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">사용자 타입:</span>
-                    <Badge variant="secondary">
-                      {user.userType === 'camp' ? 'Camp 유저' : '일반 유저'}
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-            )}
+            {/* 사용자 타입 */}
+            <div className="space-y-2">
+              <Label htmlFor="userType">사용자 타입</Label>
+              <Select
+                value={formData.userType}
+                onValueChange={(value: 'general' | 'camp') => handleChange('userType', value)}
+              >
+                <SelectTrigger className="!w-full border-gray-700 !justify-start !text-left data-[placeholder]:text-gray-500 focus-visible:ring-0 [&>span]:!text-left [&>span]:!justify-start">
+                  <SelectValue placeholder="사용자 타입을 선택하세요" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="general">일반 유저</SelectItem>
+                  <SelectItem value="camp">Camp 유저</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
             {/* 저장 버튼 */}
             <Button 

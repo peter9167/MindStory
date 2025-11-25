@@ -1,8 +1,89 @@
 import { v4 as uuidv4 } from 'uuid';
 import type {
   FixedScheduleSettings,
-  FixedScheduleSettingsBatchOperationResponse
+  FixedScheduleSettingsBatchOperationResponse,
+  TimeSlot
 } from '@/types/time-management';
+
+//===========================================
+// 통합 로드 결과 타입
+//===========================================
+export interface FixedScheduleData {
+  settings: FixedScheduleSettings | null;
+  timeSlots: TimeSlot[];
+}
+
+//===========================================
+// 통합 로드 API (한 번의 요청으로 settings + timeSlots 가져오기)
+//===========================================
+export const loadAllFixedScheduleData = async (sessionId: string): Promise<FixedScheduleData> => {
+  try {
+    const response = await fetch(`/api/time-management/fixed-schedule-settings?sessionId=${sessionId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    // 데이터가 없거나 빈 배열이면 빈 상태 반환
+    if (!result.data || result.data.length === 0) {
+      return {
+        settings: null,
+        timeSlots: []
+      };
+    }
+
+    // 첫 번째 settings 사용 (sessionId당 1개)
+    const data = result.data[0];
+
+    // settings 추출 (timeSlots 제외)
+    const settings: FixedScheduleSettings = {
+      id: data.id,
+      userId: data.userId,
+      sessionId: data.sessionId,
+      name: data.name || '',
+      startDate: data.startDate,
+      endDate: data.endDate,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+      timeSlots: []
+    };
+
+    // timeSlots 추출
+    const timeSlots: TimeSlot[] = (data.timeSlots || []).map((slot: any) => ({
+      id: slot.id,
+      fixedScheduleId: slot.fixedScheduleId,
+      startDateTime: slot.startDateTime,
+      endDateTime: slot.endDateTime,
+      activity: slot.activity || '',
+      isFixed: slot.isFixed || false,
+      isNetStudy: slot.isNetStudy || false,
+      studyHours: slot.studyHours || null,
+      netStudyTimeId: slot.netStudyTimeId || null,
+      netStudyTime: slot.netStudyTime || null,
+      createdAt: slot.createdAt,
+      updatedAt: slot.updatedAt
+    }));
+
+    return {
+      settings,
+      timeSlots
+    };
+  } catch (error) {
+    console.error('[loadAllFixedScheduleData] 로드 실패:', error);
+    return {
+      settings: null,
+      timeSlots: []
+    };
+  }
+};
 
 //===========================================
 // 기본 항목 생성 함수

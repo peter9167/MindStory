@@ -133,17 +133,17 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
 
     // Upsert 패턴: 동시성 안전 + 클라이언트 UUID 사용
     await prisma.$transaction(async (tx) => {
-      if (validatedData.length > 0) {
-        // 1. 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)
-        const clientIds = validatedData.map((item: any) => item.id);
-        await tx.roadmapOtherPlan.deleteMany({
-          where: {
-            sessionId,
-            id: { notIn: clientIds }
-          }
-        });
+      // 1. 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)
+      const clientIds = validatedData.map((item: any) => item.id);
+      await tx.roadmapOtherPlan.deleteMany({
+        where: {
+          sessionId,
+          id: { notIn: clientIds }  // clientIds가 빈 배열이면 모든 항목 삭제
+        }
+      });
 
-        // 2. Upsert: 존재하면 UPDATE, 없으면 CREATE
+      // 2. Upsert: 존재하면 UPDATE, 없으면 CREATE (validatedData가 있을 때만)
+      if (validatedData.length > 0) {
         await Promise.all(
           validatedData.map((item: any) => {
             // 날짜 안전 파싱 헬퍼 - Date 객체와 문자열 모두 처리
@@ -204,8 +204,6 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
           })
         );
       }
-      // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
-      // 명시적인 삭제는 사용자가 DELETE 버튼을 클릭했을 때만 실행됨
     });
 
     return NextResponse.json({

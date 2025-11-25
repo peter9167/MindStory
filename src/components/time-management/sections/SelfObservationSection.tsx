@@ -9,6 +9,7 @@ import { SectionLoading } from '@/components/ui/section-loading';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import {
   selfObservationsApi,
+  loadAllSelfObservationData,
   createDefaultSelfObservation,
   validateSelfObservation
 } from '@/lib/api/time-management/selfObservations';
@@ -54,40 +55,26 @@ export default function SelfObservationSection({
   // TimeSlot 동기화 Context
   const { subscribeToTimeSlotEvents, emitSelfObservationEvent } = useTimeSlotSync();
 
+  // 초기 로딩 상태
+  const [isInitializing, setIsInitializing] = useState(true);
+
   // 이전 날짜 추적 (불필요한 reload 방지)
   const previousDatesRef = React.useRef<{
     observationStartDate: string | null;
     observationEndDate: string | null;
   }>({ observationStartDate: null, observationEndDate: null });
 
-  // useAutoSave 훅 사용
+  // useAutoSave 훅 사용 (skipInitialLoad: true - 통합 로드 사용)
   const settingsHandler = useAutoSave<SelfObservation>({
     sessionId,
     defaultItem: createDefaultSelfObservation,
     validate: validateSelfObservation,
     loadData: selfObservationsApi.getAll,
     saveData: selfObservationsApi.saveAll,
-    onLoad: (settings) => {
-      // 초기 로드 시 날짜가 있으면 레코드 자동 로드
-      const current = settings[0];
-      if (!current) return;
-
-      const currentStartDate = current.observationStartDate;
-      const currentEndDate = current.observationEndDate;
-
-      // 이전 값 설정
-      previousDatesRef.current = {
-        observationStartDate: currentStartDate,
-        observationEndDate: currentEndDate
-      };
-
-      // 날짜가 설정되어 있으면 reload (처음 진입 시에도 데이터 로드)
-      if (currentStartDate || currentEndDate) {
-        recordsHandlerRef.current?.reload();
-      }
-    },
+    skipInitialLoad: true,
     onChange: (settings) => {
-      // 날짜가 실제로 변경되었을 때만 레코드 자동 새로고침
+      // 날짜가 실제로 변경되었을 때만 이전 값 업데이트
+      // (TimeSlot 동기화는 useEffect에서 처리됨)
       const current = settings[0];
       if (!current) return;
 
@@ -107,11 +94,7 @@ export default function SelfObservationSection({
           observationStartDate: currentStartDate,
           observationEndDate: currentEndDate
         };
-
-        // 날짜가 설정되어 있으면 reload
-        if (currentStartDate || currentEndDate) {
-          recordsHandlerRef.current?.reload();
-        }
+        // reload() 제거 - useEffect에서 loadTimeSlotsForDateRange 호출함
       }
     }
   });
@@ -142,7 +125,8 @@ export default function SelfObservationSection({
 
       // Settings가 있으면 정상 저장
       await selfObservationRecordsApi.saveAll(sessionId, data);
-    }
+    },
+    skipInitialLoad: true
   });
 
   // recordsHandler를 ref에 저장 (무한 루프 방지)
@@ -150,6 +134,46 @@ export default function SelfObservationSection({
   React.useEffect(() => {
     recordsHandlerRef.current = recordsHandler;
   }, [recordsHandler]);
+
+  // 컴포넌트 마운트 시 모든 데이터를 한 번에 로드
+  useEffect(() => {
+    const loadAllData = async () => {
+      console.log('[SelfObservationSection] 통합 데이터 로드 시작:', {
+        sessionId,
+        timestamp: new Date().toISOString()
+      });
+
+      try {
+        setIsInitializing(true);
+
+        // 한 번의 API 호출로 모든 데이터 로드
+        const allData = await loadAllSelfObservationData(sessionId);
+        console.log('[SelfObservationSection] 통합 데이터 로드 완료:', allData);
+
+        // 각 handler에 데이터 주입
+        if (allData.settings) {
+          settingsHandler.setInitialData([allData.settings]);
+          // 이전 날짜 값 설정
+          previousDatesRef.current = {
+            observationStartDate: allData.settings.observationStartDate as string | null,
+            observationEndDate: allData.settings.observationEndDate as string | null
+          };
+        } else {
+          settingsHandler.setInitialData([]);
+        }
+        recordsHandler.setInitialData(allData.records);
+
+      } catch (error) {
+        console.error('[SelfObservationSection] 데이터 로드 실패:', error);
+        toast.error('자기 관찰 데이터를 불러오는데 실패했습니다.');
+      } finally {
+        setIsInitializing(false);
+        console.log('[SelfObservationSection] 통합 데이터 로드 완료');
+      }
+    };
+
+    loadAllData();
+  }, [sessionId]);
 
   // ValidationModal 상태
   const [validationModal, setValidationModal] = React.useState<{
@@ -268,27 +292,65 @@ export default function SelfObservationSection({
       if (timeSlots && timeSlots.length > 0) {
         const autoRecords = convertTimeSlotsToRecords(timeSlots);
 
-        // 2. 기존 레코드와 비교하여 새로운 것만 추가
-        const existingSourceIds = new Set(
+        // 2. 기존 레코드 Map 생성 (sourceTimeSlotId → record)
+        const existingRecordsMap = new Map(
           recordsHandlerRef.current.data
             .filter(r => r.sourceTimeSlotId)
-            .map(r => r.sourceTimeSlotId)
+            .map(r => [r.sourceTimeSlotId, r])
         );
 
-        const uniqueAutoRecords = autoRecords.filter(
-          record => !existingSourceIds.has(record.sourceTimeSlotId)
-        );
+        // 3. TimeSlot Map 생성 (id → slot)
+        const timeSlotsMap = new Map(timeSlots.map(slot => [slot.id, slot]));
 
-        // 수동으로 상태 업데이트 (Auto-save 트리거됨)
-        uniqueAutoRecords.forEach(record => {
-          recordsHandlerRef.current.addItem(record);
+        let addedCount = 0;
+        let updatedCount = 0;
+
+        autoRecords.forEach(newRecord => {
+          if (!newRecord.sourceTimeSlotId) return;
+
+          const existingRecord = existingRecordsMap.get(newRecord.sourceTimeSlotId);
+          const timeSlot = timeSlotsMap.get(newRecord.sourceTimeSlotId);
+
+          if (!existingRecord) {
+            // 새로운 레코드 추가
+            recordsHandlerRef.current.addItem(newRecord);
+            addedCount++;
+          } else if (timeSlot) {
+            // 기존 레코드 업데이트 (activity, startTime, endTime, isFixed, isNetStudy)
+            const startDateTime = dayjs(timeSlot.startDateTime);
+            const endDateTime = dayjs(timeSlot.endDateTime);
+            const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
+            const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
+
+            // 변경사항 확인
+            const hasChanges =
+              existingRecord.activity !== timeSlot.activity ||
+              existingRecord.startTime !== startTimeMinutes ||
+              existingRecord.endTime !== endTimeMinutes ||
+              existingRecord.isFixed !== (timeSlot.isFixed || false) ||
+              existingRecord.isNetStudy !== (timeSlot.isNetStudy || false);
+
+            if (hasChanges) {
+              recordsHandlerRef.current.updateItem(existingRecord.id, {
+                activity: timeSlot.activity,
+                startTime: startTimeMinutes,
+                endTime: endTimeMinutes,
+                isFixed: timeSlot.isFixed || false,
+                isNetStudy: timeSlot.isNetStudy || false
+              });
+              updatedCount++;
+            }
+          }
         });
 
-        const totalChanges = recordsToDelete.length + uniqueAutoRecords.length;
+        const totalChanges = recordsToDelete.length + addedCount + updatedCount;
         if (totalChanges > 0) {
           const messages = [];
-          if (uniqueAutoRecords.length > 0) {
-            messages.push(`${uniqueAutoRecords.length}개 추가`);
+          if (addedCount > 0) {
+            messages.push(`${addedCount}개 추가`);
+          }
+          if (updatedCount > 0) {
+            messages.push(`${updatedCount}개 업데이트`);
           }
           if (recordsToDelete.length > 0) {
             messages.push(`${recordsToDelete.length}개 삭제`);
@@ -326,18 +388,33 @@ export default function SelfObservationSection({
 
     const syncDatesFromFixedSchedule = async () => {
       try {
-        // 고정 시간표 설정 가져오기
+        // 날짜 소스 결정 (우선순위: 고정 시간표 > 세션)
+        let startDate: string | null = null;
+        let endDate: string | null = null;
+        let source: string = '';
+
+        // 1. 고정 시간표 날짜 확인
         const fixedScheduleSettings = await fixedScheduleSettingsApi.getAll(sessionId);
-        if (fixedScheduleSettings.length === 0 || !fixedScheduleSettings[0]) {
-          hasAutoSyncedRef.current = true;
-          sessionStorage.setItem(AUTO_SYNC_KEY, 'true');
-          return;
+        if (fixedScheduleSettings.length > 0 && fixedScheduleSettings[0]) {
+          const fixed = fixedScheduleSettings[0];
+          if (fixed.startDate && fixed.endDate) {
+            startDate = fixed.startDate;
+            endDate = fixed.endDate;
+            source = '고정 시간표';
+          }
         }
 
-        const fixed = fixedScheduleSettings[0];
-        if (!fixed.startDate || !fixed.endDate) {
-          hasAutoSyncedRef.current = true;
-          sessionStorage.setItem(AUTO_SYNC_KEY, 'true');
+        // 2. 고정 시간표 날짜가 없으면 세션 날짜로 fallback
+        if (!startDate || !endDate) {
+          if (sessionData?.startDate && sessionData?.endDate) {
+            startDate = sessionData.startDate;
+            endDate = sessionData.endDate;
+            source = '세션';
+          }
+        }
+
+        // 3. 둘 다 없으면 종료 (sessionStorage는 설정하지 않음 - 나중에 날짜가 추가되면 다시 시도)
+        if (!startDate || !endDate) {
           return;
         }
 
@@ -358,38 +435,42 @@ export default function SelfObservationSection({
         if (!currentData) {
           settingsHandlerRef.current.addItem({
             sessionId,
-            observationDate: new Date(fixed.startDate),
-            observationStartDate: new Date(fixed.startDate),
-            observationEndDate: new Date(fixed.endDate)
+            observationDate: startDate,
+            observationStartDate: startDate,
+            observationEndDate: endDate
           });
         } else {
           settingsHandlerRef.current.updateItem(currentData.id, {
-            observationStartDate: new Date(fixed.startDate),
-            observationEndDate: new Date(fixed.endDate)
+            observationStartDate: startDate,
+            observationEndDate: endDate
           });
         }
 
-        toast.success('고정 시간표 기간과 동기화되었습니다.');
+        toast.success(`${source} 기간과 동기화되었습니다.`);
         hasAutoSyncedRef.current = true;
         sessionStorage.setItem(AUTO_SYNC_KEY, 'true');
       } catch (error) {
-        console.error('[SelfObservation] 고정 시간표 기간 동기화 실패:', error);
+        console.error('[SelfObservation] 기간 동기화 실패:', error);
         hasAutoSyncedRef.current = true;
         sessionStorage.setItem(AUTO_SYNC_KEY, 'true');
       }
     };
 
     syncDatesFromFixedSchedule();
-  }, [sessionId, settingsHandler.isLoading]); // AUTO_SYNC_KEY 제거 (상수이므로 불필요)
+  }, [sessionId, settingsHandler.isLoading, sessionData?.startDate, sessionData?.endDate]);
 
   // 날짜 범위 변경 시 TimeSlot 자동 로드
+  // recordsHandler 로딩이 완료된 후에만 실행 (타이밍 문제 방지)
   useEffect(() => {
+    // recordsHandler가 로딩 중이면 대기
+    if (recordsHandler.isLoading) return;
+
     if (currentSettings?.observationStartDate && currentSettings?.observationEndDate) {
       const startDate = new Date(currentSettings.observationStartDate);
       const endDate = new Date(currentSettings.observationEndDate);
       loadTimeSlotsForDateRange(startDate, endDate);
     }
-  }, [currentSettings?.observationStartDate, currentSettings?.observationEndDate, loadTimeSlotsForDateRange]);
+  }, [currentSettings?.observationStartDate, currentSettings?.observationEndDate, recordsHandler.isLoading, recordsHandler.data.length, loadTimeSlotsForDateRange]);
 
   // TimeSlot 이벤트 리스너 (주간 시간표 → 자기 관찰)
   useEffect(() => {
@@ -477,6 +558,16 @@ export default function SelfObservationSection({
           if (updates.endDateTime !== undefined) {
             const endDateTime = dayjs(updates.endDateTime);
             updateData.endTime = endDateTime.hour() * 60 + endDateTime.minute();
+          }
+
+          // isFixed 업데이트
+          if (updates.isFixed !== undefined) {
+            updateData.isFixed = updates.isFixed;
+          }
+
+          // isNetStudy 업데이트
+          if (updates.isNetStudy !== undefined) {
+            updateData.isNetStudy = updates.isNetStudy;
           }
 
           recordsHandlerRef.current.updateItem(targetRecord.id, updateData);
@@ -758,8 +849,9 @@ export default function SelfObservationSection({
             {isEditMode && currentSettings?.observationStartDate && currentSettings?.observationEndDate && (
               <Button
                 onClick={() => {
-                  recordsHandlerRef.current?.reload();
-                  toast.success('고정 시간표 데이터를 가져왔습니다.');
+                  const startDate = new Date(currentSettings.observationStartDate!);
+                  const endDate = new Date(currentSettings.observationEndDate!);
+                  loadTimeSlotsForDateRange(startDate, endDate);
                 }}
                 variant="outline"
                 size="sm"

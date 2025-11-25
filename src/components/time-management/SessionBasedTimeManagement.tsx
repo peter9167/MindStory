@@ -683,7 +683,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
                   isEditMode={editModes.fixedSchedule}
                   sessionId={sessionId}
                   sessionData={sessionData}
-                  fixedScheduleData={fixedScheduleData}
                   isCompleted={sections.fixedSchedule.isCompleted}
                   onHandlerReady={(handler) => {
                     sectionHandlersRef.current.fixedSchedule = handler;

@@ -14,7 +14,7 @@ interface DebouncedInputProps extends Omit<React.InputHTMLAttributes<HTMLInputEl
 export function DebouncedInput({
   value,
   onChange,
-  debounceMs = 2000,
+  debounceMs = 1000,
   className = '',
   ...props
 }: DebouncedInputProps) {
@@ -69,7 +69,7 @@ interface DebouncedTextareaProps extends Omit<React.TextareaHTMLAttributes<HTMLT
 export function DebouncedTextarea({
   value,
   onChange,
-  debounceMs = 2000,
+  debounceMs = 1000,
   className = '',
   ...props
 }: DebouncedTextareaProps) {

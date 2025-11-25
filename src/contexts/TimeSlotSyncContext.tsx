@@ -2,7 +2,7 @@
 
 import type { TimeSlot } from '@/types/time-management';
 import { ObservationRecord } from '@/components/time-management/sections/SelfObservationSection';
-import React, { createContext, useContext, useCallback, useState } from 'react';
+import React, { createContext, useContext, useCallback, useRef } from 'react';
 
 /**
  * TimeSlot 이벤트 타입 정의
@@ -41,79 +41,61 @@ const TimeSlotSyncContext = createContext<TimeSlotSyncContextType | undefined>(u
  * TimeSlot ↔ SelfObservation 실시간 동기화 Provider
  */
 export function TimeSlotSyncProvider({ children }: { children: React.ReactNode }) {
-  const [timeSlotListeners, setTimeSlotListeners] = useState<Set<TimeSlotEventListener>>(new Set());
-  const [selfObservationListeners, setSelfObservationListeners] = useState<Set<SelfObservationEventListener>>(new Set());
+  // useRef로 동기적 리스너 관리 (setState 비동기 문제 해결)
+  const timeSlotListenersRef = useRef<Set<TimeSlotEventListener>>(new Set());
+  const selfObservationListenersRef = useRef<Set<SelfObservationEventListener>>(new Set());
 
   /**
    * TimeSlot 이벤트 발행 (주간 시간표 → 자기 관찰)
+   * useRef를 사용하여 동기적으로 리스너 호출
    */
   const emitTimeSlotEvent = useCallback((event: TimeSlotEvent) => {
-    console.log('[TimeSlotSyncContext] emitTimeSlotEvent 호출:', {
-      event,
-      listenersCount: timeSlotListeners.size
-    });
-
-    timeSlotListeners.forEach(listener => {
+    timeSlotListenersRef.current.forEach(listener => {
       try {
-        console.log('[TimeSlotSyncContext] 리스너 호출 중...');
         listener(event);
       } catch (error) {
         console.error('TimeSlot event listener error:', error);
       }
     });
-
-    console.log('[TimeSlotSyncContext] emitTimeSlotEvent 완료');
-  }, [timeSlotListeners]);
+  }, []);
 
   /**
    * TimeSlot 이벤트 구독
+   * useRef를 사용하여 동기적으로 리스너 등록/해제
    */
   const subscribeToTimeSlotEvents = useCallback((listener: TimeSlotEventListener) => {
-    console.log('[TimeSlotSyncContext] subscribeToTimeSlotEvents 호출 - 새 리스너 등록');
-    setTimeSlotListeners(prev => {
-      const newSet = new Set(prev).add(listener);
-      console.log('[TimeSlotSyncContext] 리스너 등록 완료 - 총 리스너 수:', newSet.size);
-      return newSet;
-    });
+    timeSlotListenersRef.current.add(listener);
 
     // 구독 해제 함수 반환
     return () => {
-      console.log('[TimeSlotSyncContext] 리스너 구독 해제');
-      setTimeSlotListeners(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(listener);
-        console.log('[TimeSlotSyncContext] 구독 해제 완료 - 남은 리스너 수:', newSet.size);
-        return newSet;
-      });
+      timeSlotListenersRef.current.delete(listener);
     };
   }, []);
 
   /**
    * SelfObservation 이벤트 발행 (자기 관찰 → 주간 시간표)
+   * useRef를 사용하여 동기적으로 리스너 호출
    */
   const emitSelfObservationEvent = useCallback((event: SelfObservationEvent) => {
-    selfObservationListeners.forEach(listener => {
+    selfObservationListenersRef.current.forEach(listener => {
       try {
         listener(event);
       } catch (error) {
         console.error('SelfObservation event listener error:', error);
       }
     });
-  }, [selfObservationListeners]);
+  }, []);
 
   /**
    * SelfObservation 이벤트 구독
+   * useRef를 사용하여 동기적으로 리스너 등록/해제
    */
   const subscribeToSelfObservationEvents = useCallback((listener: SelfObservationEventListener) => {
-    setSelfObservationListeners(prev => new Set(prev).add(listener));
+    selfObservationListenersRef.current.add(listener);
 
     // 구독 해제 함수 반환
     return () => {
-      setSelfObservationListeners(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(listener);
-        return newSet;
-      });
+      selfObservationListenersRef.current.delete(listener);
     };
   }, []);
 

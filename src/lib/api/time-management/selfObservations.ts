@@ -1,5 +1,87 @@
 import { v4 as uuidv4 } from 'uuid';
-import type { SelfObservation } from '@/types/time-management';
+import type { SelfObservation, SelfObservationRecord } from '@/types/time-management';
+
+//===========================================
+// 통합 로드 결과 타입
+//===========================================
+export interface SelfObservationData {
+  settings: SelfObservation | null;
+  records: SelfObservationRecord[];
+}
+
+//===========================================
+// 통합 로드 API (한 번의 요청으로 settings + records 가져오기)
+//===========================================
+export const loadAllSelfObservationData = async (sessionId: string): Promise<SelfObservationData> => {
+  try {
+    const response = await fetch(`/api/time-management/self-observations?sessionId=${sessionId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    // 데이터가 없으면 빈 상태 반환
+    if (!result.data) {
+      return {
+        settings: null,
+        records: []
+      };
+    }
+
+    const data = result.data;
+
+    // settings 추출 (records 제외)
+    const settings: SelfObservation = {
+      id: data.id,
+      sessionId: data.sessionId,
+      userId: data.userId,
+      observationDate: data.observationDate,
+      observationStartDate: data.observationStartDate,
+      observationEndDate: data.observationEndDate,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+      selfObservationRecords: []
+    };
+
+    // records 추출
+    const records: SelfObservationRecord[] = (data.selfObservationRecords || []).map((record: any) => ({
+      id: record.id,
+      selfObservationId: record.selfObservationId,
+      activity: record.activity || '',
+      startTime: record.startTime || 0,
+      endTime: record.endTime || 0,
+      satisfactionLevel: record.satisfactionLevel || 0,
+      obstacleFactors: record.obstacleFactors || null,
+      conversionMethod: record.conversionMethod || null,
+      isAutoLoaded: record.isAutoLoaded || false,
+      sourceTimeSlotId: record.sourceTimeSlotId || null,
+      isFixed: record.isFixed || false,
+      isNetStudy: record.isNetStudy || false,
+      activityDate: record.activityDate || null,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt
+    }));
+
+    return {
+      settings,
+      records
+    };
+  } catch (error) {
+    console.error('[loadAllSelfObservationData] 로드 실패:', error);
+    return {
+      settings: null,
+      records: []
+    };
+  }
+};
 
 //===========================================
 // 기본 항목 생성 함수

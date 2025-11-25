@@ -35,9 +35,89 @@ export interface OtherPlan {
   confirmed: boolean;
 }
 
+// 통합 로드 결과 타입
+export interface ProjectPlanningData {
+  projectPlanId: string | null;
+  basicInfo: ProjectBasicInfo | null;
+  projectGoals: ProjectGoal[];
+  studyPlans: StudyPlan[];
+  otherPlans: OtherPlan[];
+}
+
 import { apiRequest } from './common';
 
-// 모든 API가 동일한 endpoint를 사용하므로 loadAllProjectData 함수 제거
+//===========================================
+// 통합 로드 API (한 번의 요청으로 모든 데이터 가져오기)
+//===========================================
+export const loadAllProjectPlanningData = async (sessionId: string): Promise<ProjectPlanningData> => {
+  try {
+    const response = await apiRequest<{ success: boolean; data?: any; message?: string }>(
+      `/project-plans?sessionId=${sessionId}`
+    );
+
+    if (!response.success) {
+      throw new Error(response.message || '프로젝트 계획을 불러오는데 실패했습니다.');
+    }
+
+    const data = response.data;
+
+    // 데이터가 없으면 빈 상태 반환
+    if (!data) {
+      return {
+        projectPlanId: null,
+        basicInfo: null,
+        projectGoals: [],
+        studyPlans: [],
+        otherPlans: []
+      };
+    }
+
+    // 통합 데이터 반환
+    return {
+      projectPlanId: data.id,
+      basicInfo: {
+        id: data.id,
+        projectName: data.projectName || '',
+        strategy: data.strategy || ''
+      },
+      projectGoals: (data.projectGoals || []).map((goal: any) => ({
+        id: goal.id,
+        category: goal.category || null,
+        goal: goal.goal || '',
+        confirmed: goal.confirmed || false
+      })),
+      studyPlans: (data.studyPlans || []).map((plan: any) => ({
+        id: plan.id,
+        subject: plan.subject || '',
+        learningContent: plan.learningContent || '',
+        targetGoal: plan.targetGoal || '',
+        resources: plan.resources || '',
+        expectedHours: plan.expectedHours || null,
+        confirmed: plan.confirmed || false
+      })),
+      otherPlans: (data.otherPlans || []).map((plan: any) => ({
+        id: plan.id,
+        planContent: plan.planContent || '',
+        expectedPeriodStartDate: plan.expectedPeriodStartDate
+          ? new Date(plan.expectedPeriodStartDate).toISOString().split('T')[0]
+          : null,
+        expectedPeriodEndDate: plan.expectedPeriodEndDate
+          ? new Date(plan.expectedPeriodEndDate).toISOString().split('T')[0]
+          : null,
+        confirmed: plan.confirmed || false
+      }))
+    };
+  } catch (error) {
+    console.error('[loadAllProjectPlanningData] 로드 실패:', error);
+    return {
+      projectPlanId: null,
+      basicInfo: null,
+      projectGoals: [],
+      studyPlans: [],
+      otherPlans: []
+    };
+  }
+};
 
 // ProjectGoal API 함수들
 export const projectGoalsApi = {

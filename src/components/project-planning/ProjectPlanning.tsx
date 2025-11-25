@@ -27,6 +27,7 @@ import {
   projectGoalsApi,
   studyPlansApi,
   otherPlansApi,
+  loadAllProjectPlanningData,
   createDefaultProjectBasicInfo,
   createDefaultProjectGoal,
   createDefaultStudyPlan,
@@ -86,10 +87,56 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
   // 라우터 객체
   const router = useRouter();
 
-  // 컴포넌트 마운트 시 ProjectPlan 사전 확보 (생성 또는 로드)
+  // useAutoSave 훅 4개 (프로젝트 기본 정보, 목표, 학습 계획, 기타 계획)
+  // skipInitialLoad: true - 통합 로드 후 setInitialData로 데이터 주입
+  const basicInfoHandler = useAutoSave<ProjectBasicInfo>({
+    sessionId: activeSessionId,
+    parentId: projectPlanId,
+    defaultItem: createDefaultProjectBasicInfo,
+    validate: validateProjectBasicInfo,
+    loadData: (sid) => projectBasicInfoApi.getAll(sid, projectPlanId),
+    saveData: (sid, data) => projectBasicInfoApi.saveAll(sid, data, projectPlanId),
+    debounceMs: 1000,
+    skipInitialLoad: true,
+  });
+
+  const goalsHandler = useAutoSave<ProjectGoal>({
+    sessionId: activeSessionId,
+    parentId: projectPlanId,
+    defaultItem: createDefaultProjectGoal,
+    validate: validateProjectGoals,
+    loadData: (sid) => projectGoalsApi.getAll(sid, projectPlanId),
+    saveData: (sid, data) => projectGoalsApi.saveAll(sid, data, projectPlanId),
+    debounceMs: 1000,
+    skipInitialLoad: true,
+  });
+
+  const studyPlansHandler = useAutoSave<StudyPlan>({
+    sessionId: activeSessionId,
+    parentId: projectPlanId,
+    defaultItem: createDefaultStudyPlan,
+    validate: validateStudyPlans,
+    loadData: (sid) => studyPlansApi.getAll(sid, projectPlanId),
+    saveData: (sid, data) => studyPlansApi.saveAll(sid, data, projectPlanId),
+    debounceMs: 1000,
+    skipInitialLoad: true,
+  });
+
+  const otherPlansHandler = useAutoSave<OtherPlan>({
+    sessionId: activeSessionId,
+    parentId: projectPlanId,
+    defaultItem: createDefaultOtherPlan,
+    validate: () => ({ hasData: true, isValid: true, missingItems: [] }),
+    loadData: (sid) => otherPlansApi.getAll(sid, projectPlanId),
+    saveData: (sid, data) => otherPlansApi.saveAll(sid, data, projectPlanId),
+    debounceMs: 1000,
+    skipInitialLoad: true,
+  });
+
+  // 컴포넌트 마운트 시 모든 데이터를 한 번에 로드
   useEffect(() => {
-    const ensureProjectPlan = async () => {
-      console.log('[ProjectPlanning] ensureProjectPlan 시작:', {
+    const loadAllData = async () => {
+      console.log('[ProjectPlanning] 통합 데이터 로드 시작:', {
         activeSessionId,
         timestamp: new Date().toISOString()
       });
@@ -97,23 +144,13 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
       try {
         setIsInitializing(true);
 
-        // 1. 기존 ProjectPlan 조회
-        const response = await fetch(
-          `/api/time-management/project-plans?sessionId=${activeSessionId}`,
-          { credentials: 'include' }
-        );
+        // 한 번의 API 호출로 모든 데이터 로드
+        const allData = await loadAllProjectPlanningData(activeSessionId);
+        console.log('[ProjectPlanning] 통합 데이터 로드 완료:', allData);
 
-        if (!response.ok) {
-          throw new Error('Failed to load project plan');
-        }
-
-        const result = await response.json();
-        console.log('[ProjectPlanning] ProjectPlan 조회 결과:', result);
-
-        if (result.success && result.data && result.data.id) {
-          // 기존 ProjectPlan 있음
-          console.log('[ProjectPlanning] 기존 ProjectPlan 발견:', result.data.id);
-          setProjectPlanId(result.data.id);
+        // projectPlanId 설정
+        if (allData.projectPlanId) {
+          setProjectPlanId(allData.projectPlanId);
         } else {
           // 없으면 새로 생성
           const newId = uuidv4();
@@ -138,64 +175,36 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
           }
 
           setProjectPlanId(newId);
+
+          // 새로 생성된 경우 빈 데이터로 초기화
+          basicInfoHandler.setInitialData([{ id: newId, projectName: '', strategy: '' }]);
+          goalsHandler.setInitialData([]);
+          studyPlansHandler.setInitialData([]);
+          otherPlansHandler.setInitialData([]);
+          return;
         }
+
+        // 각 handler에 데이터 주입
+        if (allData.basicInfo) {
+          basicInfoHandler.setInitialData([allData.basicInfo]);
+        } else {
+          basicInfoHandler.setInitialData([]);
+        }
+        goalsHandler.setInitialData(allData.projectGoals);
+        studyPlansHandler.setInitialData(allData.studyPlans);
+        otherPlansHandler.setInitialData(allData.otherPlans);
+
       } catch (error) {
-        console.error('[ProjectPlanning] ensureProjectPlan 실패:', error);
-        toast.error('프로젝트 계획을 초기화하는데 실패했습니다.');
+        console.error('[ProjectPlanning] 데이터 로드 실패:', error);
+        toast.error('프로젝트 계획을 불러오는데 실패했습니다.');
       } finally {
         setIsInitializing(false);
-        console.log('[ProjectPlanning] ensureProjectPlan 완료');
+        console.log('[ProjectPlanning] 통합 데이터 로드 완료');
       }
     };
 
-    ensureProjectPlan();
+    loadAllData();
   }, [activeSessionId]);
-
-  // projectPlanId 변경 추적
-  useEffect(() => {
-    console.log('[ProjectPlanning] projectPlanId 변경됨:', projectPlanId);
-  }, [projectPlanId]);
-
-  // useAutoSave 훅 4개 (프로젝트 기본 정보, 목표, 학습 계획, 기타 계획)
-  const basicInfoHandler = useAutoSave<ProjectBasicInfo>({
-    sessionId: activeSessionId,
-    parentId: projectPlanId,
-    defaultItem: createDefaultProjectBasicInfo,
-    validate: validateProjectBasicInfo,
-    loadData: (sid) => projectBasicInfoApi.getAll(sid, projectPlanId),
-    saveData: (sid, data) => projectBasicInfoApi.saveAll(sid, data, projectPlanId),
-    debounceMs: 1000,
-  });
-
-  const goalsHandler = useAutoSave<ProjectGoal>({
-    sessionId: activeSessionId,
-    parentId: projectPlanId,
-    defaultItem: createDefaultProjectGoal,
-    validate: validateProjectGoals,
-    loadData: (sid) => projectGoalsApi.getAll(sid, projectPlanId),
-    saveData: (sid, data) => projectGoalsApi.saveAll(sid, data, projectPlanId),
-    debounceMs: 1000,
-  });
-
-  const studyPlansHandler = useAutoSave<StudyPlan>({
-    sessionId: activeSessionId,
-    parentId: projectPlanId,
-    defaultItem: createDefaultStudyPlan,
-    validate: validateStudyPlans,
-    loadData: (sid) => studyPlansApi.getAll(sid, projectPlanId),
-    saveData: (sid, data) => studyPlansApi.saveAll(sid, data, projectPlanId),
-    debounceMs: 1000,
-  });
-
-  const otherPlansHandler = useAutoSave<OtherPlan>({
-    sessionId: activeSessionId,
-    parentId: projectPlanId,
-    defaultItem: createDefaultOtherPlan,
-    validate: () => ({ hasData: true, isValid: true, missingItems: [] }),
-    loadData: (sid) => otherPlansApi.getAll(sid, projectPlanId),
-    saveData: (sid, data) => otherPlansApi.saveAll(sid, data, projectPlanId),
-    debounceMs: 1000,
-  });
 
   // 기본 정보 데이터 (배열의 첫 번째 항목)
   const projectPlan = basicInfoHandler.data[0] || createDefaultProjectBasicInfo();
@@ -494,11 +503,13 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
                           {isEditMode && (
                             <td className="px-4 py-3 text-center">
                               <Button
-                                onClick={() => handleDeleteProjectGoal(goal.id)}
+                                variant="ghost"
                                 size="sm"
-                                className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
+                                onClick={() => handleDeleteProjectGoal(goal.id)}
+                                className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+                                title="삭제"
                               >
-                                <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+                                <Trash2 className="h-4 w-4" />
                               </Button>
                             </td>
                           )}

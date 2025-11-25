@@ -17,7 +17,7 @@ interface AutoSaveConfig<T> {
     missingItems: string[];
   };
 
-  // 데이터 로드 함수
+  // 데이터 로드 함수 (skipInitialLoad가 true면 사용하지 않음)
   loadData: (sessionId: string) => Promise<T[]>;
 
   // 데이터 저장 함수
@@ -31,6 +31,9 @@ interface AutoSaveConfig<T> {
 
   // 데이터 로드 완료 시 콜백
   onLoad?: (data: T[]) => void;
+
+  // 초기 로드 스킵 여부 (외부에서 데이터를 주입할 때 사용)
+  skipInitialLoad?: boolean;
 }
 
 interface AutoSaveOperations<T> {
@@ -57,6 +60,9 @@ interface AutoSaveOperations<T> {
 
   // 데이터 새로고침
   reload: () => Promise<void>;
+
+  // 초기 데이터 설정 (외부에서 데이터를 주입할 때 사용)
+  setInitialData: (items: T[]) => void;
 }
 
 /**
@@ -121,24 +127,41 @@ export function useAutoSave<T extends { id: string }>(
   }, []); // dependency 제거 - ref 사용
 
   // 초기 데이터 로드 (sessionId 또는 parentId 변경 시 재로드)
+  // skipInitialLoad가 true면 로드하지 않음 (외부에서 setInitialData로 데이터 주입)
   useEffect(() => {
+    if (config.skipInitialLoad) {
+      console.log('[useAutoSave] skipInitialLoad=true, 초기 로드 스킵');
+      setIsLoading(false);
+      isInitialLoadRef.current = false;
+      return;
+    }
     console.log('[useAutoSave] useEffect 트리거됨:', {
       sessionId: config.sessionId,
       parentId: config.parentId
     });
     loadData();
-  }, [config.sessionId, config.parentId]);
+  }, [config.sessionId, config.parentId, config.skipInitialLoad]);
 
   // Auto-save 함수
   const autoSave = useCallback(async () => {
-    if (isInitialLoadRef.current) return; // 초기 로드 시에는 저장 안 함
+    if (isInitialLoadRef.current) {
+      console.log('[useAutoSave] ⏭️ autoSave 스킵 (초기 로드 중)');
+      return; // 초기 로드 시에는 저장 안 함
+    }
+
+    console.log('[useAutoSave] 💾 autoSave 시작:', {
+      sessionId: configRef.current.sessionId,
+      dataLength: dataRef.current.length,
+      timestamp: new Date().toISOString()
+    });
 
     try {
       setIsSaving(true);
       await configRef.current.saveData(configRef.current.sessionId, dataRef.current);
+      console.log('[useAutoSave] ✅ autoSave 성공');
       // 클라이언트에서 UUID를 생성하므로 reload 불필요
     } catch (error) {
-      console.error('Auto-save failed:', error);
+      console.error('[useAutoSave] ❌ Auto-save failed:', error);
     } finally {
       setIsSaving(false);
     }
@@ -148,6 +171,12 @@ export function useAutoSave<T extends { id: string }>(
   useEffect(() => {
     if (isInitialLoadRef.current) return; // 초기 로드 중에는 저장 안 함
 
+    console.log('[useAutoSave] ⏰ 데이터 변경 감지, debounce 타이머 설정:', {
+      dataLength: data.length,
+      debounceMs,
+      timestamp: new Date().toISOString()
+    });
+
     // 기존 타이머 취소
     if (saveTimerRef.current) {
       clearTimeout(saveTimerRef.current);
@@ -155,6 +184,7 @@ export function useAutoSave<T extends { id: string }>(
 
     // 새 타이머 설정
     saveTimerRef.current = setTimeout(() => {
+      console.log('[useAutoSave] ⏰ Debounce 완료, autoSave 호출');
       autoSave();
     }, debounceMs);
 
@@ -240,7 +270,16 @@ export function useAutoSave<T extends { id: string }>(
 
   // 아이템 삭제 (confirm은 호출하는 쪽에서 처리)
   const deleteItem = useCallback((id: string) => {
-    setData(prev => prev.filter(item => item.id !== id));
+    console.log('[useAutoSave] 🗑️ deleteItem 호출됨:', { id, timestamp: new Date().toISOString() });
+    setData(prev => {
+      const filtered = prev.filter(item => item.id !== id);
+      console.log('[useAutoSave] 삭제 후 데이터:', {
+        before: prev.length,
+        after: filtered.length,
+        deletedId: id
+      });
+      return filtered;
+    });
   }, []);
 
   // 아이템 순서 변경 (드래그 앤 드롭)
@@ -290,6 +329,19 @@ export function useAutoSave<T extends { id: string }>(
     };
   }, []); // dependency 제거 - ref 사용
 
+  // 초기 데이터 설정 (외부에서 데이터를 주입할 때 사용)
+  // skipInitialLoad=true와 함께 사용
+  const setInitialData = useCallback((items: T[]) => {
+    console.log('[useAutoSave] setInitialData 호출됨:', { itemCount: items.length });
+    isInitialLoadRef.current = true; // 초기 로드로 표시 (저장 방지)
+    setData(items);
+    setIsLoading(false);
+    // 다음 틱에서 초기 로드 플래그 해제 (이후 변경은 저장되도록)
+    setTimeout(() => {
+      isInitialLoadRef.current = false;
+    }, 0);
+  }, []);
+
   return {
     data,
     isLoading,
@@ -301,6 +353,7 @@ export function useAutoSave<T extends { id: string }>(
     reorderItems,
     saveNow,
     checkSaveStatus,
-    reload: loadData
+    reload: loadData,
+    setInitialData
   };
 }

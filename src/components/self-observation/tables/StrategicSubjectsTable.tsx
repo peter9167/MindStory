@@ -267,15 +267,17 @@ function DraggableRow({
       {isEditMode && (
         <TableCell>
           <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
               onDelete(row.id);
             }}
-            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
-            size="sm"
+            className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+            title="삭제"
             disabled={!canDelete}
           >
-            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </TableCell>
       )}
@@ -361,22 +363,31 @@ export default function StrategicSubjectsTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              <SortableContext
-                items={orderedData.map(item => item.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                {orderedData.map((row) => (
-                  <DraggableRow
-                    key={row.id}
-                    row={row}
-                    educationLevel={educationLevel}
-                    isEditMode={isEditMode}
-                    onUpdate={onUpdate}
-                    onDelete={onDelete}
-                    canDelete={canDelete}
-                  />
-                ))}
-              </SortableContext>
+              {orderedData.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={isEditMode ? 9 : 7} className="px-4 py-8 text-center text-gray-500">
+                    등록된 전략과목이 없습니다.
+                    {isEditMode && <p className="text-sm mt-2">과목 추가 버튼을 클릭하여 전략과목을 추가하세요.</p>}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                <SortableContext
+                  items={orderedData.map(item => item.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {orderedData.map((row) => (
+                    <DraggableRow
+                      key={row.id}
+                      row={row}
+                      educationLevel={educationLevel}
+                      isEditMode={isEditMode}
+                      onUpdate={onUpdate}
+                      onDelete={onDelete}
+                      canDelete={canDelete}
+                    />
+                  ))}
+                </SortableContext>
+              )}
             </TableBody>
           </Table>
         </DndContext>
@@ -384,8 +395,13 @@ export default function StrategicSubjectsTable({
 
       {/* 모바일 카드 뷰 */}
       <div className="block md:hidden max-h-[500px] overflow-y-auto space-y-3">
-        {orderedData.map((row) => (
-          <div key={row.id} className="border border-border rounded-lg p-4 bg-white space-y-3">
+        {orderedData.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            {isEditMode ? '과목 추가 버튼을 클릭하여 전략과목을 추가하세요.' : '등록된 전략과목이 없습니다.'}
+          </div>
+        ) : (
+          orderedData.map((row) => (
+            <div key={row.id} className="border border-border rounded-lg p-4 bg-white space-y-3">
             {/* 순위 */}
             <div>
               <div className="text-xs text-gray-500 mb-1">순위</div>
@@ -531,12 +547,13 @@ export default function StrategicSubjectsTable({
             {isEditMode && (
               <div className="pt-2 border-t border-border">
                 <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => {
                     if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
                     onDelete(row.id);
                   }}
-                  className="bg-secondary-600 hover:bg-secondary-700 w-full"
-                  size="sm"
+                  className="w-full text-secondary-600 border-secondary-300 hover:bg-secondary-50 hover:border-secondary-400"
                   disabled={!canDelete}
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
@@ -545,7 +562,8 @@ export default function StrategicSubjectsTable({
               </div>
             )}
           </div>
-        ))}
+          ))
+        )}
       </div>
     </>
   );

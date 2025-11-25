@@ -26,10 +26,26 @@ interface User {
   updatedAt: string;
 }
 
+const GRADE_OPTIONS = [
+  '초등학교 1학년',
+  '초등학교 2학년',
+  '초등학교 3학년',
+  '초등학교 4학년',
+  '초등학교 5학년',
+  '초등학교 6학년',
+  '중학교 1학년',
+  '중학교 2학년',
+  '중학교 3학년',
+  '고등학교 1학년',
+  '고등학교 2학년',
+  '고등학교 3학년'
+];
+
 export default function SignupCompletePage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [isDirectInput, setIsDirectInput] = useState(false);
   const [formData, setFormData] = useState({
     school: '',
     grade: '',
@@ -212,7 +228,7 @@ export default function SignupCompletePage() {
                 <Input
                   id="school"
                   type="text"
-                  placeholder="예: 서울고등학교"
+                  placeholder="예: 서울중학교"
                   value={formData.school}
                   onChange={(e) => handleInputChange('school', e.target.value)}
                   className={`text-sm text-left placeholder:text-gray-500 focus-visible:ring-0 ${errors.school ? 'border-red-500' : ''}`}
@@ -225,22 +241,39 @@ export default function SignupCompletePage() {
               {/* 학년 */}
               <div className="space-y-2">
                 <Label htmlFor="grade">학년 *</Label>
-                <Select
-                  value={formData.grade}
-                  onValueChange={(value) => handleInputChange('grade', value)}
-                >
-                  <SelectTrigger className={`!w-full text-sm border-gray-700 !justify-start !text-left data-[placeholder]:text-gray-500 focus-visible:ring-0 ${errors.grade ? 'border-red-500' : ''}`}>
-                    <SelectValue placeholder="학년을 선택해주세요" className="text-sm text-left" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="1학년">1학년</SelectItem>
-                    <SelectItem value="2학년">2학년</SelectItem>
-                    <SelectItem value="3학년">3학년</SelectItem>
-                    <SelectItem value="4학년">4학년</SelectItem>
-                    <SelectItem value="5학년">5학년</SelectItem>
-                    <SelectItem value="6학년">6학년</SelectItem>
-                  </SelectContent>
-                </Select>
+                {isDirectInput ? (
+                  <Input
+                    id="grade"
+                    type="text"
+                    value={formData.grade}
+                    onChange={(e) => handleInputChange('grade', e.target.value)}
+                    placeholder="학년을 입력하세요"
+                    className={`text-sm text-left placeholder:text-gray-500 focus-visible:ring-0 ${errors.grade ? 'border-red-500' : ''}`}
+                  />
+                ) : (
+                  <Select
+                    key={formData.grade || 'empty'}
+                    value={formData.grade || ''}
+                    onValueChange={(value) => {
+                      if (value === '직접입력') {
+                        setIsDirectInput(true);
+                        handleInputChange('grade', '');
+                      } else {
+                        handleInputChange('grade', value);
+                      }
+                    }}
+                  >
+                    <SelectTrigger className={`!w-full text-sm border-gray-700 !justify-start !text-left data-[placeholder]:text-gray-500 focus-visible:ring-0 ${errors.grade ? 'border-red-500' : ''}`}>
+                      <SelectValue placeholder="학년을 선택해주세요" className="text-sm text-left" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-[200px] overflow-y-auto">
+                      {GRADE_OPTIONS.map((grade) => (
+                        <SelectItem key={grade} value={grade}>{grade}</SelectItem>
+                      ))}
+                      <SelectItem value="직접입력">직접입력</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
                 {errors.grade && (
                   <p className="text-sm text-red-600">{errors.grade}</p>
                 )}

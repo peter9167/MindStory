@@ -47,6 +47,10 @@ export async function POST(request: NextRequest) {
       // DELETE 작업 (연쇄 삭제 포함)
       if (operations.delete && operations.delete.length > 0) {
         try {
+          if (!fixedSchedule) {
+            throw new Error('고정 스케줄 설정을 찾을 수 없습니다. 먼저 고정 스케줄 설정을 완료해주세요.');
+          }
+
           // SelfObservationRecord에서 sourceTimeSlotId가 삭제할 TimeSlot ID인 레코드 삭제
           await tx.selfObservationRecord.deleteMany({
             where: {
@@ -58,7 +62,7 @@ export async function POST(request: NextRequest) {
           await tx.timeSlot.deleteMany({
             where: {
               id: { in: operations.delete },
-              fixedScheduleId: fixedSchedule?.id
+              fixedScheduleId: fixedSchedule.id
             }
           });
 
@@ -142,10 +146,14 @@ export async function POST(request: NextRequest) {
             if (data.studyHours !== undefined) updateFields.studyHours = data.studyHours;
             if (data.netStudyTimeId !== undefined) updateFields.netStudyTimeId = data.netStudyTimeId;
 
+            if (!fixedSchedule) {
+              throw new Error('고정 스케줄 설정을 찾을 수 없습니다.');
+            }
+
             const updated = await tx.timeSlot.update({
               where: {
                 id,
-                fixedScheduleId: fixedSchedule?.id
+                fixedScheduleId: fixedSchedule.id
               },
               data: updateFields
             });

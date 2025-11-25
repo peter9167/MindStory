@@ -95,18 +95,18 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
 
     // 트랜잭션으로 Upsert 처리
     await prisma.$transaction(async (tx) => {
-      if (validatedData.length > 0) {
-        // 1. 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)
-        const clientIds = validatedData.map((item: any) => item.id);
-        await tx.fixedScheduleSettings.deleteMany({
-          where: {
-            userId: authResult.user!.id,
-            sessionId,
-            id: { notIn: clientIds }
-          }
-        });
+      // 1. 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)
+      const clientIds = validatedData.map((item: any) => item.id);
+      await tx.fixedScheduleSettings.deleteMany({
+        where: {
+          userId: authResult.user!.id,
+          sessionId,
+          id: { notIn: clientIds }  // clientIds가 빈 배열이면 모든 항목 삭제
+        }
+      });
 
-        // 2. Upsert: 존재하면 UPDATE, 없으면 CREATE
+      // 2. Upsert: 존재하면 UPDATE, 없으면 CREATE (validatedData가 있을 때만)
+      if (validatedData.length > 0) {
         await Promise.all(
           validatedData.map((item: any) => {
             // 날짜 안전 파싱 헬퍼 (YYYY-MM-DD 및 ISO 형식 모두 지원)

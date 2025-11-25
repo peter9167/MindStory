@@ -338,11 +338,13 @@ export default function TimeManagementDashboard() {
                         <Edit3 className="h-4 w-4" />
                       </Button>
                       <Button
+                        variant="ghost"
                         size="sm"
-                        className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
+                        className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+                        title="삭제"
                         onClick={() => handleDeleteSession(session.id, session.sessionName)}
                       >
-                        <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </CardHeader>

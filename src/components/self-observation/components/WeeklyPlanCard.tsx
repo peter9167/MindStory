@@ -269,7 +269,7 @@ function DraggableSubjectRow({
               placeholder="학습내용을 입력하세요"
               className="h-9 text-center text-xs w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
               disabled={!plan.textbook}
-              debounceMs={2000}
+              debounceMs={1000}
             />
           )
         ) : (
@@ -287,7 +287,7 @@ function DraggableSubjectRow({
             onChange={(value) => onUpdatePlan(plan.id, 'studyChapters', value)}
             placeholder="단원"
             className="w-full text-center text-xs h-9"
-            debounceMs={2000}
+            debounceMs={1000}
           />
         ) : (
           <span className="text-xs">{plan.studyChapters || '-'}</span>
@@ -302,7 +302,7 @@ function DraggableSubjectRow({
             onChange={(value) => onUpdatePlan(plan.id, 'studyPages', value)}
             placeholder="쪽"
             className="w-full text-center text-xs h-9"
-            debounceMs={2000}
+            debounceMs={1000}
           />
         ) : (
           <span className="text-xs">{plan.studyPages || '-'}</span>
@@ -363,14 +363,16 @@ function DraggableSubjectRow({
       {isEditMode && (
         <TableCell className={`text-center p-1 ${COLUMN_WIDTHS.actions}`}>
           <Button
+            variant="ghost"
             size="sm"
             onClick={() => {
               if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
               onRemoveSubject(plan.id);
             }}
-            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
+            className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+            title="삭제"
           >
-            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </TableCell>
       )}
@@ -585,12 +587,14 @@ export default function WeeklyPlanCard({
                     <div className="font-semibold text-gray-900">과목 {index + 1}</div>
                     {isEditMode && (
                       <Button
+                        variant="ghost"
                         size="sm"
                         onClick={() => {
-              if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
-              onRemoveSubject(plan.id);
-            }}
-                        className="bg-secondary-600 hover:bg-secondary-700"
+                          if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
+                          onRemoveSubject(plan.id);
+                        }}
+                        className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+                        title="삭제"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -726,7 +730,7 @@ export default function WeeklyPlanCard({
                             placeholder="학습내용을 입력하세요"
                             className="h-9 text-sm text-center w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
                             disabled={!plan.textbook}
-                            debounceMs={2000}
+                            debounceMs={1000}
                           />
                         )
                       ) : (
@@ -743,7 +747,7 @@ export default function WeeklyPlanCard({
                           onChange={(value) => onUpdatePlan(plan.id, 'studyChapters', value)}
                           placeholder="단원"
                           className="h-9 text-sm text-center placeholder:text-gray-500 focus-visible:ring-0"
-                          debounceMs={2000}
+                          debounceMs={1000}
                         />
                       ) : (
                         <div className="text-sm text-gray-900 font-medium text-center">{plan.studyChapters || '-'}</div>
@@ -759,7 +763,7 @@ export default function WeeklyPlanCard({
                           onChange={(value) => onUpdatePlan(plan.id, 'studyPages', value)}
                           placeholder="쪽"
                           className="h-9 text-sm text-center placeholder:text-gray-500 focus-visible:ring-0"
-                          debounceMs={2000}
+                          debounceMs={1000}
                         />
                       ) : (
                         <div className="text-sm text-gray-900 font-medium text-center">{plan.studyPages || '-'}</div>

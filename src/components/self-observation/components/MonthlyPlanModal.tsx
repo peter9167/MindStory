@@ -315,12 +315,14 @@ export default function MonthlyPlanModal({
 
                       {/* 삭제 버튼 */}
                       <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => {
                           if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
                           handleRemoveSubject(item.id);
                         }}
-                        size="sm"
-                        className="bg-secondary-600 hover:bg-secondary-700 h-9 px-2 shrink-0"
+                        className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0 shrink-0"
+                        title="삭제"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>

@@ -143,14 +143,16 @@ function DraggableRow({
       {isEditMode && (
         <TableCell>
           <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
               onDelete(scope.id);
             }}
-            className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
-            size="sm"
+            className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+            title="삭제"
           >
-            <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </TableCell>
       )}
@@ -229,20 +231,29 @@ export default function ExamScopesTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              <SortableContext
-                items={orderedData.map(item => item.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                {orderedData.map((scope) => (
-                  <DraggableRow
-                    key={scope.id}
-                    scope={scope}
-                    isEditMode={isEditMode}
-                    onUpdate={onUpdate}
-                    onDelete={onDelete}
-                  />
-                ))}
-              </SortableContext>
+              {orderedData.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={isEditMode ? 6 : 4} className="px-4 py-8 text-center text-gray-500">
+                    등록된 예상 시험범위가 없습니다.
+                    {isEditMode && <p className="text-sm mt-2">과목 추가 버튼을 클릭하여 예상 시험범위를 추가하세요.</p>}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                <SortableContext
+                  items={orderedData.map(item => item.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {orderedData.map((scope) => (
+                    <DraggableRow
+                      key={scope.id}
+                      scope={scope}
+                      isEditMode={isEditMode}
+                      onUpdate={onUpdate}
+                      onDelete={onDelete}
+                    />
+                  ))}
+                </SortableContext>
+              )}
             </TableBody>
           </Table>
         </DndContext>
@@ -250,8 +261,13 @@ export default function ExamScopesTable({
 
       {/* 모바일 카드 뷰 */}
       <div className="block md:hidden max-h-[500px] overflow-y-auto space-y-3">
-        {orderedData.map((scope) => (
-          <div key={scope.id} className="border border-border rounded-lg p-4 bg-white space-y-3">
+        {orderedData.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            {isEditMode ? '과목 추가 버튼을 클릭하여 예상 시험범위를 추가하세요.' : '등록된 예상 시험범위가 없습니다.'}
+          </div>
+        ) : (
+          orderedData.map((scope) => (
+            <div key={scope.id} className="border border-border rounded-lg p-4 bg-white space-y-3">
             {/* 과목 */}
             <div>
               <div className="text-xs text-gray-500 mb-1">과목</div>
@@ -321,12 +337,13 @@ export default function ExamScopesTable({
             {isEditMode && (
               <div className="pt-2 border-t border-border">
                 <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => {
                     if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
                     onDelete(scope.id);
                   }}
-                  className="bg-secondary-600 hover:bg-secondary-700 w-full"
-                  size="sm"
+                  className="w-full text-secondary-600 border-secondary-300 hover:bg-secondary-50 hover:border-secondary-400"
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
                   과목 삭제
@@ -334,7 +351,8 @@ export default function ExamScopesTable({
               </div>
             )}
           </div>
-        ))}
+          ))
+        )}
       </div>
     </>
   );

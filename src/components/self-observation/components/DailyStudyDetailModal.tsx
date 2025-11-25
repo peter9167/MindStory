@@ -381,15 +381,17 @@ export default function DailyStudyDetailModal({
                           </TableCell>
                           <TableCell>
                             <Button
+                              variant="ghost"
                               type="button"
                               size="sm"
-                              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
+                              className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+                              title="삭제"
                               onClick={() => {
-                          if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
-                          handleRemoveSubject(subject.tempId);
-                        }}
+                                if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
+                                handleRemoveSubject(subject.tempId);
+                              }}
                             >
-                              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+                              <Trash2 className="h-4 w-4" />
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -410,15 +412,17 @@ export default function DailyStudyDetailModal({
                           <span className="text-[10px] sm:text-xs font-medium text-gray-600">과목 {index + 1}</span>
                         </div>
                         <Button
+                          variant="ghost"
                           type="button"
                           size="sm"
-                          className="bg-secondary-600 hover:bg-secondary-700 !h-6 !w-6 sm:!h-7 sm:!w-7 p-0 -mr-1"
+                          className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-7 w-7 p-0 -mr-1"
+                          title="삭제"
                           onClick={() => {
-                          if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
-                          handleRemoveSubject(subject.tempId);
-                        }}
+                            if (!confirm('해당 과목을 삭제하시겠습니까?')) return;
+                            handleRemoveSubject(subject.tempId);
+                          }}
                         >
-                          <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </Button>
                       </div>
 

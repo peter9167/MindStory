@@ -146,15 +146,17 @@ export async function PUT(request: NextRequest) {
         });
       }
 
-      if (validatedData.length > 0) {
-        const clientIds = validatedData.map((item: any) => item.id);
-        await tx.examScope.deleteMany({
-          where: {
-            strategicSelectionId: strategicSelection.id,
-            id: { notIn: clientIds }
-          }
-        });
+      // 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)
+      const clientIds = validatedData.map((item: any) => item.id);
+      await tx.examScope.deleteMany({
+        where: {
+          strategicSelectionId: strategicSelection.id,
+          id: { notIn: clientIds }  // clientIds가 빈 배열이면 모든 항목 삭제
+        }
+      });
 
+      // Upsert: validatedData가 있을 때만
+      if (validatedData.length > 0) {
         await Promise.all(
           validatedData.map((item: any) =>
             tx.examScope.upsert({
@@ -177,8 +179,6 @@ export async function PUT(request: NextRequest) {
           )
         );
       }
-      // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
-      // 명시적인 삭제는 사용자가 DELETE 버튼을 클릭했을 때만 실행됨
     });
 
     return NextResponse.json({

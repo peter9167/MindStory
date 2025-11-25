@@ -127,6 +127,14 @@ export const strategicSubjectPlanApi = {
    * 배열 데이터 일괄 저장 (Auto-save용)
    */
   async saveAll(sessionId: string, data: StrategicSubjectPlan[], strategicSelectionId?: string | null): Promise<void> {
+    console.log('[strategicSubjectPlanApi] 📤 saveAll 호출:', {
+      sessionId,
+      dataLength: data.length,
+      strategicSelectionId,
+      data,
+      timestamp: new Date().toISOString()
+    });
+
     const response = await fetch(BASE_URL, {
       method: 'PUT',
       headers: {
@@ -136,10 +144,19 @@ export const strategicSubjectPlanApi = {
       body: JSON.stringify({ sessionId, data, strategicSelectionId }),
     });
 
+    console.log('[strategicSubjectPlanApi] 📥 saveAll 응답:', {
+      status: response.status,
+      ok: response.ok
+    });
+
     if (!response.ok) {
       const errorData = await response.json();
+      console.error('[strategicSubjectPlanApi] ❌ saveAll 실패:', errorData);
       throw new Error(errorData.message || 'StrategicSubjectPlan 저장 실패');
     }
+
+    const result = await response.json();
+    console.log('[strategicSubjectPlanApi] ✅ saveAll 성공:', result);
   }
 };
 

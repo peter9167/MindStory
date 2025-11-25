@@ -20,6 +20,7 @@ import {
 import {
   createDefaultFixedScheduleSettings,
   fixedScheduleSettingsApi,
+  loadAllFixedScheduleData,
   validateFixedScheduleSettings
 } from '@/lib/api/time-management/fixedScheduleSettings';
 
@@ -94,38 +95,36 @@ export default function FixedScheduleSection({
   const [isCustomActivityManagerOpen, setIsCustomActivityManagerOpen] = useState(false);
   const [customActivities, setCustomActivities] = useState<Array<{ name: string; isFixed: boolean; isNetStudy: boolean; usageCount: number }>>([]);
 
+  // 초기 로딩 상태
+  const [isInitializing, setIsInitializing] = useState(true);
+
   // 이전 시작일 추적 (불필요한 gotoDate 방지) - 문자열로 저장
   const previousStartDateRef = useRef<string | null>(null);
 
-  // Auto-save 핸들러로 고정 스케줄 설정 관리
+  // Auto-save 핸들러로 고정 스케줄 설정 관리 (skipInitialLoad: true - 통합 로드 사용)
   const settingsHandler = useAutoSave({
     sessionId,
     defaultItem: createDefaultFixedScheduleSettings,
     validate: validateFixedScheduleSettings,
     loadData: fixedScheduleSettingsApi.getAll,
     saveData: fixedScheduleSettingsApi.saveAll,
-    onLoad: (settings) => {
-      // 초기 로드 시 시작일이 있으면 달력 이동
-      const rawStartDate = settings[0]?.startDate;
-      if (rawStartDate && timeSlotCalendarRef.current) {
-        // Date 객체면 ISO 문자열로 변환, 문자열이면 그대로 사용
-        const startDateStr = rawStartDate instanceof Date
-          ? rawStartDate.toISOString().split('T')[0]
-          : (rawStartDate ?? null);
-        previousStartDateRef.current = startDateStr;
-        timeSlotCalendarRef.current.gotoDate(new Date(rawStartDate));
-      }
-    },
+    skipInitialLoad: true,
     onChange: (settings) => {
       // 시작일이 실제로 변경되었을 때만 달력 이동
-      const rawStartDate = settings[0]?.startDate;
+      const firstSetting = settings[0];
+      if (!firstSetting) return;
 
-      // Date 객체면 ISO 문자열로 변환, 문자열이면 그대로 사용, undefined/null은 null로
-      const startDateStr: string | null = rawStartDate
-        ? (rawStartDate instanceof Date
-            ? rawStartDate.toISOString().split('T')[0]
-            : rawStartDate)
-        : null;
+      const rawStartDate = firstSetting.startDate;
+
+      // Date 객체면 ISO 문자열로 변환, 문자열이면 그대로 사용, null은 null로
+      let startDateStr: string | null = null;
+      if (rawStartDate) {
+        if (rawStartDate instanceof Date) {
+          startDateStr = rawStartDate.toISOString().split('T')[0] ?? '';
+        } else {
+          startDateStr = String(rawStartDate);
+        }
+      }
 
       if (startDateStr !== previousStartDateRef.current) {
         previousStartDateRef.current = startDateStr;
@@ -137,13 +136,14 @@ export default function FixedScheduleSection({
     }
   });
 
-  // Auto-save 핸들러로 TimeSlot 관리
+  // Auto-save 핸들러로 TimeSlot 관리 (skipInitialLoad: true - 통합 로드 사용)
   const timeSlotsHandler = useAutoSave({
     sessionId,
     defaultItem: createDefaultTimeSlot,
     validate: validateTimeSlots,
     loadData: timeSlotsApi.getAll,
-    saveData: timeSlotsApi.saveAll
+    saveData: timeSlotsApi.saveAll,
+    skipInitialLoad: true
   });
 
   // timeSlotsHandler를 ref로 관리 (무한 루프 방지)
@@ -154,6 +154,58 @@ export default function FixedScheduleSection({
 
   // 고정 스케줄 설정 정보만 별도 관리 (DailyTimeSummary 로딩용)
   const [fixedScheduleSettings, setFixedScheduleSettings] = useState<FixedScheduleSettings | null>(null);
+
+  // 컴포넌트 마운트 시 모든 데이터를 한 번에 로드
+  useEffect(() => {
+    const loadAllData = async () => {
+      console.log('[FixedScheduleSection] 통합 데이터 로드 시작:', {
+        sessionId,
+        timestamp: new Date().toISOString()
+      });
+
+      try {
+        setIsInitializing(true);
+
+        // 한 번의 API 호출로 모든 데이터 로드
+        const allData = await loadAllFixedScheduleData(sessionId);
+        console.log('[FixedScheduleSection] 통합 데이터 로드 완료:', allData);
+
+        // 각 handler에 데이터 주입
+        if (allData.settings) {
+          settingsHandler.setInitialData([allData.settings]);
+          setFixedScheduleSettings(allData.settings);
+
+          // 시작일이 있으면 이전 값 설정 및 달력 이동
+          const rawStartDate = allData.settings.startDate;
+          if (rawStartDate) {
+            let startDateStr: string;
+            if (rawStartDate instanceof Date) {
+              startDateStr = rawStartDate.toISOString().split('T')[0] ?? '';
+            } else {
+              startDateStr = String(rawStartDate);
+            }
+            previousStartDateRef.current = startDateStr;
+
+            if (timeSlotCalendarRef.current) {
+              timeSlotCalendarRef.current.gotoDate(new Date(rawStartDate));
+            }
+          }
+        } else {
+          settingsHandler.setInitialData([]);
+        }
+        timeSlotsHandler.setInitialData(allData.timeSlots);
+
+      } catch (error) {
+        console.error('[FixedScheduleSection] 데이터 로드 실패:', error);
+        toast.error('고정 시간표 데이터를 불러오는데 실패했습니다.');
+      } finally {
+        setIsInitializing(false);
+        console.log('[FixedScheduleSection] 통합 데이터 로드 완료');
+      }
+    };
+
+    loadAllData();
+  }, [sessionId]);
 
   // 순공시간 변경사항을 추적 (저장하지 않은 변경사항) - 날짜별로 관리
   const [pendingNetTimeChanges, setPendingNetTimeChanges] = useState<Record<string, Date | null>>({});
@@ -254,9 +306,12 @@ export default function FixedScheduleSection({
     }
   }, [sessionId]);
 
-  // 데이터 초기화 - 세션 기간으로 자동 채우기
+  // 데이터 초기화 - 세션 기간으로 자동 채우기 (통합 로드 완료 후에만 실행)
   useEffect(() => {
-    if (settingsHandler.data.length === 0 && !settingsHandler.isLoading) {
+    // 통합 로드가 완료되지 않았으면 건너뜀
+    if (isInitializing) return;
+
+    if (settingsHandler.data.length === 0) {
       // 세션 기간이 있으면 자동으로 채우기
       if (sessionData?.startDate && sessionData?.endDate) {
         settingsHandler.addItem({
@@ -268,12 +323,9 @@ export default function FixedScheduleSection({
         settingsHandler.addItem();
       }
     }
-  }, [settingsHandler.data.length, settingsHandler.isLoading, settingsHandler.addItem, sessionData?.startDate, sessionData?.endDate]);
+  }, [isInitializing, settingsHandler.data.length, settingsHandler.addItem, sessionData?.startDate, sessionData?.endDate]);
 
-  // 고정 스케줄 설정 정보 로딩
-  useEffect(() => {
-    loadFixedScheduleInfo();
-  }, [loadFixedScheduleInfo]);
+  // 참고: loadFixedScheduleInfo useEffect 제거됨 - 통합 로드에서 처리
 
   // currentDateRange 변경 시 NetStudyTime 리로드
   useEffect(() => {
@@ -547,9 +599,6 @@ export default function FixedScheduleSection({
     // 선택된 요일별로 TimeSlot 생성
     const baseDayOfWeek = baseDate.getDay(); // 0=일요일, 1=월요일, ..., 6=토요일
 
-    // 충돌할 TimeSlot ID 목록
-    const conflictingIds: string[] = [];
-
     // 새로 생성할 TimeSlot 목록
     const newTimeSlots: any[] = [];
 
@@ -578,22 +627,6 @@ export default function FixedScheduleSection({
         endDateTime.setDate(endDateTime.getDate() + 1);
       }
 
-      // 충돌 검사: 같은 요일, 시간 범위 겹침
-      timeSlotsHandler.data.forEach(existingSlot => {
-        const existingDate = new Date(existingSlot.startDateTime);
-        const existingDayOfWeek = existingDate.getDay();
-
-        if (existingDayOfWeek === targetDayOfWeek) {
-          const existingStart = new Date(existingSlot.startDateTime);
-          const existingEnd = new Date(existingSlot.endDateTime);
-
-          // 시간 범위 겹침 체크
-          if (startDateTime < existingEnd && endDateTime > existingStart) {
-            conflictingIds.push(existingSlot.id);
-          }
-        }
-      });
-
       // duration 계산
       const durationMinutes = (endDateTime.getTime() - startDateTime.getTime()) / (1000 * 60);
 
@@ -612,16 +645,6 @@ export default function FixedScheduleSection({
         netStudyTime: null,
         createdAt: new Date(),
         updatedAt: new Date()
-      });
-    });
-
-    // 충돌하는 TimeSlot 삭제 (덮어쓰기)
-    conflictingIds.forEach(id => {
-      timeSlotsHandler.deleteItem(id);
-      // 자기 관찰 섹션에 삭제 이벤트 발행
-      emitTimeSlotEvent({
-        type: 'DELETE',
-        id
       });
     });
 

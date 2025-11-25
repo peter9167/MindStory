@@ -229,6 +229,13 @@ export const dailySubjectStudyApi = {
    * Daily Subject Study 전체 저장 (Auto-save용)
    */
   async saveAll(sessionId: string, data: DailySubjectStudy[]): Promise<void> {
+    console.log('[dailySubjectStudyApi] 📤 saveAll 호출:', {
+      sessionId,
+      dataLength: data.length,
+      data,
+      timestamp: new Date().toISOString()
+    });
+
     const response = await fetch(DAILY_SUBJECT_STUDY_BASE, {
       method: 'PUT',
       headers: {
@@ -238,9 +245,19 @@ export const dailySubjectStudyApi = {
       body: JSON.stringify({ sessionId, data }),
     });
 
+    console.log('[dailySubjectStudyApi] 📥 saveAll 응답:', {
+      status: response.status,
+      ok: response.ok
+    });
+
     if (!response.ok) {
+      const errorData = await response.json();
+      console.error('[dailySubjectStudyApi] ❌ saveAll 실패:', errorData);
       throw new Error('Daily Subject Study 저장 실패');
     }
+
+    const result = await response.json();
+    console.log('[dailySubjectStudyApi] ✅ saveAll 성공:', result);
   }
 };
 

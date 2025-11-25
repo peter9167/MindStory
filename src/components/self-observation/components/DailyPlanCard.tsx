@@ -79,7 +79,7 @@ const COLUMN_WIDTHS = {
   startTime: 'w-[85px]',
   endTime: 'w-[85px]',
   category: 'w-[85px]',
-  actions: 'w-[130px]',
+  actions: 'w-[100px]',
 };
 
 interface DailyPlanCardProps {
@@ -101,16 +101,29 @@ interface DailyPlanCardProps {
 
 // AI 문제 생성 가능 여부 확인
 const canGenerateQuiz = (plan: DailyPlan): boolean => {
-  // 최소 조건: 과목명 필수
-  if (!plan.subject || plan.subject.trim() === '') return false;
+  // 모든 필수 필드 체크
+  const hasSubject = !!(plan.subject && plan.subject.trim() !== '');
+  const hasTextbook = !!(plan.textbook && plan.textbook.trim() !== '');
+  const hasPublisher = !!(plan.publisher && plan.publisher.trim() !== '');
+  const hasLearningContent = !!(plan.learningContent && plan.learningContent.trim() !== '');
+  const hasSelfStudyStory = !!(plan.selfStudyStory && plan.selfStudyStory.trim() !== '');
+  const hasCoreTalk = !!(plan.coreTalk && plan.coreTalk.trim() !== '');
 
-  // 추천 조건: 학습 내용 or 상세 내용 중 하나라도 있어야 함
-  const hasContent =
-    (plan.learningContent && plan.learningContent.trim() !== '') ||
-    (plan.selfStudyStory && plan.selfStudyStory.trim() !== '') ||
-    (plan.coreTalk && plan.coreTalk.trim() !== '');
+  return hasSubject && hasTextbook && hasPublisher && hasLearningContent && hasSelfStudyStory && hasCoreTalk;
+};
 
-  return hasContent;
+// AI 문제 생성 불가 이유 반환
+const getQuizDisabledReason = (plan: DailyPlan): string => {
+  const missing: string[] = [];
+  if (!plan.subject || plan.subject.trim() === '') missing.push('과목');
+  if (!plan.textbook || plan.textbook.trim() === '') missing.push('교재명');
+  if (!plan.publisher || plan.publisher.trim() === '') missing.push('출판사');
+  if (!plan.learningContent || plan.learningContent.trim() === '') missing.push('학습내용');
+  if (!plan.selfStudyStory || plan.selfStudyStory.trim() === '') missing.push('SSS');
+  if (!plan.coreTalk || plan.coreTalk.trim() === '') missing.push('핵심talk');
+
+  if (missing.length === 0) return '';
+  return `입력 필요: ${missing.join(', ')}`;
 };
 
 // 드래그 가능한 일일 계획 행 (데스크탑)
@@ -314,7 +327,7 @@ function DraggableDailyPlanRow({
               placeholder="학습내용을 입력하세요"
               className="h-9 text-center text-xs w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
               disabled={!plan.textbook}
-              debounceMs={2000}
+              debounceMs={1000}
             />
           )
         ) : (
@@ -415,21 +428,22 @@ function DraggableDailyPlanRow({
               size="sm"
               onClick={() => onOpenQuiz(plan)}
               disabled={!canGenerateQuiz(plan)}
-              className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 h-9 w-9 p-0 disabled:opacity-40"
-              title={canGenerateQuiz(plan) ? "AI 문제" : "학습 내용을 먼저 입력해주세요"}
+              className="text-purple-500 hover:text-purple-600 hover:bg-purple-50 h-9 w-9 p-0 disabled:opacity-40"
+              title={canGenerateQuiz(plan) ? "AI 문제" : getQuizDisabledReason(plan)}
             >
               <Sparkles className="h-4 w-4" />
             </Button>
             <Button
+              variant="ghost"
               size="sm"
               onClick={() => {
                 if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
                 onRemovePlan(plan.id);
               }}
-              className="bg-secondary-600 hover:bg-secondary-700 !p-1.5 min-[1325px]:!p-2"
+              className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
               title="삭제"
             >
-              <Trash2 className="!h-2 min-[1325px]:!h-3 !w-2 min-[1325px]:!w-3" />
+              <Trash2 className="h-4 w-4" />
             </Button>
           </div>
         </TableCell>
@@ -451,8 +465,8 @@ function DraggableDailyPlanRow({
               size="sm"
               onClick={() => onOpenQuiz(plan)}
               disabled={!canGenerateQuiz(plan)}
-              className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 h-9 w-9 p-0 disabled:opacity-40"
-              title={canGenerateQuiz(plan) ? "AI 문제" : "학습 내용을 먼저 입력해주세요"}
+              className="text-purple-500 hover:text-purple-600 hover:bg-purple-50 h-9 w-9 p-0 disabled:opacity-40"
+              title={canGenerateQuiz(plan) ? "AI 문제" : getQuizDisabledReason(plan)}
             >
               <Sparkles className="h-4 w-4" />
             </Button>
@@ -675,7 +689,7 @@ export default function DailyPlanCard({
                 <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 p-1 ${COLUMN_WIDTHS.startTime}`}>시작시간</TableHead>
                 <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 p-1 ${COLUMN_WIDTHS.endTime}`}>끝시간</TableHead>
                 <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 p-1 ${COLUMN_WIDTHS.category}`}>성취 만족도</TableHead>
-                <TableHead className={`text-center font-semibold text-white py-3.5 p-1 ${COLUMN_WIDTHS.actions}`}>상세</TableHead>
+                <TableHead className={`text-center font-semibold text-white py-3.5 p-1 ${COLUMN_WIDTHS.actions}`}>작업</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -741,12 +755,14 @@ export default function DailyPlanCard({
                   <div className="text-base font-bold text-gray-800">과목 {index + 1}</div>
                   {isEditMode && (
                     <Button
+                      variant="ghost"
                       size="sm"
                       onClick={() => {
                         if (!confirm('해당 계획을 삭제하시겠습니까?')) return;
                         onRemovePlan(plan.id);
                       }}
-                      className="bg-secondary-600 hover:bg-secondary-700 h-9 w-9 p-0"
+                      className="text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 h-9 w-9 p-0"
+                      title="삭제"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -882,7 +898,7 @@ export default function DailyPlanCard({
                           placeholder="학습내용을 입력하세요"
                           className="h-9 text-sm text-center w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
                           disabled={!plan.textbook}
-                          debounceMs={2000}
+                          debounceMs={1000}
                         />
                       )
                     ) : (
@@ -972,8 +988,8 @@ export default function DailyPlanCard({
                       size="sm"
                       onClick={() => onOpenQuiz(plan)}
                       disabled={!canGenerateQuiz(plan)}
-                      className="flex-1 h-9 disabled:opacity-40"
-                      title={canGenerateQuiz(plan) ? "AI 문제" : "학습 내용을 먼저 입력해주세요"}
+                      className="flex-1 h-9 disabled:opacity-40 text-purple-600 border-purple-300 hover:bg-purple-50 hover:border-purple-400"
+                      title={canGenerateQuiz(plan) ? "AI 문제" : getQuizDisabledReason(plan)}
                     >
                       <Sparkles className="h-4 w-4 mr-2" />
                       AI문제

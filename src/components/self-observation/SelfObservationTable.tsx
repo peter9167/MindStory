@@ -440,15 +440,21 @@ export default function SelfObservationTable({
           <Table className="table-fixed w-full">
             <TableHeader>
               <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
-                <TableHead className="text-center font-semibold w-[150px] text-white py-3.5 border-r border-gray-300">활동</TableHead>
-                <TableHead className="text-center font-semibold w-[300px] text-white py-3.5 border-r border-gray-300">시간</TableHead>
-                <TableHead className="text-center font-semibold w-[100px] text-white py-3.5 border-r border-gray-300">만족</TableHead>
-                <TableHead className="text-center font-semibold w-[250px] text-white py-3.5 border-r border-gray-300">요인 분석</TableHead>
-                <TableHead className="text-center font-semibold w-[250px] text-white py-3.5">개선 방법</TableHead>
+                <TableHead className="text-center font-semibold w-[100px] text-white py-3.5 border-r border-gray-300">활동</TableHead>
+                <TableHead className="text-center font-semibold w-[250px] text-white py-3.5 border-r border-gray-300">시간</TableHead>
+                <TableHead className="text-center font-semibold w-[110px] text-white py-3.5 border-r border-gray-300">만족</TableHead>
+                <TableHead className="text-center font-semibold w-[200px] text-white py-3.5 border-r border-gray-300">요인 분석</TableHead>
+                <TableHead className="text-center font-semibold w-[200px] text-white py-3.5">개선 방법</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {groupedData.map((group) => {
+              {groupedData.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center py-8 text-gray-500">
+                    추가된 항목이 없습니다
+                  </TableCell>
+                </TableRow>
+              ) : groupedData.map((group) => {
                 return (
                   <TableRow
                     key={group.activity}
@@ -545,7 +551,11 @@ export default function SelfObservationTable({
 
         {/* 모바일 카드 뷰 */}
         <div className="block md:hidden max-h-[600px] overflow-y-auto space-y-3 sm:space-y-4 pr-1">
-          {groupedData.map((group) => {
+          {groupedData.length === 0 ? (
+            <div className="text-center py-8 text-gray-500 bg-white rounded-lg border border-gray-300">
+              추가된 항목이 없습니다
+            </div>
+          ) : groupedData.map((group) => {
             return (
               <div key={group.activity} className="rounded-lg bg-white shadow-sm border border-gray-300">
                 {/* 활동별 단일 카드 (시간 목록 포함) */}
@@ -637,18 +647,15 @@ export default function SelfObservationTable({
         <Table className="table-fixed w-full">
           <TableHeader>
             <TableRow className="bg-[#3d7a5e] border-b border-gray-300">
-              <TableHead className="text-center font-semibold w-[150px] text-white py-3.5 border-r border-gray-300">활동</TableHead>
-              <TableHead className="text-center font-semibold w-[300px] text-white py-3.5 border-r border-gray-300">시간</TableHead>
-              <TableHead className="text-center font-semibold w-[100px] text-white py-3.5 border-r border-gray-300">만족</TableHead>
-              <TableHead className="text-center font-semibold w-[250px] text-white py-3.5 border-r border-gray-300">요인 분석</TableHead>
-              <TableHead className="text-center font-semibold w-[250px] text-white py-3.5">개선 방법</TableHead>
+              <TableHead className="text-center font-semibold w-[100px] text-white py-3.5 border-r border-gray-300">활동</TableHead>
+              <TableHead className="text-center font-semibold w-[250px] text-white py-3.5 border-r border-gray-300">시간</TableHead>
+              <TableHead className="text-center font-semibold w-[110px] text-white py-3.5 border-r border-gray-300">만족</TableHead>
+              <TableHead className="text-center font-semibold w-[200px] text-white py-3.5 border-r border-gray-300">요인 분석</TableHead>
+              <TableHead className="text-center font-semibold w-[200px] text-white py-3.5">개선 방법</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {groupedData.map((group) => {
-              // 첫 번째 슬롯의 레코드 데이터 (활동명, custom input 용도)
-              const firstRecord = sortedData.find(r => r.id === group.timeSlots[0]?.id);
-
               return (
                 <TableRow key={group.id} className="hover:bg-primary-50/30 border-b border-gray-300">
                   {/* 활동 내용 - 보기 모드처럼 텍스트로 표시 */}
@@ -705,21 +712,23 @@ export default function SelfObservationTable({
 
                   {/* 만족도 - 그룹 전체 동기화 */}
                   <TableCell className="align-middle text-center bg-white text-gray-800">
-                    <Select
-                      value={group.interruption || undefined}
-                      onValueChange={(value) => handleGroupInterruptionUpdate(group.activity, value)}
-                    >
-                      <SelectTrigger className="text-base">
-                        <SelectValue placeholder="선택" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="very-satisfied">매우 만족</SelectItem>
-                        <SelectItem value="satisfied">만족</SelectItem>
-                        <SelectItem value="normal">보통</SelectItem>
-                        <SelectItem value="dissatisfied">불만족</SelectItem>
-                        <SelectItem value="very-dissatisfied">매우 불만족</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="flex justify-center">
+                      <Select
+                        value={group.interruption || undefined}
+                        onValueChange={(value) => handleGroupInterruptionUpdate(group.activity, value)}
+                      >
+                        <SelectTrigger className="text-base justify-center text-center w-[130px]">
+                          <SelectValue placeholder="선택" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="very-satisfied">매우 만족</SelectItem>
+                          <SelectItem value="satisfied">만족</SelectItem>
+                          <SelectItem value="normal">보통</SelectItem>
+                          <SelectItem value="dissatisfied">불만족</SelectItem>
+                          <SelectItem value="very-dissatisfied">매우 불만족</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </TableCell>
 
                   {/* 요인 분석 - 만족도 선택 시에만 표시 */}
@@ -740,7 +749,7 @@ export default function SelfObservationTable({
                           value={group.obstacleFactors || ''}
                           onChange={(value) => handleObstacleFactorsChange(group.activity, value)}
                           className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal text-center"
-                          debounceMs={2000}
+                          debounceMs={1000}
                         />
                       </div>
                     )}
@@ -760,7 +769,7 @@ export default function SelfObservationTable({
                           value={group.method || ''}
                           onChange={(value) => handleMethodChange(group.activity, value)}
                           className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal text-center"
-                          debounceMs={2000}
+                          debounceMs={1000}
                         />
                       </div>
                     )}
@@ -775,9 +784,6 @@ export default function SelfObservationTable({
       {/* 모바일 카드 뷰 */}
       <div className="block md:hidden max-h-[600px] overflow-y-auto space-y-3 sm:space-y-4 pr-1">
         {groupedData.map((group) => {
-          // 첫 번째 슬롯의 레코드 데이터
-          const firstRecord = sortedData.find(r => r.id === group.timeSlots[0]?.id);
-
           return (
             <div key={group.activity} className="rounded-lg bg-white shadow-sm border border-gray-300">
               {/* 활동별 단일 카드 */}
@@ -869,7 +875,7 @@ export default function SelfObservationTable({
                       value={group.obstacleFactors || ''}
                       onChange={(value) => handleObstacleFactorsChange(group.activity, value)}
                       className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal text-sm text-left"
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   </div>
                 )}
@@ -885,7 +891,7 @@ export default function SelfObservationTable({
                       value={group.method || ''}
                       onChange={(value) => handleMethodChange(group.activity, value)}
                       className="min-h-[60px] resize-none placeholder:text-gray-400 placeholder:font-normal text-sm text-left"
-                      debounceMs={2000}
+                      debounceMs={1000}
                     />
                   </div>
                 )}

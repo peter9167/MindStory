@@ -98,6 +98,14 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const { sessionId, data, strategicSelectionId } = body;
 
+    console.log('[API] 📥 PUT /strategic-subject-plans 요청 받음:', {
+      sessionId,
+      strategicSelectionId,
+      dataLength: data?.length,
+      data,
+      timestamp: new Date().toISOString()
+    });
+
     if (!sessionId) {
       return NextResponse.json(
         { success: false, message: 'sessionId가 필요합니다.' },
@@ -106,6 +114,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const validatedData = Array.isArray(data) ? data : [];
+    console.log('[API] validatedData length:', validatedData.length);
 
     // session 소유권 확인
     const session = await prisma.timeManagementSession.findUnique({
@@ -146,15 +155,24 @@ export async function PUT(request: NextRequest) {
         });
       }
 
-      if (validatedData.length > 0) {
-        const clientIds = validatedData.map((item: any) => item.id);
-        await tx.strategicSubjectPlan.deleteMany({
-          where: {
-            strategicSelectionId: strategicSelection.id,
-            id: { notIn: clientIds }
-          }
-        });
+      // 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)
+      const clientIds = validatedData.map((item: any) => item.id);
+      console.log('[API] 🗑️ deleteMany 실행:', {
+        strategicSelectionId: strategicSelection.id,
+        clientIds,
+        clientIdsLength: clientIds.length,
+        message: clientIds.length === 0 ? '모든 항목 삭제' : '서버에만 있는 항목 삭제'
+      });
+      const deleteResult = await tx.strategicSubjectPlan.deleteMany({
+        where: {
+          strategicSelectionId: strategicSelection.id,
+          id: { notIn: clientIds }  // clientIds가 빈 배열이면 모든 항목 삭제
+        }
+      });
+      console.log('[API] 🗑️ deleteMany 결과:', { deletedCount: deleteResult.count });
 
+      // Upsert: validatedData가 있을 때만
+      if (validatedData.length > 0) {
         await Promise.all(
           validatedData.map((item: any) =>
             tx.strategicSubjectPlan.upsert({
@@ -183,8 +201,6 @@ export async function PUT(request: NextRequest) {
           )
         );
       }
-      // 빈 배열일 때는 아무것도 하지 않음 (삭제하지 않음)
-      // 명시적인 삭제는 사용자가 DELETE 버튼을 클릭했을 때만 실행됨
     });
 
     return NextResponse.json({
