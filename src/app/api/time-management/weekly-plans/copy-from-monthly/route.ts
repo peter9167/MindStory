@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyTokenFromRequest } from '@/lib/auth';
-import { parseDateString } from '@/utils/dayjs';
+import { parseDateString, formatDateString } from '@/utils/dayjs';
 
 /**
  * POST /api/time-management/weekly-plans/copy-from-monthly
@@ -53,16 +53,26 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     // 2. SubjectContent 평탄화 (날짜 + 과목 정보)
     // displayColor가 'orange'인 항목(할일)은 제외하고 과목만 가져오기
-    const subjectContents = monthlyPlans.flatMap(plan =>
-      plan.subjectContents
+    const weekStart = parseDateString(weekStartDate);
+    const weekEnd = parseDateString(weekEndDate);
+
+    const subjectContents = monthlyPlans.flatMap(plan => {
+      // 해당 주의 날짜에 해당하는 월간 계획만 필터링
+      // 날짜 비교는 문자열로 (시간대 문제 방지)
+      const planDateStr = formatDateString(plan.date);
+      if (planDateStr < weekStartDate || planDateStr > weekEndDate) {
+        return [];
+      }
+
+      return plan.subjectContents
         .filter(content => content.displayColor !== 'orange') // 할일 제외
         .map(content => ({
           ...content,
           monthlyPlan: {
             date: plan.date
           }
-        }))
-    );
+        }));
+    });
 
     if (subjectContents.length === 0) {
       return NextResponse.json({
@@ -97,9 +107,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     // 4. 트랜잭션으로 주간 계획 병합 (수동 추가 항목 보호)
     await prisma.$transaction(async (tx) => {
-      const weekStart = parseDateString(weekStartDate);
-      const weekEnd = parseDateString(weekEndDate);
-
       // 월간에서 가져온 기존 항목 삭제 (수동 추가 항목 유지)
       await tx.weeklyPlan.deleteMany({
         where: {

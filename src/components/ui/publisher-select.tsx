@@ -33,7 +33,7 @@ export function PublisherSelect({
   disabled = false,
   className = '',
   enableDebounce = true,
-  debounceMs = 2000,
+  debounceMs = 1000,
   options
 }: PublisherSelectProps) {
   const [mode, setMode] = React.useState<'select' | 'input'>('select');

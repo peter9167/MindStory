@@ -70,11 +70,17 @@ export function TextbookSelect({
     if (hasPredefinedOptions && value && optionList.includes(value)) {
       return CATEGORY_TEXTBOOK;
     }
-    return DIRECT_INPUT;
+    // options가 있으면 교과서, 없으면 직접입력이 기본값
+    return hasPredefinedOptions ? CATEGORY_TEXTBOOK : DIRECT_INPUT;
   });
 
   React.useEffect(() => {
+    // value가 optionList에 있으면 교과서로 설정
     if (hasPredefinedOptions && value && optionList.includes(value)) {
+      setCategoryValue(CATEGORY_TEXTBOOK);
+    }
+    // options가 새로 로드되었고 value가 비어있으면 교과서를 기본값으로
+    else if (hasPredefinedOptions && !value) {
       setCategoryValue(CATEGORY_TEXTBOOK);
     }
   }, [hasPredefinedOptions, optionList, value]);
