@@ -45,7 +45,8 @@ export async function GET(request: NextRequest) {
       : await prisma.strategicSubjectSelection.findFirst({
           where: {
             sessionId
-          }
+          },
+          orderBy: { updatedAt: 'desc' }
         });
 
     if (!strategicSelection) {
@@ -131,33 +132,22 @@ export async function PUT(request: NextRequest) {
     }
 
     await prisma.$transaction(async (tx) => {
-      // 1. StrategicSubjectSelection 찾기 또는 생성 (strategicSelectionId 우선)
-      let strategicSelection = strategicSelectionId
-        ? await tx.strategicSubjectSelection.findUnique({
-            where: { id: strategicSelectionId }
-          })
-        : await tx.strategicSubjectSelection.findFirst({
-            where: {
-              sessionId
-            }
-          });
-
-      if (!strategicSelection) {
-        // StrategicSubjectSelection이 없으면 생성 (기본값으로)
-        strategicSelection = await tx.strategicSubjectSelection.create({
-          data: {
-            id: strategicSelectionId || undefined,
-            sessionId,
-            gradeLevel: 1,
-            semester: 1,
-            examType: '',
-            educationStage: '',
-            ratingSystem: '',
-            otherSubjectsText: null,
-            totalScore: null
-          }
-        });
-      }
+      // 1. StrategicSubjectSelection upsert (sessionId가 unique이므로 race condition 방지)
+      const strategicSelection = await tx.strategicSubjectSelection.upsert({
+        where: { sessionId },
+        update: {}, // 이미 존재하면 아무것도 업데이트하지 않음
+        create: {
+          sessionId,
+          gradeLevel: 1,
+          semester: 1,
+          examType: '',
+          educationStage: '',
+          ratingSystem: '',
+          otherSubjectsText: null,
+          totalScore: null
+        },
+        select: { id: true }
+      });
 
       // 2. Upsert 패턴: 동시성 안전 + 변경분만 처리
       // 2-1. 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)

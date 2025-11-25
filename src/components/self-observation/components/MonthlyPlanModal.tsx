@@ -64,29 +64,34 @@ export default function MonthlyPlanModal({
   const [subjects, setSubjects] = useState<SubjectItem[]>([]);
   const [copyTargetDates, setCopyTargetDates] = useState<string[]>([]); // 복사할 대상 날짜들
 
-  // 기존 계획 로드
+  // 기존 계획 로드 및 복사 날짜 초기화
   useEffect(() => {
-    if (existingPlan && existingPlan.subjectContents) {
-      // 기존 계획이 있으면 과목만 로드 (할일 제외: displayColor가 'orange'가 아닌 항목만)
-      const loadedSubjects = existingPlan.subjectContents
-        .filter((sc) => sc.displayColor !== 'orange' && sc.subject && sc.subject.trim() !== '')
-        .map((sc) => ({
-          id: sc.id,
-          subject: sc.subject || '',
-          textbook: sc.textbook || '',
-          publisher: sc.publisher || '',
-          sourceSubjectStudyId: sc.sourceSubjectStudyId,
-        }));
+    if (isOpen) {
+      // 모달 열릴 때 복사 날짜 초기화
+      setCopyTargetDates([]);
 
-      // 과목이 없으면 빈 과목 1개로 시작
-      if (loadedSubjects.length === 0) {
-        setSubjects([{ id: uuidv4(), subject: '' }]);
+      if (existingPlan && existingPlan.subjectContents) {
+        // 기존 계획이 있으면 과목만 로드 (할일 제외: displayColor가 'orange'가 아닌 항목만)
+        const loadedSubjects = existingPlan.subjectContents
+          .filter((sc) => sc.displayColor !== 'orange' && sc.subject && sc.subject.trim() !== '')
+          .map((sc) => ({
+            id: sc.id,
+            subject: sc.subject || '',
+            textbook: sc.textbook || '',
+            publisher: sc.publisher || '',
+            sourceSubjectStudyId: sc.sourceSubjectStudyId,
+          }));
+
+        // 과목이 없으면 빈 과목 1개로 시작
+        if (loadedSubjects.length === 0) {
+          setSubjects([{ id: uuidv4(), subject: '' }]);
+        } else {
+          setSubjects(loadedSubjects);
+        }
       } else {
-        setSubjects(loadedSubjects);
+        // 빈 과목 1개로 시작
+        setSubjects([{ id: uuidv4(), subject: '' }]);
       }
-    } else {
-      // 빈 과목 1개로 시작
-      setSubjects([{ id: uuidv4(), subject: '' }]);
     }
   }, [existingPlan, isOpen, availableSubjectStudies]);
 
@@ -162,6 +167,18 @@ export default function MonthlyPlanModal({
       ],
     });
 
+    // 복사할 날짜가 있으면 저장과 함께 복사 실행
+    if (copyTargetDates.length > 0 && onCopyToDate && filteredSubjects.length > 0) {
+      // 현재 날짜 제외
+      const validTargetDates = copyTargetDates.filter(d => d !== selectedDate);
+      if (validTargetDates.length > 0) {
+        validTargetDates.forEach(targetDate => {
+          onCopyToDate(targetDate, filteredSubjects);
+        });
+        toast.success(`${validTargetDates.length}개 날짜로 ${filteredSubjects.length}개 과목이 복사되었습니다.`);
+      }
+    }
+
     onClose();
   };
 
@@ -217,28 +234,26 @@ export default function MonthlyPlanModal({
         <div className="space-y-2 py-2">
           {/* 다른 날짜로 복사 */}
           {onCopyToDate && subjects.length > 0 && (
-            <div className="flex gap-2 items-center w-full">
-              <div className="flex-1">
-                <MultiDateSelector
-                  selectedDates={copyTargetDates}
-                  onDatesChange={setCopyTargetDates}
-                  placeholder="복사할 날짜 선택"
-                  {...getHighlightDates(sessionData, fixedScheduleData)}
-                  className="h-9 text-sm"
-                  columns={3}
-                />
-              </div>
-              <Button
-                onClick={handleCopyToDate}
-                disabled={copyTargetDates.length === 0}
-                variant="outline"
-                size="sm"
-                className="h-9 w-9 p-0 text-primary-600 hover:text-primary-700 hover:bg-primary-50 shrink-0"
-                title="복사"
-              >
-                <Copy className="h-4 w-4" />
-              </Button>
-            </div>
+            <MultiDateSelector
+              selectedDates={copyTargetDates}
+              onDatesChange={setCopyTargetDates}
+              placeholder="복사할 날짜 선택"
+              {...getHighlightDates(sessionData, fixedScheduleData)}
+              className="h-9 text-sm"
+              columns={3}
+              actionButton={
+                <Button
+                  onClick={handleCopyToDate}
+                  disabled={copyTargetDates.length === 0}
+                  variant="outline"
+                  size="sm"
+                  className="h-9 w-9 p-0 text-primary-600 hover:text-primary-700 hover:bg-primary-50 shrink-0"
+                  title="복사"
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              }
+            />
           )}
 
           {/* 과목 목록 */}

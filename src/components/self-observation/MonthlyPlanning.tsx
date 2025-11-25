@@ -999,8 +999,11 @@ export default function MonthlyPlanning({
         onClose={() => setIsTodoModalOpen(false)}
         onSave={handleSave}
         onDelete={deleteMonthlyPlan}
+        onCopyToDate={handleCopyToDate}
         selectedDate={selectedDate}
         existingPlan={selectedPlan}
+        sessionData={sessionData}
+        fixedScheduleData={fixedScheduleData}
       />
 
       {/* 일일 학습 상세 모달 */}

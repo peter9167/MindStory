@@ -145,7 +145,7 @@ function QuizPageContent() {
           sessionId,
           plan.subject,
           plan.textbook,
-          undefined,
+          generatedQuiz.title,  // AI가 생성한 퀴즈 제목 사용
           date,
           generatedQuiz,
           answers

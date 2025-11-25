@@ -521,8 +521,8 @@ export default function WeeklyPlanCard({
                   <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 p-1 ${COLUMN_WIDTHS.studyChapters}`}>단원</TableHead>
                   <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 p-1 ${COLUMN_WIDTHS.studyPages}`}>쪽</TableHead>
                   <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 p-1 ${COLUMN_WIDTHS.allocatedDuration}`}>할당시간</TableHead>
-                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 p-1 ${COLUMN_WIDTHS.startTime}`}>시작</TableHead>
-                  <TableHead className={`text-center font-semibold text-white py-3.5 p-1 ${COLUMN_WIDTHS.endTime} ${isEditMode ? 'border-r border-gray-300' : ''}`}>끝</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 border-r border-gray-300 p-1 ${COLUMN_WIDTHS.startTime}`}>시작 시간</TableHead>
+                  <TableHead className={`text-center font-semibold text-white py-3.5 p-1 ${COLUMN_WIDTHS.endTime} ${isEditMode ? 'border-r border-gray-300' : ''}`}>끝 시간</TableHead>
                   {isEditMode && <TableHead className={`text-center font-semibold text-white py-3.5 p-1 ${COLUMN_WIDTHS.actions}`}>작업</TableHead>}
                 </TableRow>
               </TableHeader>
@@ -791,7 +791,7 @@ export default function WeeklyPlanCard({
 
                     {/* 시작 시간 */}
                     <div>
-                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">시작</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">시작 시간</Label>
                       {isEditMode ? (
                         <TimePicker
                           value={plan.startTime}
@@ -810,7 +810,7 @@ export default function WeeklyPlanCard({
 
                     {/* 끝 시간 */}
                     <div>
-                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">끝</Label>
+                      <Label className="text-xs font-semibold text-gray-600 mb-1.5 block">끝 시간</Label>
                       {isEditMode ? (
                         <TimePicker
                           value={plan.endTime}

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
-// GET: StrategicSubjectSelection 조회
+// GET: StrategicSubjectSelection 조회 (모든 관련 데이터 포함)
 export async function GET(request: NextRequest) {
   try {
     const authResult = await verifyTokenFromRequest(request);
@@ -16,6 +16,7 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('sessionId');
+    const includeAll = searchParams.get('includeAll') === 'true';
 
     if (!sessionId) {
       return NextResponse.json(
@@ -24,13 +25,54 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // includeAll=true면 모든 관련 데이터를 한 번에 조회 (배치 로드)
+    if (includeAll) {
+      const selection = await prisma.strategicSubjectSelection.findFirst({
+        where: {
+          sessionId,
+          session: {
+            userId: authResult.user.id
+          }
+        },
+        include: {
+          strategicSubjects: {
+            orderBy: { createdAt: 'asc' }
+          },
+          strategicSubjectPlans: {
+            orderBy: { createdAt: 'asc' }
+          },
+          otherSubjects: {
+            orderBy: { createdAt: 'asc' }
+          },
+          examScopes: {
+            orderBy: { createdAt: 'asc' }
+          }
+        },
+        // 가장 최근에 업데이트된 selection 반환 (데이터가 있는 것일 가능성 높음)
+        orderBy: { updatedAt: 'desc' }
+      });
+
+      return NextResponse.json({
+        success: true,
+        data: selection ? {
+          ...selection,
+          strategicSubjects: selection.strategicSubjects || [],
+          strategicSubjectPlans: selection.strategicSubjectPlans || [],
+          otherSubjects: selection.otherSubjects || [],
+          examScopes: selection.examScopes || []
+        } : null
+      });
+    }
+
+    // 기본: 기본 정보만 조회
     const selection = await prisma.strategicSubjectSelection.findFirst({
       where: {
         sessionId,
         session: {
           userId: authResult.user.id
         }
-      }
+      },
+      orderBy: { updatedAt: 'desc' }
     });
 
     return NextResponse.json({
@@ -177,44 +219,29 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    // 기존 데이터 확인 후 upsert
-    const existing = await prisma.strategicSubjectSelection.findFirst({
-      where: {
-        sessionId
+    // upsert로 원자적 처리 (sessionId가 unique이므로 race condition 방지)
+    const selection = await prisma.strategicSubjectSelection.upsert({
+      where: { sessionId },
+      update: {
+        gradeLevel: gradeLevel || 1,
+        semester: semester || 1,
+        examType: examType || '',
+        educationStage: educationStage || '',
+        ratingSystem: ratingSystem || '',
+        otherSubjectsText: otherSubjectsText || null,
+        totalScore: totalScore || null
+      },
+      create: {
+        sessionId,
+        gradeLevel: gradeLevel || 1,
+        semester: semester || 1,
+        examType: examType || '',
+        educationStage: educationStage || '',
+        ratingSystem: ratingSystem || '',
+        otherSubjectsText: otherSubjectsText || null,
+        totalScore: totalScore || null
       }
     });
-
-    let selection;
-
-    if (existing) {
-      // 업데이트
-      selection = await prisma.strategicSubjectSelection.update({
-        where: { id: existing.id },
-        data: {
-          gradeLevel: gradeLevel || 1,
-          semester: semester || 1,
-          examType: examType || '',
-          educationStage: educationStage || '',
-          ratingSystem: ratingSystem || '',
-          otherSubjectsText: otherSubjectsText || null,
-          totalScore: totalScore || null
-        }
-      });
-    } else {
-      // 생성
-      selection = await prisma.strategicSubjectSelection.create({
-        data: {
-          sessionId,
-          gradeLevel: gradeLevel || 1,
-          semester: semester || 1,
-          examType: examType || '',
-          educationStage: educationStage || '',
-          ratingSystem: ratingSystem || '',
-          otherSubjectsText: otherSubjectsText || null,
-          totalScore: totalScore || null
-        }
-      });
-    }
 
     return NextResponse.json({
       success: true,

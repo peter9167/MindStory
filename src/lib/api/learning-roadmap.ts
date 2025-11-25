@@ -429,21 +429,45 @@ export interface AllLearningRoadmapData {
 }
 
 //===========================================
-// 통합 로드 API (한 번에 3개 데이터 가져오기, useAutoSave용)
+// 통합 로드 API (한 번의 요청으로 모든 데이터 가져오기, useAutoSave용)
 //===========================================
 export const loadAllLearningRoadmapData = async (sessionId: string): Promise<AllLearningRoadmapData> => {
   try {
-    // 3개 API 병렬 호출
-    const [studyGoals, subjectStudies, studyPlans] = await Promise.all([
-      studyGoalApi.getAll(sessionId),
-      subjectStudyApi.getAll(sessionId),
-      roadmapOtherPlanApi.getAll(sessionId)
-    ]);
+    // 단일 API 호출로 모든 데이터 가져오기
+    const response = await fetch(
+      `/api/time-management/learning-roadmap?sessionId=${sessionId}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+      }
+    );
+
+    if (!response.ok) {
+      console.error('[loadAllLearningRoadmapData] API 응답 실패:', response.status);
+      return {
+        studyGoals: [],
+        subjectStudies: [],
+        studyPlans: [],
+      };
+    }
+
+    const result = await response.json();
+    const data = result.data;
+
+    // 데이터가 없으면 빈 배열 반환
+    if (!data) {
+      return {
+        studyGoals: [],
+        subjectStudies: [],
+        studyPlans: [],
+      };
+    }
 
     return {
-      studyGoals,
-      subjectStudies,
-      studyPlans,
+      // studyGoal이 단일 객체이면 배열로 변환
+      studyGoals: data.studyGoal ? [data.studyGoal] : [],
+      subjectStudies: data.subjectStudies || [],
+      studyPlans: data.otherPlans || [],
     };
   } catch (error) {
     console.error('[loadAllLearningRoadmapData] 로드 실패:', error);

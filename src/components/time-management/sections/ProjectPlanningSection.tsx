@@ -9,6 +9,7 @@ import {
   createDefaultProjectBasicInfo,
   createDefaultProjectGoal,
   createDefaultStudyPlan,
+  loadAllProjectPlanningData,
   otherPlansApi,
   projectBasicInfoApi,
   projectGoalsApi,
@@ -19,10 +20,9 @@ import {
   validateStudyPlans
 } from '@/lib/api/project-planning';
 import {
-  Loader2,
   Plus
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import OtherPlanTable from '../../project-planning/OtherPlanTable';
 import ProjectBasicInfoForm from '../../project-planning/ProjectBasicInfoForm';
 import ProjectGoalTable from '../../project-planning/ProjectGoalTable';
@@ -48,13 +48,19 @@ export default function ProjectPlanningSection({
   isCompleted = false,
   onHandlerReady
 }: ProjectPlanningSectionProps) {
-  // 4개의 Auto-save 핸들러
+  // 배치 로드 상태
+  const [isBatchLoading, setIsBatchLoading] = useState(true);
+  const [projectPlanId, setProjectPlanId] = useState<string | null>(null);
+  const isInitialLoadDone = useRef(false);
+
+  // 4개의 Auto-save 핸들러 (skipInitialLoad: true로 개별 로드 방지)
   const basicInfoHandler = useAutoSave({
     sessionId,
     defaultItem: createDefaultProjectBasicInfo,
     validate: validateProjectBasicInfo,
     loadData: projectBasicInfoApi.getAll,
-    saveData: projectBasicInfoApi.saveAll
+    saveData: projectBasicInfoApi.saveAll,
+    skipInitialLoad: true  // 배치 로드 사용
   });
 
   const projectGoalHandler = useAutoSave({
@@ -62,7 +68,8 @@ export default function ProjectPlanningSection({
     defaultItem: createDefaultProjectGoal,
     validate: validateProjectGoals,
     loadData: projectGoalsApi.getAll,
-    saveData: projectGoalsApi.saveAll
+    saveData: projectGoalsApi.saveAll,
+    skipInitialLoad: true  // 배치 로드 사용
   });
 
   const studyPlanHandler = useAutoSave({
@@ -70,7 +77,8 @@ export default function ProjectPlanningSection({
     defaultItem: createDefaultStudyPlan,
     validate: validateStudyPlans,
     loadData: studyPlansApi.getAll,
-    saveData: studyPlansApi.saveAll
+    saveData: studyPlansApi.saveAll,
+    skipInitialLoad: true  // 배치 로드 사용
   });
 
   const otherPlanHandler = useAutoSave({
@@ -78,8 +86,49 @@ export default function ProjectPlanningSection({
     defaultItem: createDefaultOtherPlan,
     validate: validateOtherPlans,
     loadData: otherPlansApi.getAll,
-    saveData: otherPlansApi.saveAll
+    saveData: otherPlansApi.saveAll,
+    skipInitialLoad: true  // 배치 로드 사용
   });
+
+  // 배치 로드 함수: 한 번의 API 호출로 모든 데이터 로드
+  const loadBatchData = useCallback(async () => {
+    if (isInitialLoadDone.current) return;
+
+    try {
+      setIsBatchLoading(true);
+      console.log('[ProjectPlanningSection] 배치 로드 시작:', sessionId);
+
+      const allData = await loadAllProjectPlanningData(sessionId);
+      console.log('[ProjectPlanningSection] 배치 로드 완료:', allData);
+
+      // projectPlanId 저장
+      if (allData.projectPlanId) {
+        setProjectPlanId(allData.projectPlanId);
+      }
+
+      // 각 핸들러에 데이터 주입
+      if (allData.basicInfo) {
+        basicInfoHandler.setInitialData([allData.basicInfo]);
+      } else {
+        basicInfoHandler.setInitialData([]);
+      }
+
+      projectGoalHandler.setInitialData(allData.projectGoals);
+      studyPlanHandler.setInitialData(allData.studyPlans);
+      otherPlanHandler.setInitialData(allData.otherPlans);
+
+      isInitialLoadDone.current = true;
+    } catch (error) {
+      console.error('[ProjectPlanningSection] 배치 로드 실패:', error);
+    } finally {
+      setIsBatchLoading(false);
+    }
+  }, [sessionId]);
+
+  // 컴포넌트 마운트 시 배치 로드
+  useEffect(() => {
+    loadBatchData();
+  }, [loadBatchData]);
 
   // 통합 handler 생성 (검증만 담당)
   const unifiedHandler = useMemo(() => ({
@@ -117,12 +166,12 @@ export default function ProjectPlanningSection({
     }
   }, [onHandlerReady, unifiedHandler]);
 
-  // 기본 정보가 없으면 자동 생성
+  // 기본 정보가 없으면 자동 생성 (배치 로드 완료 후)
   useEffect(() => {
-    if (basicInfoHandler.data.length === 0 && !basicInfoHandler.isLoading) {
+    if (!isBatchLoading && basicInfoHandler.data.length === 0) {
       basicInfoHandler.addItem();
     }
-  }, [basicInfoHandler.data.length, basicInfoHandler.isLoading]);
+  }, [isBatchLoading, basicInfoHandler.data.length]);
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -140,7 +189,7 @@ export default function ProjectPlanningSection({
           </div>
         </CardHeader>
         <CardContent className="space-y-4 sm:space-y-6">
-          {(basicInfoHandler.isLoading || projectGoalHandler.isLoading) ? (
+          {isBatchLoading ? (
             <SectionLoading />
           ) : (
             <div className="space-y-6">
@@ -189,7 +238,7 @@ export default function ProjectPlanningSection({
           </div>
         </CardHeader>
         <CardContent className="px-0">
-          {studyPlanHandler.isLoading ? (
+          {isBatchLoading ? (
             <SectionLoading />
           ) : (
             <StudyPlanTable
@@ -237,7 +286,7 @@ export default function ProjectPlanningSection({
           </div>
         </CardHeader>
         <CardContent className="px-0">
-          {otherPlanHandler.isLoading ? (
+          {isBatchLoading ? (
             <SectionLoading />
           ) : (
             <OtherPlanTable

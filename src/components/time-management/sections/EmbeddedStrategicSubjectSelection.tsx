@@ -747,7 +747,7 @@ export default function EmbeddedStrategicSubjectSelection({
     return 1; // 기본값
   }, []);
 
-  // 기본 정보 + 4개 데이터 통합 로드
+  // 기본 정보 + 4개 데이터 통합 로드 (단일 API 호출)
   useEffect(() => {
     const loadAllData = async () => {
       try {
@@ -764,17 +764,14 @@ export default function EmbeddedStrategicSubjectSelection({
           console.error('사용자 정보 로드 실패:', error);
         }
 
-        // basicInfo와 4개 데이터 병렬 로드
-        const [info, allData] = await Promise.all([
-          strategicSubjectSelectionApi.get(sessionId),
-          loadAllStrategicSubjectData(sessionId)
-        ]);
+        // 단일 API 호출로 기본 정보 + 4개 데이터 모두 가져오기
+        const allData = await loadAllStrategicSubjectData(sessionId);
 
-        // basicInfo 처리
-        if (info) {
-          setBasicInfo(info);
+        // basicInfo 처리 (allData에서 가져옴 - 동일한 레코드 보장)
+        if (allData.basicInfo) {
+          setBasicInfo(allData.basicInfo);
           // educationStage가 유효한 값인지 확인 후 설정
-          const stage = info.educationStage as EducationLevel;
+          const stage = allData.basicInfo.educationStage as EducationLevel;
           if (stage === 'elementary' || stage === 'middle' || stage === 'high') {
             setEducationLevel(stage);
           } else {
@@ -783,7 +780,7 @@ export default function EmbeddedStrategicSubjectSelection({
               const inferredStage = inferEducationLevelFromUser(userInfo);
               setEducationLevel(inferredStage);
             } else {
-              console.warn('Invalid educationStage:', info.educationStage);
+              console.warn('Invalid educationStage:', allData.basicInfo.educationStage);
             }
           }
         } else if (userInfo) {

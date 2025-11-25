@@ -19,7 +19,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const body = await request.json();
-    const { sessionId, date, weekStartDate, weekEndDate } = body;
+    const { sessionId, date } = body;
 
     if (!sessionId || !date) {
       return NextResponse.json(
@@ -29,8 +29,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const targetDate = parseDateString(date);
-    const weekStart = weekStartDate ? parseDateString(weekStartDate) : null;
-    const weekEnd = weekEndDate ? parseDateString(weekEndDate) : null;
 
     // session 소유권 확인
     const session = await prisma.timeManagementSession.findUnique({
@@ -45,19 +43,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     // 주간 계획 조회 (해당 날짜의 계획만)
-    // weekStartDate와 weekEndDate가 제공되면 현재 주의 데이터만 조회
-    const whereCondition: any = {
-      sessionId,
-      date: targetDate
-    };
-
-    if (weekStart && weekEnd) {
-      whereCondition.weekStartDate = weekStart;
-      whereCondition.weekEndDate = weekEnd;
-    }
-
+    // WeekSelector는 월 단위로 주를 계산 (1-7, 8-14...)하지만
+    // DailyPlanView는 일요일~토요일로 계산하므로 불일치 발생
+    // 따라서 date 필드만으로 조회하여 해당 날짜의 모든 주간 계획을 가져옴
     const weeklyPlans = await prisma.weeklyPlan.findMany({
-      where: whereCondition
+      where: {
+        sessionId,
+        date: targetDate
+      }
     });
 
     console.log('[일일 복사] 주간 계획 조회:', {

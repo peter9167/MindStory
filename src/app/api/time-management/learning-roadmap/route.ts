@@ -28,15 +28,14 @@ export async function GET(request: NextRequest) {
     }
 
     // 학습 로드맵 조회 (각 테이블에서 독립적으로 조회)
-    const [studyGoal, subjectStudies, otherPlans] = await Promise.all([
+    const [studyGoalRaw, subjectStudies, otherPlansRaw] = await Promise.all([
       prisma.studyGoal.findUnique({
         where: {
           sessionId: sessionId,
         },
       }),
-      prisma.subjectStudy.findMany({
+      prisma.dailySubjectStudy.findMany({
         where: {
-          userId: authResult.user.id,
           sessionId: sessionId,
         },
         orderBy: {
@@ -45,7 +44,6 @@ export async function GET(request: NextRequest) {
       }),
       prisma.roadmapOtherPlan.findMany({
         where: {
-          userId: authResult.user.id,
           sessionId: sessionId,
         },
         orderBy: {
@@ -53,6 +51,28 @@ export async function GET(request: NextRequest) {
         },
       }),
     ]);
+
+    // studyGoal 날짜 필드를 YYYY-MM-DD 문자열로 변환
+    const studyGoal = studyGoalRaw ? {
+      ...studyGoalRaw,
+      sessionStartDate: studyGoalRaw.sessionStartDate
+        ? studyGoalRaw.sessionStartDate.toISOString().split('T')[0]
+        : '',
+      sessionEndDate: studyGoalRaw.sessionEndDate
+        ? studyGoalRaw.sessionEndDate.toISOString().split('T')[0]
+        : '',
+    } : null;
+
+    // otherPlans 날짜 필드를 YYYY-MM-DD 문자열로 변환
+    const otherPlans = otherPlansRaw.map(plan => ({
+      ...plan,
+      expectedPeriodStartDate: plan.expectedPeriodStartDate
+        ? plan.expectedPeriodStartDate.toISOString().split('T')[0]
+        : null,
+      expectedPeriodEndDate: plan.expectedPeriodEndDate
+        ? plan.expectedPeriodEndDate.toISOString().split('T')[0]
+        : null,
+    }));
 
     return NextResponse.json({
       success: true,
@@ -169,15 +189,13 @@ export async function DELETE(request: NextRequest) {
           sessionId: sessionId,
         },
       }),
-      prisma.subjectStudy.deleteMany({
+      prisma.dailySubjectStudy.deleteMany({
         where: {
-          userId: authResult.user.id,
           sessionId: sessionId,
         },
       }),
       prisma.roadmapOtherPlan.deleteMany({
         where: {
-          userId: authResult.user.id,
           sessionId: sessionId,
         },
       }),

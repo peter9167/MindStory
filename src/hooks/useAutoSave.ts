@@ -80,6 +80,8 @@ export function useAutoSave<T extends { id: string }>(
   // Debounce 타이머
   const saveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isInitialLoadRef = useRef(true);
+  // skipInitialLoad=true일 때 setInitialData가 호출될 때까지 저장 막기
+  const isWaitingForInitialDataRef = useRef(config.skipInitialLoad ?? false);
 
   // 최신 데이터와 config를 ref로 저장 (언마운트 시 사용)
   const dataRef = useRef(data);
@@ -148,6 +150,10 @@ export function useAutoSave<T extends { id: string }>(
       console.log('[useAutoSave] ⏭️ autoSave 스킵 (초기 로드 중)');
       return; // 초기 로드 시에는 저장 안 함
     }
+    if (isWaitingForInitialDataRef.current) {
+      console.log('[useAutoSave] ⏭️ autoSave 스킵 (setInitialData 대기 중)');
+      return; // setInitialData 호출 전에는 저장 안 함
+    }
 
     console.log('[useAutoSave] 💾 autoSave 시작:', {
       sessionId: configRef.current.sessionId,
@@ -170,6 +176,7 @@ export function useAutoSave<T extends { id: string }>(
   // 데이터 변경 시 Debounced auto-save
   useEffect(() => {
     if (isInitialLoadRef.current) return; // 초기 로드 중에는 저장 안 함
+    if (isWaitingForInitialDataRef.current) return; // setInitialData 대기 중에는 저장 안 함
 
     console.log('[useAutoSave] ⏰ 데이터 변경 감지, debounce 타이머 설정:', {
       dataLength: data.length,
@@ -339,6 +346,7 @@ export function useAutoSave<T extends { id: string }>(
     // 다음 틱에서 초기 로드 플래그 해제 (이후 변경은 저장되도록)
     setTimeout(() => {
       isInitialLoadRef.current = false;
+      isWaitingForInitialDataRef.current = false; // setInitialData 대기 상태 해제
     }, 0);
   }, []);
 

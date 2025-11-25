@@ -45,7 +45,8 @@ export async function GET(request: NextRequest) {
       : await prisma.strategicSubjectSelection.findFirst({
           where: {
             sessionId
-          }
+          },
+          orderBy: { updatedAt: 'desc' }
         });
 
     if (!strategicSelection) {
@@ -120,31 +121,22 @@ export async function PUT(request: NextRequest) {
     }
 
     await prisma.$transaction(async (tx) => {
-      let strategicSelection = strategicSelectionId
-        ? await tx.strategicSubjectSelection.findUnique({
-            where: { id: strategicSelectionId }
-          })
-        : await tx.strategicSubjectSelection.findFirst({
-            where: {
-              sessionId
-            }
-          });
-
-      if (!strategicSelection) {
-        strategicSelection = await tx.strategicSubjectSelection.create({
-          data: {
-            id: strategicSelectionId || undefined,
-            sessionId,
-            gradeLevel: 1,
-            semester: 1,
-            examType: '',
-            educationStage: '',
-            ratingSystem: '',
-            otherSubjectsText: null,
-            totalScore: null
-          }
-        });
-      }
+      // StrategicSubjectSelection upsert (sessionId가 unique이므로 race condition 방지)
+      const strategicSelection = await tx.strategicSubjectSelection.upsert({
+        where: { sessionId },
+        update: {}, // 이미 존재하면 아무것도 업데이트하지 않음
+        create: {
+          sessionId,
+          gradeLevel: 1,
+          semester: 1,
+          examType: '',
+          educationStage: '',
+          ratingSystem: '',
+          otherSubjectsText: null,
+          totalScore: null
+        },
+        select: { id: true }
+      });
 
       // 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)
       const clientIds = validatedData.map((item: any) => item.id);

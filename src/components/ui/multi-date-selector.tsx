@@ -24,6 +24,7 @@ interface MultiDateSelectorProps {
   fixedScheduleStartDate?: Date | null; // 고정시간표 시작일 (우선순위 높음)
   fixedScheduleEndDate?: Date | null;   // 고정시간표 종료일 (우선순위 높음)
   columns?: 2 | 3; // Badge 그리드 열 개수
+  actionButton?: React.ReactNode; // 날짜 선택 버튼 옆에 배치할 액션 버튼
 }
 
 export function MultiDateSelector({
@@ -35,7 +36,8 @@ export function MultiDateSelector({
   highlightEndDate,
   fixedScheduleStartDate,
   fixedScheduleEndDate,
-  columns = 2
+  columns = 2,
+  actionButton
 }: MultiDateSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -96,42 +98,47 @@ export function MultiDateSelector({
 
   return (
     <div className="flex flex-col gap-1 sm:gap-1.5">
-      {/* 날짜 선택 버튼 */}
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            className={cn(
-              '!h-9 !min-h-9 !max-h-9 w-full font-normal',
-              'justify-center text-center',
-              'border-gray-700',
-              'focus-visible:ring-0',
-              selectedDates.length === 0 && 'text-gray-500',
-              className
-            )}
-          >
-            <CalendarIcon className="mr-1 h-3 w-3 sm:h-3.5 sm:w-3.5" />
-            {selectedDates.length > 0
-              ? `${selectedDates.length}개 날짜`
-              : placeholder}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-            mode="multiple"
-            selected={selectedDateObjects}
-            onSelect={handleDateSelect}
-            locale={ko}
-            initialFocus
-            modifiers={{
-              sessionPeriod: sessionPeriodDates
-            }}
-            modifiersClassNames={{
-              sessionPeriod: 'bg-yellow-200 hover:bg-yellow-200'
-            }}
-          />
-        </PopoverContent>
-      </Popover>
+      {/* 날짜 선택 버튼 + 액션 버튼 */}
+      <div className="flex gap-2 items-center">
+        <div className="flex-1 min-w-0">
+          <Popover open={isOpen} onOpenChange={setIsOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className={cn(
+                  '!h-9 !min-h-9 !max-h-9 w-full font-normal',
+                  'justify-center text-center',
+                  'border-gray-700',
+                  'focus-visible:ring-0',
+                  selectedDates.length === 0 && 'text-gray-500',
+                  className
+                )}
+              >
+                <CalendarIcon className="mr-1 h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                {selectedDates.length > 0
+                  ? `${selectedDates.length}개 날짜`
+                  : placeholder}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="multiple"
+                selected={selectedDateObjects}
+                onSelect={handleDateSelect}
+                locale={ko}
+                initialFocus
+                modifiers={{
+                  sessionPeriod: sessionPeriodDates
+                }}
+                modifiersClassNames={{
+                  sessionPeriod: 'bg-yellow-200 hover:bg-yellow-200'
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
+        {actionButton}
+      </div>
 
       {/* 선택된 날짜 목록 (Badge) */}
       {selectedDates.length > 0 && (

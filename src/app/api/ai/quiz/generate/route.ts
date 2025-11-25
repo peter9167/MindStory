@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
+import { prisma } from '@/lib/prisma';
+import { verifyToken, extractTokenFromHeader } from '@/lib/auth';
+
+interface UserInfo {
+  school: string | null;
+  grade: string | null;
+}
 
 const QuizGenerateRequestSchema = z.object({
   subject: z.string().min(1, '과목이 필요합니다').max(100),
@@ -27,12 +34,43 @@ interface QuizQuestion {
 }
 
 /**
+ * 유저 정보 가져오기
+ */
+async function getUserInfo(request: NextRequest): Promise<UserInfo | null> {
+  try {
+    const authHeader = request.headers.get('authorization');
+    let token = extractTokenFromHeader(authHeader);
+
+    if (!token) {
+      token = request.cookies.get('access_token')?.value || null;
+    }
+
+    if (!token) return null;
+
+    const payload = verifyToken(token);
+    if (!payload || payload.type !== 'access') return null;
+
+    const user = await prisma.user.findUnique({
+      where: { id: payload.userId },
+      select: { school: true, grade: true }
+    });
+
+    return user;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * AI 문제 생성 API - Gemini 2.5 Flash 통합
  */
 export async function POST(request: NextRequest) {
   let body: QuizGenerateRequest;
 
   try {
+    // 유저 정보 가져오기 (인증 실패해도 문제 생성은 진행)
+    const userInfo = await getUserInfo(request);
+
     const rawBody = await request.json();
 
     // Zod 검증
@@ -46,8 +84,8 @@ export async function POST(request: NextRequest) {
 
     body = validated.data;
 
-    // Gemini API로 문제 생성
-    const result = await generateQuizWithGemini(body);
+    // Gemini API로 문제 생성 (유저 정보 포함)
+    const result = await generateQuizWithGemini(body, userInfo);
 
     // 성공 시 응답
     return NextResponse.json(result);
@@ -70,8 +108,8 @@ export async function POST(request: NextRequest) {
 /**
  * Gemini API를 사용하여 문제 생성
  */
-async function generateQuizWithGemini(request: QuizGenerateRequest) {
-  const prompt = createQuizPrompt(request);
+async function generateQuizWithGemini(request: QuizGenerateRequest, userInfo: UserInfo | null) {
+  const prompt = createQuizPrompt(request, userInfo);
 
   try {
     const response = await fetch(
@@ -162,9 +200,27 @@ async function generateQuizWithGemini(request: QuizGenerateRequest) {
 }
 
 /**
+ * 학습내용이 구체적인지 판단 (중단원 > 소단원 형식 등)
+ */
+function isDetailedLearningContent(learningContent: string | undefined): boolean {
+  if (!learningContent) return false;
+
+  // 구체적인 학습내용 패턴: ">" 포함, 장/절/단원 번호, 또는 긴 설명
+  const detailedPatterns = [
+    />/,                          // "중단원 > 소단원" 형식
+    /\d+\.\s*\S+/,               // "1. 함수의 정의" 형식
+    /[IVX]+\.\s*\S+/,            // "II. 함수" 형식
+    /단원|장|절|챕터|chapter/i,   // 단원, 장, 절 언급
+    /.{30,}/                      // 30자 이상의 상세 설명
+  ];
+
+  return detailedPatterns.some(pattern => pattern.test(learningContent));
+}
+
+/**
  * 퀴즈 생성 프롬프트 작성
  */
-function createQuizPrompt(request: QuizGenerateRequest): string {
+function createQuizPrompt(request: QuizGenerateRequest, userInfo: UserInfo | null): string {
   const questionTypeText = request.questionType === 'ox' ? 'OX 문제' : '객관식 4지선다 문제';
   const questionTypeExamples = request.questionType === 'ox'
     ? `
@@ -188,97 +244,126 @@ function createQuizPrompt(request: QuizGenerateRequest): string {
       "explanation": "정답이 첫 번째 보기인 이유를 설명합니다."
     }`;
 
+  const hasDetailedLearningContent = isDetailedLearningContent(request.learningContent);
+  const hasSSSOrCoreTalk = !!(request.selfStudyStory || request.coreTalk);
+
+  // 유저 정보 문자열 생성
+  const userInfoText = userInfo?.grade
+    ? `- **학습자 수준**: ${userInfo.school || ''} ${userInfo.grade}`.trim()
+    : '';
+
+  // 문제 출제 전략 결정
+  let questionStrategy = '';
+
+  if (hasDetailedLearningContent) {
+    // Case 1: 학습내용이 구체적 (중단원 > 소단원 형식)
+    questionStrategy = `
+**📚 문제 출제 전략: 학습내용 중심**
+
+학습내용에 구체적인 교과서 범위가 명시되어 있습니다.
+
+**우선순위 1 (70-80%): 학습내용(교과서 범위)에서 출제**
+- "${request.learningContent}"에 명시된 범위에서 전형적인 문제를 출제하세요
+- ${request.textbook || '해당 교재'}의 해당 단원에서 나올 법한 문제를 만드세요
+
+**우선순위 2 (20-30%): SSS/핵심talk 참고**
+${hasSSSOrCoreTalk
+  ? `- SSS와 핵심talk는 학생이 이미 공부한 내용입니다
+- 이것을 그대로 문제로 내지 말고, 비슷한 유형/난이도의 새로운 문제를 출제하세요`
+  : '- SSS/핵심talk가 없으므로 학습내용 범위에서만 출제하세요'}`;
+  } else if (hasSSSOrCoreTalk) {
+    // Case 2: 학습내용은 단순하지만 SSS/핵심talk가 있음
+    questionStrategy = `
+**📚 문제 출제 전략: SSS/핵심talk 중심**
+
+학습내용이 단순하거나 키워드만 있습니다. SSS와 핵심talk를 적극 활용하세요.
+
+**핵심 원칙:**
+- SSS(학생이 공부한 내용)와 핵심talk(예상 문제)에서 **학생이 실제로 공부한 개념**을 파악하세요
+- 그 개념들을 바탕으로 **새로운 문제**를 출제하세요
+- 학습내용 "${request.learningContent || request.subject}"은 큰 주제로만 참고하세요
+
+**⚠️ 주의:**
+- SSS/핵심talk 내용을 그대로 문제로 만들지 마세요
+- 학생이 공부한 개념의 **다른 예시**나 **응용 문제**를 출제하세요
+
+예시:
+- SSS: "이차함수 y=ax²+bx+c의 그래프 평행이동을 공부함"
+→ ✅ 좋은 문제: 다른 이차함수로 평행이동 문제 출제
+→ ❌ 나쁜 문제: "y=ax²+bx+c의 평행이동이란?" (이미 공부한 내용 그대로)`;
+  } else {
+    // Case 3: 학습내용도 단순하고 SSS/핵심talk도 없음
+    questionStrategy = `
+**📚 문제 출제 전략: 교재 기반 추론**
+
+학습내용이 단순하고 SSS/핵심talk도 없습니다. 교재 정보를 최대한 활용하세요.
+
+**핵심 원칙:**
+- "${request.subject}" 과목의 "${request.textbook || '교과서'}" (${request.publisher || '출판사 미지정'})에서
+- "${request.learningContent || request.subject}" 주제에 해당하는 핵심 개념을 찾아 출제하세요
+${userInfo?.grade ? `- 학습자가 ${userInfo.grade}이므로 해당 학년 수준에 맞는 문제를 출제하세요` : ''}
+
+**문제 유형:**
+- 해당 과목/교재의 기본 개념 확인 문제
+- 핵심 용어와 정의 문제
+- 간단한 적용/응용 문제`;
+  }
+
   return `
-당신은 학습 평가 전문가입니다. 학습자가 입력한 정보를 바탕으로 ${questionTypeText} ${request.questionCount}개를 생성해주세요.
+당신은 한국 중·고등학교 학습 평가 전문가입니다. 학습자가 입력한 정보를 바탕으로 ${questionTypeText} ${request.questionCount}개를 생성해주세요.
 
-⚠️⚠️⚠️ 절대 규칙 ⚠️⚠️⚠️
-1. 반드시 "${request.subject}" 과목에 관련된 문제만 출제하세요
-2. 다른 과목의 내용은 절대 포함하지 마세요
-3. 아래 학습 정보를 올바르게 활용해서 문제를 만드세요
-
-학습자 정보:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📋 학습자 정보
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 - **과목**: ${request.subject}
 ${request.textbook ? `- **교재명**: ${request.textbook}` : ''}
 ${request.publisher ? `- **출판사**: ${request.publisher}` : ''}
-${request.learningContent ? `- **학습내용 (교과서 범위)**: ${request.learningContent}` : ''}
-${request.selfStudyStory ? `- **SSS (학생이 공부한 내용 요약)**: ${request.selfStudyStory}` : ''}
-${request.coreTalk ? `- **핵심 talk (학생이 예상한 문제)**: ${request.coreTalk}` : ''}
+${userInfoText}
+${request.learningContent ? `- **학습내용**: ${request.learningContent}` : ''}
+${request.selfStudyStory ? `- **SSS (학생이 공부한 내용)**: ${request.selfStudyStory}` : ''}
+${request.coreTalk ? `- **핵심talk (학생이 예상한 문제)**: ${request.coreTalk}` : ''}
 
-⚠️⚠️⚠️ 매우 중요한 문제 출제 원칙 ⚠️⚠️⚠️
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${questionStrategy}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-**우선순위 1: 학습내용(교과서 범위)에서 문제 출제 (70-80%)**
-- 위의 "학습내용"에 명시된 교과서 범위와 단원에서 출제되는 전형적인 문제를 만드세요
-- 교과서와 ${request.textbook ? request.textbook : '교재'}에 나올 법한 문제를 출제하세요
+⚠️ **절대 규칙**:
+1. 반드시 "${request.subject}" 과목의 내용만 출제
+2. ${userInfo?.grade ? `${userInfo.grade} 수준에 맞는 난이도로 출제` : '중·고등학교 수준에 맞게 출제'}
+3. 어떤 상황에서든 **의미있는 문제**를 출제해야 함
 
-**우선순위 2: SSS와 핵심 talk는 참고만 (20-30%)**
-- SSS와 핵심 talk는 학생이 이미 공부한 내용입니다
-- 이것을 그대로 문제로 내지 마세요!
-- 대신, 이것과 비슷한 난이도/유형의 문제를 학습내용 범위 내에서 출제하세요
-- SSS와 핵심 talk를 보고 어떤 유형의 문제를 내면 좋을지 참고만 하세요
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📝 제목 생성 규칙
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. 먼저 ${request.questionCount}개 문제를 생성
+2. 생성한 문제들의 핵심 주제를 파악
+3. 간결하고 의미있는 제목 작성
 
-예시:
-- SSS: "과거완료 시제의 용법을 공부했다"
-- 핵심 talk: "과거완료와 과거시제의 차이"
-→ ❌ 나쁜 문제: "과거완료와 과거시제의 차이는?" (학생이 이미 공부한 내용)
-→ ✅ 좋은 문제: 학습내용 범위 내의 다른 과거완료 예문으로 새로운 문제 출제
+✅ 좋은 제목: "이차함수의 그래프 평행이동", "세포 분열과 DNA 복제"
+❌ 나쁜 제목: "II. 함수 > 1. 이차함수" (목차 형식 금지)
 
-❌ 절대 금지:
-- SSS나 핵심 talk에 적힌 내용을 그대로 문제로 만들지 마세요
-- 학생이 이미 정리한 내용을 다시 물어보지 마세요
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⚙️ 문제 형식
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- **문제 유형**: ${questionTypeText}
+- **문제 개수**: ${request.questionCount}개
+- **난이도**: ${request.difficulty === 'easy' ? '쉬움' : request.difficulty === 'medium' ? '보통' : '어려움'}
 
-문제 생성 순서:
-1. 먼저 ${questionTypeText} ${request.questionCount}개를 생성하세요
-2. 생성한 ${request.questionCount}개 문제를 모두 읽고 분석하세요
-3. 문제들의 공통 주제와 핵심 개념을 파악하여 제목을 만드세요
+${request.questionType === 'multiple-choice' ? `**객관식 필수 사항:**
+- 모든 문제에 "options" 배열 (4개 보기) 필수
+- correctAnswer는 options 중 하나와 정확히 일치` : `**OX 문제 필수 사항:**
+- 명확하게 O/X로 답할 수 있는 진술
+- 애매하지 않은 명확한 문장`}
 
-제목 생성 규칙 (매우 중요):
-❌ **절대 금지 사항**:
-   - 학습내용 필드를 그대로 복사하지 마세요
-   - "5. 아메리카 > 2. 민족과 문화" 같은 목차 형식 금지
-   - 중단원, 대단원, 장 번호 등을 제목에 포함하지 마세요
-   - 과목명, 교재명, 출판사명을 제목에 넣지 마세요
-
-✅ **반드시 지켜야 할 사항**:
-   - ${request.questionCount}개 문제를 직접 분석해서 핵심 주제를 도출하세요
-   - 간결하고 의미있는 설명형 제목을 만드세요
-   - 학생이 "아, 이게 무슨 내용이었지" 바로 알 수 있게 작성
-
-제목 예시:
-✅ 좋은 제목: "콜럼버스의 아메리카 발견과 원주민 영향"
-✅ 좋은 제목: "유럽 열강의 신대륙 진출 배경과 결과"
-✅ 좋은 제목: "2차 함수의 그래프와 최댓값 구하기"
-❌ 나쁜 제목: "5. 아메리카 > 2. 아메리카의 다양한 민족과 문화"
-❌ 나쁜 제목: "II. 함수 > 1. 함수의 뜻과 그래프"
-
-문제 생성 요구사항:
-- **과목 엄수**: 반드시 "${request.subject}" 과목의 내용만 출제
-- **학습내용 우선**: 70-80%는 학습내용(교과서 범위)에서 직접 출제
-- **SSS/핵심톡 활용**: 20-30%는 SSS/핵심톡과 비슷한 유형으로 학습내용에서 출제
-- **${questionTypeText} ${request.questionCount}개**: 모든 문제는 ${questionTypeText}로 작성
-${request.questionType === 'multiple-choice' ? '- ⚠️ **매우 중요**: 각 문제는 반드시 "options" 배열에 4개의 보기를 포함해야 합니다\n- options 배열이 없거나 비어있으면 문제가 표시되지 않습니다\n- 보기는 학습내용(교과서 범위)에서 나올 수 있는 내용으로 작성하세요\n- 정답(correctAnswer)은 반드시 options 배열의 값 중 하나와 정확히 일치해야 합니다\n- 예시: "options": ["보기1", "보기2", "보기3", "보기4"], "correctAnswer": "보기1"' : '- 각 문제는 O(맞다) 또는 X(틀리다)로 답할 수 있는 명확한 진술이어야 합니다\n- 진술은 학습내용(교과서 범위)에서 나올 수 있는 내용이어야 합니다\n- 진술은 명확하고 애매하지 않게 작성하세요'}
-- 교과서에 나올 법한 전형적인 문제 유형으로 출제
-- 암기형 문제와 이해/응용형 문제를 적절히 섞어서 출제
-- 각 문제는 간결하고 명확하게 작성
-- 해설은 왜 그것이 정답인지 "${request.subject}" 과목의 개념으로 설명
-
-❌ 절대 금지 사항:
-- "${request.subject}"이 아닌 다른 과목의 문제 출제 금지
-- SSS나 핵심 talk에 적힌 내용을 그대로 문제로 만들기 금지
-- 학습내용 범위를 벗어난 문제 출제 금지
-- 일반 상식이나 학습 정보와 무관한 문제 출제 금지
-
-난이도: ${request.difficulty === 'easy' ? '쉬움' : request.difficulty === 'medium' ? '보통' : '어려움'}
-
-⚠️ **매우 중요 - 반드시 지켜야 할 JSON 형식**:
-
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📤 출력 형식 (JSON만 출력)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 {
-  "title": "문제를 종합적으로 분석한 핵심 주제 제목",
-  "questions": [${questionTypeExamples}${request.questionType === 'multiple-choice' ? ',\n    {\n      "type": "multiple-choice",\n      "question": "두 번째 문제 내용",\n      "options": [\n        "보기 1",\n        "보기 2",\n        "보기 3",\n        "보기 4"\n      ],\n      "correctAnswer": "보기 1",\n      "explanation": "해설"\n    }' : ''}
+  "title": "핵심 주제 제목",
+  "questions": [${questionTypeExamples}
     ... (총 ${request.questionCount}개)
   ]
 }
-
-${request.questionType === 'multiple-choice' ? '⚠️⚠️⚠️ 객관식 문제 필수 사항 ⚠️⚠️⚠️\n- 모든 문제에 "options" 배열이 반드시 있어야 합니다!\n- options가 없으면 문제가 표시되지 않습니다!\n- options는 반드시 4개의 문자열 배열입니다!\n- correctAnswer는 반드시 options 중 하나와 정확히 일치해야 합니다!' : ''}
 
 중요: 반드시 유효한 JSON 형식만 출력하세요. 마크다운 코드 블록이나 다른 텍스트는 포함하지 마세요.
 `;

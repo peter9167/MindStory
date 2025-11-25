@@ -213,8 +213,10 @@ export function validateStrategicSubjects(items: StrategicSubject[]): {
 import type { StrategicSubjectPlan } from './strategic-subject-plans';
 import type { OtherSubject } from './other-subjects';
 import type { ExamScope } from './exam-scopes';
+import type { StrategicSubjectSelection } from './strategic-subject-selections';
 
 export interface AllStrategicSubjectData {
+  basicInfo: StrategicSubjectSelection | null;
   strategicSubjects: StrategicSubject[];
   strategicPlans: StrategicSubjectPlan[];
   otherSubjects: OtherSubject[];
@@ -222,42 +224,71 @@ export interface AllStrategicSubjectData {
 }
 
 //===========================================
-// 통합 로드 API (한 번의 요청으로 4개 데이터 가져오기)
+// 통합 로드 API (한 번의 요청으로 모든 데이터 가져오기)
 //===========================================
 export const loadAllStrategicSubjectData = async (sessionId: string): Promise<AllStrategicSubjectData> => {
   try {
-    // 4개 API 병렬 호출
-    const [strategicSubjects, strategicPlans, otherSubjects, examScopes] = await Promise.all([
-      fetch(`/api/time-management/strategic-subjects?sessionId=${sessionId}`, {
+    // 단일 API 호출로 모든 데이터 가져오기 (includeAll=true)
+    const response = await fetch(
+      `/api/time-management/strategic-subject-selections?sessionId=${sessionId}&includeAll=true`,
+      {
         method: 'GET',
         credentials: 'include',
-      }).then(res => res.ok ? res.json().then(r => r.data || []) : []),
+      }
+    );
 
-      fetch(`/api/time-management/strategic-subject-plans?sessionId=${sessionId}`, {
-        method: 'GET',
-        credentials: 'include',
-      }).then(res => res.ok ? res.json().then(r => r.data || []) : []),
+    if (!response.ok) {
+      console.error('[loadAllStrategicSubjectData] API 응답 실패:', response.status);
+      return {
+        basicInfo: null,
+        strategicSubjects: [],
+        strategicPlans: [],
+        otherSubjects: [],
+        examScopes: [],
+      };
+    }
 
-      fetch(`/api/time-management/other-subjects?sessionId=${sessionId}`, {
-        method: 'GET',
-        credentials: 'include',
-      }).then(res => res.ok ? res.json().then(r => r.data || []) : []),
+    const result = await response.json();
+    const data = result.data;
 
-      fetch(`/api/time-management/exam-scopes?sessionId=${sessionId}`, {
-        method: 'GET',
-        credentials: 'include',
-      }).then(res => res.ok ? res.json().then(r => r.data || []) : []),
-    ]);
+    // 데이터가 없으면 빈 배열 반환
+    if (!data) {
+      return {
+        basicInfo: null,
+        strategicSubjects: [],
+        strategicPlans: [],
+        otherSubjects: [],
+        examScopes: [],
+      };
+    }
+
+    // 기본 정보 추출 (관계 데이터 제외)
+    const basicInfo: StrategicSubjectSelection = {
+      id: data.id,
+      userId: data.userId || '',
+      sessionId: data.sessionId,
+      gradeLevel: data.gradeLevel,
+      semester: data.semester,
+      examType: data.examType,
+      educationStage: data.educationStage,
+      ratingSystem: data.ratingSystem,
+      otherSubjectsText: data.otherSubjectsText,
+      totalScore: data.totalScore,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    };
 
     return {
-      strategicSubjects,
-      strategicPlans,
-      otherSubjects,
-      examScopes,
+      basicInfo,
+      strategicSubjects: data.strategicSubjects || [],
+      strategicPlans: data.strategicSubjectPlans || [],
+      otherSubjects: data.otherSubjects || [],
+      examScopes: data.examScopes || [],
     };
   } catch (error) {
     console.error('[loadAllStrategicSubjectData] 로드 실패:', error);
     return {
+      basicInfo: null,
       strategicSubjects: [],
       strategicPlans: [],
       otherSubjects: [],

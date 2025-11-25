@@ -277,7 +277,7 @@ model SelfObservationRecord {
 
 model StrategicSubjectSelection {
   id                    String                 @id @default(uuid()) @db.Uuid
-  sessionId             String                 @map("session_id") @db.Uuid
+  sessionId             String                 @unique @map("session_id") @db.Uuid
   gradeLevel            Int                    @map("grade_level") @db.SmallInt
   semester              Int                    @db.SmallInt
   examType              String                 @map("exam_type") @db.VarChar(50)
@@ -293,7 +293,6 @@ model StrategicSubjectSelection {
   session               TimeManagementSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   strategicSubjects     StrategicSubject[]
 
-  @@index([sessionId])
   @@map("strategic_subject_selections")
 }
 
