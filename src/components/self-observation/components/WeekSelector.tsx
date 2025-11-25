@@ -12,12 +12,15 @@ interface WeekInfo {
   endDate: Date;
   label: string;
   hasPlans: boolean;
+  isHighlighted?: boolean; // 하이라이트 기간에 포함되는지 여부
 }
 
 interface WeekSelectorProps {
   plans: MonthlyPlan[]; // 기존 계획 데이터
   onWeekSelect: (weekInfo: WeekInfo) => void;
   isEditMode?: boolean;
+  highlightStartDate?: Date | null; // 하이라이트 시작일
+  highlightEndDate?: Date | null;   // 하이라이트 종료일
 }
 
 /**
@@ -85,7 +88,9 @@ function getDayOfWeekKorean(date: Date): string {
 export default function WeekSelector({
   plans,
   onWeekSelect,
-  isEditMode = true
+  isEditMode = true,
+  highlightStartDate,
+  highlightEndDate
 }: WeekSelectorProps) {
   const today = new Date();
   const [selectedYear, setSelectedYear] = useState(today.getFullYear());
@@ -111,10 +116,28 @@ export default function WeekSelector({
       });
 
       week.hasPlans = hasPlans;
+
+      // 하이라이트 기간에 포함되는지 확인 (주의 일부라도 겹치면 하이라이트)
+      if (highlightStartDate && highlightEndDate) {
+        const hlStart = new Date(highlightStartDate);
+        const hlEnd = new Date(highlightEndDate);
+        hlStart.setHours(0, 0, 0, 0);
+        hlEnd.setHours(23, 59, 59, 999);
+
+        const weekStart = new Date(week.startDate);
+        const weekEnd = new Date(week.endDate);
+        weekStart.setHours(0, 0, 0, 0);
+        weekEnd.setHours(23, 59, 59, 999);
+
+        // 주와 하이라이트 기간이 겹치는지 확인
+        week.isHighlighted = weekStart <= hlEnd && weekEnd >= hlStart;
+      } else {
+        week.isHighlighted = false;
+      }
     });
 
     return weekList;
-  }, [selectedYear, selectedMonth, plans]);
+  }, [selectedYear, selectedMonth, plans, highlightStartDate, highlightEndDate]);
 
   // 이전 월
   const handlePrevMonth = () => {
@@ -174,15 +197,19 @@ export default function WeekSelector({
           const startDay = getDayOfWeekKorean(week.startDate);
           const endDay = getDayOfWeekKorean(week.endDate);
 
+          // 스타일 결정: hasPlans > isHighlighted > 기본
+          let buttonClass = 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400';
+          if (week.hasPlans) {
+            buttonClass = 'border-primary-500 bg-primary-50 hover:bg-primary-100';
+          } else if (week.isHighlighted) {
+            buttonClass = 'border-yellow-400 bg-yellow-100 hover:bg-yellow-200';
+          }
+
           return (
             <Button
               key={week.weekNumber}
               variant="outline"
-              className={`w-full justify-between h-auto py-3 px-4 ${
-                week.hasPlans
-                  ? 'border-primary-500 bg-primary-50 hover:bg-primary-100'
-                  : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
-              }`}
+              className={`w-full justify-between h-auto py-3 px-4 ${buttonClass}`}
               onClick={() => isEditMode && onWeekSelect(week)}
             >
               <div className="flex items-center gap-2">

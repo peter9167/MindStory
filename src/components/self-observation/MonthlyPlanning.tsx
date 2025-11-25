@@ -31,6 +31,7 @@ import { toast } from 'sonner';
 import { v4 as uuidv4 } from 'uuid';
 import dayjs, { formatDateString, formatDateFromLocal } from '@/utils/dayjs';
 import type { FixedScheduleSettings } from '@/types/time-management';
+import { getHighlightDates } from '@/lib/utils/highlight-dates';
 import DailyPlanView from './components/DailyPlanView';
 import DailyStudyDetailModal from './components/DailyStudyDetailModal';
 import MonthlyCalendar from './components/MonthlyCalendar';
@@ -949,6 +950,7 @@ export default function MonthlyPlanning({
                     plans={plansHandler.data}
                     onWeekSelect={handleWeekSelect}
                     isEditMode={isEditMode}
+                    {...getHighlightDates(sessionData, fixedScheduleData)}
                   />
                 </>
               ) : (
