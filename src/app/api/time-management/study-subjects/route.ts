@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import type { StudySubjectListResponse } from '@/types/time-management';
 /**
@@ -8,8 +9,29 @@ import type { StudySubjectListResponse } from '@/types/time-management';
  */
 export async function GET(request: NextRequest): Promise<NextResponse<StudySubjectListResponse>> {
   try {
+    const url = new URL(request.url);
+    const sessionId = url.searchParams.get('sessionId');
+
+    // sessionId가 있으면 세션 접근 권한 확인
+    if (sessionId) {
+      const authResult = await requireSessionAccess(request, sessionId);
+      if (authResult.error) return authResult.error as NextResponse<StudySubjectListResponse>;
+
+      const userId = authResult.targetUserId!;
+
+      const studySubjects = await prisma.studySubject.findMany({
+        where: { userId, sessionId },
+        orderBy: { createdAt: 'asc' },
+      });
+
+      return NextResponse.json({
+        success: true,
+        data: studySubjects,
+      });
+    }
+
+    // sessionId가 없으면 기존 방식 (본인 데이터만)
     const authResult = await verifyTokenFromRequest(request);
-    
     if (!authResult.success || !authResult.user) {
       return NextResponse.json(
         { success: false, message: '인증이 필요합니다.' },
@@ -17,25 +39,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<StudySubje
       );
     }
 
-    const url = new URL(request.url);
-    const sessionId = url.searchParams.get('sessionId');
-
-    // DB 쿼리 조건 구성
-    const whereClause: { userId: string; sessionId?: string | null } = { 
-      userId: authResult.user.id
-    };
-    
-    if (sessionId) {
-      whereClause.sessionId = sessionId;
-    } else {
-      whereClause.sessionId = null;
-    }
-
     const studySubjects = await prisma.studySubject.findMany({
-      where: whereClause,
-      orderBy: {
-        createdAt: 'asc',
-      },
+      where: { userId: authResult.user.id, sessionId: null },
+      orderBy: { createdAt: 'asc' },
     });
 
     return NextResponse.json({
@@ -59,15 +65,6 @@ export async function GET(request: NextRequest): Promise<NextResponse<StudySubje
  */
 export async function PUT(request: NextRequest): Promise<NextResponse> {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, data } = body;
 
@@ -77,6 +74,12 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
         { status: 400 }
       );
     }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     if (!Array.isArray(data)) {
       return NextResponse.json(
@@ -98,7 +101,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
         const clientIds = validatedData.map((item: any) => item.id);
         await tx.studySubject.deleteMany({
           where: {
-            userId: authResult.user!.id,
+            userId,
             sessionId,
             id: { notIn: clientIds }
           }
@@ -122,7 +125,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
               create: {
                 id: item.id,  // 클라이언트 UUID 사용
                 user: {
-                  connect: { id: authResult.user!.id }
+                  connect: { id: userId }
                 },
                 session: sessionId ? {
                   connect: { id: sessionId }
@@ -143,7 +146,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
         // 빈 배열일 때 전체 삭제
         await tx.studySubject.deleteMany({
           where: {
-            userId: authResult.user!.id,
+            userId,
             sessionId
           }
         });

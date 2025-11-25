@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import dayjs from '@/utils/dayjs';
 
@@ -9,15 +9,6 @@ import dayjs from '@/utils/dayjs';
  */
 export async function POST(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, operations } = body;
 
@@ -28,11 +19,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
+
     // WeeklySchedule 관계 데이터 가져오기
     const fixedSchedule = await prisma.fixedScheduleSettings.findFirst({
       where: {
         sessionId: sessionId,
-        userId: authResult.user.id
+        userId
       }
     });
 

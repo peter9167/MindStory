@@ -1,19 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 
 // GET /api/time-management/study-plans - 학습 계획 조회
 export async function GET(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     // URL에서 sessionId와 projectPlanId 추출
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('sessionId');
@@ -25,6 +16,12 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     // ProjectPlan을 통해 StudyPlan 조회
     // projectPlanId가 있으면 우선 사용, 없으면 sessionId로 찾기
@@ -39,7 +36,7 @@ export async function GET(request: NextRequest) {
         })
       : await prisma.projectPlan.findFirst({
           where: {
-            userId: authResult.user.id,
+            userId,
             sessionId
           },
           include: {
@@ -72,15 +69,6 @@ export async function GET(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, data, projectPlanId } = body;
 
@@ -90,6 +78,12 @@ export async function PUT(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     // Auto-save용: 검증 없이 데이터 그대로 저장 (불완전한 데이터도 허용)
     const validatedData = Array.isArray(data) ? data : [];
@@ -102,7 +96,7 @@ export async function PUT(request: NextRequest) {
           })
         : await tx.projectPlan.findFirst({
             where: {
-              userId: authResult.user!.id,
+              userId,
               sessionId
             }
           });
@@ -113,7 +107,7 @@ export async function PUT(request: NextRequest) {
           data: {
             id: projectPlanId || undefined,  // projectPlanId가 있으면 사용
             user: {
-              connect: { id: authResult.user!.id }
+              connect: { id: userId }
             },
             session: {
               connect: { id: sessionId }

@@ -1,4 +1,4 @@
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import type {
   BatchOperationError,
@@ -62,9 +62,13 @@ export async function POST(
   request: NextRequest
 ): Promise<NextResponse<WeeklyTimeTableBatchOperationResponse>> {
   try {
-    // 1. 인증 확인
-    const authResult = await verifyTokenFromRequest(request);
-    if (!authResult.success || !authResult.user) {
+    // 1. 요청 데이터 파싱
+    const body: WeeklyTimeTableBatchOperationRequest = await request.json();
+    const { sessionId, operations} = body;
+
+    // 2. 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) {
       return NextResponse.json(
         {
           success: false,
@@ -73,10 +77,6 @@ export async function POST(
         { status: 401 }
       );
     }
-
-    // 2. 요청 데이터 파싱
-    const body: WeeklyTimeTableBatchOperationRequest = await request.json();
-    const { sessionId, operations} = body;
 
     // 3. Prisma 트랜잭션으로 배치 처리
     const results = await prisma.$transaction(async (tx: any) => {
@@ -87,7 +87,7 @@ export async function POST(
         errors: [] as BatchOperationError[]
       };
 
-      const userId = authResult.user!.id;
+      const userId = authResult.targetUserId!;
 
       // DELETE 작업 먼저 처리 - TimeSlot 모델 사용
       if (operations.delete && operations.delete.length > 0) {

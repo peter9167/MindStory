@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -18,16 +18,6 @@ const renameSchema = z.object({
  */
 export async function PUT(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
-    const userId = authResult.user.id;
     const body = await request.json();
 
     // 요청 데이터 검증
@@ -40,6 +30,12 @@ export async function PUT(request: NextRequest) {
     }
 
     const { oldName, newName, sessionId } = validation.data;
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     // 트랜잭션으로 일괄 업데이트
     const result = await prisma.$transaction(async (tx) => {

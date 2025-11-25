@@ -1,19 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 
 // GET /api/time-management/project-plans - 프로젝트 계획 조회
 export async function GET(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-    
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     // URL에서 sessionId 추출
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('sessionId');
@@ -25,9 +16,15 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
+
     const projectPlan = await prisma.projectPlan.findFirst({
       where: {
-        userId: authResult.user.id,
+        userId,
         sessionId
       },
       include: {
@@ -71,15 +68,6 @@ export async function GET(request: NextRequest) {
 // POST /api/time-management/project-plans - 프로젝트 계획 저장
 export async function POST(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-    
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { projectName, strategy, projectGoals, studyPlans, otherPlans, sessionId } = body;
 
@@ -89,6 +77,12 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     if (!projectName?.trim()) {
       return NextResponse.json(
@@ -102,7 +96,7 @@ export async function POST(request: NextRequest) {
       // 기존 프로젝트 계획이 있는지 확인
       const existingPlan = await prisma.projectPlan.findFirst({
         where: {
-          userId: authResult.user!.id,
+          userId,
           sessionId
         }
       });
@@ -121,7 +115,7 @@ export async function POST(request: NextRequest) {
         // 새 계획 생성
         projectPlan = await prisma.projectPlan.create({
           data: {
-            userId: authResult.user!.id,
+            userId,
             sessionId,
             projectName: projectName.trim(),
             strategy: strategy?.trim() || null,
@@ -264,15 +258,6 @@ export async function POST(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, data } = body;
 
@@ -283,6 +268,12 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
+
     // Auto-save용: 검증 없이 데이터 그대로 저장 (불완전한 데이터도 허용)
     const projectName = data?.projectName || '';
     const strategy = data?.strategy || null;
@@ -292,7 +283,7 @@ export async function PUT(request: NextRequest) {
       // 기존 프로젝트 계획 찾기
       const existingPlan = await tx.projectPlan.findFirst({
         where: {
-          userId: authResult.user!.id,
+          userId,
           sessionId
         }
       });
@@ -311,7 +302,7 @@ export async function PUT(request: NextRequest) {
         await tx.projectPlan.create({
           data: {
             user: {
-              connect: { id: authResult.user!.id }
+              connect: { id: userId }
             },
             session: {
               connect: { id: sessionId }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { parseDateString } from '@/utils/dayjs';
 
 /**
@@ -9,15 +9,6 @@ import { parseDateString } from '@/utils/dayjs';
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, month } = body;
 
@@ -28,19 +19,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    const userId = authResult.user.id;
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
 
-    // session 소유권 확인
-    const session = await prisma.timeManagementSession.findUnique({
-      where: { id: sessionId }
-    });
-
-    if (!session || session.userId !== userId) {
-      return NextResponse.json(
-        { success: false, message: '세션에 대한 권한이 없습니다.' },
-        { status: 403 }
-      );
-    }
+    const userId = authResult.targetUserId!;
 
     // 1. 학습 로드맵의 DailySubjectStudy 조회 (userId 제거)
     const dailySubjectStudies = await prisma.dailySubjectStudy.findMany({

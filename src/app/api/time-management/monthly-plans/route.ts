@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import type { MonthlyPlanListResponse } from '@/types/monthly-plan';
 import { parseDateString } from '@/utils/dayjs';
@@ -8,15 +9,6 @@ import dayjs from 'dayjs';
 // GET /api/time-management/monthly-plans - 월간 계획 목록 조회
 export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPlanListResponse>> {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const url = new URL(request.url);
     const year = url.searchParams.get('year');
     const month = url.searchParams.get('month');
@@ -24,8 +16,27 @@ export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPla
     const dateTo = url.searchParams.get('dateTo');
     const sessionId = url.searchParams.get('sessionId');
 
+    let userId: string;
+
+    // sessionId가 있으면 세션 접근 권한 확인
+    if (sessionId) {
+      const authResult = await requireSessionAccess(request, sessionId);
+      if (authResult.error) return authResult.error;
+      userId = authResult.targetUserId!;
+    } else {
+      // sessionId가 없으면 기존 방식 (본인 데이터만)
+      const authResult = await verifyTokenFromRequest(request);
+      if (!authResult.success || !authResult.user) {
+        return NextResponse.json(
+          { success: false, message: '인증이 필요합니다.' },
+          { status: 401 }
+        );
+      }
+      userId = authResult.user.id;
+    }
+
     // WHERE 조건 구성
-    const whereClause: any = { userId: authResult.user.id };
+    const whereClause: any = { userId };
 
     // 세션별 필터링 추가
     if (sessionId) {
@@ -100,15 +111,6 @@ export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPla
 // POST /api/time-management/monthly-plans - 새 월간 계획 추가
 export async function POST(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const {
       sessionId,
@@ -121,6 +123,25 @@ export async function POST(request: NextRequest) {
       mediaScore,
       subjectContents = [],
     } = body;
+
+    let userId: string;
+
+    // sessionId가 있으면 세션 접근 권한 확인
+    if (sessionId) {
+      const authResult = await requireSessionAccess(request, sessionId);
+      if (authResult.error) return authResult.error;
+      userId = authResult.targetUserId!;
+    } else {
+      // sessionId가 없으면 기존 방식 (본인 데이터만)
+      const authResult = await verifyTokenFromRequest(request);
+      if (!authResult.success || !authResult.user) {
+        return NextResponse.json(
+          { success: false, message: '인증이 필요합니다.' },
+          { status: 401 }
+        );
+      }
+      userId = authResult.user.id;
+    }
 
     // 입력 검증
     if (!date) {
@@ -144,7 +165,7 @@ export async function POST(request: NextRequest) {
       // 월간 계획 생성
       const plan = await prisma.monthlyPlan.create({
         data: {
-          userId: authResult.user!.id,
+          userId,
           sessionId: sessionId || null,
           date: planDate,
           postureScore: postureScore || null,
@@ -226,15 +247,6 @@ export async function POST(request: NextRequest) {
  */
 export async function PUT(request: NextRequest): Promise<NextResponse> {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, data } = body;
 
@@ -244,6 +256,12 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
         { status: 400 }
       );
     }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     if (!Array.isArray(data)) {
       return NextResponse.json(
@@ -266,7 +284,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
         if (clientIds.length > 0) {
           await tx.monthlyPlan.deleteMany({
             where: {
-              userId: authResult.user!.id,
+              userId,
               sessionId,
               id: { notIn: clientIds }
             }
@@ -335,7 +353,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
             },
             create: {
               id: item.id,  // 클라이언트 UUID 사용
-              userId: authResult.user!.id,
+              userId,
               sessionId,
               date: parsedDate!, // shouldSkip으로 검증되어 null이 아님
               postureScore: item.postureScore ?? null,

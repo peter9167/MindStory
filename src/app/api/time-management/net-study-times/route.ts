@@ -1,17 +1,16 @@
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
  * GET /api/time-management/net-study-times
  * 날짜별 순공시간 조회
+ * Note: NetStudyTime은 sessionId가 없는 전역 데이터로, 인증만 확인
  */
 export async function GET(req: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(req);
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json({ success: false, error: authResult.error }, { status: 401 });
-    }
+    const authResult = await requireAuth(req);
+    if (authResult.error) return authResult.error;
 
     const searchParams = req.nextUrl.searchParams;
     const startDate = searchParams.get('startDate');
@@ -57,13 +56,12 @@ export async function GET(req: NextRequest) {
  * PUT /api/time-management/net-study-times
  * 순공시간 저장 (Auto-save용)
  * Upsert 패턴: date가 unique key
+ * Note: NetStudyTime은 sessionId가 없는 전역 데이터로, 인증만 확인
  */
 export async function PUT(req: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(req);
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json({ success: false, error: authResult.error }, { status: 401 });
-    }
+    const authResult = await requireAuth(req);
+    if (authResult.error) return authResult.error;
 
     const body = await req.json();
     const { data } = body;

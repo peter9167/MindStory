@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 
 // 날짜를 YYYY-MM-DD 형식으로 변환
 function formatDate(date: Date | null): string | undefined {
@@ -14,17 +14,14 @@ export async function GET(
   { params }: { params: Promise<{ sessionId: string }> }
 ) {
   try {
-    const auth = await verifyTokenFromRequest(request);
-    if (!auth.success || !auth.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const { sessionId } = await params;
-    const timeManagementSession = await prisma.timeManagementSession.findFirst({
-      where: {
-        id: sessionId,
-        userId: auth.user.id
-      }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const timeManagementSession = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
     });
 
     if (!timeManagementSession) {
@@ -51,19 +48,16 @@ export async function PUT(
   { params }: { params: Promise<{ sessionId: string }> }
 ) {
   try {
-    const auth = await verifyTokenFromRequest(request);
-    if (!auth.success || !auth.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const updateData = await request.json();
     const { sessionId } = await params;
 
-    const timeManagementSession = await prisma.timeManagementSession.findFirst({
-      where: {
-        id: sessionId,
-        userId: auth.user.id
-      }
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const updateData = await request.json();
+
+    const timeManagementSession = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
     });
 
     if (!timeManagementSession) {
@@ -151,17 +145,14 @@ export async function DELETE(
   { params }: { params: Promise<{ sessionId: string }> }
 ) {
   try {
-    const auth = await verifyTokenFromRequest(request);
-    if (!auth.success || !auth.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const { sessionId } = await params;
-    const timeManagementSession = await prisma.timeManagementSession.findFirst({
-      where: {
-        id: sessionId,
-        userId: auth.user.id
-      }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const timeManagementSession = await prisma.timeManagementSession.findUnique({
+      where: { id: sessionId }
     });
 
     if (!timeManagementSession) {
@@ -169,9 +160,7 @@ export async function DELETE(
     }
 
     await prisma.timeManagementSession.delete({
-      where: {
-        id: sessionId
-      }
+      where: { id: sessionId }
     });
 
     return NextResponse.json({ success: true });

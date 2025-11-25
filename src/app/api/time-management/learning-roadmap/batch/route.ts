@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 
 export interface LearningRoadmapBatchRequest {
   sessionId: string;
@@ -36,15 +36,6 @@ export interface LearningRoadmapBatchRequest {
  */
 export async function POST(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body: LearningRoadmapBatchRequest = await request.json();
     const { sessionId, roadmapTitle = '학습 로드맵', studyGoals, subjectStudies, studyPlans } = body;
 
@@ -54,6 +45,12 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     // 트랜잭션으로 일괄 처리
     const result = await prisma.$transaction(async (tx) => {
@@ -68,7 +65,7 @@ export async function POST(request: NextRequest) {
           strategicSubjectScore: studyGoals.strategicSubjectScore,
         },
         create: {
-          userId: authResult.user!.id,
+          userId,
           sessionId: sessionId,
           targetRank: studyGoals.targetRank,
           totalSubjectScore: studyGoals.totalSubjectScore,
@@ -79,7 +76,7 @@ export async function POST(request: NextRequest) {
       // 2. 기존 과목별 학습 데이터 삭제 후 재생성
       await tx.subjectStudy.deleteMany({
         where: {
-          userId: authResult.user!.id,
+          userId,
           sessionId: sessionId,
         },
       });
@@ -88,7 +85,7 @@ export async function POST(request: NextRequest) {
         subjectStudies.map((study) =>
           tx.subjectStudy.create({
             data: {
-              userId: authResult.user!.id,
+              userId,
               sessionId: sessionId,
               subject: study.subject,
               isCustomSubject: study.isCustomSubject || false,
@@ -105,7 +102,7 @@ export async function POST(request: NextRequest) {
       // 3. 기존 그밖의 계획 데이터 삭제 후 재생성
       await tx.roadmapOtherPlan.deleteMany({
         where: {
-          userId: authResult.user!.id,
+          userId,
           sessionId: sessionId,
         },
       });
@@ -114,7 +111,7 @@ export async function POST(request: NextRequest) {
         studyPlans.map((plan) =>
           tx.roadmapOtherPlan.create({
             data: {
-              userId: authResult.user!.id,
+              userId,
               sessionId: sessionId,
               plan: plan.plan,
               expectedTime: plan.expectedTime,

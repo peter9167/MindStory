@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { parseDateString } from '@/utils/dayjs';
 
 /**
@@ -9,15 +9,6 @@ import { parseDateString } from '@/utils/dayjs';
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, date } = body;
 
@@ -30,17 +21,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     const targetDate = parseDateString(date);
 
-    // session 소유권 확인
-    const session = await prisma.timeManagementSession.findUnique({
-      where: { id: sessionId }
-    });
-
-    if (!session || session.userId !== authResult.user.id) {
-      return NextResponse.json(
-        { success: false, message: '세션에 대한 권한이 없습니다.' },
-        { status: 403 }
-      );
-    }
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
 
     // 주간 계획 조회 (해당 날짜의 계획만)
     // WeekSelector는 월 단위로 주를 계산 (1-7, 8-14...)하지만

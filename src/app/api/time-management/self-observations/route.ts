@@ -1,20 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { parseDateString } from '@/utils/dayjs';
 
 // 자기관찰 기본 설정과 관찰 기록을 분리된 데이터로 반환하는 GET API
 export async function GET(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     // URL에서 sessionId 추출
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('sessionId');
@@ -26,9 +17,15 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
+
     const selfObservation = await prisma.selfObservation.findFirst({
       where: {
-        userId: authResult.user.id,
+        userId,
         sessionId
       },
       include: {
@@ -87,19 +84,7 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    // 1. 인증 확인
-    const authResult = await verifyTokenFromRequest(request);
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        {
-          success: false,
-          results: { settings: null, records: [], errors: [] }
-        },
-        { status: 401 }
-      );
-    }
-
-    // 2. 요청 데이터 파싱
+    // 1. 요청 데이터 파싱
     const body = await request.json();
     const { sessionId, settingsOperations, recordsOperations } = body;
 
@@ -116,6 +101,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 2. 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) {
+      return NextResponse.json(
+        {
+          success: false,
+          results: { settings: null, records: [], errors: [] }
+        },
+        { status: 401 }
+      );
+    }
+
+    const userId = authResult.targetUserId!;
+
     // 3. Prisma 트랜잭션으로 배치 처리
     const results = await prisma.$transaction(async (tx) => {
       const batchResults = {
@@ -123,8 +122,6 @@ export async function POST(request: NextRequest) {
         records: [] as any[],
         errors: [] as any[]
       };
-
-      const userId = authResult.user!.id;
 
       // === 1. 자기관찰 기본 설정 처리 ===
       if (settingsOperations) {
@@ -353,15 +350,6 @@ export async function POST(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, data } = body;
 
@@ -372,14 +360,18 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
+
     if (!Array.isArray(data)) {
       return NextResponse.json(
         { success: false, message: 'data는 배열이어야 합니다.' },
         { status: 400 }
       );
     }
-
-    const userId = authResult.user.id;
 
     // 기존 데이터 확인
     const existing = await prisma.selfObservation.findFirst({

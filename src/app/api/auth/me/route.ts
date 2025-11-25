@@ -43,6 +43,7 @@ export async function GET(request: NextRequest) {
         phoneNumber: true,
         oauthProvider: true,
         userType: true,
+        role: true,
         profileCompleted: true,
         createdAt: true,
         updatedAt: true

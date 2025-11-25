@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { DEFAULT_CATEGORIES } from '@/lib/constants/activity-categories';
 
@@ -12,16 +12,6 @@ import { DEFAULT_CATEGORIES } from '@/lib/constants/activity-categories';
  */
 export async function GET(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
-    const userId = authResult.user.id;
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('sessionId');
 
@@ -31,6 +21,12 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     // DEFAULT_CATEGORIES의 모든 activities를 평탄화
     const defaultActivities = new Set(
@@ -165,16 +161,6 @@ export async function GET(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
-    const userId = authResult.user.id;
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('sessionId');
     const activityName = searchParams.get('activity');
@@ -185,6 +171,12 @@ export async function DELETE(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     // 트랜잭션으로 안전하게 삭제
     const result = await prisma.$transaction(async (tx) => {

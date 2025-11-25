@@ -1,22 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireAuth } from '@/lib/api-auth';
 import { DayOfWeek } from '@prisma/client';
 
 /**
  * GET /api/time-management/daily-time-summary
  * 특정 WeeklySchedule의 DailyTimeSummary 조회
+ * Note: weeklyScheduleId로 조회하므로 인증만 확인 (세션 체크는 별도)
  */
 export async function GET(request: NextRequest) {
   try {
     // 1. 인증 확인
-    const authResult = await verifyTokenFromRequest(request);
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, data: [] },
-        { status: 401 }
-      );
-    }
+    const authResult = await requireAuth(request);
+    if (authResult.error) return authResult.error;
 
     // 2. 쿼리 파라미터에서 weeklyScheduleId 추출
     const { searchParams } = new URL(request.url);
@@ -29,13 +25,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 3. DailyTimeSummary 조회
+    // 3. DailyTimeSummary 조회 (weeklyScheduleId가 존재하면 조회)
     const summaries = await prisma.dailyTimeSummary.findMany({
       where: {
-        weeklyScheduleId,
-        weeklySchedule: {
-          userId: authResult.user.id
-        }
+        weeklyScheduleId
       },
       orderBy: {
         day: 'asc'
@@ -60,17 +53,13 @@ export async function GET(request: NextRequest) {
  * POST /api/time-management/daily-time-summary
  * DailyTimeSummary의 순공시간(netStudyTimeMinutes)만 저장/업데이트
  * 고정시간/가용시간은 TimeSlot 변경시 자동계산됨
+ * Note: weeklyScheduleId로 저장하므로 인증만 확인 (세션 체크는 별도)
  */
 export async function POST(request: NextRequest) {
   try {
     // 1. 인증 확인
-    const authResult = await verifyTokenFromRequest(request);
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+    const authResult = await requireAuth(request);
+    if (authResult.error) return authResult.error;
 
     // 2. 요청 데이터 파싱
     const { weeklyScheduleId, summaries } = await request.json();

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 
 /**
  * GET /api/time-management/self-observation-records
@@ -8,15 +8,6 @@ import { verifyTokenFromRequest } from '@/lib/auth';
  */
 export async function GET(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('sessionId');
 
@@ -27,10 +18,16 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
+
     // sessionId로 selfObservation 찾기
     const selfObservation = await prisma.selfObservation.findFirst({
       where: {
-        userId: authResult.user.id,
+        userId,
         sessionId
       }
     });
@@ -81,15 +78,6 @@ export async function GET(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, data } = body;
 
@@ -99,6 +87,12 @@ export async function PUT(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     if (!Array.isArray(data)) {
       return NextResponse.json(
@@ -114,7 +108,7 @@ export async function PUT(request: NextRequest) {
     const selfObservation = await prisma.selfObservation.findFirst({
       where: {
         sessionId,
-        userId: authResult.user.id
+        userId
       }
     });
 

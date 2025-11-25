@@ -1,19 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 
 // POST /api/time-management/project-planning - 프로젝트 계획 섹션별 저장
 export async function POST(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const {
       sessionId,
@@ -28,6 +19,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
+
     console.log(`[프로젝트 계획 저장] 섹션: ${section}, sessionId: ${sessionId}`);
 
     // 트랜잭션으로 섹션별 데이터 저장
@@ -36,7 +33,7 @@ export async function POST(request: NextRequest) {
       let projectPlanId: string;
       const existingProjectPlan = await prisma.projectPlan.findFirst({
         where: {
-          userId: authResult.user!.id,
+          userId,
           sessionId
         }
       });
@@ -47,7 +44,7 @@ export async function POST(request: NextRequest) {
         // 기본 프로젝트 계획 생성
         const createdPlan = await prisma.projectPlan.create({
           data: {
-            userId: authResult.user!.id,
+            userId,
             sessionId,
             projectName: '',
             strategy: '',

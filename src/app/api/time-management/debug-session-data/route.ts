@@ -1,20 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireAuth } from '@/lib/api-auth';
 
 // GET /api/time-management/debug-session-data - 세션별 데이터 분포 확인 (디버깅용)
 export async function GET(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-    
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
+    const authResult = await requireAuth(request);
+    if (authResult.error) return authResult.error;
 
-    const userId = authResult.user.id;
+    const userId = authResult.user!.id;
     
     // 각 테이블별 sessionId 분포 조회
     const [

@@ -1,19 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 
 // GET: 세션의 모든 DailySubjectStudy 조회
 export async function GET(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('sessionId');
 
@@ -24,19 +15,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // session 소유권 확인
-    const session = await prisma.timeManagementSession.findUnique({
-      where: { id: sessionId }
-    });
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
 
-    if (!session || session.userId !== authResult.user.id) {
-      return NextResponse.json(
-        { success: false, message: '세션에 대한 권한이 없습니다.' },
-        { status: 403 }
-      );
-    }
-
-    // DailySubjectStudy 조회 (userId 제거)
+    // DailySubjectStudy 조회
     const dailySubjectStudies = await prisma.dailySubjectStudy.findMany({
       where: {
         sessionId
@@ -66,15 +49,6 @@ export async function GET(request: NextRequest) {
  */
 export async function PUT(request: NextRequest): Promise<NextResponse> {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, data } = body;
 
@@ -92,22 +66,14 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
     if (!Array.isArray(data)) {
       return NextResponse.json(
         { success: false, message: 'data는 배열이어야 합니다.' },
         { status: 400 }
-      );
-    }
-
-    // session 소유권 확인
-    const session = await prisma.timeManagementSession.findUnique({
-      where: { id: sessionId }
-    });
-
-    if (!session || session.userId !== authResult.user.id) {
-      return NextResponse.json(
-        { success: false, message: '세션에 대한 권한이 없습니다.' },
-        { status: 403 }
       );
     }
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireAuth } from '@/lib/api-auth';
 
 // 날짜를 YYYY-MM-DD 형식으로 변환
 function formatDate(date: Date | null): string | undefined {
@@ -11,14 +11,12 @@ function formatDate(date: Date | null): string | undefined {
 // GET /api/time-management/sessions - 사용자의 모든 세션 조회
 export async function GET(request: NextRequest) {
   try {
-    const auth = await verifyTokenFromRequest(request);
-    if (!auth.success || !auth.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAuth(request);
+    if (auth.error) return auth.error;
 
     const sessions = await prisma.timeManagementSession.findMany({
       where: {
-        userId: auth.user.id
+        userId: auth.user!.id
       },
       orderBy: {
         updatedAt: 'desc'
@@ -42,10 +40,8 @@ export async function GET(request: NextRequest) {
 // POST /api/time-management/sessions - 새 세션 생성
 export async function POST(request: NextRequest) {
   try {
-    const auth = await verifyTokenFromRequest(request);
-    if (!auth.success || !auth.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAuth(request);
+    if (auth.error) return auth.error;
 
     const { sessionName, description, startDate, endDate, disabledSections } = await request.json();
 
@@ -55,7 +51,7 @@ export async function POST(request: NextRequest) {
 
     const newSession = await prisma.timeManagementSession.create({
       data: {
-        userId: auth.user.id,
+        userId: auth.user!.id,
         sessionName: sessionName.trim(),
         description: description?.trim() || null,
         startDate: startDate ? new Date(startDate) : null,

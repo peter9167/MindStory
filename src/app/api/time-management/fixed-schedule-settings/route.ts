@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import type { FixedScheduleSettings } from '@/types/time-management';
 import { parseDateString } from '@/utils/dayjs';
@@ -10,7 +11,30 @@ import { parseDateString } from '@/utils/dayjs';
  */
 export async function GET(request: NextRequest): Promise<NextResponse<{ success: boolean; data: FixedScheduleSettings[] }>> {
   try {
-    // 1. 인증 확인
+    // 쿼리 파라미터에서 sessionId 추출
+    const { searchParams } = new URL(request.url);
+    const sessionId = searchParams.get('sessionId');
+
+    // sessionId가 있으면 세션 접근 권한 확인
+    if (sessionId) {
+      const authResult = await requireSessionAccess(request, sessionId);
+      if (authResult.error) return authResult.error;
+
+      const userId = authResult.targetUserId!;
+
+      const fixedScheduleSettings = await prisma.fixedScheduleSettings.findMany({
+        where: { userId, sessionId },
+        include: { timeSlots: true },
+        orderBy: { createdAt: 'desc' }
+      });
+
+      return NextResponse.json({
+        success: true,
+        data: fixedScheduleSettings
+      });
+    }
+
+    // sessionId가 없으면 기존 방식 (본인 데이터만)
     const authResult = await verifyTokenFromRequest(request);
     if (!authResult.success || !authResult.user) {
       return NextResponse.json(
@@ -19,27 +43,12 @@ export async function GET(request: NextRequest): Promise<NextResponse<{ success:
       );
     }
 
-    // 2. 쿼리 파라미터에서 sessionId 추출
-    const { searchParams } = new URL(request.url);
-    const sessionId = searchParams.get('sessionId');
-
-    // 3. 데이터베이스에서 조회
-    const whereClause: { userId: string; sessionId?: string } = { userId: authResult.user.id };
-    if (sessionId) {
-      whereClause.sessionId = sessionId;
-    }
-
     const fixedScheduleSettings = await prisma.fixedScheduleSettings.findMany({
-      where: whereClause,
-      include: {
-        timeSlots: true
-      },
-      orderBy: {
-        createdAt: 'desc'
-      }
+      where: { userId: authResult.user.id },
+      include: { timeSlots: true },
+      orderBy: { createdAt: 'desc' }
     });
 
-    // 4. 응답 반환
     return NextResponse.json({
       success: true,
       data: fixedScheduleSettings
@@ -61,15 +70,6 @@ export async function GET(request: NextRequest): Promise<NextResponse<{ success:
  */
 export async function PUT(request: NextRequest): Promise<NextResponse> {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, data } = body;
 
@@ -79,6 +79,12 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
         { status: 400 }
       );
     }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     if (!Array.isArray(data)) {
       return NextResponse.json(
@@ -99,7 +105,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       const clientIds = validatedData.map((item: any) => item.id);
       await tx.fixedScheduleSettings.deleteMany({
         where: {
-          userId: authResult.user!.id,
+          userId,
           sessionId,
           id: { notIn: clientIds }  // clientIds가 빈 배열이면 모든 항목 삭제
         }
@@ -146,7 +152,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
               },
               create: {
                 id: item.id,  // 클라이언트 UUID 사용
-                userId: authResult.user!.id,
+                userId,
                 sessionId,
                 name: item.name?.trim() || '',
                 startDate: safeParseDateOrNull(item.startDate),

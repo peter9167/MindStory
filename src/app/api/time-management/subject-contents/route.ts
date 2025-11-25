@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 
 /**
  * SubjectContent 전체 조회 (GET)
@@ -8,15 +8,6 @@ import { verifyTokenFromRequest } from '@/lib/auth';
  */
 export async function GET(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('sessionId');
 
@@ -24,7 +15,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, message: 'sessionId 필요' }, { status: 400 });
     }
 
-    const userId = authResult.user.id;
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     // 해당 세션의 모든 SubjectContent 조회
     const subjectContents = await prisma.subjectContent.findMany({
@@ -59,15 +54,6 @@ export async function GET(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, data } = body;
 
@@ -78,7 +64,11 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    const userId = authResult.user.id;
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     // 트랜잭션으로 처리
     await prisma.$transaction(async (tx) => {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import type {
   FixedScheduleSettings,
   WeeklyTimeTable,
@@ -43,28 +43,11 @@ export async function POST(
   request: NextRequest
 ): Promise<NextResponse<FixedScheduleCompleteBatchOperationResponse>> {
   try {
-    // 1. 인증 확인
-    const authResult = await verifyTokenFromRequest(request);
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        {
-          success: false,
-          results: {
-            fixedScheduleSettings: null,
-            weeklyTimeTable: null,
-            errors: []
-          },
-          message: '인증이 필요합니다.'
-        },
-        { status: 401 }
-      );
-    }
-
-    // 2. 요청 데이터 파싱
+    // 1. 요청 데이터 파싱
     const body: FixedScheduleCompleteBatchOperationRequest = await request.json();
     const { sessionId, fixedScheduleSettings, weeklyTimeTable } = body;
 
-    // 3. 입력 검증
+    // 2. 입력 검증
     if (!sessionId) {
       return NextResponse.json(
         {
@@ -95,6 +78,23 @@ export async function POST(
       );
     }
 
+    // 3. 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) {
+      return NextResponse.json(
+        {
+          success: false,
+          results: {
+            fixedScheduleSettings: null,
+            weeklyTimeTable: null,
+            errors: []
+          },
+          message: '인증이 필요합니다.'
+        },
+        { status: 401 }
+      );
+    }
+
     // 4. 통합 트랜잭션으로 모든 작업을 일괄 처리
     const results = await prisma.$transaction(async (tx) => {
       const batchResults: FixedScheduleCompleteBatchOperationResponse['results'] = {
@@ -103,7 +103,7 @@ export async function POST(
         errors: []
       };
 
-      const userId = authResult.user!.id;
+      const userId = authResult.targetUserId!;
 
       try {
         console.log('[Fixed Schedule Complete Batch] 트랜잭션 시작');

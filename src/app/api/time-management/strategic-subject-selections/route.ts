@@ -1,19 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 
 // GET: StrategicSubjectSelection 조회 (모든 관련 데이터 포함)
 export async function GET(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('sessionId');
     const includeAll = searchParams.get('includeAll') === 'true';
@@ -25,14 +16,15 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
     // includeAll=true면 모든 관련 데이터를 한 번에 조회 (배치 로드)
     if (includeAll) {
       const selection = await prisma.strategicSubjectSelection.findFirst({
         where: {
-          sessionId,
-          session: {
-            userId: authResult.user.id
-          }
+          sessionId
         },
         include: {
           strategicSubjects: {
@@ -67,10 +59,7 @@ export async function GET(request: NextRequest) {
     // 기본: 기본 정보만 조회
     const selection = await prisma.strategicSubjectSelection.findFirst({
       where: {
-        sessionId,
-        session: {
-          userId: authResult.user.id
-        }
+        sessionId
       },
       orderBy: { updatedAt: 'desc' }
     });
@@ -92,15 +81,6 @@ export async function GET(request: NextRequest) {
 // POST: StrategicSubjectSelection 생성 또는 수정 (완료 버튼용)
 export async function POST(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, gradeLevel, semester, examType, educationStage, ratingSystem } = body;
 
@@ -111,13 +91,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 기존 데이터 확인 (session을 통해 userId 확인)
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    // 기존 데이터 확인
     const existing = await prisma.strategicSubjectSelection.findFirst({
       where: {
-        sessionId,
-        session: {
-          userId: authResult.user.id
-        }
+        sessionId
       }
     });
 
@@ -138,18 +119,6 @@ export async function POST(request: NextRequest) {
         }
       });
     } else {
-      // 생성 전 session 소유권 확인
-      const session = await prisma.timeManagementSession.findUnique({
-        where: { id: sessionId }
-      });
-
-      if (!session || session.userId !== authResult.user.id) {
-        return NextResponse.json(
-          { success: false, message: '세션에 대한 권한이 없습니다.' },
-          { status: 403 }
-        );
-      }
-
       // 생성
       selection = await prisma.strategicSubjectSelection.create({
         data: {
@@ -185,15 +154,6 @@ export async function POST(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, data } = body;
 
@@ -204,20 +164,12 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
     // Auto-save용: 검증 없이 데이터 그대로 저장 (불완전한 데이터도 허용)
     const { gradeLevel, semester, examType, educationStage, ratingSystem, otherSubjectsText, totalScore } = data || {};
-
-    // session 소유권 확인
-    const session = await prisma.timeManagementSession.findUnique({
-      where: { id: sessionId }
-    });
-
-    if (!session || session.userId !== authResult.user.id) {
-      return NextResponse.json(
-        { success: false, message: '세션에 대한 권한이 없습니다.' },
-        { status: 403 }
-      );
-    }
 
     // upsert로 원자적 처리 (sessionId가 unique이므로 race condition 방지)
     const selection = await prisma.strategicSubjectSelection.upsert({

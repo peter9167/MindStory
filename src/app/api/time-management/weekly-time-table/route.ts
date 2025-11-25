@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import type { TimeSlotWithSchedule } from '@/types/time-management';
 
 /**
@@ -9,25 +9,29 @@ import type { TimeSlotWithSchedule } from '@/types/time-management';
  */
 export async function GET(request: NextRequest): Promise<NextResponse<{ success: boolean; data: TimeSlotWithSchedule[] }>> {
   try {
-    // 1. 인증 확인
-    const authResult = await verifyTokenFromRequest(request);
-    if (!authResult.success || !authResult.user) {
+    // 1. 쿼리 파라미터에서 sessionId 추출
+    const { searchParams } = new URL(request.url);
+    const sessionId = searchParams.get('sessionId');
+
+    if (!sessionId) {
       return NextResponse.json(
         { success: false, data: [] },
-        { status: 401 }
+        { status: 400 }
       );
     }
 
-    // 2. 쿼리 파라미터에서 sessionId 추출
-    const { searchParams } = new URL(request.url);
-    const sessionId = searchParams.get('sessionId');
+    // 2. 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error as NextResponse<{ success: boolean; data: TimeSlotWithSchedule[] }>;
+
+    const userId = authResult.targetUserId!;
 
     // 3. TimeSlot 실제 DB 조회 (WeeklySchedule과 관계 포함)
     const timeSlots = await prisma.timeSlot.findMany({
       where: {
         fixedScheduleSettings: {
-          userId: authResult.user.id,
-          ...(sessionId && { sessionId })
+          userId,
+          sessionId
         }
       },
       include: {

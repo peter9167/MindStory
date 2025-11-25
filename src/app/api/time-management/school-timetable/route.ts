@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import type { TimetableCell } from '@/types/time-management/school-timetable.types';
 
 /**
@@ -9,15 +9,6 @@ import type { TimetableCell } from '@/types/time-management/school-timetable.typ
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const url = new URL(request.url);
     const sessionId = url.searchParams.get('sessionId');
 
@@ -28,10 +19,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
+
     // userId + sessionId로 활성화된 시간표 조회 (cells 포함)
     const schoolTimetable = await prisma.schoolTimetable.findFirst({
       where: {
-        userId: authResult.user.id,
+        userId,
         sessionId,
         isActive: true,
       },
@@ -75,15 +72,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
  */
 export async function PUT(request: NextRequest): Promise<NextResponse> {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, data } = body;
 
@@ -101,7 +89,11 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    const userId = authResult.user.id;
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     // Auto-save용: 검증 없이 데이터 그대로 저장
     // (불완전한 데이터도 저장 가능 - CLAUDE.md 표준)
@@ -185,15 +177,6 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
  */
 export async function DELETE(request: NextRequest): Promise<NextResponse> {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const url = new URL(request.url);
     const sessionId = url.searchParams.get('sessionId');
 
@@ -204,10 +187,16 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
+
     // 존재 여부 확인
     const existing = await prisma.schoolTimetable.findFirst({
       where: {
-        userId: authResult.user.id,
+        userId,
         sessionId,
         isActive: true,
       },

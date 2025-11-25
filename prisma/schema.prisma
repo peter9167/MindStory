@@ -19,6 +19,7 @@ model User {
   oauthProvider          OAuthProvider           @map("oauth_provider")
   oauthId                String                  @map("oauth_id") @db.VarChar(255)
   userType               UserType?               @map("user_type")
+  role                   UserRole                @default(normal)
   profileCompleted       Boolean                 @default(false) @map("profile_completed")
   createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -32,10 +33,13 @@ model User {
   studySubjects          StudySubject[]
   timeManagementSessions TimeManagementSession[]
   quizResults            QuizResult[]
+  groupMemberships       GroupMembership[]
+  teacherGroups          TeacherGroup[]
 
   @@unique([oauthProvider, oauthId])
   @@index([email])
   @@index([oauthProvider, oauthId])
+  @@index([role])
   @@map("users")
 }
 
@@ -50,6 +54,53 @@ model RefreshToken {
   @@index([userId])
   @@index([token])
   @@map("refresh_tokens")
+}
+
+model Group {
+  id          String            @id @default(uuid()) @db.Uuid
+  name        String            @unique @db.VarChar(200)
+  createdBy   String            @map("created_by") @db.Uuid
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships   GroupMembership[]
+  teacherGroups TeacherGroup[]
+
+  @@index([createdBy])
+  @@index([name])
+  @@map("groups")
+}
+
+model GroupMembership {
+  id       String   @id @default(uuid()) @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  groupId  String   @map("group_id") @db.Uuid
+  addedBy  String   @map("added_by") @db.Uuid
+  joinedAt DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+  @@index([userId])
+  @@index([groupId])
+  @@map("group_memberships")
+}
+
+model TeacherGroup {
+  id         String   @id @default(uuid()) @db.Uuid
+  teacherId  String   @map("teacher_id") @db.Uuid
+  groupId    String   @map("group_id") @db.Uuid
+  assignedBy String   @map("assigned_by") @db.Uuid
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+
+  teacher User  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  group   Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, groupId])
+  @@index([teacherId])
+  @@index([groupId])
+  @@map("teacher_groups")
 }
 
 model TimeManagementSession {
@@ -651,6 +702,12 @@ model TimetableCell {
 enum UserType {
   general
   camp
+}
+
+enum UserRole {
+  admin
+  teacher
+  normal
 }
 
 enum OAuthProvider {

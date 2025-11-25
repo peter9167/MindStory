@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { parseDateString, formatDateString } from '@/utils/dayjs';
 
 /**
@@ -9,15 +9,6 @@ import { parseDateString, formatDateString } from '@/utils/dayjs';
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId, weekStartDate, weekEndDate } = body;
 
@@ -28,17 +19,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    // session 소유권 확인
-    const session = await prisma.timeManagementSession.findUnique({
-      where: { id: sessionId }
-    });
-
-    if (!session || session.userId !== authResult.user.id) {
-      return NextResponse.json(
-        { success: false, message: '세션에 대한 권한이 없습니다.' },
-        { status: 403 }
-      );
-    }
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
 
     // 1. 월간 계획 조회 (날짜별로 어떤 과목을 공부할지)
     // 날짜 필터링 제거: 모든 월간 계획 데이터 가져오기

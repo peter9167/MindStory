@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 
 /**
  * GET /api/time-management/learning-roadmap
@@ -8,15 +8,6 @@ import { verifyTokenFromRequest } from '@/lib/auth';
  */
 export async function GET(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const url = new URL(request.url);
     const sessionId = url.searchParams.get('sessionId');
 
@@ -26,6 +17,10 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
 
     // 학습 로드맵 조회 (각 테이블에서 독립적으로 조회)
     const [studyGoalRaw, subjectStudies, otherPlansRaw] = await Promise.all([
@@ -98,15 +93,6 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { sessionId } = body;
 
@@ -116,6 +102,12 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
 
     // 기존 목표가 있는지 확인
     const existingGoal = await prisma.studyGoal.findUnique({
@@ -134,7 +126,7 @@ export async function POST(request: NextRequest) {
     // 새 목표 생성
     const studyGoal = await prisma.studyGoal.create({
       data: {
-        userId: authResult.user.id,
+        userId,
         sessionId: sessionId,
         targetRank: '',
         totalSubjectScore: '',
@@ -162,15 +154,6 @@ export async function POST(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const url = new URL(request.url);
     const sessionId = url.searchParams.get('sessionId');
 
@@ -181,11 +164,17 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;
+
     // 모든 관련 데이터 삭제
     await Promise.all([
       prisma.studyGoal.deleteMany({
         where: {
-          userId: authResult.user.id,
+          userId,
           sessionId: sessionId,
         },
       }),

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { parseDateString } from '@/utils/dayjs';
 import { weeklyPlanSchema } from '@/lib/validations/weekly-plan';
@@ -10,15 +10,6 @@ import { weeklyPlanSchema } from '@/lib/validations/weekly-plan';
  */
 export async function GET(req: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(req);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const { searchParams } = new URL(req.url);
     const sessionId = searchParams.get('sessionId');
     const weekStartDate = searchParams.get('weekStartDate');
@@ -31,17 +22,9 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // session 소유권 확인
-    const session = await prisma.timeManagementSession.findUnique({
-      where: { id: sessionId }
-    });
-
-    if (!session || session.userId !== authResult.user.id) {
-      return NextResponse.json(
-        { success: false, message: '세션에 대한 권한이 없습니다.' },
-        { status: 403 }
-      );
-    }
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(req, sessionId);
+    if (authResult.error) return authResult.error;
 
     const weeklyPlans = await prisma.weeklyPlan.findMany({
       where: {
@@ -73,15 +56,6 @@ export async function GET(req: NextRequest) {
  */
 export async function PUT(req: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(req);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await req.json();
     const { sessionId, weekStartDate, weekEndDate, data } = body;
 
@@ -92,17 +66,9 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    // session 소유권 확인
-    const session = await prisma.timeManagementSession.findUnique({
-      where: { id: sessionId }
-    });
-
-    if (!session || session.userId !== authResult.user.id) {
-      return NextResponse.json(
-        { success: false, message: '세션에 대한 권한이 없습니다.' },
-        { status: 403 }
-      );
-    }
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(req, sessionId);
+    if (authResult.error) return authResult.error;
 
     // date 필드 안전 처리 함수
     const safeParseDateString = (dateValue: any, fallback: string): Date => {
@@ -206,15 +172,6 @@ export async function PUT(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(req);
-
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const body = await req.json();
     const { sessionId, weekStartDate, weekEndDate } = body;
 
@@ -225,17 +182,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // session 소유권 확인
-    const session = await prisma.timeManagementSession.findUnique({
-      where: { id: sessionId }
-    });
-
-    if (!session || session.userId !== authResult.user.id) {
-      return NextResponse.json(
-        { success: false, message: '세션에 대한 권한이 없습니다.' },
-        { status: 403 }
-      );
-    }
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(req, sessionId);
+    if (authResult.error) return authResult.error;
 
     // 월간 계획 조회 (해당 주간 범위)
     const monthlyPlans = await prisma.monthlyPlan.findMany({

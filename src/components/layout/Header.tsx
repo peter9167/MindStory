@@ -2,13 +2,15 @@
 
 import { LoginButton } from '@/components/ui/login-button';
 import { cn } from '@/lib/utils';
-import { Brain, ChevronDown } from 'lucide-react';
+import { Brain, ChevronDown, Shield, GraduationCap } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
 
 export default function Header() {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const { user } = useAuth();
 
   const handleMouseEnter = (menu: string) => {
     setActiveMenu(menu);
@@ -17,6 +19,9 @@ export default function Header() {
   const handleMouseLeave = () => {
     setActiveMenu(null);
   };
+
+  const isAdmin = user?.role === 'admin';
+  const isTeacher = user?.role === 'teacher' || user?.role === 'admin';
 
   return (
     <>
@@ -56,6 +61,24 @@ export default function Header() {
                     )} />
                   </button>
                 </div>
+                {isTeacher && (
+                  <Link
+                    href="/teacher"
+                    className="flex items-center space-x-1 text-gray-600 hover:text-primary-600 transition-colors font-medium py-5"
+                  >
+                    <GraduationCap className="h-4 w-4" />
+                    <span>선생님</span>
+                  </Link>
+                )}
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    className="flex items-center space-x-1 text-gray-600 hover:text-primary-600 transition-colors font-medium py-5"
+                  >
+                    <Shield className="h-4 w-4" />
+                    <span>관리자</span>
+                  </Link>
+                )}
               </nav>
             </div>
 

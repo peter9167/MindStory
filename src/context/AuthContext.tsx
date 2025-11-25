@@ -14,6 +14,7 @@ interface User {
   phoneNumber?: string;
   oauthProvider: 'google' | 'kakao' | 'naver';
   userType?: 'general' | 'camp';
+  role: 'admin' | 'teacher' | 'normal';
   profileCompleted: boolean;
   createdAt: string;
   updatedAt: string;

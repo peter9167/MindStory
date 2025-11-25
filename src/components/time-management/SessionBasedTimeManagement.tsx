@@ -31,6 +31,7 @@ import { ActivityReportModal } from './ActivityReportModal';
 
 interface SessionBasedTimeManagementProps {
   sessionId: string;
+  hideBackButton?: boolean;
 }
 
 interface SectionStatus {
@@ -50,7 +51,7 @@ interface SessionProgressState {
   monthlyPlanning: SectionStatus;
 }
 
-export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTimeManagementProps) {
+export default function SessionBasedTimeManagement({ sessionId, hideBackButton = false }: SessionBasedTimeManagementProps) {
   const router = useRouter();
 
   // 섹션 순서 정의
@@ -563,17 +564,19 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
           <div className="container mx-auto px-4 py-8 pb-16">
             {/* 페이지 헤더 */}
             <div className="mb-8">
-              {/* 뒤로가기 버튼 */}
-              <div className="mb-6">
-                <Button
-                  onClick={handleExit}
-                  variant="outline"
-                  size="sm"
-                >
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  세션 목록
-                </Button>
-              </div>
+              {/* 뒤로가기 버튼 (hideBackButton이 true이면 숨김) */}
+              {!hideBackButton && (
+                <div className="mb-6">
+                  <Button
+                    onClick={handleExit}
+                    variant="outline"
+                    size="sm"
+                  >
+                    <ArrowLeft className="h-4 w-4 mr-2" />
+                    세션 목록
+                  </Button>
+                </div>
+              )}
 
               {/* 세션 정보 - 중앙 정렬 */}
               <div className="text-center">

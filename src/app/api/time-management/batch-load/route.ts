@@ -1,19 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyTokenFromRequest } from '@/lib/auth';
+import { requireSessionAccess } from '@/lib/api-auth';
 
 // GET /api/time-management/batch-load - 세션의 모든 데이터를 한 번에 로드
 export async function GET(request: NextRequest) {
   try {
-    const authResult = await verifyTokenFromRequest(request);
-    
-    if (!authResult.success || !authResult.user) {
-      return NextResponse.json(
-        { success: false, message: '인증이 필요합니다.' },
-        { status: 401 }
-      );
-    }
-
     const url = new URL(request.url);
     const sessionId = url.searchParams.get('sessionId');
 
@@ -24,7 +15,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // console.log('[배치 로드] 요청:', { sessionId, userId: authResult.user.id });
+    // 세션 접근 권한 확인 (소유자 또는 Teacher/Admin)
+    const authResult = await requireSessionAccess(request, sessionId);
+    if (authResult.error) return authResult.error;
+
+    const userId = authResult.targetUserId!;  // 세션 소유자의 userId
 
     // 병렬로 모든 데이터 조회
     const [
@@ -36,7 +31,7 @@ export async function GET(request: NextRequest) {
       // 학습 현황
       prisma.studySubject.findMany({
         where: {
-          userId: authResult.user.id,
+          userId,
           sessionId
         },
         orderBy: { createdAt: 'desc' }
@@ -45,7 +40,7 @@ export async function GET(request: NextRequest) {
       // 주간 일정표 (시간 슬롯 포함)
       prisma.fixedScheduleSettings.findMany({
         where: {
-          userId: authResult.user.id,
+          userId,
           sessionId
         },
         include: {
@@ -62,7 +57,7 @@ export async function GET(request: NextRequest) {
       // 월간 계획 (일일 학습 계획 포함)
       prisma.monthlyPlan.findMany({
         where: {
-          userId: authResult.user.id,
+          userId,
           sessionId
         },
         include: {
