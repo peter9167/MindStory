@@ -21,7 +21,7 @@ import {
 import { timeSlotsApi } from '@/lib/api/time-management/timeSlots';
 import { fixedScheduleSettingsApi } from '@/lib/api/time-management/fixedScheduleSettings';
 import { useTimeSlotSync } from '@/contexts/TimeSlotSyncContext';
-import dayjs, { parseDateString } from '@/utils/dayjs';
+import dayjs from '@/utils/dayjs';
 import { v4 as uuidv4 } from 'uuid';
 import {
   BarChart3,
@@ -212,7 +212,7 @@ export default function SelfObservationSection({
         isAutoLoaded: record.isAutoLoaded,
         isFixed: record.isFixed,
         isNetStudy: record.isNetStudy,
-        activityDate: record.activityDate
+        activityDate: record.activityDate ? new Date(record.activityDate) : null
       };
     });
   };
@@ -239,15 +239,13 @@ export default function SelfObservationSection({
       const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
       const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
 
-      // 날짜 추출 (timezone-safe: UTC 정오 기준)
-      const dateStr = dayjs(slot.startDateTime).format('YYYY-MM-DD');
-      const activityDate = parseDateString(dateStr);
+      // 날짜 추출 (YYYY-MM-DD 문자열 형식)
+      const activityDateStr = dayjs(slot.startDateTime).format('YYYY-MM-DD');
 
       console.log('🔄 [convertTimeSlotsToRecords] 날짜 변환:', {
         slotId: slot.id,
         startDateTime: slot.startDateTime,
-        dateStr,
-        activityDate: activityDate.toISOString()
+        activityDateStr
       });
 
       return {
@@ -263,7 +261,7 @@ export default function SelfObservationSection({
         sourceTimeSlotId: slot.id,
         isFixed: slot.isFixed || false,       // TimeSlot의 isFixed 복사
         isNetStudy: slot.isNetStudy || false, // TimeSlot의 isNetStudy 복사
-        activityDate,                          // 활동 날짜 저장
+        activityDate: activityDateStr,         // 활동 날짜 저장 (YYYY-MM-DD)
         createdAt: new Date(),
         updatedAt: new Date()
       };
@@ -398,8 +396,13 @@ export default function SelfObservationSection({
         if (fixedScheduleSettings.length > 0 && fixedScheduleSettings[0]) {
           const fixed = fixedScheduleSettings[0];
           if (fixed.startDate && fixed.endDate) {
-            startDate = fixed.startDate;
-            endDate = fixed.endDate;
+            // Date를 YYYY-MM-DD 문자열로 변환
+            startDate = fixed.startDate instanceof Date
+              ? dayjs(fixed.startDate).format('YYYY-MM-DD')
+              : String(fixed.startDate).split('T')[0] ?? '';
+            endDate = fixed.endDate instanceof Date
+              ? dayjs(fixed.endDate).format('YYYY-MM-DD')
+              : String(fixed.endDate).split('T')[0] ?? '';
             source = '고정 시간표';
           }
         }
@@ -507,9 +510,8 @@ export default function SelfObservationSection({
             const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
             const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
 
-            // 날짜 추출 (timezone-safe: UTC 정오 기준)
-            const dateStr = dayjs(timeSlot.startDateTime).format('YYYY-MM-DD');
-            const activityDate = parseDateString(dateStr);
+            // 날짜 추출 (YYYY-MM-DD 문자열 형식)
+            const activityDateStr = dayjs(timeSlot.startDateTime).format('YYYY-MM-DD');
 
             const newRecord = {
               id: uuidv4(), // 클라이언트 UUID 생성
@@ -524,7 +526,7 @@ export default function SelfObservationSection({
               sourceTimeSlotId: timeSlot.id,
               isFixed: timeSlot.isFixed || false,       // TimeSlot의 isFixed 복사
               isNetStudy: timeSlot.isNetStudy || false, // TimeSlot의 isNetStudy 복사
-              activityDate                               // 활동 날짜 저장
+              activityDate: activityDateStr              // 활동 날짜 저장 (YYYY-MM-DD)
             };
 
             recordsHandlerRef.current.addItem(newRecord);
@@ -632,11 +634,11 @@ export default function SelfObservationSection({
     if (updatedRow.content !== undefined) {
       recordUpdate.activity = updatedRow.content;
     }
-    if (updatedRow.startTime !== undefined) {
-      recordUpdate.startTime = parseInt(updatedRow.startTime);
+    if (updatedRow.startTime !== undefined && updatedRow.startTime !== null) {
+      recordUpdate.startTime = updatedRow.startTime;
     }
-    if (updatedRow.endTime !== undefined) {
-      recordUpdate.endTime = parseInt(updatedRow.endTime);
+    if (updatedRow.endTime !== undefined && updatedRow.endTime !== null) {
+      recordUpdate.endTime = updatedRow.endTime;
     }
     if (updatedRow.interruption !== undefined) {
       // 만족도는 숫자로 변환 (빈 문자열은 0 = 미선택)
@@ -744,6 +746,11 @@ export default function SelfObservationSection({
     }
   };
 
+  // 통합 로딩: 초기 데이터 로드 중이면 섹션 전체 로딩 표시
+  if (isInitializing) {
+    return <SectionLoading />;
+  }
+
   return (
     <div className="space-y-6">
       {/* 1. 자기 관찰 기본 설정 카드 */}
@@ -760,10 +767,7 @@ export default function SelfObservationSection({
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          {settingsHandler.isLoading ? (
-            <SectionLoading />
-          ) : (
-            <>
+          <>
           {/* 관찰 날짜 범위 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 시작일 */}
@@ -798,7 +802,7 @@ export default function SelfObservationSection({
                   value={currentSettings?.observationEndDate ? new Date(currentSettings.observationEndDate).toISOString().split('T')[0] : ''}
                   onChange={(date) => handleDateChange('observationEndDate', date)}
                   placeholder="종료일을 선택해주세요"
-                  minDate={currentSettings?.observationStartDate ? new Date(currentSettings.observationStartDate).toISOString().split('T')[0] : undefined}
+                  minDate={currentSettings?.observationStartDate ? new Date(currentSettings.observationStartDate) : undefined}
                   className="w-full justify-start text-left"
                   {...getHighlightDates(sessionData, fixedScheduleData)}
                 />
@@ -824,7 +828,6 @@ export default function SelfObservationSection({
             </div>
           )}
             </>
-          )}
         </CardContent>
       </Card>
 
@@ -865,18 +868,14 @@ export default function SelfObservationSection({
           </div>
         </CardHeader>
         <CardContent>
-          {settingsHandler.isLoading || recordsHandler.isLoading ? (
-            <SectionLoading />
-          ) : (
-            <SelfObservationTable
-              data={convertToObservationRows(recordsHandler.data)}
-              sessionId={sessionId}
-              isEditMode={isEditMode}
-              onUpdate={handleUpdateRow}
-              onSimpleUpdate={handleSimpleUpdate}
-              onDelete={handleDeleteRow}
-            />
-          )}
+          <SelfObservationTable
+            data={convertToObservationRows(recordsHandler.data)}
+            sessionId={sessionId}
+            isEditMode={isEditMode}
+            onUpdate={handleUpdateRow}
+            onSimpleUpdate={handleSimpleUpdate}
+            onDelete={handleDeleteRow}
+          />
         </CardContent>
       </Card>
 

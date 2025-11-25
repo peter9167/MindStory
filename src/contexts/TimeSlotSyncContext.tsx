@@ -1,7 +1,6 @@
 'use client';
 
 import type { TimeSlot } from '@/types/time-management';
-import { ObservationRecord } from '@/components/time-management/sections/SelfObservationSection';
 import React, { createContext, useContext, useCallback, useRef } from 'react';
 
 /**

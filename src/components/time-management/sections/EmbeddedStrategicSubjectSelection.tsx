@@ -43,6 +43,7 @@ import {
 } from '@/lib/api/strategic-subject-selections';
 import {
   createDefaultStrategicSubject,
+  loadAllStrategicSubjectData,
   strategicSubjectApi,
   validateStrategicSubjects,
   type StrategicSubject
@@ -257,7 +258,7 @@ function OtherSubjectRow({
         {isEditMode ? (
           <DebouncedInput
             type="number"
-            value={subject.score ?? ''}
+            value={subject.score !== null && subject.score !== undefined ? String(subject.score) : ''}
             onChange={(value) => onUpdate(subject.id, {
               score: value ? parseInt(value) : null
             })}
@@ -366,7 +367,7 @@ function ExamScopeRow({
         {isEditMode ? (
           <DebouncedInput
             type="number"
-            value={scope.pageCount ?? ''}
+            value={scope.pageCount !== null && scope.pageCount !== undefined ? String(scope.pageCount) : ''}
             onChange={(value) => onUpdate(scope.id, {
               pageCount: value ? parseInt(value) : null
             })}
@@ -511,7 +512,7 @@ function StrategicRow({
         {isEditMode ? (
           <DebouncedInput
             type="number"
-            value={plan.targetScore ?? ''}
+            value={plan.targetScore !== null && plan.targetScore !== undefined ? String(plan.targetScore) : ''}
             onChange={(value) => onUpdate(plan.id, {
               targetScore: value ? parseInt(value) : null
             })}
@@ -628,13 +629,14 @@ export default function EmbeddedStrategicSubjectSelection({
     return GRADE_OPTIONS[educationLevel] || GRADE_OPTIONS['elementary'];
   }, [educationLevel]);
 
-  // 4개의 Auto-save 핸들러
+  // 4개의 Auto-save 핸들러 (skipInitialLoad: true로 통합 로드 사용)
   const strategicSubjectsHandler = useAutoSave<StrategicSubject>({
     sessionId,
     defaultItem: createDefaultStrategicSubject,
     validate: validateStrategicSubjects,
     loadData: strategicSubjectApi.getAll,
-    saveData: strategicSubjectApi.saveAll
+    saveData: strategicSubjectApi.saveAll,
+    skipInitialLoad: true
   });
 
   const strategicPlansHandler = useAutoSave<StrategicSubjectPlan>({
@@ -642,7 +644,8 @@ export default function EmbeddedStrategicSubjectSelection({
     defaultItem: createDefaultStrategicSubjectPlan,
     validate: validateStrategicSubjectPlans,
     loadData: strategicSubjectPlanApi.getAll,
-    saveData: strategicSubjectPlanApi.saveAll
+    saveData: strategicSubjectPlanApi.saveAll,
+    skipInitialLoad: true
   });
 
   // 전략과목 이벤트 발행 wrapper 함수들
@@ -698,7 +701,8 @@ export default function EmbeddedStrategicSubjectSelection({
     defaultItem: createDefaultOtherSubject,
     validate: validateOtherSubjects,
     loadData: otherSubjectApi.getAll,
-    saveData: otherSubjectApi.saveAll
+    saveData: otherSubjectApi.saveAll,
+    skipInitialLoad: true
   });
 
   const examScopesHandler = useAutoSave<ExamScope>({
@@ -706,7 +710,8 @@ export default function EmbeddedStrategicSubjectSelection({
     defaultItem: createDefaultExamScope,
     validate: validateExamScopes,
     loadData: examScopeApi.getAll,
-    saveData: examScopeApi.saveAll
+    saveData: examScopeApi.saveAll,
+    skipInitialLoad: true
   });
 
   // 사용자 정보로부터 교육 단계 추론
@@ -742,9 +747,9 @@ export default function EmbeddedStrategicSubjectSelection({
     return 1; // 기본값
   }, []);
 
-  // 기본 정보 로드
+  // 기본 정보 + 4개 데이터 통합 로드
   useEffect(() => {
-    const loadBasicInfo = async () => {
+    const loadAllData = async () => {
       try {
         setIsLoadingBasicInfo(true);
 
@@ -759,7 +764,13 @@ export default function EmbeddedStrategicSubjectSelection({
           console.error('사용자 정보 로드 실패:', error);
         }
 
-        const info = await strategicSubjectSelectionApi.get(sessionId);
+        // basicInfo와 4개 데이터 병렬 로드
+        const [info, allData] = await Promise.all([
+          strategicSubjectSelectionApi.get(sessionId),
+          loadAllStrategicSubjectData(sessionId)
+        ]);
+
+        // basicInfo 처리
         if (info) {
           setBasicInfo(info);
           // educationStage가 유효한 값인지 확인 후 설정
@@ -796,16 +807,23 @@ export default function EmbeddedStrategicSubjectSelection({
             updatedAt: new Date()
           });
         }
+
+        // 4개 핸들러에 초기 데이터 주입
+        strategicSubjectsHandler.setInitialData(allData.strategicSubjects);
+        strategicPlansHandler.setInitialData(allData.strategicPlans);
+        otherSubjectsHandler.setInitialData(allData.otherSubjects);
+        examScopesHandler.setInitialData(allData.examScopes);
       } catch (error) {
-        console.error('기본 정보 로드 실패:', error);
+        console.error('데이터 로드 실패:', error);
       } finally {
         setIsLoadingBasicInfo(false);
         isInitialBasicInfoLoadRef.current = false; // 초기 로드 완료
       }
     };
 
-    loadBasicInfo();
-  }, [sessionId, inferEducationLevelFromUser, inferGradeLevelFromUser]);
+    loadAllData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId]);
 
   // 기본 정보 저장
   const saveBasicInfo = useCallback(async () => {
@@ -929,15 +947,17 @@ export default function EmbeddedStrategicSubjectSelection({
     }, 0);
   }, [educationLevel, strategicSubjectsHandler, strategicPlansHandler, otherSubjectsHandler]);
 
+  // 통합 로딩: 초기 데이터 로드 중이면 섹션 전체 로딩 표시
+  if (isLoadingBasicInfo) {
+    return <SectionLoading />;
+  }
+
   return (
     <div className="space-y-6">
       {/* 현재 내신 성적 */}
       <Card className="gap-1">
         <CardContent>
-          {isLoadingBasicInfo || strategicSubjectsHandler.isLoading ? (
-            <SectionLoading />
-          ) : (
-            <>
+          <>
               {/* Header */}
               <div className="flex flex-col gap-1 mb-4">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1233,17 +1253,13 @@ export default function EmbeddedStrategicSubjectSelection({
             ))}
           </div>
             </>
-          )}
         </CardContent>
       </Card>
 
       {/* 전략과목 선정하기 */}
       <Card className="gap-1">
         <CardContent>
-          {strategicPlansHandler.isLoading ? (
-            <SectionLoading />
-          ) : (
-            <>
+          <>
               {/* Header */}
               <div className="flex flex-col gap-1 mb-4">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1398,7 +1414,7 @@ export default function EmbeddedStrategicSubjectSelection({
                   {isEditMode ? (
                     <DebouncedInput
                       type="number"
-                      value={plan.targetScore ?? ''}
+                      value={plan.targetScore !== null && plan.targetScore !== undefined ? String(plan.targetScore) : ''}
                       onChange={(value) => strategicPlansHandler.updateItem(plan.id, {
                         targetScore: value ? parseInt(value) : null
                       })}
@@ -1478,17 +1494,13 @@ export default function EmbeddedStrategicSubjectSelection({
             )}
           </div>
             </>
-          )}
         </CardContent>
       </Card>
 
       {/* 기타 과목 */}
       <Card className="gap-1">
         <CardContent>
-          {otherSubjectsHandler.isLoading ? (
-            <SectionLoading />
-          ) : (
-            <>
+          <>
               {/* Header */}
               <div className="flex flex-col gap-1 mb-4">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1628,7 +1640,7 @@ export default function EmbeddedStrategicSubjectSelection({
                   {isEditMode ? (
                     <DebouncedInput
                       type="number"
-                      value={subject.score ?? ''}
+                      value={subject.score !== null && subject.score !== undefined ? String(subject.score) : ''}
                       onChange={(value) => otherSubjectsHandler.updateItem(subject.id, {
                         score: value ? parseInt(value) : null
                       })}
@@ -1684,17 +1696,13 @@ export default function EmbeddedStrategicSubjectSelection({
             ))}
           </div>
             </>
-          )}
         </CardContent>
       </Card>
 
       {/* 예상 시험 범위 */}
       <Card className="gap-1">
         <CardContent>
-          {examScopesHandler.isLoading ? (
-            <SectionLoading />
-          ) : (
-            <>
+          <>
               {/* Header */}
               <div className="flex flex-col gap-1 mb-4">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1803,7 +1811,7 @@ export default function EmbeddedStrategicSubjectSelection({
                   {isEditMode ? (
                     <DebouncedInput
                       type="number"
-                      value={scope.pageCount ?? ''}
+                      value={scope.pageCount !== null && scope.pageCount !== undefined ? String(scope.pageCount) : ''}
                       onChange={(value) => examScopesHandler.updateItem(scope.id, {
                         pageCount: value ? parseInt(value) : null
                       })}
@@ -1852,7 +1860,6 @@ export default function EmbeddedStrategicSubjectSelection({
             )}
           </div>
             </>
-          )}
         </CardContent>
       </Card>
     </div>

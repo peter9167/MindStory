@@ -419,6 +419,42 @@ export interface LearningRoadmapData {
   otherPlans: RoadmapOtherPlan[];
 }
 
+//===========================================
+// 통합 로드 결과 타입 (useAutoSave용 배열 형태)
+//===========================================
+export interface AllLearningRoadmapData {
+  studyGoals: StudyGoal[];
+  subjectStudies: SubjectStudy[];
+  studyPlans: RoadmapOtherPlan[];
+}
+
+//===========================================
+// 통합 로드 API (한 번에 3개 데이터 가져오기, useAutoSave용)
+//===========================================
+export const loadAllLearningRoadmapData = async (sessionId: string): Promise<AllLearningRoadmapData> => {
+  try {
+    // 3개 API 병렬 호출
+    const [studyGoals, subjectStudies, studyPlans] = await Promise.all([
+      studyGoalApi.getAll(sessionId),
+      subjectStudyApi.getAll(sessionId),
+      roadmapOtherPlanApi.getAll(sessionId)
+    ]);
+
+    return {
+      studyGoals,
+      subjectStudies,
+      studyPlans,
+    };
+  } catch (error) {
+    console.error('[loadAllLearningRoadmapData] 로드 실패:', error);
+    return {
+      studyGoals: [],
+      subjectStudies: [],
+      studyPlans: [],
+    };
+  }
+};
+
 /**
  * 학습 로드맵 전체 조회 (호환성 유지)
  */

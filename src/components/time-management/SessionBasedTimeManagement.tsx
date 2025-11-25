@@ -734,7 +734,6 @@ export default function SessionBasedTimeManagement({ sessionId }: SessionBasedTi
               >
                 <StrategicSubjectSelectionSection
                   isEditMode={editModes.strategicSubjects}
-                  onDataChange={(data) => handleSectionDataChange('strategicSubjects', data)}
                   sessionId={sessionId}
                   isCompleted={sections.strategicSubjects.isCompleted}
                   onHandlerReady={(handler) => {

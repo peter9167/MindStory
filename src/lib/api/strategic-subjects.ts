@@ -206,3 +206,62 @@ export function validateStrategicSubjects(items: StrategicSubject[]): {
     missingItems
   };
 }
+
+//===========================================
+// 통합 로드 결과 타입
+//===========================================
+import type { StrategicSubjectPlan } from './strategic-subject-plans';
+import type { OtherSubject } from './other-subjects';
+import type { ExamScope } from './exam-scopes';
+
+export interface AllStrategicSubjectData {
+  strategicSubjects: StrategicSubject[];
+  strategicPlans: StrategicSubjectPlan[];
+  otherSubjects: OtherSubject[];
+  examScopes: ExamScope[];
+}
+
+//===========================================
+// 통합 로드 API (한 번의 요청으로 4개 데이터 가져오기)
+//===========================================
+export const loadAllStrategicSubjectData = async (sessionId: string): Promise<AllStrategicSubjectData> => {
+  try {
+    // 4개 API 병렬 호출
+    const [strategicSubjects, strategicPlans, otherSubjects, examScopes] = await Promise.all([
+      fetch(`/api/time-management/strategic-subjects?sessionId=${sessionId}`, {
+        method: 'GET',
+        credentials: 'include',
+      }).then(res => res.ok ? res.json().then(r => r.data || []) : []),
+
+      fetch(`/api/time-management/strategic-subject-plans?sessionId=${sessionId}`, {
+        method: 'GET',
+        credentials: 'include',
+      }).then(res => res.ok ? res.json().then(r => r.data || []) : []),
+
+      fetch(`/api/time-management/other-subjects?sessionId=${sessionId}`, {
+        method: 'GET',
+        credentials: 'include',
+      }).then(res => res.ok ? res.json().then(r => r.data || []) : []),
+
+      fetch(`/api/time-management/exam-scopes?sessionId=${sessionId}`, {
+        method: 'GET',
+        credentials: 'include',
+      }).then(res => res.ok ? res.json().then(r => r.data || []) : []),
+    ]);
+
+    return {
+      strategicSubjects,
+      strategicPlans,
+      otherSubjects,
+      examScopes,
+    };
+  } catch (error) {
+    console.error('[loadAllStrategicSubjectData] 로드 실패:', error);
+    return {
+      strategicSubjects: [],
+      strategicPlans: [],
+      otherSubjects: [],
+      examScopes: [],
+    };
+  }
+};

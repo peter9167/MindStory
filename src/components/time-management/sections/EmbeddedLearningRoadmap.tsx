@@ -43,6 +43,7 @@ import {
   createDefaultSubjectStudy,
   createDefaultStudyGoal,
   learningRoadmapApi,
+  loadAllLearningRoadmapData,
   roadmapOtherPlanApi,
   studyGoalApi,
   subjectStudyApi,
@@ -174,13 +175,14 @@ export default function EmbeddedLearningRoadmap({
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
 
 
-  // 3개의 Auto-save 핸들러
+  // 3개의 Auto-save 핸들러 (skipInitialLoad: true로 통합 로드 사용)
   const studyGoalsHandler = useAutoSave<StudyGoal>({
     sessionId,
     defaultItem: createDefaultStudyGoal,
     validate: validateStudyGoals,
     loadData: studyGoalApi.getAll,
-    saveData: studyGoalApi.saveAll
+    saveData: studyGoalApi.saveAll,
+    skipInitialLoad: true
   });
 
   const subjectStudiesHandler = useAutoSave<SubjectStudy>({
@@ -188,7 +190,8 @@ export default function EmbeddedLearningRoadmap({
     defaultItem: createDefaultSubjectStudy,
     validate: validateSubjectStudies,
     loadData: subjectStudyApi.getAll,
-    saveData: subjectStudyApi.saveAll
+    saveData: subjectStudyApi.saveAll,
+    skipInitialLoad: true
   });
 
   const studyPlansHandler = useAutoSave<RoadmapOtherPlan>({
@@ -196,7 +199,8 @@ export default function EmbeddedLearningRoadmap({
     defaultItem: createDefaultRoadmapOtherPlan,
     validate: validateRoadmapOtherPlans,
     loadData: roadmapOtherPlanApi.getAll,
-    saveData: roadmapOtherPlanApi.saveAll
+    saveData: roadmapOtherPlanApi.saveAll,
+    skipInitialLoad: true
   });
 
   const [customLearningContentRows, setCustomLearningContentRows] = useState<Record<string, boolean>>({});
@@ -335,8 +339,31 @@ export default function EmbeddedLearningRoadmap({
     }
   }, [onHandlerReady, unifiedHandler]);
 
-  // 세션 정보 자동 가져오기 (초기 로드 시)
+  // 통합 로드: 3개 데이터를 한 번에 가져와서 각 핸들러에 주입
+  const [isInitialLoadDone, setIsInitialLoadDone] = useState(false);
   useEffect(() => {
+    const loadAllData = async () => {
+      try {
+        const allData = await loadAllLearningRoadmapData(sessionId);
+
+        // 각 핸들러에 초기 데이터 주입
+        studyGoalsHandler.setInitialData(allData.studyGoals);
+        subjectStudiesHandler.setInitialData(allData.subjectStudies);
+        studyPlansHandler.setInitialData(allData.studyPlans);
+      } catch (error) {
+        console.error('[EmbeddedLearningRoadmap] 통합 로드 실패:', error);
+      } finally {
+        setIsInitialLoadDone(true);
+      }
+    };
+
+    loadAllData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId]);
+
+  // 세션 정보 자동 가져오기 (통합 로드 완료 후)
+  useEffect(() => {
+    if (!isInitialLoadDone) return;
     if (studyGoalsHandler.data.length === 0 && !studyGoalsHandler.isLoading) {
       // 세션 정보가 있으면 자동으로 채우기
       if (sessionData?.sessionName || sessionData?.startDate || sessionData?.endDate) {
@@ -351,7 +378,7 @@ export default function EmbeddedLearningRoadmap({
         studyGoalsHandler.addItem();
       }
     }
-  }, [studyGoalsHandler.data.length, studyGoalsHandler.isLoading, studyGoalsHandler.addItem, sessionData?.sessionName, sessionData?.startDate, sessionData?.endDate, sessionData?.description]);
+  }, [isInitialLoadDone, studyGoalsHandler.data.length, studyGoalsHandler.isLoading, studyGoalsHandler.addItem, sessionData?.sessionName, sessionData?.startDate, sessionData?.endDate, sessionData?.description]);
 
   // 역방향 연동 제거: 월간 계획 수정이 학습 로드맵에 영향을 주지 않음
 
@@ -759,15 +786,17 @@ export default function EmbeddedLearningRoadmap({
     }
   }, [isEditMode, sessionId, studyPlansHandler]);
 
+  // 통합 로딩: 초기 데이터 로드 중이면 섹션 전체 로딩 표시
+  if (!isInitialLoadDone) {
+    return <SectionLoading />;
+  }
+
   return (
     <div className="space-y-6">
       {/* 학습 목표 */}
       <Card className="gap-1">
         <CardContent>
-          {studyGoalsHandler.isLoading ? (
-            <SectionLoading />
-          ) : (
-            <>
+          <>
               {/* Header */}
               <div className="flex flex-col gap-1 mb-4">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -902,17 +931,13 @@ export default function EmbeddedLearningRoadmap({
             </div>
           </div>
             </>
-          )}
         </CardContent>
       </Card>
 
       {/* 과목별 학습 */}
       <Card className="gap-1">
         <CardContent>
-          {subjectStudiesHandler.isLoading ? (
-            <SectionLoading />
-          ) : (
-            <>
+          <>
               {/* Header */}
               <div className="flex flex-col gap-1 mb-4">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1590,17 +1615,13 @@ export default function EmbeddedLearningRoadmap({
             )}
           </div>
             </>
-          )}
         </CardContent>
       </Card>
 
       {/* 그 밖의 공부 외의 계획과 메타인지 */}
       <Card className="gap-1">
         <CardContent>
-          {studyPlansHandler.isLoading ? (
-            <SectionLoading />
-          ) : (
-            <>
+          <>
               {/* Header */}
               <div className="flex flex-col gap-1 mb-4">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1916,7 +1937,6 @@ export default function EmbeddedLearningRoadmap({
             )}
           </div>
             </>
-          )}
         </CardContent>
       </Card>
     </div>
