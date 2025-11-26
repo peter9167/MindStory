@@ -171,10 +171,6 @@ export default function EmbeddedLearningRoadmap({
   // 전략과목 목록 상태
   const [strategicSubjects, setStrategicSubjects] = useState<StrategicSubjectInfo[]>([]);
 
-  // AI 생성 상태
-  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
-
-
   // 3개의 Auto-save 핸들러 (skipInitialLoad: true로 통합 로드 사용)
   const studyGoalsHandler = useAutoSave<StudyGoal>({
     sessionId,
@@ -597,60 +593,6 @@ export default function EmbeddedLearningRoadmap({
   }, [sessionId, studyGoalsHandler, subjectStudiesHandler, studyPlansHandler]);
 
   /**
-   * AI를 사용한 학습 로드맵 자동 생성
-   */
-  const handleAIGenerate = useCallback(async () => {
-    if (!isEditMode) return;
-
-    setIsGeneratingAI(true);
-
-    try {
-      const response = await fetch('/api/ai/generate-learning-roadmap', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error('AI 생성 요청 실패');
-      }
-
-      const result = await response.json();
-
-      if (!result.success) {
-        throw new Error(result.message || 'AI 생성 실패');
-      }
-
-      // AI 생성 결과를 현재 데이터 구조에 맞게 변환
-      const aiData = result.data;
-
-      // Study Goals 업데이트
-      if (aiData.studyGoals) {
-        if (studyGoalsHandler.data.length === 0) {
-          studyGoalsHandler.addItem();
-        }
-        const goalId = studyGoalsHandler.data[0]?.id;
-        if (goalId) {
-          studyGoalsHandler.updateItem(goalId, {
-            targetRank: aiData.studyGoals.targetRank || '',
-            totalSubjectScore: aiData.studyGoals.totalSubjectScore || '',
-            strategicSubjectScore: aiData.studyGoals.strategicSubjectScore || ''
-          });
-        }
-      }
-
-      toast.success('AI가 학습 로드맵을 생성했습니다! 필요에 따라 수정해주세요.');
-
-    } catch (error) {
-      console.error('AI 학습 로드맵 생성 실패:', error);
-      toast.error('AI 생성에 실패했습니다. 다시 시도해주세요.');
-    } finally {
-      setIsGeneratingAI(false);
-    }
-  }, [isEditMode, sessionId, studyGoalsHandler]);
-
-  /**
    * 학습 계획에서 불러오기 (명시적 동기화)
    * ID가 같으면 업데이트, 없으면 생성 (같은 ID 사용)
    */
@@ -821,7 +763,7 @@ export default function EmbeddedLearningRoadmap({
                     maxLength={200}
                   />
                 ) : (
-                  <div className="flex-1 text-sm text-gray-900">
+                  <div className="flex-1 text-sm text-gray-900 break-all">
                     {studyGoalsHandler.data[0]?.sessionName || '-'}
                   </div>
                 )}
@@ -838,7 +780,7 @@ export default function EmbeddedLearningRoadmap({
                     className="flex-1 h-9 text-sm"
                   />
                 ) : (
-                  <div className="flex-1 text-sm text-gray-900">
+                  <div className="flex-1 text-sm text-gray-900 break-all">
                     {studyGoalsHandler.data[0]?.sessionGoal || '-'}
                   </div>
                 )}
@@ -1057,7 +999,7 @@ export default function EmbeddedLearningRoadmap({
                     return (
                       <TableRow key={row.id} className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0 h-[60px]">
                       {/* 과목 */}
-                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.subject}`}>
+                      <TableCell className={`text-center whitespace-normal ${SUBJECT_STUDIES_COLUMN_WIDTHS.subject}`}>
                         {isEditMode ? (
                           <div className="space-y-1.5 flex flex-col items-center">
                             <SubjectSelect
@@ -1065,12 +1007,13 @@ export default function EmbeddedLearningRoadmap({
                               onChange={(value) => handleUpdateSubjectStudy(row.id, { subject: value })}
                               placeholder="과목"
                               className="h-9 w-full"
+                              enableDebounce={false}
                             />
                             {/* 전략과목 뱃지 */}
                             {renderStrategicTypeBadges(getStrategicTypesForSubject(row.subject))}
                           </div>
                         ) : (
-                          <div className="text-center text-sm font-medium">
+                          <div className="text-center text-sm break-all">
                             {row.subject || '-'}
                             {/* 전략과목 뱃지 */}
                             {renderStrategicTypeBadges(getStrategicTypesForSubject(row.subject))}
@@ -1079,7 +1022,7 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 교재명 */}
-                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.textbook}`}>
+                      <TableCell className={`text-center whitespace-normal ${SUBJECT_STUDIES_COLUMN_WIDTHS.textbook}`}>
                         {isEditMode ? (
                       <TextbookSelect
                         value={row.textbook}
@@ -1103,14 +1046,14 @@ export default function EmbeddedLearningRoadmap({
                             onDirectInputSelected={() => setDirectInputLockedRows(prev => ({ ...prev, [row.id]: true }))}
                           />
                         ) : (
-                          <div className="text-sm text-center truncate px-2" title={row.textbook || '-'}>
+                          <div className="text-sm text-center break-all px-2">
                             {row.textbook || '-'}
                           </div>
                         )}
                       </TableCell>
 
                       {/* 출판사 */}
-                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.publisher}`}>
+                      <TableCell className={`text-center whitespace-normal ${SUBJECT_STUDIES_COLUMN_WIDTHS.publisher}`}>
                         {isEditMode ? (
                           <PublisherSelect
                             value={row.publisher}
@@ -1121,14 +1064,14 @@ export default function EmbeddedLearningRoadmap({
                             disabled={!row.textbook}
                           />
                         ) : (
-                          <div className="text-sm text-center truncate px-2" title={row.publisher || '-'}>
+                          <div className="text-sm text-center break-all px-2">
                             {row.publisher || '-'}
                           </div>
                         )}
                       </TableCell>
 
                       {/* 학습내용 */}
-                      <TableCell className={`text-center ${SUBJECT_STUDIES_COLUMN_WIDTHS.learningContent}`}>
+                      <TableCell className={`text-center whitespace-normal ${SUBJECT_STUDIES_COLUMN_WIDTHS.learningContent}`}>
                         {isEditMode ? (
                           hasPresetUnits && !isCustomInput ? (
                             <div className="space-y-1.5">
@@ -1192,7 +1135,7 @@ export default function EmbeddedLearningRoadmap({
                             />
                           )
                         ) : (
-                          <div className="text-sm text-center truncate px-2" title={row.learningContent || '-'}>
+                          <div className="text-sm text-center break-all px-2">
                             {row.learningContent || '-'}
                           </div>
                         )}
@@ -1372,7 +1315,7 @@ export default function EmbeddedLearningRoadmap({
                         </div>
                       ) : (
                         <div>
-                          <div className="text-sm text-gray-900 font-medium">
+                          <div className="text-sm text-gray-900 font-medium break-all">
                             {row.subject || '-'}
                           </div>
                           {/* 전략과목 뱃지 */}
@@ -1407,7 +1350,7 @@ export default function EmbeddedLearningRoadmap({
                           onDirectInputSelected={() => setDirectInputLockedRows(prev => ({ ...prev, [row.id]: true }))}
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium truncate" title={row.textbook || '-'}>{row.textbook || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium break-all">{row.textbook || '-'}</div>
                       )}
                     </div>
 
@@ -1424,7 +1367,7 @@ export default function EmbeddedLearningRoadmap({
                           disabled={!row.textbook}
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium truncate" title={row.publisher || '-'}>{row.publisher || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium break-all">{row.publisher || '-'}</div>
                       )}
                     </div>
 
@@ -1494,7 +1437,7 @@ export default function EmbeddedLearningRoadmap({
                           />
                         )
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium truncate" title={row.learningContent || '-'}>{row.learningContent || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium break-all">{row.learningContent || '-'}</div>
                       )}
                     </div>
 
@@ -1715,7 +1658,7 @@ export default function EmbeddedLearningRoadmap({
                     .map((row) => (
                       <TableRow key={row.id} className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0 h-[60px]">
                       {/* 계획 */}
-                      <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.planContent}`}>
+                      <TableCell className={`text-center whitespace-normal ${OTHER_PLANS_COLUMN_WIDTHS.planContent}`}>
                         {isEditMode ? (
                           <DebouncedInput
                             value={row.planContent}
@@ -1724,7 +1667,7 @@ export default function EmbeddedLearningRoadmap({
                             className="h-9 text-center w-full"
                           />
                         ) : (
-                          <div className="text-sm text-center">
+                          <div className="text-sm text-center break-all">
                             {row.planContent || '-'}
                           </div>
                         )}
@@ -1752,7 +1695,7 @@ export default function EmbeddedLearningRoadmap({
                       </TableCell>
 
                       {/* 중점 사항 */}
-                      <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.focusItems}`}>
+                      <TableCell className={`text-center whitespace-normal ${OTHER_PLANS_COLUMN_WIDTHS.focusItems}`}>
                         {isEditMode ? (
                           <DebouncedInput
                             value={row.focusItems}
@@ -1761,14 +1704,14 @@ export default function EmbeddedLearningRoadmap({
                             className="h-9 text-center w-full"
                           />
                         ) : (
-                          <div className="text-sm text-center">
+                          <div className="text-sm text-center break-all">
                             {row.focusItems || '-'}
                           </div>
                         )}
                       </TableCell>
 
                       {/* 달성 전략 */}
-                      <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.achievementStrategy}`}>
+                      <TableCell className={`text-center whitespace-normal ${OTHER_PLANS_COLUMN_WIDTHS.achievementStrategy}`}>
                         {isEditMode ? (
                           <DebouncedInput
                             value={row.achievementStrategy}
@@ -1777,14 +1720,14 @@ export default function EmbeddedLearningRoadmap({
                             className="h-9 text-center w-full"
                           />
                         ) : (
-                          <div className="text-sm text-center">
+                          <div className="text-sm text-center break-all">
                             {row.achievementStrategy || '-'}
                           </div>
                         )}
                       </TableCell>
 
                       {/* 내가 버려야 할 것들 */}
-                      <TableCell className={`text-center ${OTHER_PLANS_COLUMN_WIDTHS.thingsToGiveUp}`}>
+                      <TableCell className={`text-center whitespace-normal ${OTHER_PLANS_COLUMN_WIDTHS.thingsToGiveUp}`}>
                         {isEditMode ? (
                           <DebouncedInput
                             value={row.thingsToGiveUp}
@@ -1793,7 +1736,7 @@ export default function EmbeddedLearningRoadmap({
                             className="h-9 text-center w-full"
                           />
                         ) : (
-                          <div className="text-sm text-center">
+                          <div className="text-sm text-center break-all">
                             {row.thingsToGiveUp || '-'}
                           </div>
                         )}
@@ -1847,7 +1790,7 @@ export default function EmbeddedLearningRoadmap({
                           className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{row.planContent || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium break-all">{row.planContent || '-'}</div>
                       )}
                     </div>
 
@@ -1884,7 +1827,7 @@ export default function EmbeddedLearningRoadmap({
                           className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{row.focusItems || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium break-all">{row.focusItems || '-'}</div>
                       )}
                     </div>
 
@@ -1899,7 +1842,7 @@ export default function EmbeddedLearningRoadmap({
                           className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{row.achievementStrategy || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium break-all">{row.achievementStrategy || '-'}</div>
                       )}
                     </div>
 
@@ -1914,7 +1857,7 @@ export default function EmbeddedLearningRoadmap({
                           className="h-9 text-sm text-left placeholder:text-gray-500 focus-visible:ring-0"
                         />
                       ) : (
-                        <div className="text-sm text-gray-900 font-medium">{row.thingsToGiveUp || '-'}</div>
+                        <div className="text-sm text-gray-900 font-medium break-all">{row.thingsToGiveUp || '-'}</div>
                       )}
                     </div>
 

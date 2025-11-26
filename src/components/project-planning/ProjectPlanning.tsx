@@ -470,7 +470,7 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
                                 className="w-full h-8"
                               />
                             ) : (
-                              <span className="text-sm text-gray-900">{goal.category || '-'}</span>
+                              <span className="text-sm text-gray-900 break-all">{goal.category || '-'}</span>
                             )}
                           </td>
 
@@ -484,7 +484,7 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
                                 className="w-full h-8"
                               />
                             ) : (
-                              <span className="text-sm text-gray-900">{goal.goal || '-'}</span>
+                              <span className="text-sm text-gray-900 break-all">{goal.goal || '-'}</span>
                             )}
                           </td>
 

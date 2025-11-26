@@ -313,10 +313,11 @@ export default function FixedScheduleSection({
 
     if (settingsHandler.data.length === 0) {
       // 세션 기간이 있으면 자동으로 채우기
+      // 날짜는 YYYY-MM-DD 문자열 형식으로 전달 (Date 객체 금지)
       if (sessionData?.startDate && sessionData?.endDate) {
         settingsHandler.addItem({
-          startDate: new Date(sessionData.startDate),
-          endDate: new Date(sessionData.endDate)
+          startDate: sessionData.startDate,
+          endDate: sessionData.endDate
         });
       } else {
         // 세션 기간이 없으면 빈 데이터 추가

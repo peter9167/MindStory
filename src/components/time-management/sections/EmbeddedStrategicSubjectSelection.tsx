@@ -142,7 +142,7 @@ function GradeRow({
   return (
     <tr className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0">
       {/* 과목 */}
-      <TableCell className={`text-center bg-white text-gray-800 py-4 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.subject : GRADE_TABLE_COLUMN_WIDTHS.view.subject}`}>
+      <TableCell className={`text-center bg-white text-gray-800 py-4 whitespace-normal ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.subject : GRADE_TABLE_COLUMN_WIDTHS.view.subject}`}>
         {isEditMode ? (
           <SubjectSelect
             value={subject.subjectName}
@@ -151,7 +151,7 @@ function GradeRow({
             className="w-full text-[11px] min-[1325px]:text-sm text-center h-9"
           />
         ) : (
-          <div className="text-[11px] min-[1325px]:text-sm">{subject.subjectName || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm break-all">{subject.subjectName || '-'}</div>
         )}
       </TableCell>
 
@@ -240,7 +240,7 @@ function OtherSubjectRow({
   return (
     <tr className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0">
       {/* 과목 */}
-      <TableCell className={`text-center bg-white text-gray-800 py-4 ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.subject : GRADE_TABLE_COLUMN_WIDTHS.view.subject}`}>
+      <TableCell className={`text-center bg-white text-gray-800 py-4 whitespace-normal ${isEditMode ? GRADE_TABLE_COLUMN_WIDTHS.edit.subject : GRADE_TABLE_COLUMN_WIDTHS.view.subject}`}>
         {isEditMode ? (
           <SubjectSelect
             value={subject.subjectName}
@@ -249,7 +249,7 @@ function OtherSubjectRow({
             className="w-full text-[11px] min-[1325px]:text-sm text-center h-9"
           />
         ) : (
-          <div className="text-[11px] min-[1325px]:text-sm">{subject.subjectName || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm break-all">{subject.subjectName || '-'}</div>
         )}
       </TableCell>
 
@@ -334,7 +334,7 @@ function ExamScopeRow({
   return (
     <tr className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0">
       {/* 과목 */}
-      <TableCell className="text-center bg-white text-gray-800 py-4">
+      <TableCell className="text-center bg-white text-gray-800 py-4 whitespace-normal">
         {isEditMode ? (
           <SubjectSelect
             value={scope.subjectName}
@@ -343,12 +343,12 @@ function ExamScopeRow({
             className="w-full text-[11px] min-[1325px]:text-sm text-center h-9"
           />
         ) : (
-          <div className="text-[11px] min-[1325px]:text-sm font-medium">{scope.subjectName || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm font-medium break-all">{scope.subjectName || '-'}</div>
         )}
       </TableCell>
 
       {/* 예상 범위 */}
-      <TableCell className="text-center bg-white text-gray-800 py-4">
+      <TableCell className="text-center bg-white text-gray-800 py-4 whitespace-normal">
         {isEditMode ? (
           <DebouncedInput
             value={scope.expectedScope}
@@ -358,7 +358,7 @@ function ExamScopeRow({
             debounceMs={1000}
           />
         ) : (
-          <div className="text-[11px] min-[1325px]:text-sm">{scope.expectedScope || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm break-all">{scope.expectedScope || '-'}</div>
         )}
       </TableCell>
 
@@ -382,7 +382,7 @@ function ExamScopeRow({
       </TableCell>
 
       {/* 활용자료 */}
-      <TableCell className="text-center bg-white text-gray-800 py-4">
+      <TableCell className="text-center bg-white text-gray-800 py-4 whitespace-normal">
         {isEditMode ? (
           <DebouncedInput
             value={scope.studyMaterials ?? ''}
@@ -392,7 +392,7 @@ function ExamScopeRow({
             debounceMs={1000}
           />
         ) : (
-          <div className="text-[11px] min-[1325px]:text-sm">{scope.studyMaterials || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm break-all">{scope.studyMaterials || '-'}</div>
         )}
       </TableCell>
 
@@ -494,7 +494,7 @@ function StrategicRow({
       </TableCell>
 
       {/* 과목 */}
-      <TableCell className="text-center bg-white text-gray-800 py-4">
+      <TableCell className="text-center bg-white text-gray-800 py-4 whitespace-normal">
         {isEditMode ? (
           <SubjectSelect
             value={plan.subjectName}
@@ -503,7 +503,7 @@ function StrategicRow({
             className="w-full text-[11px] min-[1325px]:text-sm text-center h-9"
           />
         ) : (
-          <div className="text-[11px] min-[1325px]:text-sm text-center">{plan.subjectName || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm text-center break-all">{plan.subjectName || '-'}</div>
         )}
       </TableCell>
 
@@ -550,7 +550,7 @@ function StrategicRow({
       </TableCell>
 
       {/* 활용자료 */}
-      <TableCell className="text-center bg-white text-gray-800 py-4">
+      <TableCell className="text-center bg-white text-gray-800 py-4 whitespace-normal">
         {isEditMode ? (
           <DebouncedInput
             value={plan.studyMaterials ?? ''}
@@ -560,12 +560,12 @@ function StrategicRow({
             debounceMs={1000}
           />
         ) : (
-          <div className="text-[11px] min-[1325px]:text-sm">{plan.studyMaterials || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm break-all">{plan.studyMaterials || '-'}</div>
         )}
       </TableCell>
 
       {/* 활용 자원 */}
-      <TableCell className="text-center bg-white text-gray-800 py-4">
+      <TableCell className="text-center bg-white text-gray-800 py-4 whitespace-normal">
         {isEditMode ? (
           <DebouncedInput
             value={plan.supportResources ?? ''}
@@ -575,7 +575,7 @@ function StrategicRow({
             debounceMs={1000}
           />
         ) : (
-          <div className="text-[11px] min-[1325px]:text-sm">{plan.supportResources || '-'}</div>
+          <div className="text-[11px] min-[1325px]:text-sm break-all">{plan.supportResources || '-'}</div>
         )}
       </TableCell>
 
@@ -1182,7 +1182,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       className="w-full text-sm text-left justify-start"
                     />
                   ) : (
-                    <div className="text-sm text-gray-900 font-medium">{subject.subjectName || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium break-all">{subject.subjectName || '-'}</div>
                   )}
                 </div>
 
@@ -1401,7 +1401,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       className="w-full text-sm text-left justify-start"
                     />
                   ) : (
-                    <div className="text-sm text-gray-900 font-medium">{plan.subjectName || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium break-all">{plan.subjectName || '-'}</div>
                   )}
                 </div>
 
@@ -1627,7 +1627,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       debounceMs={1000}
                     />
                   ) : (
-                    <div className="text-sm text-gray-900 font-medium">{subject.subjectName || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium break-all">{subject.subjectName || '-'}</div>
                   )}
                 </div>
 
@@ -1782,7 +1782,7 @@ export default function EmbeddedStrategicSubjectSelection({
                       debounceMs={1000}
                     />
                   ) : (
-                    <div className="text-sm text-gray-900 font-medium">{scope.subjectName || '-'}</div>
+                    <div className="text-sm text-gray-900 font-medium break-all">{scope.subjectName || '-'}</div>
                   )}
                 </div>
 

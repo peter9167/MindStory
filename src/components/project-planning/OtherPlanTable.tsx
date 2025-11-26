@@ -61,7 +61,7 @@ function OtherPlanRow({
             placeholder="기타 계획 내용을 입력하세요"
           />
         ) : (
-          <span className="text-[11px] min-[1325px]:text-sm text-gray-800">
+          <span className="text-[11px] min-[1325px]:text-sm text-gray-800 break-all">
             {plan.planContent}
           </span>
         )}
@@ -228,7 +228,7 @@ export default function OtherPlanTable({
                     placeholder="기타 계획 내용을 입력하세요"
                   />
                 ) : (
-                  <div className="text-sm text-gray-900 font-medium">{plan.planContent}</div>
+                  <div className="text-sm text-gray-900 font-medium break-all">{plan.planContent}</div>
                 )}
               </div>
 

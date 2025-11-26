@@ -6,6 +6,5 @@ export * from './sessions';
 export * from './fixed-schedule';
 export * from './planning';
 export * from './self-observation';
-export * from './ai';
 export * from './project-planning';
 export * from './study-subjects';

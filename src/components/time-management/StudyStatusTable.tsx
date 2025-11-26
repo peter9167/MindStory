@@ -131,7 +131,7 @@ export default function StudyStatusTable({
                 return (
                   <TableRow key={item.id} className="hover:bg-primary-50/30 border-b border-gray-300 last:border-b-0">
                     {/* 과목 */}
-                    <TableCell className={`text-center ${COLUMN_WIDTHS.subject} px-2 bg-white`}>
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.subject} px-2 bg-white whitespace-normal`}>
                       {isEditMode ? (
                         <SubjectSelect
                           value={item.subject}
@@ -140,14 +140,14 @@ export default function StudyStatusTable({
                           placeholder="과목"
                         />
                       ) : (
-                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 font-medium py-4">
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 font-medium py-4 break-all">
                           {item.subject || '-'}
                         </div>
                       )}
                     </TableCell>
 
                     {/* 교재명 */}
-                    <TableCell className={`text-center ${COLUMN_WIDTHS.textbookName} px-2 bg-white`}>
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.textbookName} px-2 bg-white whitespace-normal`}>
                       {isEditMode ? (
                         <TextbookSelect
                           value={item.textbookName}
@@ -156,14 +156,14 @@ export default function StudyStatusTable({
                           placeholder="교재명 선택"
                         />
                       ) : (
-                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4">
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4 break-all">
                           {item.textbookName || '-'}
                         </div>
                       )}
                     </TableCell>
 
                     {/* 출판사 */}
-                    <TableCell className={`text-center ${COLUMN_WIDTHS.publisher} px-2 bg-white`}>
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.publisher} px-2 bg-white whitespace-normal`}>
                       {isEditMode ? (
                         <PublisherSelect
                           value={item.publisher || ''}
@@ -172,14 +172,14 @@ export default function StudyStatusTable({
                           placeholder="출판사 선택"
                         />
                       ) : (
-                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4">
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4 break-all">
                           {item.publisher || '-'}
                         </div>
                       )}
                     </TableCell>
 
                     {/* 목적 */}
-                    <TableCell className={`text-center ${COLUMN_WIDTHS.purpose} px-2 bg-white`}>
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.purpose} px-2 bg-white whitespace-normal`}>
                       {isEditMode ? (
                         <DebouncedInput
                           value={item.purpose}
@@ -188,7 +188,7 @@ export default function StudyStatusTable({
                           placeholder="학습 목적"
                         />
                       ) : (
-                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 whitespace-pre-wrap text-center py-4">
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 break-all text-center py-4">
                           {item.purpose || '-'}
                         </div>
                       )}
@@ -239,7 +239,7 @@ export default function StudyStatusTable({
                     </TableCell>
 
                     {/* 역할 수행 */}
-                    <TableCell className={`text-center ${COLUMN_WIDTHS.rolePerformance} px-2 bg-white`}>
+                    <TableCell className={`text-center ${COLUMN_WIDTHS.rolePerformance} px-2 bg-white whitespace-normal`}>
                       {isEditMode ? (
                         <RolePerformanceSelect
                           value={item.rolePerformance || ''}
@@ -248,7 +248,7 @@ export default function StudyStatusTable({
                           placeholder="역할 수행"
                         />
                       ) : (
-                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4 truncate" title={item.rolePerformance || '-'}>
+                        <div className="text-[11px] min-[1325px]:text-sm text-gray-800 py-4 break-all">
                           {item.rolePerformance || '-'}
                         </div>
                       )}
@@ -346,7 +346,7 @@ export default function StudyStatusTable({
                       placeholder="과목"
                     />
                   ) : (
-                    <div className="text-sm text-gray-900 font-medium">
+                    <div className="text-sm text-gray-900 font-medium break-all">
                       {item.subject || '-'}
                     </div>
                   )}
@@ -365,7 +365,7 @@ export default function StudyStatusTable({
                       className="text-sm text-left"
                     />
                   ) : (
-                    <div className="text-sm text-gray-900 font-medium">
+                    <div className="text-sm text-gray-900 font-medium break-all">
                       {item.textbookName || '-'}
                     </div>
                   )}
@@ -384,7 +384,7 @@ export default function StudyStatusTable({
                       className="text-sm text-left"
                     />
                   ) : (
-                    <div className="text-sm text-gray-900 font-medium">
+                    <div className="text-sm text-gray-900 font-medium break-all">
                       {item.publisher || '-'}
                     </div>
                   )}
@@ -403,7 +403,7 @@ export default function StudyStatusTable({
                       className="text-sm text-left"
                     />
                   ) : (
-                    <div className="text-sm text-gray-900 font-medium whitespace-pre-wrap">
+                    <div className="text-sm text-gray-900 font-medium break-all">
                       {item.purpose || '-'}
                     </div>
                   )}
@@ -466,7 +466,7 @@ export default function StudyStatusTable({
                       className="text-sm text-left justify-start"
                     />
                   ) : (
-                    <div className="text-sm text-gray-900 font-medium truncate" title={item.rolePerformance || '-'}>
+                    <div className="text-sm text-gray-900 font-medium break-all">
                       {item.rolePerformance || '-'}
                     </div>
                   )}

@@ -30,13 +30,14 @@ export const validateNetStudyTimes = (items: NetStudyTime[]) => {
   let isValid = true;
 
   items.forEach((item, index) => {
-    // 날짜 검증
+    // 날짜 검증 (YYYY-MM-DD 문자열 형식)
     if (!item.date) {
       missingItems.push(`${index + 1}번째 항목의 날짜`);
       isValid = false;
     } else {
-      const dateObj = new Date(item.date);
-      if (isNaN(dateObj.getTime())) {
+      // Date 객체 변환 없이 문자열 형식 검사 (타임존 안전)
+      const isValidDateFormat = /^\d{4}-\d{2}-\d{2}$/.test(item.date);
+      if (!isValidDateFormat) {
         missingItems.push(`${index + 1}번째 항목의 유효한 날짜`);
         isValid = false;
       }

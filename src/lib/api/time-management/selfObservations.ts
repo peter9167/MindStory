@@ -127,10 +127,9 @@ export const validateSelfObservation = (items: SelfObservation[]) => {
     }
 
     // 시작일이 종료일보다 늦으면 안 됨
+    // YYYY-MM-DD 문자열은 사전순 비교 = 날짜순 비교 (Date 객체 변환 불필요)
     if (item.observationStartDate && item.observationEndDate) {
-      const start = new Date(item.observationStartDate);
-      const end = new Date(item.observationEndDate);
-      if (start > end) {
+      if (item.observationStartDate > item.observationEndDate) {
         missingItems.push('관찰 시작일이 종료일보다 늦을 수 없습니다');
         isValid = false;
       }

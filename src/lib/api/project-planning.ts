@@ -98,11 +98,17 @@ export const loadAllProjectPlanningData = async (sessionId: string): Promise<Pro
       otherPlans: (data.otherPlans || []).map((plan: any) => ({
         id: plan.id,
         planContent: plan.planContent || '',
+        // 날짜 문자열 처리: ISO 형식이면 T 기준으로 분리, 아니면 그대로 사용
+        // Date 객체 변환 없이 문자열로 처리 (타임존 안전)
         expectedPeriodStartDate: plan.expectedPeriodStartDate
-          ? new Date(plan.expectedPeriodStartDate).toISOString().split('T')[0]
+          ? (typeof plan.expectedPeriodStartDate === 'string'
+              ? plan.expectedPeriodStartDate.split('T')[0]
+              : null)
           : null,
         expectedPeriodEndDate: plan.expectedPeriodEndDate
-          ? new Date(plan.expectedPeriodEndDate).toISOString().split('T')[0]
+          ? (typeof plan.expectedPeriodEndDate === 'string'
+              ? plan.expectedPeriodEndDate.split('T')[0]
+              : null)
           : null,
         confirmed: plan.confirmed || false
       }))

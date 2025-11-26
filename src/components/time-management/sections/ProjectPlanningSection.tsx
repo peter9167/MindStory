@@ -267,10 +267,11 @@ export default function ProjectPlanningSection({
               <Button
                 onClick={() => {
                   // 세션 기간이 있으면 자동으로 채우기
+                  // 날짜는 YYYY-MM-DD 문자열 형식으로 전달 (Date 객체 금지)
                   if (sessionData?.startDate && sessionData?.endDate) {
                     otherPlanHandler.addItem({
-                      expectedPeriodStartDate: new Date(sessionData.startDate),
-                      expectedPeriodEndDate: new Date(sessionData.endDate)
+                      expectedPeriodStartDate: sessionData.startDate,
+                      expectedPeriodEndDate: sessionData.endDate
                     });
                   } else {
                     otherPlanHandler.addItem();

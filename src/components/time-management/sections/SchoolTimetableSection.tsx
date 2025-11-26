@@ -89,6 +89,12 @@ export function SchoolTimetableSection({
     },
   });
 
+  // cellHandler를 ref로 저장 (handleReset에서 최신 값 참조용)
+  const cellHandlerRef = useRef(cellHandler);
+  useEffect(() => {
+    cellHandlerRef.current = cellHandler;
+  }, [cellHandler]);
+
   // isSaving 상태 변경을 부모에게 알림
   useEffect(() => {
     if (onSavingChange) {
@@ -131,14 +137,15 @@ export function SchoolTimetableSection({
     await cellHandler.saveNow();
   }, [cellHandler, tempPeriodsPerDay]);
 
-  // 전체 초기화
+  // 전체 초기화 (ref를 사용하여 안정적인 함수 참조 유지)
   const handleReset = useCallback(() => {
     const confirmed = window.confirm('전체 시간표를 초기화하시겠습니까?');
     if (!confirmed) return;
 
-    // 모든 셀 삭제
-    cellHandler.data.forEach(cell => cellHandler.deleteItem(cell.id));
-  }, [cellHandler]);
+    // 모든 셀 삭제 (ref를 통해 최신 cellHandler 접근)
+    const handler = cellHandlerRef.current;
+    handler.data.forEach(cell => handler.deleteItem(cell.id));
+  }, []);
 
   // 헤더 버튼을 상위로 전달 (isEditMode 변경 시에만)
   useEffect(() => {
@@ -170,6 +177,7 @@ export function SchoolTimetableSection({
         </Button>
       </div>
     );
+    // handleReset은 ref를 사용하므로 안정적인 참조를 가짐
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditMode]);
 

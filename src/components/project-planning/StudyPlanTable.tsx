@@ -56,7 +56,7 @@ function PlanRow({
             placeholder="과목"
           />
         ) : (
-          <span className="text-[11px] min-[1325px]:text-sm text-gray-800">
+          <span className="text-[11px] min-[1325px]:text-sm text-gray-800 break-all">
             {plan.subject}
           </span>
         )}
@@ -72,7 +72,7 @@ function PlanRow({
             placeholder="구체적인 학습 내용"
           />
         ) : (
-          <span className="text-[11px] min-[1325px]:text-sm text-gray-800">
+          <span className="text-[11px] min-[1325px]:text-sm text-gray-800 break-all">
             {plan.learningContent}
           </span>
         )}
@@ -88,7 +88,7 @@ function PlanRow({
             placeholder="달성하고자 하는 목표"
           />
         ) : (
-          <span className="text-[11px] min-[1325px]:text-sm text-gray-800">
+          <span className="text-[11px] min-[1325px]:text-sm text-gray-800 break-all">
             {plan.targetGoal}
           </span>
         )}
@@ -104,7 +104,7 @@ function PlanRow({
             placeholder="교재, 도구 등"
           />
         ) : (
-          <span className="text-[11px] min-[1325px]:text-sm text-gray-800">
+          <span className="text-[11px] min-[1325px]:text-sm text-gray-800 break-all">
             {plan.resources}
           </span>
         )}
@@ -272,7 +272,7 @@ export default function StudyPlanTable({
                     placeholder="과목"
                   />
                 ) : (
-                  <div className="text-sm text-gray-900 font-medium">{plan.subject}</div>
+                  <div className="text-sm text-gray-900 font-medium break-all">{plan.subject}</div>
                 )}
               </div>
 
@@ -289,7 +289,7 @@ export default function StudyPlanTable({
                     placeholder="구체적인 학습 내용"
                   />
                 ) : (
-                  <div className="text-sm text-gray-900 font-medium">{plan.learningContent}</div>
+                  <div className="text-sm text-gray-900 font-medium break-all">{plan.learningContent}</div>
                 )}
               </div>
 
@@ -306,7 +306,7 @@ export default function StudyPlanTable({
                     placeholder="달성하고자 하는 목표"
                   />
                 ) : (
-                  <div className="text-sm text-gray-900 font-medium">{plan.targetGoal}</div>
+                  <div className="text-sm text-gray-900 font-medium break-all">{plan.targetGoal}</div>
                 )}
               </div>
 
@@ -323,7 +323,7 @@ export default function StudyPlanTable({
                     placeholder="교재, 도구 등"
                   />
                 ) : (
-                  <div className="text-sm text-gray-900 font-medium">{plan.resources}</div>
+                  <div className="text-sm text-gray-900 font-medium break-all">{plan.resources}</div>
                 )}
               </div>
 

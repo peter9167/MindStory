@@ -777,7 +777,7 @@ export default function SelfObservationSection({
               </label>
               {isEditMode ? (
                 <DatePicker
-                  value={currentSettings?.observationStartDate ? new Date(currentSettings.observationStartDate).toISOString().split('T')[0] : ''}
+                  value={currentSettings?.observationStartDate || ''}
                   onChange={(date) => handleDateChange('observationStartDate', date)}
                   placeholder="시작일을 선택해주세요"
                   className="w-full justify-start text-left"
@@ -786,7 +786,7 @@ export default function SelfObservationSection({
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
                   {currentSettings?.observationStartDate
-                    ? new Date(currentSettings.observationStartDate).toLocaleDateString()
+                    ? currentSettings.observationStartDate.replace(/-/g, '.')
                     : '시작일이 설정되지 않았습니다'}
                 </div>
               )}
@@ -799,7 +799,7 @@ export default function SelfObservationSection({
               </label>
               {isEditMode ? (
                 <DatePicker
-                  value={currentSettings?.observationEndDate ? new Date(currentSettings.observationEndDate).toISOString().split('T')[0] : ''}
+                  value={currentSettings?.observationEndDate || ''}
                   onChange={(date) => handleDateChange('observationEndDate', date)}
                   placeholder="종료일을 선택해주세요"
                   minDate={currentSettings?.observationStartDate ? new Date(currentSettings.observationStartDate) : undefined}
@@ -809,7 +809,7 @@ export default function SelfObservationSection({
               ) : (
                 <div className="p-3 bg-gray-50 rounded-md text-gray-900 border">
                   {currentSettings?.observationEndDate
-                    ? new Date(currentSettings.observationEndDate).toLocaleDateString()
+                    ? currentSettings.observationEndDate.replace(/-/g, '.')
                     : '종료일이 설정되지 않았습니다'}
                 </div>
               )}
@@ -822,7 +822,7 @@ export default function SelfObservationSection({
               <div className="text-xl">📅</div>
               <div className="flex-1">
                 <p className="text-sm font-bold text-secondary-900">
-                  선택한 날짜 범위 ({new Date(currentSettings.observationStartDate).toLocaleDateString('ko-KR')} ~ {new Date(currentSettings.observationEndDate).toLocaleDateString('ko-KR')})의 고정 시간표 데이터를 불러옵니다.
+                  선택한 날짜 범위 ({currentSettings.observationStartDate.replace(/-/g, '.')} ~ {currentSettings.observationEndDate.replace(/-/g, '.')})의 고정 시간표 데이터를 불러옵니다.
                 </p>
               </div>
             </div>

@@ -461,9 +461,9 @@ export default function SelfObservationTable({
                     className="hover:bg-primary-50/30 border-b border-gray-300"
                   >
                     {/* 활동 컬럼 */}
-                    <TableCell className="text-center align-middle font-medium bg-white text-gray-800 py-4">
+                    <TableCell className="text-center align-middle font-medium bg-white text-gray-800 py-4 whitespace-normal">
                       <div className="flex flex-col items-center gap-1">
-                        <span className="text-sm">{group.activity}</span>
+                        <span className="text-sm break-all">{group.activity}</span>
                         <span className={`text-xs px-2 py-0.5 rounded ${getTimeTypeStyle(group.isFixed, group.isNetStudy)}`}>
                           {getTimeTypeLabel(group.isFixed, group.isNetStudy)}
                         </span>
@@ -516,13 +516,13 @@ export default function SelfObservationTable({
                     </TableCell>
 
                     {/* 요인 분석 컬럼 - 만족도 선택 시에만 표시 */}
-                    <TableCell className="align-middle text-center bg-white text-gray-800 py-4">
+                    <TableCell className="align-top text-center bg-white text-gray-800 py-4 whitespace-normal">
                       {group.interruption ? (
                         <>
                           <div className="text-sm text-white mb-2 text-center font-semibold bg-primary-600 rounded px-2 py-1">
                             {getObstacleLabel(group.interruption)}
                           </div>
-                          <div className="text-center">{group.obstacleFactors || '-'}</div>
+                          <div className="text-center break-all">{group.obstacleFactors || '-'}</div>
                         </>
                       ) : (
                         <div className="text-center text-gray-400">-</div>
@@ -530,13 +530,13 @@ export default function SelfObservationTable({
                     </TableCell>
 
                     {/* 개선 방법 컬럼 - 만족도 선택 시에만 표시 */}
-                    <TableCell className="align-middle text-center bg-white text-gray-800 py-4">
+                    <TableCell className="align-top text-center bg-white text-gray-800 py-4 whitespace-normal">
                       {group.interruption ? (
                         <>
                           <div className="text-sm text-white mb-2 text-center font-semibold bg-primary-600 rounded px-2 py-1">
                             {getConversionLabel(group.interruption)}
                           </div>
-                          <div className="text-center">{group.method || '-'}</div>
+                          <div className="text-center break-all">{group.method || '-'}</div>
                         </>
                       ) : (
                         <div className="text-center text-gray-400">-</div>
@@ -659,9 +659,9 @@ export default function SelfObservationTable({
               return (
                 <TableRow key={group.id} className="hover:bg-primary-50/30 border-b border-gray-300">
                   {/* 활동 내용 - 보기 모드처럼 텍스트로 표시 */}
-                  <TableCell className="align-middle text-center bg-white text-gray-800">
+                  <TableCell className="align-middle text-center bg-white text-gray-800 whitespace-normal">
                     <div className="flex flex-col items-center gap-1">
-                      <div className="text-sm font-medium">
+                      <div className="text-sm font-medium break-all">
                         {group.activity}
                       </div>
                       <span className={`text-xs px-2 py-0.5 rounded ${getTimeTypeStyle(group.isFixed, group.isNetStudy)}`}>
