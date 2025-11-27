@@ -156,11 +156,13 @@ export interface MonthlyPlanCalendarEvent {
   borderColor?: string;
   extendedProps?: {
     monthlyPlanId: string;
+    subjectContentId?: string; // 개별 과목 ID
     subjectCount?: number;
+    todoId?: string; // 개별 할일 ID
     todoCount?: number; // 할일 개수
     averageAttitudeScore?: number; // 학습태도 평균 점수
-    eventType?: 'subjects' | 'todo'; // 이벤트 타입 (과목 그룹 또는 할일)
+    eventType?: 'subjects' | 'todo'; // 이벤트 타입 (과목 또는 할일)
     targetDate?: string; // 이벤트의 실제 날짜 (드래그 이동 시 사용)
-    todoId?: string; // 할일 ID (eventType이 'todo'일 때) - 개별 할일용 (deprecated)
+    order?: number; // 정렬 순서 (1: 과목-위쪽, 2: 할일-아래쪽)
   };
 }

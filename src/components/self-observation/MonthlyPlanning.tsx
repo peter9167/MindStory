@@ -23,7 +23,7 @@ import {
   monthlyPlansApi,
   validateMonthlyPlans
 } from '@/lib/api/monthly-plans';
-import type { MonthlyPlan, MonthlyPlanCalendarEvent, PlanType } from '@/types/monthly-plan';
+import type { MonthlyPlan, MonthlyPlanCalendarEvent, PlanType, SubjectContent } from '@/types/monthly-plan';
 import { Calendar, Download, Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -347,58 +347,42 @@ export default function MonthlyPlanning({
 
       // 날짜별로 이벤트 생성
       contentsByDate.forEach((group, dateStr) => {
-        // 1. 과목 그룹 이벤트 생성
-        if (group.subjects.length > 0) {
-          const subjectNames = group.subjects.map(sc => sc.subject);
-          const subjectTitle = subjectNames.length <= 2
-            ? subjectNames.join(', ')
-            : `${subjectNames[0]} 외 ${subjectNames.length - 1}개`;
-
+        // 1. 각 과목을 개별 이벤트로 생성
+        group.subjects.forEach((sc) => {
           events.push({
-            id: `${group.monthlyPlanId}-subjects-${dateStr}`,
-            title: subjectTitle,
+            id: `${group.monthlyPlanId}-subject-${sc.id}-${dateStr}`,
+            title: sc.subject || '',
             date: dateStr,
             backgroundColor: 'var(--color-primary-500)',
             borderColor: 'var(--color-primary-600)',
             extendedProps: {
               monthlyPlanId: group.monthlyPlanId,
-              subjectCount: group.subjects.length,
+              subjectContentId: sc.id,
               averageAttitudeScore: group.averageScore,
               eventType: 'subjects',
               targetDate: dateStr,
               order: 1
             },
           });
-        }
+        });
 
-        // 2. 할일 그룹 이벤트 생성
-        if (group.todos.length > 0) {
-          const todoContents = group.todos.map(t => t.planContent || '할일');
-
-          let todoTitle: string;
-          if (todoContents.length === 1) {
-            todoTitle = todoContents[0];
-          } else if (todoContents.length === 2) {
-            todoTitle = todoContents.join(', ');
-          } else {
-            todoTitle = `${todoContents[0]} 외 ${todoContents.length - 1}개`;
-          }
-
+        // 2. 각 할일을 개별 이벤트로 생성
+        group.todos.forEach((todo) => {
           events.push({
-            id: `${group.monthlyPlanId}-todos-${dateStr}`,
-            title: todoTitle,
+            id: `${group.monthlyPlanId}-todo-${todo.id}-${dateStr}`,
+            title: todo.planContent || '할일',
             date: dateStr,
             backgroundColor: '#FF9800',
             borderColor: '#F57C00',
             extendedProps: {
               monthlyPlanId: group.monthlyPlanId,
-              todoCount: group.todos.length,
+              todoId: todo.id,
               eventType: 'todo',
               targetDate: dateStr,
               order: 2
             },
           });
-        }
+        });
       });
 
       return events;

@@ -154,7 +154,7 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
         } else {
           // 없으면 새로 생성
           const newId = uuidv4();
-          console.log('[ProjectPlanning] 새 ProjectPlan 생성:', newId);
+          console.log('[ProjectPlanning] 새 ProjectPlan 생성 요청:', newId);
 
           const createResponse = await fetch('/api/time-management/project-plans', {
             method: 'PUT',
@@ -174,10 +174,15 @@ export default function ProjectPlanning({ sessionId }: ProjectPlanningProps = {}
             throw new Error('Failed to create project plan');
           }
 
-          setProjectPlanId(newId);
+          // 서버가 반환한 실제 ID 사용 (기존 데이터가 있으면 기존 ID 반환됨)
+          const responseData = await createResponse.json();
+          const actualId = responseData.data?.id || newId;
+          console.log('[ProjectPlanning] 서버 반환 ID:', actualId);
+
+          setProjectPlanId(actualId);
 
           // 새로 생성된 경우 빈 데이터로 초기화
-          basicInfoHandler.setInitialData([{ id: newId, projectName: '', strategy: '' }]);
+          basicInfoHandler.setInitialData([{ id: actualId, projectName: '', strategy: '' }]);
           goalsHandler.setInitialData([]);
           studyPlansHandler.setInitialData([]);
           otherPlansHandler.setInitialData([]);

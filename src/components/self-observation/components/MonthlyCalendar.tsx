@@ -166,8 +166,12 @@ export default function MonthlyCalendar({
           dayGridMonth: '월간',
         }}
         eventDisplay="block"
-        dayMaxEvents={3}
-        moreLinkText="개 더 보기"
+        eventOrder={(a, b) => {
+          const orderA = a.extendedProps?.order ?? 99;
+          const orderB = b.extendedProps?.order ?? 99;
+          return orderA - orderB;
+        }}
+        dayMaxEvents={false}
         dayHeaderFormat={{ weekday: 'short' }}
         titleFormat={{ year: 'numeric', month: 'short' }}
         eventContent={(arg) => {

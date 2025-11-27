@@ -255,6 +255,11 @@ export async function POST(request: NextRequest) {
  * PUT /api/time-management/project-plans
  * 프로젝트 기본 정보 자동 저장 (Auto-save용)
  * 검증 없이 데이터 그대로 저장
+ *
+ * ⚠️ 중요: 클라이언트가 보낸 ID를 존중하여 upsert 패턴 사용
+ * - 세션당 하나의 ProjectPlan만 허용
+ * - 클라이언트 ID가 있으면 해당 ID로 upsert
+ * - 없으면 기존 데이터 찾아서 업데이트 또는 새로 생성
  */
 export async function PUT(request: NextRequest) {
   try {
@@ -275,12 +280,13 @@ export async function PUT(request: NextRequest) {
     const userId = authResult.targetUserId!;
 
     // Auto-save용: 검증 없이 데이터 그대로 저장 (불완전한 데이터도 허용)
-    const projectName = data?.projectName || '';
-    const strategy = data?.strategy || null;
+    const clientId = data?.id; // 클라이언트가 보낸 ID
+    const projectName = typeof data?.projectName === 'string' ? data.projectName.trim() : '';
+    const strategy = typeof data?.strategy === 'string' ? data.strategy.trim() : '';
 
     // 트랜잭션으로 처리
-    await prisma.$transaction(async (tx) => {
-      // 기존 프로젝트 계획 찾기
+    const result = await prisma.$transaction(async (tx) => {
+      // 먼저 해당 세션에 이미 존재하는 ProjectPlan 확인
       const existingPlan = await tx.projectPlan.findFirst({
         where: {
           userId,
@@ -288,35 +294,42 @@ export async function PUT(request: NextRequest) {
         }
       });
 
-      if (existingPlan) {
-        // 기존 계획 업데이트
-        await tx.projectPlan.update({
-          where: { id: existingPlan.id },
+      // 클라이언트 ID가 있고, 기존 데이터와 다른 경우 → 기존 ID 사용 (중복 방지)
+      const targetId = existingPlan?.id || clientId;
+
+      if (!targetId) {
+        // ID가 없는 경우 (비정상 상태) → 새로 생성
+        return await tx.projectPlan.create({
           data: {
-            projectName: typeof projectName === 'string' ? projectName.trim() : '',
-            strategy: typeof strategy === 'string' ? strategy.trim() : '',
-          },
-        });
-      } else {
-        // 새 계획 생성
-        await tx.projectPlan.create({
-          data: {
-            user: {
-              connect: { id: userId }
-            },
-            session: {
-              connect: { id: sessionId }
-            },
-            projectName: typeof projectName === 'string' ? projectName.trim() : '',
-            strategy: typeof strategy === 'string' ? strategy.trim() : '',
+            userId,
+            sessionId,
+            projectName,
+            strategy,
           }
         });
       }
+
+      // Upsert 패턴: 클라이언트/기존 ID로 upsert
+      return await tx.projectPlan.upsert({
+        where: { id: targetId },
+        update: {
+          projectName,
+          strategy,
+        },
+        create: {
+          id: targetId,
+          userId,
+          sessionId,
+          projectName,
+          strategy,
+        }
+      });
     });
 
     return NextResponse.json({
       success: true,
       message: '저장되었습니다.',
+      data: { id: result.id } // 클라이언트에 실제 ID 반환
     });
 
   } catch (error) {
