@@ -32,6 +32,7 @@ export interface ObservationRow {
   isAutoLoaded?: boolean; // 고정시간표에서 자동 로드된 행인지
   isFixed?: boolean;      // 고정 시간 여부
   isNetStudy?: boolean;   // 순공시간 여부
+  isOvernight?: boolean;  // 자정 넘김 여부 (다음날까지 이어지는 활동)
   activityDate?: Date | null; // 활동 날짜
 }
 
@@ -40,6 +41,7 @@ interface TimeSlotInfo {
   id: string;                // 시간 슬롯 ID
   startTime: number | null;  // 시작 시간 (분)
   endTime: number | null;    // 종료 시간 (분)
+  isOvernight?: boolean;     // 자정 넘김 여부
   activityDate?: Date | null; // 활동 날짜
 }
 
@@ -187,6 +189,7 @@ export default function SelfObservationTable({
 
   /**
    * 날짜와 시간을 함께 포맷 (MM/DD(HH:mm~HH:mm))
+   * 종료 시간이 시작 시간보다 작으면 "(다음날)" 표시
    */
   const formatDateTimeSlot = useCallback((activityDate: Date | null | undefined, startTime: number | null, endTime: number | null): string => {
     if (startTime === null || endTime === null) return '-';
@@ -200,8 +203,10 @@ export default function SelfObservationTable({
       datePrefix = `${month}/${day}`;
     }
 
-    // 시간 포맷 (HH:mm~HH:mm)
-    const timeRange = `${formatMinutesToTimeString(Number(startTime))} ~ ${formatMinutesToTimeString(Number(endTime))}`;
+    // 시간 포맷 (HH:mm~HH:mm) + 다음날 표시
+    const endTimeStr = formatMinutesToTimeString(Number(endTime));
+    const nextDayIndicator = Number(endTime) < Number(startTime) ? '(다음날)' : '';
+    const timeRange = `${formatMinutesToTimeString(Number(startTime))} ~ ${endTimeStr}${nextDayIndicator}`;
 
     // 날짜가 있으면 "MM/DD(HH:mm~HH:mm)", 없으면 "HH:mm~HH:mm"만
     return datePrefix ? `${datePrefix}(${timeRange})` : timeRange;
@@ -251,13 +256,14 @@ export default function SelfObservationTable({
         id: record.id,
         startTime: record.startTime,
         endTime: record.endTime,
+        isOvernight: record.isOvernight,
         activityDate: record.activityDate
       });
 
       // 시간 계산
       if (record.startTime !== null && record.endTime !== null) {
         let duration = Number(record.endTime) - Number(record.startTime);
-        // 자정을 넘어가는 경우 (예: 23:00 ~ 07:00)
+        // 종료 시간이 시작 시간보다 작으면 다음날로 처리
         if (duration < 0) {
           duration += 1440; // 24시간(1440분) 추가
         }
@@ -489,7 +495,7 @@ export default function SelfObservationTable({
 
                           {/* 시간 슬롯 목록 (펼쳐졌을 때만 표시) */}
                           {expandedGroups.has(group.activity) && (
-                            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div className="mt-2 grid grid-cols-1 gap-2">
                               {group.timeSlots.map((slot) => (
                                 <div key={slot.id} className="flex items-center justify-center px-2 py-1 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
                                   {formatDateTimeSlot(slot.activityDate, slot.startTime, slot.endTime)}
@@ -588,7 +594,7 @@ export default function SelfObservationTable({
 
                         {/* 시간 슬롯 목록 (펼쳐졌을 때만 표시) */}
                         {expandedGroups.has(group.activity) && (
-                          <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="mt-2 grid grid-cols-1 gap-2">
                             {group.timeSlots.map((slot) => (
                               <div key={slot.id} className="flex items-center justify-center px-2 py-1 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
                                 {formatDateTimeSlot(slot.activityDate, slot.startTime, slot.endTime)}
@@ -689,7 +695,7 @@ export default function SelfObservationTable({
 
                         {/* 시간 슬롯 목록 (펼쳐졌을 때만 표시) */}
                         {expandedGroups.has(group.activity) && (
-                          <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="mt-2 grid grid-cols-1 gap-2">
                             {group.timeSlots.map((slot) => (
                               <div key={slot.id} className="flex items-center justify-center px-2 py-1 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
                                 {formatDateTimeSlot(slot.activityDate, slot.startTime, slot.endTime)}
@@ -819,7 +825,7 @@ export default function SelfObservationTable({
 
                       {/* 시간 슬롯 목록 (펼쳐졌을 때만 표시) */}
                       {expandedGroups.has(group.activity) && (
-                        <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div className="mt-2 grid grid-cols-1 gap-2">
                           {group.timeSlots.map((slot) => (
                             <div key={slot.id} className="flex items-center justify-center px-2 py-1 bg-white rounded-md border border-gray-200 text-sm whitespace-nowrap">
                               {formatDateTimeSlot(slot.activityDate, slot.startTime, slot.endTime)}

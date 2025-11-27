@@ -320,6 +320,7 @@ model SelfObservationRecord {
   activityDate      DateTime?       @map("activity_date") @db.Date
   isFixed           Boolean         @default(false) @map("is_fixed")
   isNetStudy        Boolean         @default(false) @map("is_net_study")
+  isOvernight       Boolean         @default(false) @map("is_overnight")
   selfObservation   SelfObservation @relation(fields: [selfObservationId], references: [id], onDelete: Cascade)
 
   @@index([selfObservationId])

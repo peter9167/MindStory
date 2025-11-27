@@ -191,6 +191,7 @@ export async function PUT(request: NextRequest) {
                   sourceTimeSlotId: item.sourceTimeSlotId || null,
                   isFixed: item.isFixed ?? false,
                   isNetStudy: item.isNetStudy ?? false,
+                  isOvernight: item.isOvernight ?? false,
                   activityDate: item.activityDate ? new Date(item.activityDate) : null
                 },
                 create: {
@@ -206,6 +207,7 @@ export async function PUT(request: NextRequest) {
                   sourceTimeSlotId: item.sourceTimeSlotId || null,
                   isFixed: item.isFixed ?? false,
                   isNetStudy: item.isNetStudy ?? false,
+                  isOvernight: item.isOvernight ?? false,
                   activityDate: item.activityDate ? new Date(item.activityDate) : null
                 }
               })

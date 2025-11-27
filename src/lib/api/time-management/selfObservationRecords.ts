@@ -17,6 +17,7 @@ export const createDefaultSelfObservationRecord = (selfObservationId: string): S
   sourceTimeSlotId: null,
   isFixed: false,      // 기본값: 고정 시간 아님
   isNetStudy: false,   // 기본값: 순공시간 아님
+  isOvernight: false,  // 기본값: 자정 넘김 아님
   activityDate: null,  // 기본값: 날짜 없음
   createdAt: new Date(),
   updatedAt: new Date()
@@ -56,10 +57,12 @@ export const validateSelfObservationRecords = (items: SelfObservationRecord[]) =
       isValid = false;
     }
 
-    // 시간 순서 검증
-    if (item.startTime !== null && item.endTime !== null && item.startTime >= item.endTime) {
-      missingItems.push(`${index + 1}번째 기록: 종료 시간은 시작 시간보다 늦어야 합니다`);
-      isValid = false;
+    // 시간 순서 검증 (isOvernight가 true면 endTime < startTime 허용)
+    if (item.startTime !== null && item.endTime !== null) {
+      if (!item.isOvernight && item.startTime >= item.endTime) {
+        missingItems.push(`${index + 1}번째 기록: 종료 시간은 시작 시간보다 늦어야 합니다`);
+        isValid = false;
+      }
     }
 
     // 시간 범위 검증 (0-1439 분)

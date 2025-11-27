@@ -239,13 +239,17 @@ export default function SelfObservationSection({
       const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
       const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
 
+      // 자정 넘김 감지: endDateTime의 날짜가 startDateTime보다 큼
+      const isOvernight = !startDateTime.isSame(endDateTime, 'day');
+
       // 날짜 추출 (YYYY-MM-DD 문자열 형식)
       const activityDateStr = dayjs(slot.startDateTime).format('YYYY-MM-DD');
 
       console.log('🔄 [convertTimeSlotsToRecords] 날짜 변환:', {
         slotId: slot.id,
         startDateTime: slot.startDateTime,
-        activityDateStr
+        activityDateStr,
+        isOvernight
       });
 
       return {
@@ -261,6 +265,7 @@ export default function SelfObservationSection({
         sourceTimeSlotId: slot.id,
         isFixed: slot.isFixed || false,       // TimeSlot의 isFixed 복사
         isNetStudy: slot.isNetStudy || false, // TimeSlot의 isNetStudy 복사
+        isOvernight,                           // 자정 넘김 여부
         activityDate: activityDateStr,         // 활동 날짜 저장 (YYYY-MM-DD)
         createdAt: new Date(),
         updatedAt: new Date()
@@ -510,6 +515,9 @@ export default function SelfObservationSection({
             const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
             const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
 
+            // 자정 넘김 감지: endDateTime의 날짜가 startDateTime보다 큼
+            const isOvernight = !startDateTime.isSame(endDateTime, 'day');
+
             // 날짜 추출 (YYYY-MM-DD 문자열 형식)
             const activityDateStr = dayjs(timeSlot.startDateTime).format('YYYY-MM-DD');
 
@@ -526,6 +534,7 @@ export default function SelfObservationSection({
               sourceTimeSlotId: timeSlot.id,
               isFixed: timeSlot.isFixed || false,       // TimeSlot의 isFixed 복사
               isNetStudy: timeSlot.isNetStudy || false, // TimeSlot의 isNetStudy 복사
+              isOvernight,                               // 자정 넘김 여부
               activityDate: activityDateStr              // 활동 날짜 저장 (YYYY-MM-DD)
             };
 
@@ -560,6 +569,13 @@ export default function SelfObservationSection({
           if (updates.endDateTime !== undefined) {
             const endDateTime = dayjs(updates.endDateTime);
             updateData.endTime = endDateTime.hour() * 60 + endDateTime.minute();
+          }
+
+          // isOvernight 업데이트 (startDateTime과 endDateTime이 모두 있을 때)
+          if (updates.startDateTime !== undefined && updates.endDateTime !== undefined) {
+            const startDateTime = dayjs(updates.startDateTime);
+            const endDateTime = dayjs(updates.endDateTime);
+            updateData.isOvernight = !startDateTime.isSame(endDateTime, 'day');
           }
 
           // isFixed 업데이트

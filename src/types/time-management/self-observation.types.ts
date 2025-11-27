@@ -31,6 +31,7 @@ export interface SelfObservationRecord {
   sourceTimeSlotId: string | null;
   isFixed: boolean;        // 고정 시간 여부
   isNetStudy: boolean;     // 순공시간 여부
+  isOvernight: boolean;    // 자정 넘김 여부 (다음날까지 이어지는 활동)
   activityDate: string | null;  // YYYY-MM-DD 형식
   createdAt: Date;
   updatedAt: Date;
