@@ -761,9 +761,11 @@ export default function YourComponent({ sessionId }) {
 - `src/lib/api/project-planning.ts` - 프로젝트 계획 API
 - `src/lib/api/time-management/selfObservations.ts` - 자기 관찰 API
 - `src/lib/api/time-management/fixedScheduleSettings.ts` - 고정 시간표 API
+- `src/lib/api/study-subjects.ts` - 학습 현황 API
 - `src/components/project-planning/ProjectPlanning.tsx` - 프로젝트 계획 컴포넌트
 - `src/components/time-management/sections/SelfObservationSection.tsx` - 자기 관찰 컴포넌트
 - `src/components/time-management/sections/FixedScheduleSection.tsx` - 고정 시간표 컴포넌트
+- `src/components/time-management/sections/StudyStatusSection.tsx` - 학습 현황 컴포넌트
 
 ---
 
@@ -773,3 +775,4 @@ export default function YourComponent({ sessionId }) {
 |------|----------|
 | 2025-11-25 | 통합 데이터 로딩 패턴 도입 (프로젝트 계획 수립, 자기 관찰 분석) |
 | 2025-11-25 | 고정 시간표 섹션에 통합 로딩 패턴 적용 |
+| 2025-11-26 | 학습 현황 섹션(StudyStatusSection)에 통합 로딩 패턴 적용 |

@@ -18,6 +18,7 @@ import { Separator } from '@/components/ui/separator';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import {
   createDefaultStudySubject,
+  loadAllStudyStatusData,
   studySubjectApi,
   validateStudySubjects
 } from '@/lib/api/study-subjects';
@@ -41,12 +42,16 @@ export default function StudyStatusSection({
   isCompleted = false,
   onHandlerReady,
 }: StudyStatusSectionProps) {
+  // 초기 로딩 상태
+  const [isInitializing, setIsInitializing] = useState(true);
+
   const studyHandler = useAutoSave({
     sessionId,
     defaultItem: createDefaultStudySubject,
     validate: validateStudySubjects,
     loadData: studySubjectApi.getAll,
-    saveData: studySubjectApi.saveAll
+    saveData: studySubjectApi.saveAll,
+    skipInitialLoad: true
   });
 
   // 세션 불러오기 상태
@@ -72,6 +77,35 @@ export default function StudyStatusSection({
       onHandlerReady(studyHandler);
     }
   }, [onHandlerReady, studyHandler]);
+
+  // 통합 데이터 로드
+  useEffect(() => {
+    const loadAllData = async () => {
+      console.log('[StudyStatusSection] 통합 데이터 로드 시작:', {
+        sessionId,
+        timestamp: new Date().toISOString()
+      });
+
+      try {
+        setIsInitializing(true);
+
+        // 한 번의 API 호출로 모든 데이터 로드
+        const allData = await loadAllStudyStatusData(sessionId);
+        console.log('[StudyStatusSection] 통합 데이터 로드 완료:', allData);
+
+        // handler에 데이터 주입
+        studyHandler.setInitialData(allData.studySubjects);
+
+      } catch (error) {
+        console.error('[StudyStatusSection] 데이터 로드 실패:', error);
+        toast.error('학습 현황 데이터를 불러오는데 실패했습니다.');
+      } finally {
+        setIsInitializing(false);
+      }
+    };
+
+    loadAllData();
+  }, [sessionId]);
 
   // 세션 목록 조회
   useEffect(() => {
@@ -197,7 +231,7 @@ export default function StudyStatusSection({
           </div>
         </CardHeader>
         <CardContent>
-          {studyHandler.isLoading ? (
+          {(isInitializing || studyHandler.isLoading) ? (
             <SectionLoading />
           ) : (
             <StudyStatusTable

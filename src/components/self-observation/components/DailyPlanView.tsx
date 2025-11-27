@@ -234,7 +234,12 @@ export default function DailyPlanView({
       <div className="space-y-4">
         {/* 헤더 */}
         <div className="flex flex-col gap-2 mb-4">
-          {/* 주간으로 버튼과 날짜 */}
+          {/* 모바일: 날짜를 위에 표시 */}
+          <h2 className="text-lg font-semibold text-center sm:hidden">
+            {formatDateWithDay(selectedDate)}
+          </h2>
+
+          {/* 주간으로 버튼과 날짜 (데스크톱에서만 날짜 표시) */}
           <div className="flex items-center justify-between gap-4">
             {onNavigateToWeekly && (
               <Button variant="outline" size="sm" onClick={onNavigateToWeekly} className="inline-flex w-fit px-2 justify-start bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400">
@@ -242,11 +247,11 @@ export default function DailyPlanView({
                 주간으로
               </Button>
             )}
-            <h2 className="text-lg sm:text-xl font-semibold flex-1 text-center">
+            <h2 className="hidden sm:block text-xl font-semibold flex-1 text-center">
               {formatDateWithDay(selectedDate)}
             </h2>
-            {/* 빈 공간 (주간으로 버튼과 균형 맞추기) */}
-            {onNavigateToWeekly && <div className="w-[88px]" />}
+            {/* 빈 공간 (주간으로 버튼과 균형 맞추기) - 데스크톱만 */}
+            {onNavigateToWeekly && <div className="hidden sm:block w-[88px]" />}
           </div>
 
           {/* 이전/다음 날짜 버튼 */}

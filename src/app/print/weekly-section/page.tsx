@@ -18,11 +18,11 @@ function WeeklySectionPrintPageContent() {
   const [monthlyTodos, setMonthlyTodos] = React.useState<Array<{ date: string; content: string }>>([]);
   const [isDataLoaded, setIsDataLoaded] = React.useState(false);
 
-  // 주차 계산
+  // 주차 계산 (YYYY-MM-DD 문자열에서 직접 파싱, 타임존 안전)
   const weekTitle = React.useMemo(() => {
-    const start = new Date(weekStartDateParam);
-    const month = start.getMonth() + 1;
-    const startDay = start.getDate();
+    const [, monthStr, dayStr] = weekStartDateParam.split('-');
+    const month = parseInt(monthStr, 10);
+    const startDay = parseInt(dayStr, 10);
     const weekNumber = Math.floor((startDay - 1) / 7) + 1;
     return `${month}월 ${weekNumber}주차`;
   }, [weekStartDateParam]);
@@ -35,20 +35,31 @@ function WeeklySectionPrintPageContent() {
     return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
   };
 
-  // 7일치 날짜 배열 생성
+  // 7일치 날짜 배열 생성 (타임존 안전: 문자열 기반 계산)
   const weekDates: Array<{ dateStr: string; day: number; year: number; month: number; dayOfWeek: string; label: string }> = React.useMemo(() => {
     const dates: Array<{ dateStr: string; day: number; year: number; month: number; dayOfWeek: string; label: string }> = [];
-    const startDate = new Date(weekStartDateParam);
+
+    // YYYY-MM-DD 문자열에서 시작 날짜 파싱
+    const [startYear, startMonth, startDay] = weekStartDateParam.split('-').map(Number);
+
+    // 시작일의 요일 계산 (로컬 자정 Date 사용)
+    const startDate = new Date(startYear, startMonth - 1, startDay);
+    const startDayOfWeek = startDate.getDay();
 
     for (let i = 0; i < 7; i++) {
-      const currentDate = new Date(startDate);
-      currentDate.setDate(startDate.getDate() + i);
-      const dateStr = currentDate.toISOString().split('T')[0];
-      const year = currentDate.getFullYear();
+      // 날짜 계산 (문자열 기반)
+      const tempDate = new Date(startYear, startMonth - 1, startDay + i);
+      const year = tempDate.getFullYear();
+      const month = tempDate.getMonth() + 1;
+      const day = tempDate.getDate();
       const shortYear = year % 100;
-      const month = currentDate.getMonth() + 1;
-      const day = currentDate.getDate();
-      const dayOfWeek = ['일', '월', '화', '수', '목', '금', '토'][currentDate.getDay()];
+
+      // YYYY-MM-DD 문자열 생성
+      const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+      // 요일 계산
+      const dayOfWeek = ['일', '월', '화', '수', '목', '금', '토'][(startDayOfWeek + i) % 7];
+
       dates.push({ dateStr, day, year, month, dayOfWeek, label: `${shortYear}년  ${month}월  ${day}일  (${dayOfWeek})` });
     }
 
@@ -450,8 +461,9 @@ function WeeklySectionPrintPageContent() {
                       <span className="text-gray-400 w-full text-center block">&nbsp;</span>
                     ) : monthlyTodos.length > 0 ? (
                       monthlyTodos.map((todo, index) => {
-                        const date = new Date(todo.date);
-                        const dateLabel = `${date.getMonth() + 1}/${date.getDate()}`;
+                        // YYYY-MM-DD 문자열에서 직접 파싱 (타임존 안전)
+                        const [, monthStr, dayStr] = todo.date.split('-');
+                        const dateLabel = `${parseInt(monthStr, 10)}/${parseInt(dayStr, 10)}`;
                         return (
                           <span key={`${todo.date}-${index}`} className="whitespace-nowrap">
                             {dateLabel} {todo.content}

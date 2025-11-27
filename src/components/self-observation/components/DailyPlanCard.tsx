@@ -138,7 +138,9 @@ function DraggableDailyPlanRow({
   customLearningContentRows,
   setCustomLearningContentRows,
   directInputLockedRows,
-  setDirectInputLockedRows
+  setDirectInputLockedRows,
+  localSubjects,
+  setLocalSubjects
 }: {
   plan: DailyPlan;
   index: number;
@@ -151,6 +153,8 @@ function DraggableDailyPlanRow({
   setCustomLearningContentRows: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
   directInputLockedRows: Record<string, boolean>;
   setDirectInputLockedRows: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+  localSubjects: Record<string, string>;
+  setLocalSubjects: React.Dispatch<React.SetStateAction<Record<string, string>>>;
 }) {
   const {
     attributes,
@@ -168,7 +172,8 @@ function DraggableDailyPlanRow({
   };
 
   // 교재 및 학습내용 옵션 계산
-  const miraenTextbooks = getMiraenTextbooksBySubject(plan.subject);
+  const effectiveSubject = localSubjects[plan.id] ?? plan.subject;
+  const miraenTextbooks = getMiraenTextbooksBySubject(effectiveSubject);
   const textbookOptions = miraenTextbooks.map(book => book.name);
   const publisherOptions = Array.from(
     new Set(miraenTextbooks.map(book => book.publisher))
@@ -204,7 +209,10 @@ function DraggableDailyPlanRow({
         {isEditMode ? (
           <SubjectSelect
             value={plan.subject}
-            onChange={(value) => onUpdatePlan(plan.id, 'subject', value)}
+            onChange={(value) => {
+              setLocalSubjects(prev => ({ ...prev, [plan.id]: value }));
+              onUpdatePlan(plan.id, 'subject', value);
+            }}
             placeholder="과목"
             className="w-full text-center text-xs h-9"
           />
@@ -236,7 +244,7 @@ function DraggableDailyPlanRow({
             placeholder={textbookOptions.length > 0 ? '교재 선택' : '교재명 입력'}
             className="h-9 w-full"
             options={textbookOptions}
-            disabled={!plan.subject}
+            disabled={!effectiveSubject}
             isDirectInputLocked={directInputLockedRows[plan.id] || false}
             onDirectInputSelected={() => setDirectInputLockedRows(prev => ({ ...prev, [plan.id]: true }))}
           />
@@ -497,6 +505,8 @@ export default function DailyPlanCard({
   const [customLearningContentRows, setCustomLearningContentRows] = useState<Record<string, boolean>>({});
   // 교재명 직접입력 잠금 추적
   const [directInputLockedRows, setDirectInputLockedRows] = useState<Record<string, boolean>>({});
+  // 과목 로컬 상태 (즉시 UI 반영용)
+  const [localSubjects, setLocalSubjects] = useState<Record<string, string>>({});
 
   // 학습 태도 항목 정의
   const learningAttitudes = [
@@ -712,6 +722,8 @@ export default function DailyPlanCard({
                       setCustomLearningContentRows={setCustomLearningContentRows}
                       directInputLockedRows={directInputLockedRows}
                       setDirectInputLockedRows={setDirectInputLockedRows}
+                      localSubjects={localSubjects}
+                      setLocalSubjects={setLocalSubjects}
                     />
                   ))}
                 </SortableContext>
@@ -732,7 +744,8 @@ export default function DailyPlanCard({
         <div className="md:hidden max-h-[400px] overflow-y-auto space-y-3 sm:space-y-4">
           {dailyPlans.map((plan, index) => {
             // 교재 및 학습내용 옵션 계산 (mobile view)
-            const miraenTextbooks = getMiraenTextbooksBySubject(plan.subject);
+            const effectiveSubject = localSubjects[plan.id] ?? plan.subject;
+            const miraenTextbooks = getMiraenTextbooksBySubject(effectiveSubject);
             const textbookOptions = miraenTextbooks.map(book => book.name);
             const publisherOptions = Array.from(
               new Set(miraenTextbooks.map(book => book.publisher))
@@ -776,7 +789,10 @@ export default function DailyPlanCard({
                     {isEditMode ? (
                       <SubjectSelect
                         value={plan.subject}
-                        onChange={(value) => onUpdatePlan(plan.id, 'subject', value)}
+                        onChange={(value) => {
+                          setLocalSubjects(prev => ({ ...prev, [plan.id]: value }));
+                          onUpdatePlan(plan.id, 'subject', value);
+                        }}
                         placeholder="과목"
                         className="h-9 text-sm text-center w-full justify-center"
                       />
@@ -809,7 +825,7 @@ export default function DailyPlanCard({
                         placeholder={textbookOptions.length > 0 ? '교재 선택' : '교재명 입력'}
                         className="h-9 w-full text-sm"
                         options={textbookOptions}
-                        disabled={!plan.subject}
+                        disabled={!effectiveSubject}
                         isDirectInputLocked={directInputLockedRows[plan.id] || false}
                         onDirectInputSelected={() => setDirectInputLockedRows(prev => ({ ...prev, [plan.id]: true }))}
                       />

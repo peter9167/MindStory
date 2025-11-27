@@ -32,13 +32,14 @@ export function RolePerformanceSelect({
   const [mode, setMode] = React.useState<'select' | 'input'>('select');
   const [localValue, setLocalValue] = React.useState(value);
   const debounceTimerRef = React.useRef<NodeJS.Timeout | null>(null);
+  const pendingValueRef = React.useRef<string>(value ?? ''); // 저장 대기 중인 최신 값
 
   // 초기 로드 시 모드 결정
   React.useEffect(() => {
-    if (!value) {
-      // 빈 값이면 Select 모드
-      setMode('select');
-    } else if (PREDEFINED_ROLES.includes(value as typeof PREDEFINED_ROLES[number])) {
+    // debounce 중이면 외부 value 동기화 스킵 (사용자 입력 중)
+    if (debounceTimerRef.current) return;
+
+    if (PREDEFINED_ROLES.includes(value as typeof PREDEFINED_ROLES[number])) {
       // 정의된 역할이면 Select 모드
       setMode('select');
     } else {
@@ -63,6 +64,7 @@ export function RolePerformanceSelect({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     setLocalValue(newValue);
+    pendingValueRef.current = newValue; // ref에 최신 값 저장
 
     // 기존 타이머 취소
     if (debounceTimerRef.current) {
@@ -71,7 +73,7 @@ export function RolePerformanceSelect({
 
     // 2초 후 부모에 전달
     debounceTimerRef.current = setTimeout(() => {
-      onChange(newValue);
+      onChange(pendingValueRef.current); // 클로저 대신 ref에서 최신 값 사용
     }, 2000);
   };
 

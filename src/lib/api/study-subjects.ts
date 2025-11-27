@@ -1,6 +1,37 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { StudySubject } from '@/types/time-management';
 
+// 통합 로드 타입 정의
+export interface StudyStatusData {
+  studySubjects: StudySubject[];
+}
+
+// 통합 로드 함수
+export const loadAllStudyStatusData = async (sessionId: string): Promise<StudyStatusData> => {
+  try {
+    const response = await fetch(`/api/time-management/study-subjects?sessionId=${sessionId}`, {
+      method: 'GET',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (!result.success || !result.data) {
+      return { studySubjects: [] };
+    }
+
+    return { studySubjects: result.data };
+  } catch (error) {
+    console.error('[loadAllStudyStatusData] 로드 실패:', error);
+    return { studySubjects: [] };
+  }
+};
+
 // StudySubject API 함수들
 export const studySubjectApi = {
   // 모든 StudySubject 가져오기

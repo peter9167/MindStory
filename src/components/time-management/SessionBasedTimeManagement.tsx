@@ -16,6 +16,7 @@ import { ArrowLeft, BookOpen } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useSectionHash } from '@/hooks/useSectionHash';
 import SectionWrapper from './SectionWrapper';
 import { SectionNavigation } from './SectionNavigation';
 import FixedScheduleSection from './sections/FixedScheduleSection';
@@ -51,19 +52,63 @@ interface SessionProgressState {
   monthlyPlanning: SectionStatus;
 }
 
+// 섹션 순서 정의 (컴포넌트 외부에서 상수로 정의하여 매 렌더링마다 새로 생성되지 않도록 함)
+const SECTION_ORDER: (keyof SessionProgressState)[] = [
+  'timeManagement',
+  'projectPlanning',
+  'fixedSchedule',
+  'selfObservation',
+  'strategicSubjects',
+  'learningRoadmap',
+  'monthlyPlanning'
+];
+
 export default function SessionBasedTimeManagement({ sessionId, hideBackButton = false }: SessionBasedTimeManagementProps) {
   const router = useRouter();
 
-  // 섹션 순서 정의
-  const sectionOrder: (keyof SessionProgressState)[] = [
-    'timeManagement',
-    'projectPlanning',
-    'fixedSchedule',
-    'selfObservation',
-    'strategicSubjects',
-    'learningRoadmap',
-    'monthlyPlanning'
-  ];
+  // 섹션 순서 (상수 참조)
+  const sectionOrder = SECTION_ORDER;
+
+  // Hash로 섹션 열기 함수 (URL 직접 접근 또는 뒤로가기/앞으로가기 시)
+  const openSectionByHash = useCallback((targetSection: keyof SessionProgressState) => {
+    setExpandedSection(targetSection);
+    setEditModes({
+      timeManagement: false,
+      projectPlanning: false,
+      fixedSchedule: false,
+      selfObservation: false,
+      strategicSubjects: false,
+      learningRoadmap: false,
+      monthlyPlanning: false,
+      [targetSection]: true
+    });
+    setTimeout(() => {
+      document.getElementById(`section-${targetSection}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }, []);
+
+  // Hash 기반 URL 동기화
+  const { currentHash, setHash } = useSectionHash({
+    validSections: sectionOrder,
+    onHashChange: (section) => {
+      // 뒤로가기/앞으로가기 시 해당 섹션 열기
+      if (section) {
+        openSectionByHash(section as keyof SessionProgressState);
+      } else {
+        setExpandedSection(null);
+        setEditModes({
+          timeManagement: false,
+          projectPlanning: false,
+          fixedSchedule: false,
+          selfObservation: false,
+          strategicSubjects: false,
+          learningRoadmap: false,
+          monthlyPlanning: false
+        });
+      }
+    }
+  });
 
   // 각 섹션의 배치 핸들러 ref (저장 및 검증을 위해)
   const sectionHandlersRef = useRef<{
@@ -173,6 +218,20 @@ export default function SessionBasedTimeManagement({ sessionId, hideBackButton =
     }
   }, [expandedSection, loadFixedScheduleData]);
 
+  // 초기 hash 처리 여부 추적
+  const initialHashProcessedRef = useRef(false);
+
+  // 초기 로드 후 URL hash가 있으면 해당 섹션으로 이동 (1회만 실행)
+  useEffect(() => {
+    if (!isSessionLoading && sessionData && currentHash && !initialHashProcessedRef.current) {
+      const hashSection = currentHash as keyof SessionProgressState;
+      if (sectionOrder.includes(hashSection)) {
+        initialHashProcessedRef.current = true;
+        openSectionByHash(hashSection);
+      }
+    }
+  }, [isSessionLoading, sessionData, currentHash, sectionOrder, openSectionByHash]);
+
   const loadSessionData = async () => {
     try {
       setIsSessionLoading(true);
@@ -241,8 +300,8 @@ export default function SessionBasedTimeManagement({ sessionId, hideBackButton =
           isActive
         };
 
-        // 활성 섹션인 경우 자동으로 편집 모드로 설정
-        if (isActive && !isCompleted) {
+        // 활성 섹션인 경우 자동으로 편집 모드로 설정 (hash가 없을 때만)
+        if (isActive && !isCompleted && !window.location.hash) {
           setEditModes(prev => ({
             ...prev,
             [typedSectionName]: true
@@ -262,8 +321,8 @@ export default function SessionBasedTimeManagement({ sessionId, hideBackButton =
 
       setSections(newSections);
 
-      // 진행 중인 섹션으로 스크롤 (약간의 딜레이 후)
-      if (currentActiveIndex !== -1) {
+      // 진행 중인 섹션으로 스크롤 (약간의 딜레이 후, hash가 없을 때만)
+      if (currentActiveIndex !== -1 && !window.location.hash) {
         const activeSectionName = sectionOrder[currentActiveIndex];
         setTimeout(() => {
           const element = document.getElementById(`section-${activeSectionName}`);
@@ -297,6 +356,7 @@ export default function SessionBasedTimeManagement({ sessionId, hideBackButton =
         ...prev,
         [sectionName]: false
       }));
+      setHash(null); // URL hash 제거
     } else {
       setExpandedSection(sectionName);
       // 모든 섹션 닫고 클릭한 섹션만 편집 모드로 열기
@@ -310,6 +370,7 @@ export default function SessionBasedTimeManagement({ sessionId, hideBackButton =
         monthlyPlanning: false,
         [sectionName]: true
       });
+      setHash(sectionName); // URL hash 설정
     }
   };
 
@@ -342,6 +403,9 @@ export default function SessionBasedTimeManagement({ sessionId, hideBackButton =
       monthlyPlanning: false,
       [targetSectionId]: true
     });
+
+    // URL hash 설정
+    setHash(targetSectionId);
 
     // 약간의 딜레이 후 스크롤 (애니메이션 효과)
     setTimeout(() => {
@@ -489,6 +553,9 @@ export default function SessionBasedTimeManagement({ sessionId, hideBackButton =
 
             // 다음 섹션을 열린 상태로 설정 (accordion)
             setExpandedSection(nextSection);
+
+            // URL hash 설정
+            setHash(nextSection);
 
             // 다음 섹션으로 스크롤
             setTimeout(() => {

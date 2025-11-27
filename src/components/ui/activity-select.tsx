@@ -54,9 +54,13 @@ export function ActivitySelect({
   const [localValue, setLocalValue] = React.useState(value);
   const debounceTimerRef = React.useRef<NodeJS.Timeout | null>(null);
   const directInputClickedRef = React.useRef(false);
+  const pendingValueRef = React.useRef<string>(value ?? ''); // 저장 대기 중인 최신 값
 
   // 초기 로드 시 모드 결정
   React.useEffect(() => {
+    // debounce 중이면 외부 value 동기화 스킵 (사용자 입력 중)
+    if (debounceTimerRef.current) return;
+
     // 직접입력을 클릭했으면 input 모드 유지
     if (directInputClickedRef.current && !value) {
       setMode('input');
@@ -64,10 +68,7 @@ export function ActivitySelect({
       return;
     }
 
-    if (!value) {
-      // 빈 값이면 Select 모드
-      setMode('select');
-    } else if (ALL_PREDEFINED.includes(value)) {
+    if (ALL_PREDEFINED.includes(value)) {
       // 정의된 활동이면 Select 모드
       setMode('select');
     } else if (customActivities.includes(value)) {
@@ -97,6 +98,7 @@ export function ActivitySelect({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     setLocalValue(newValue);
+    pendingValueRef.current = newValue; // ref에 최신 값 저장
 
     if (!enableDebounce) {
       onChange(newValue);
@@ -110,7 +112,7 @@ export function ActivitySelect({
 
     // debounceMs 후 부모에 전달
     debounceTimerRef.current = setTimeout(() => {
-      onChange(newValue);
+      onChange(pendingValueRef.current); // 클로저 대신 ref에서 최신 값 사용
     }, debounceMs);
   };
 

@@ -200,7 +200,8 @@ export default function EmbeddedLearningRoadmap({
   });
 
   const [customLearningContentRows, setCustomLearningContentRows] = useState<Record<string, boolean>>({});
-  const [directInputLockedRows, setDirectInputLockedRows] = useState<Record<string, boolean>>({});
+  // 과목 입력 시 즉시 disabled 해제를 위한 로컬 상태
+  const [localSubjects, setLocalSubjects] = useState<Record<string, string>>({});
 
   // subjectStudiesHandler를 ref로 관리 (이벤트 발행 시 사용)
   const subjectStudiesHandlerRef = React.useRef(subjectStudiesHandler);
@@ -975,7 +976,8 @@ export default function EmbeddedLearningRoadmap({
                       return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
                     })
                     .map((row) => {
-                    const miraenTextbooks = getMiraenTextbooksBySubject(row.subject);
+                    const effectiveSubject = localSubjects[row.id] ?? row.subject;
+                    const miraenTextbooks = getMiraenTextbooksBySubject(effectiveSubject);
                     const textbookOptions = miraenTextbooks.map(book => book.name);
                     const publisherOptions = Array.from(
                       new Set(miraenTextbooks.map(book => book.publisher))
@@ -1004,10 +1006,12 @@ export default function EmbeddedLearningRoadmap({
                           <div className="space-y-1.5 flex flex-col items-center">
                             <SubjectSelect
                               value={row.subject}
-                              onChange={(value) => handleUpdateSubjectStudy(row.id, { subject: value })}
+                              onChange={(value) => {
+                                setLocalSubjects(prev => ({ ...prev, [row.id]: value }));
+                                handleUpdateSubjectStudy(row.id, { subject: value });
+                              }}
                               placeholder="과목"
                               className="h-9 w-full"
-                              enableDebounce={false}
                             />
                             {/* 전략과목 뱃지 */}
                             {renderStrategicTypeBadges(getStrategicTypesForSubject(row.subject))}
@@ -1041,9 +1045,7 @@ export default function EmbeddedLearningRoadmap({
                             placeholder={textbookOptions.length > 0 ? '교재 선택' : '교재명 입력'}
                             className="h-9 w-full"
                             options={textbookOptions}
-                            disabled={!row.subject}
-                            isDirectInputLocked={directInputLockedRows[row.id] || false}
-                            onDirectInputSelected={() => setDirectInputLockedRows(prev => ({ ...prev, [row.id]: true }))}
+                            disabled={!(localSubjects[row.id] ?? row.subject)}
                           />
                         ) : (
                           <div className="text-sm text-center break-all px-2">
@@ -1276,7 +1278,8 @@ export default function EmbeddedLearningRoadmap({
                   return new Date(a.studyDate).getTime() - new Date(b.studyDate).getTime();
                 })
                 .map((row) => {
-                  const miraenTextbooks = getMiraenTextbooksBySubject(row.subject);
+                  const effectiveSubject = localSubjects[row.id] ?? row.subject;
+                  const miraenTextbooks = getMiraenTextbooksBySubject(effectiveSubject);
                   const textbookOptions = miraenTextbooks.map(book => book.name);
                   const publisherOptions = Array.from(
                     new Set(miraenTextbooks.map(book => book.publisher))
@@ -1306,7 +1309,10 @@ export default function EmbeddedLearningRoadmap({
                         <div className="space-y-1.5">
                           <SubjectSelect
                             value={row.subject}
-                            onChange={(value) => handleUpdateSubjectStudy(row.id, { subject: value })}
+                            onChange={(value) => {
+                              setLocalSubjects(prev => ({ ...prev, [row.id]: value }));
+                              handleUpdateSubjectStudy(row.id, { subject: value });
+                            }}
                             placeholder="과목"
                             className="h-9 text-sm text-left w-full justify-start"
                           />
@@ -1345,9 +1351,7 @@ export default function EmbeddedLearningRoadmap({
                           placeholder={textbookOptions.length > 0 ? '교재 선택' : '교재명 입력'}
                           className="h-9 text-sm text-left"
                           options={textbookOptions}
-                          disabled={!row.subject}
-                          isDirectInputLocked={directInputLockedRows[row.id] || false}
-                          onDirectInputSelected={() => setDirectInputLockedRows(prev => ({ ...prev, [row.id]: true }))}
+                          disabled={!(localSubjects[row.id] ?? row.subject)}
                         />
                       ) : (
                         <div className="text-sm text-gray-900 font-medium break-all">{row.textbook || '-'}</div>

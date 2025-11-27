@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Building2, Users, ArrowRight } from 'lucide-react';
+import { Building2, Users, ArrowRight, Plus } from 'lucide-react';
 
 interface Group {
   id: string;
@@ -86,11 +86,15 @@ export default function TeacherDashboard() {
             </CardHeader>
             <CardContent>
               {groups.length === 0 ? (
-                <p className="text-center py-8 text-gray-500">
-                  아직 담당 그룹이 없습니다.
-                  <br />
-                  관리자에게 그룹 권한을 요청해주세요.
-                </p>
+                <div className="text-center py-8">
+                  <p className="text-gray-500 mb-4">
+                    아직 담당 그룹이 없습니다.
+                  </p>
+                  <Button onClick={() => router.push('/teacher/groups')}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    그룹 생성하기
+                  </Button>
+                </div>
               ) : (
                 <div className="space-y-3">
                   {groups.map((group) => (

@@ -63,12 +63,14 @@ export default function MonthlyPlanModal({
 }: MonthlyPlanModalProps) {
   const [subjects, setSubjects] = useState<SubjectItem[]>([]);
   const [copyTargetDates, setCopyTargetDates] = useState<string[]>([]); // 복사할 대상 날짜들
+  const [localSubjects, setLocalSubjects] = useState<Record<string, string>>({}); // 과목 즉시 반영용
 
   // 기존 계획 로드 및 복사 날짜 초기화
   useEffect(() => {
     if (isOpen) {
-      // 모달 열릴 때 복사 날짜 초기화
+      // 모달 열릴 때 복사 날짜 및 로컬 과목 초기화
       setCopyTargetDates([]);
+      setLocalSubjects({});
 
       if (existingPlan && existingPlan.subjectContents) {
         // 기존 계획이 있으면 과목만 로드 (할일 제외: displayColor가 'orange'가 아닌 항목만)
@@ -275,8 +277,9 @@ export default function MonthlyPlanModal({
 
             <div className="space-y-2 sm:space-y-2.5 max-h-[350px] sm:max-h-[500px] overflow-y-auto">
               {subjects.map((item) => {
-                // 과목별 미래엔 교재 데이터 가져오기
-                const miraenTextbooks = getMiraenTextbooksBySubject(item.subject);
+                // 과목별 미래엔 교재 데이터 가져오기 (localSubjects 우선 사용)
+                const effectiveSubject = localSubjects[item.id] ?? item.subject;
+                const miraenTextbooks = getMiraenTextbooksBySubject(effectiveSubject);
                 const textbookOptions = miraenTextbooks.map(book => book.name);
                 const publisherOptions = Array.from(
                   new Set(miraenTextbooks.map(book => book.publisher))
@@ -289,7 +292,10 @@ export default function MonthlyPlanModal({
                       <div className="flex-1 min-w-0">
                         <SubjectSelect
                           value={item.subject || ''}
-                          onChange={(value) => handleCustomSubjectChange(item.id, value)}
+                          onChange={(value) => {
+                            setLocalSubjects(prev => ({ ...prev, [item.id]: value }));
+                            handleCustomSubjectChange(item.id, value);
+                          }}
                           placeholder="과목"
                           className="h-9 text-sm text-center"
                         />
@@ -313,7 +319,7 @@ export default function MonthlyPlanModal({
                           placeholder={textbookOptions.length > 0 ? '교재 선택' : '교재명'}
                           className="h-9 text-sm text-center"
                           options={textbookOptions}
-                          disabled={!item.subject}
+                          disabled={!effectiveSubject}
                         />
                       </div>
 

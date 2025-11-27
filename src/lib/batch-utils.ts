@@ -2,6 +2,7 @@
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
+import { parseDateString } from '@/utils/dayjs';
 
 // 공통 배치 에러 인터페이스
 export interface BatchError {
@@ -50,36 +51,44 @@ export const batchValidators = {
     return { isValid: true };
   },
 
-  // 날짜 검증
+  // 날짜 검증 (YYYY-MM-DD 문자열 형식, Date 객체 변환 없이 타임존 안전)
   validateDate(date: unknown): { isValid: boolean; error?: string } {
     if (!date) return { isValid: true }; // 선택적 필드
 
-    try {
-      const parsedDate = new Date(date as string);
-      if (isNaN(parsedDate.getTime())) {
-        return { isValid: false, error: '올바른 날짜 형식이 아닙니다.' };
-      }
-      return { isValid: true };
-    } catch {
-      return { isValid: false, error: '날짜 파싱에 실패했습니다.' };
+    if (typeof date !== 'string') {
+      return { isValid: false, error: '날짜는 문자열 형식이어야 합니다.' };
     }
+
+    // YYYY-MM-DD 또는 ISO 형식 검증
+    const isValidFormat = /^\d{4}-\d{2}-\d{2}(T.*)?$/.test(date);
+    if (!isValidFormat) {
+      return { isValid: false, error: '올바른 날짜 형식이 아닙니다. (YYYY-MM-DD)' };
+    }
+    return { isValid: true };
   },
 
-  // 날짜 범위 검증
+  // 날짜 범위 검증 (YYYY-MM-DD 문자열 비교, 타임존 안전)
   validateDateRange(startDate: unknown, endDate: unknown): { isValid: boolean; error?: string } {
     if (!startDate || !endDate) return { isValid: true };
 
-    try {
-      const start = new Date(startDate as string);
-      const end = new Date(endDate as string);
+    // 문자열로 정규화 (ISO 형식이면 날짜 부분만 추출)
+    const normalizeDate = (d: unknown): string | null => {
+      if (typeof d !== 'string') return null;
+      return d.includes('T') ? d.split('T')[0] : d;
+    };
 
-      if (start >= end) {
-        return { isValid: false, error: '종료일은 시작일보다 뒤여야 합니다.' };
-      }
-      return { isValid: true };
-    } catch {
-      return { isValid: false, error: '날짜 범위 검증 실패' };
+    const start = normalizeDate(startDate);
+    const end = normalizeDate(endDate);
+
+    if (!start || !end) {
+      return { isValid: false, error: '날짜 형식이 올바르지 않습니다.' };
     }
+
+    // YYYY-MM-DD 문자열은 사전순 비교 = 날짜순 비교
+    if (start >= end) {
+      return { isValid: false, error: '종료일은 시작일보다 뒤여야 합니다.' };
+    }
+    return { isValid: true };
   },
 
   // 요일 검증
@@ -107,11 +116,22 @@ export const batchNormalizers = {
     return typeof value === 'string' ? value.trim() : String(value || defaultValue);
   },
 
-  // 날짜 정규화
+  // 날짜 정규화 (타임존 안전: UTC 정오로 파싱하여 DB 저장)
   normalizeDate(value: unknown): Date | null {
     if (!value) return null;
+    if (typeof value !== 'string') return null;
+
     try {
-      return new Date(value as string);
+      // ISO 형식이면 날짜 부분만 추출
+      const dateStr = value.includes('T') ? value.split('T')[0] : value;
+
+      // YYYY-MM-DD 형식 검증
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        return null;
+      }
+
+      // parseDateString은 UTC 정오로 파싱 (타임존 안전)
+      return parseDateString(dateStr);
     } catch {
       return null;
     }

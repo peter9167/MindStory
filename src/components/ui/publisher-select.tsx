@@ -40,6 +40,7 @@ export function PublisherSelect({
   const [localValue, setLocalValue] = React.useState(value ?? '');
   const debounceTimerRef = React.useRef<NodeJS.Timeout | null>(null);
   const directInputClickedRef = React.useRef(false);
+  const pendingValueRef = React.useRef<string>(value ?? ''); // 저장 대기 중인 최신 값
   const optionList = React.useMemo(() => {
     if (options && options.length > 0) {
       return Array.from(new Set(options));
@@ -48,6 +49,9 @@ export function PublisherSelect({
   }, [options]);
 
   React.useEffect(() => {
+    // debounce 중이면 외부 value 동기화 스킵 (사용자 입력 중)
+    if (debounceTimerRef.current) return;
+
     const sanitizedValue = value ?? '';
 
     if (directInputClickedRef.current && !sanitizedValue) {
@@ -56,9 +60,7 @@ export function PublisherSelect({
       return;
     }
 
-    if (!sanitizedValue) {
-      setMode('select');
-    } else if (optionList.includes(sanitizedValue)) {
+    if (optionList.includes(sanitizedValue)) {
       setMode('select');
     } else {
       setMode('input');
@@ -82,6 +84,7 @@ export function PublisherSelect({
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = event.target.value;
     setLocalValue(newValue);
+    pendingValueRef.current = newValue; // ref에 최신 값 저장
 
     if (!enableDebounce) {
       onChange(newValue);
@@ -93,7 +96,7 @@ export function PublisherSelect({
     }
 
     debounceTimerRef.current = setTimeout(() => {
-      onChange(newValue);
+      onChange(pendingValueRef.current); // 클로저 대신 ref에서 최신 값 사용
     }, debounceMs);
   };
 

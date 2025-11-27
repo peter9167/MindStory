@@ -145,6 +145,11 @@ function createSystemPrompt(sectionKey: SectionKey | null): string {
   const guide = SECTION_GUIDES[sectionKey];
   const sectionTitle = getSectionTitle(sectionKey);
 
+  // 테이블 스키마 포맷팅
+  const tablesInfo = guide.tables
+    .map((t) => `- ${t.name}: [${t.columns.join(', ')}]${t.description ? ` - ${t.description}` : ''}`)
+    .join('\n');
+
   return `${basePrompt}
 
 현재 학습자는 "${sectionTitle}" 섹션을 사용하고 있습니다.
@@ -154,5 +159,8 @@ function createSystemPrompt(sectionKey: SectionKey | null): string {
 - 활동 방법: ${guide.method}
 - 필수 입력 항목: ${guide.requiredFields.join(', ')}
 
-이 섹션과 관련된 질문에 대해 위 정보를 바탕으로 답변해주세요.`;
+### 테이블 구조
+${tablesInfo}
+
+이 테이블들의 컬럼을 참고하여 학습자가 입력해야 할 내용에 대해 조언해주세요.`;
 }

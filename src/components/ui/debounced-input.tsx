@@ -20,15 +20,19 @@ export function DebouncedInput({
 }: DebouncedInputProps) {
   const [localValue, setLocalValue] = React.useState(value);
   const debounceTimerRef = React.useRef<NodeJS.Timeout | null>(null);
+  const pendingValueRef = React.useRef<string>(value ?? ''); // 저장 대기 중인 최신 값
 
   // 외부 value가 변경되면 로컬 값 동기화
   React.useEffect(() => {
+    // debounce 중이면 외부 value 동기화 스킵 (사용자 입력 중)
+    if (debounceTimerRef.current) return;
     setLocalValue(value);
   }, [value]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     setLocalValue(newValue);
+    pendingValueRef.current = newValue; // ref에 최신 값 저장
 
     // 기존 타이머 취소
     if (debounceTimerRef.current) {
@@ -37,7 +41,7 @@ export function DebouncedInput({
 
     // debounce 후 부모에 전달
     debounceTimerRef.current = setTimeout(() => {
-      onChange(newValue);
+      onChange(pendingValueRef.current); // 클로저 대신 ref에서 최신 값 사용
     }, debounceMs);
   };
 
@@ -75,15 +79,19 @@ export function DebouncedTextarea({
 }: DebouncedTextareaProps) {
   const [localValue, setLocalValue] = React.useState(value);
   const debounceTimerRef = React.useRef<NodeJS.Timeout | null>(null);
+  const pendingValueRef = React.useRef<string>(value ?? ''); // 저장 대기 중인 최신 값
 
   // 외부 value가 변경되면 로컬 값 동기화
   React.useEffect(() => {
+    // debounce 중이면 외부 value 동기화 스킵 (사용자 입력 중)
+    if (debounceTimerRef.current) return;
     setLocalValue(value);
   }, [value]);
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newValue = e.target.value;
     setLocalValue(newValue);
+    pendingValueRef.current = newValue; // ref에 최신 값 저장
 
     // 기존 타이머 취소
     if (debounceTimerRef.current) {
@@ -92,7 +100,7 @@ export function DebouncedTextarea({
 
     // debounce 후 부모에 전달
     debounceTimerRef.current = setTimeout(() => {
-      onChange(newValue);
+      onChange(pendingValueRef.current); // 클로저 대신 ref에서 최신 값 사용
     }, debounceMs);
   };
 
