@@ -138,17 +138,11 @@ export default function SelfObservationSection({
   // 컴포넌트 마운트 시 모든 데이터를 한 번에 로드
   useEffect(() => {
     const loadAllData = async () => {
-      console.log('[SelfObservationSection] 통합 데이터 로드 시작:', {
-        sessionId,
-        timestamp: new Date().toISOString()
-      });
-
       try {
         setIsInitializing(true);
 
         // 한 번의 API 호출로 모든 데이터 로드
         const allData = await loadAllSelfObservationData(sessionId);
-        console.log('[SelfObservationSection] 통합 데이터 로드 완료:', allData);
 
         // 각 handler에 데이터 주입
         if (allData.settings) {
@@ -168,7 +162,6 @@ export default function SelfObservationSection({
         toast.error('자기 관찰 데이터를 불러오는데 실패했습니다.');
       } finally {
         setIsInitializing(false);
-        console.log('[SelfObservationSection] 통합 데이터 로드 완료');
       }
     };
 
@@ -222,19 +215,10 @@ export default function SelfObservationSection({
     const selfObservation = settingsHandlerRef.current.data[0];
     if (!selfObservation) return [];
 
-    console.log('🔄 [convertTimeSlotsToRecords] TimeSlot 변환 시작, 개수:', timeSlots.length);
-    if (timeSlots.length > 0) {
-      console.log('🔄 [convertTimeSlotsToRecords] 첫 번째 TimeSlot:', {
-        id: timeSlots[0].id,
-        activity: timeSlots[0].activity,
-        startDateTime: timeSlots[0].startDateTime
-      });
-    }
-
     return timeSlots.map((slot) => {
-      // startDateTime, endDateTime을 분 단위로 변환
-      const startDateTime = dayjs(slot.startDateTime);
-      const endDateTime = dayjs(slot.endDateTime);
+      // startDateTime, endDateTime을 분 단위로 변환 (한국 시간대로 변환)
+      const startDateTime = dayjs(slot.startDateTime).tz();
+      const endDateTime = dayjs(slot.endDateTime).tz();
 
       const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
       const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
@@ -242,15 +226,8 @@ export default function SelfObservationSection({
       // 자정 넘김 감지: endDateTime의 날짜가 startDateTime보다 큼
       const isOvernight = !startDateTime.isSame(endDateTime, 'day');
 
-      // 날짜 추출 (YYYY-MM-DD 문자열 형식)
-      const activityDateStr = dayjs(slot.startDateTime).format('YYYY-MM-DD');
-
-      console.log('🔄 [convertTimeSlotsToRecords] 날짜 변환:', {
-        slotId: slot.id,
-        startDateTime: slot.startDateTime,
-        activityDateStr,
-        isOvernight
-      });
+      // 날짜 추출 (YYYY-MM-DD 문자열 형식, 한국 시간대)
+      const activityDateStr = startDateTime.format('YYYY-MM-DD');
 
       return {
         id: uuidv4(), // 클라이언트 UUID 생성 (isAutoLoaded로 자동 로드 구분)
@@ -496,7 +473,7 @@ export default function SelfObservationSection({
       switch (event.type) {
         case 'ADD': {
           const timeSlot = event.timeSlot;
-          const slotDateDay = dayjs(timeSlot.startDateTime).startOf('day');
+          const slotDateDay = dayjs(timeSlot.startDateTime).tz().startOf('day');
 
           // 날짜 범위 내의 TimeSlot인지 확인 (시간 제외, 날짜만 비교)
           if ((slotDateDay.isAfter(startDateDay) || slotDateDay.isSame(startDateDay)) &&
@@ -508,9 +485,9 @@ export default function SelfObservationSection({
               return;
             }
 
-            // TimeSlot → ObservationRecord 변환
-            const startDateTime = dayjs(timeSlot.startDateTime);
-            const endDateTime = dayjs(timeSlot.endDateTime);
+            // TimeSlot → ObservationRecord 변환 (한국 시간대로 변환)
+            const startDateTime = dayjs(timeSlot.startDateTime).tz();
+            const endDateTime = dayjs(timeSlot.endDateTime).tz();
 
             const startTimeMinutes = startDateTime.hour() * 60 + startDateTime.minute();
             const endTimeMinutes = endDateTime.hour() * 60 + endDateTime.minute();
@@ -518,8 +495,8 @@ export default function SelfObservationSection({
             // 자정 넘김 감지: endDateTime의 날짜가 startDateTime보다 큼
             const isOvernight = !startDateTime.isSame(endDateTime, 'day');
 
-            // 날짜 추출 (YYYY-MM-DD 문자열 형식)
-            const activityDateStr = dayjs(timeSlot.startDateTime).format('YYYY-MM-DD');
+            // 날짜 추출 (YYYY-MM-DD 문자열 형식, 한국 시간대)
+            const activityDateStr = startDateTime.format('YYYY-MM-DD');
 
             const newRecord = {
               id: uuidv4(), // 클라이언트 UUID 생성
@@ -559,22 +536,22 @@ export default function SelfObservationSection({
             updateData.activity = updates.activity;
           }
 
-          // startDateTime 업데이트
+          // startDateTime 업데이트 (한국 시간대로 변환)
           if (updates.startDateTime !== undefined) {
-            const startDateTime = dayjs(updates.startDateTime);
+            const startDateTime = dayjs(updates.startDateTime).tz();
             updateData.startTime = startDateTime.hour() * 60 + startDateTime.minute();
           }
 
-          // endDateTime 업데이트
+          // endDateTime 업데이트 (한국 시간대로 변환)
           if (updates.endDateTime !== undefined) {
-            const endDateTime = dayjs(updates.endDateTime);
+            const endDateTime = dayjs(updates.endDateTime).tz();
             updateData.endTime = endDateTime.hour() * 60 + endDateTime.minute();
           }
 
           // isOvernight 업데이트 (startDateTime과 endDateTime이 모두 있을 때)
           if (updates.startDateTime !== undefined && updates.endDateTime !== undefined) {
-            const startDateTime = dayjs(updates.startDateTime);
-            const endDateTime = dayjs(updates.endDateTime);
+            const startDateTime = dayjs(updates.startDateTime).tz();
+            const endDateTime = dayjs(updates.endDateTime).tz();
             updateData.isOvernight = !startDateTime.isSame(endDateTime, 'day');
           }
 

@@ -95,33 +95,19 @@ export async function POST(request: NextRequest) {
     const authResult = await requireSessionAccess(request, sessionId);
     if (authResult.error) return authResult.error;
 
-    // 기존 데이터 확인
-    const existing = await prisma.strategicSubjectSelection.findFirst({
-      where: {
-        sessionId
-      }
-    });
-
+    // upsert로 원자적 처리 (race condition 방지)
     let selection;
-
-    if (existing) {
-      // 업데이트
-      selection = await prisma.strategicSubjectSelection.update({
-        where: {
-          id: existing.id
-        },
-        data: {
+    try {
+      selection = await prisma.strategicSubjectSelection.upsert({
+        where: { sessionId },
+        update: {
           gradeLevel,
           semester,
           examType,
           educationStage,
           ratingSystem
-        }
-      });
-    } else {
-      // 생성
-      selection = await prisma.strategicSubjectSelection.create({
-        data: {
+        },
+        create: {
           sessionId,
           gradeLevel,
           semester,
@@ -130,6 +116,30 @@ export async function POST(request: NextRequest) {
           ratingSystem
         }
       });
+    } catch (error: unknown) {
+      // P2002: Unique constraint failed - 다른 트랜잭션이 먼저 생성함
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+        // 이미 존재하므로 update로 재시도
+        const existing = await prisma.strategicSubjectSelection.findUnique({
+          where: { sessionId }
+        });
+        if (existing) {
+          selection = await prisma.strategicSubjectSelection.update({
+            where: { id: existing.id },
+            data: {
+              gradeLevel,
+              semester,
+              examType,
+              educationStage,
+              ratingSystem
+            }
+          });
+        } else {
+          throw new Error('StrategicSubjectSelection을 찾을 수 없습니다.');
+        }
+      } else {
+        throw error;
+      }
     }
 
     return NextResponse.json({

@@ -31,6 +31,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities';
 import { Download, FileText, GripVertical, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
 // 학습내용 구분자 및 상수
 const LEARNING_CONTENT_DELIMITER = ' > ';
@@ -110,20 +111,6 @@ const canGenerateQuiz = (plan: DailyPlan): boolean => {
   const hasCoreTalk = !!(plan.coreTalk && plan.coreTalk.trim() !== '');
 
   return hasSubject && hasTextbook && hasPublisher && hasLearningContent && hasSelfStudyStory && hasCoreTalk;
-};
-
-// AI 문제 생성 불가 이유 반환
-const getQuizDisabledReason = (plan: DailyPlan): string => {
-  const missing: string[] = [];
-  if (!plan.subject || plan.subject.trim() === '') missing.push('과목');
-  if (!plan.textbook || plan.textbook.trim() === '') missing.push('교재명');
-  if (!plan.publisher || plan.publisher.trim() === '') missing.push('출판사');
-  if (!plan.learningContent || plan.learningContent.trim() === '') missing.push('학습내용');
-  if (!plan.selfStudyStory || plan.selfStudyStory.trim() === '') missing.push('SSS');
-  if (!plan.coreTalk || plan.coreTalk.trim() === '') missing.push('핵심talk');
-
-  if (missing.length === 0) return '';
-  return `입력 필요: ${missing.join(', ')}`;
 };
 
 // 드래그 가능한 일일 계획 행 (데스크탑)
@@ -214,7 +201,7 @@ function DraggableDailyPlanRow({
               onUpdatePlan(plan.id, 'subject', value);
             }}
             placeholder="과목"
-            className="w-full text-center text-xs h-9"
+            className="w-full text-center h-9"
           />
         ) : (
           <span className="text-xs">{plan.subject}</span>
@@ -291,7 +278,7 @@ function DraggableDailyPlanRow({
                 }}
                 disabled={!plan.textbook}
               >
-                <SelectTrigger className="h-9 w-full text-xs justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
+                <SelectTrigger className="h-9 w-full justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
                   <SelectValue placeholder="대단원 선택" />
                 </SelectTrigger>
                 <SelectContent>
@@ -315,7 +302,7 @@ function DraggableDailyPlanRow({
                   }}
                   disabled={!plan.textbook}
                 >
-                  <SelectTrigger className="h-9 w-full text-xs justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
+                  <SelectTrigger className="h-9 w-full justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
                     <SelectValue placeholder="중단원 선택" />
                   </SelectTrigger>
                   <SelectContent>
@@ -333,7 +320,7 @@ function DraggableDailyPlanRow({
               value={learningContentValue}
               onChange={(value) => onUpdatePlan(plan.id, 'learningContent', value)}
               placeholder="학습내용을 입력하세요"
-              className="h-9 text-center text-xs w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
+              className="h-9 text-center text-sm w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
               disabled={!plan.textbook}
               debounceMs={1000}
             />
@@ -399,7 +386,7 @@ function DraggableDailyPlanRow({
               value={plan.numberScore?.toString() || ''}
               onValueChange={(value) => onUpdatePlan(plan.id, 'numberScore', value ? parseInt(value) : null)}
             >
-              <SelectTrigger className="h-9 w-[65px] text-xs">
+              <SelectTrigger className="h-9 w-[65px]">
                 <SelectValue placeholder="-" />
               </SelectTrigger>
               <SelectContent>
@@ -434,10 +421,15 @@ function DraggableDailyPlanRow({
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => onOpenQuiz(plan)}
-              disabled={!canGenerateQuiz(plan)}
-              className="text-purple-500 hover:text-purple-600 hover:bg-purple-50 h-9 w-9 p-0 disabled:opacity-40"
-              title={canGenerateQuiz(plan) ? "AI 문제" : getQuizDisabledReason(plan)}
+              onClick={() => {
+                if (!canGenerateQuiz(plan)) {
+                  toast.error('상세보기에서 SSS와 핵심talk을 입력해주세요');
+                  return;
+                }
+                onOpenQuiz(plan);
+              }}
+              className={`text-purple-500 hover:text-purple-600 hover:bg-purple-50 h-9 w-9 p-0 ${!canGenerateQuiz(plan) ? 'opacity-40' : ''}`}
+              title="AI 문제"
             >
               <Sparkles className="h-4 w-4" />
             </Button>
@@ -471,10 +463,15 @@ function DraggableDailyPlanRow({
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => onOpenQuiz(plan)}
-              disabled={!canGenerateQuiz(plan)}
-              className="text-purple-500 hover:text-purple-600 hover:bg-purple-50 h-9 w-9 p-0 disabled:opacity-40"
-              title={canGenerateQuiz(plan) ? "AI 문제" : getQuizDisabledReason(plan)}
+              onClick={() => {
+                if (!canGenerateQuiz(plan)) {
+                  toast.error('상세보기에서 SSS와 핵심talk을 입력해주세요');
+                  return;
+                }
+                onOpenQuiz(plan);
+              }}
+              className={`text-purple-500 hover:text-purple-600 hover:bg-purple-50 h-9 w-9 p-0 ${!canGenerateQuiz(plan) ? 'opacity-40' : ''}`}
+              title="AI 문제"
             >
               <Sparkles className="h-4 w-4" />
             </Button>
@@ -1002,10 +999,15 @@ export default function DailyPlanCard({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => onOpenQuiz(plan)}
-                      disabled={!canGenerateQuiz(plan)}
-                      className="flex-1 h-9 disabled:opacity-40 text-purple-600 border-purple-300 hover:bg-purple-50 hover:border-purple-400"
-                      title={canGenerateQuiz(plan) ? "AI 문제" : getQuizDisabledReason(plan)}
+                      onClick={() => {
+                        if (!canGenerateQuiz(plan)) {
+                          toast.error('상세보기에서 SSS와 핵심talk을 입력해주세요');
+                          return;
+                        }
+                        onOpenQuiz(plan);
+                      }}
+                      className={`flex-1 h-9 text-purple-600 border-purple-300 hover:bg-purple-50 hover:border-purple-400 ${!canGenerateQuiz(plan) ? 'opacity-40' : ''}`}
+                      title="AI 문제"
                     >
                       <Sparkles className="h-4 w-4 mr-2" />
                       AI문제

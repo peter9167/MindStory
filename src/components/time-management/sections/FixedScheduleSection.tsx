@@ -744,7 +744,7 @@ export default function FixedScheduleSection({
       let netStudyMinutes = 0;
 
       timeSlotsHandler.data.forEach(slot => {
-        const slotDate = dayjs(slot.startDateTime).format('YYYY-MM-DD');
+        const slotDate = dayjs(slot.startDateTime).tz().format('YYYY-MM-DD');
         if (slotDate === dateStr) {
           const duration = (new Date(slot.endDateTime).getTime() - new Date(slot.startDateTime).getTime()) / (1000 * 60);
           if (slot.isNetStudy) {

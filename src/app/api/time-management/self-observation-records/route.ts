@@ -49,14 +49,6 @@ export async function GET(request: NextRequest) {
       }
     });
 
-    console.log('📤 [GET self-observation-records] DB에서 가져온 데이터:', records.map(r => ({
-      id: r.id,
-      activity: r.activity,
-      isFixed: r.isFixed,
-      isNetStudy: r.isNetStudy,
-      activityDate: r.activityDate
-    })));
-
     return NextResponse.json({
       success: true,
       data: records
@@ -121,14 +113,6 @@ export async function PUT(request: NextRequest) {
 
     // Upsert 패턴: 동시성 안전 + 클라이언트 UUID 사용
     const validatedData = Array.isArray(data) ? data : [];
-
-    console.log('📥 [PUT self-observation-records] 클라이언트에서 받은 데이터:', validatedData.map((item: any) => ({
-      id: item.id,
-      activity: item.activity,
-      isFixed: item.isFixed,
-      isNetStudy: item.isNetStudy,
-      activityDate: item.activityDate
-    })));
 
     // UUID 검증 함수
     const isValidUUID = (id: string): boolean => {
@@ -220,8 +204,6 @@ export async function PUT(request: NextRequest) {
         });
       }
     });
-
-    console.log('✅ [PUT self-observation-records] 저장 완료, 개수:', validatedData.length);
 
     return NextResponse.json({
       success: true,

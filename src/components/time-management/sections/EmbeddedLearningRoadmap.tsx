@@ -1132,7 +1132,7 @@ export default function EmbeddedLearningRoadmap({
                               value={learningContentValue}
                               onChange={(value) => handleUpdateSubjectStudy(row.id, { learningContent: value })}
                               placeholder="학습내용을 입력하세요"
-                              className="h-9 text-center w-full"
+                              className="h-9 text-center text-sm w-full"
                               disabled={!row.textbook}
                             />
                           )
@@ -1150,7 +1150,7 @@ export default function EmbeddedLearningRoadmap({
                             value={row.studyChapters}
                             onChange={(value) => handleUpdateSubjectStudy(row.id, { studyChapters: value })}
                             placeholder="예: 3"
-                            className="text-center h-9 w-full"
+                            className="text-center text-sm h-9 w-full"
                           />
                         ) : (
                           <div className="text-center text-sm">
@@ -1166,7 +1166,7 @@ export default function EmbeddedLearningRoadmap({
                             value={row.studyPages}
                             onChange={(value) => handleUpdateSubjectStudy(row.id, { studyPages: value })}
                             placeholder="30"
-                            className="text-center h-9 w-full"
+                            className="text-center text-sm h-9 w-full"
                           />
                         ) : (
                           <div className="text-center text-sm">

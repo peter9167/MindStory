@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { TimePicker } from '@/components/ui/time-picker';
 
 // FullCalendar 이벤트 인터페이스
 interface CalendarEvent {
@@ -101,7 +102,7 @@ interface MobileWeekViewProps {
   timeSlots: TimeSlot[];
   currentDateRange: { start: Date; end: Date } | null;
   isEditMode: boolean;
-  onAddTimeSlot: (start: Date, end: Date) => void;
+  onAddTimeSlot: (dateKey: string) => void; // 날짜만 전달, 시간은 다이얼로그에서 선택
   onEditTimeSlot: (slot: TimeSlot) => void;
   onNavigate: (direction: 'prev' | 'next') => void;
   onBatchInput?: () => void;
@@ -139,7 +140,7 @@ function MobileWeekView({ timeSlots, currentDateRange, isEditMode, onAddTimeSlot
 
     // 타임슬롯 분배
     timeSlots.forEach(slot => {
-      const slotDate = dayjs(slot.startDateTime).format('YYYY-MM-DD');
+      const slotDate = dayjs(slot.startDateTime).tz().format('YYYY-MM-DD');
       if (groups[slotDate]) {
         groups[slotDate].push(slot);
       }
@@ -162,9 +163,9 @@ function MobileWeekView({ timeSlots, currentDateRange, isEditMode, onAddTimeSlot
     return `${date.format('M/D')} (${dayOfWeek})`;
   };
 
-  // 시간 포맷팅
+  // 시간 포맷팅 (한국 시간대로 변환)
   const formatTime = (dateTime: Date) => {
-    return dayjs(dateTime).format('HH:mm');
+    return dayjs(dateTime).tz().format('HH:mm');
   };
 
   if (!currentDateRange) {
@@ -223,11 +224,7 @@ function MobileWeekView({ timeSlots, currentDateRange, isEditMode, onAddTimeSlot
                 size="sm"
                 onClick={(e) => {
                   e.stopPropagation();
-                  // 해당 날짜 08:00-09:00으로 기본 설정
-                  const date = dayjs(dateKey);
-                  const start = date.hour(8).minute(0).toDate();
-                  const end = date.hour(9).minute(0).toDate();
-                  onAddTimeSlot(start, end);
+                  onAddTimeSlot(dateKey);
                 }}
                 className="h-7 px-2 text-xs bg-white text-[#3d7a5e] hover:bg-gray-100"
               >
@@ -303,6 +300,9 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
   // 시간 슬롯 추가 다이얼로그 관련 state
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [pendingTimeSlot, setPendingTimeSlot] = useState<{ start: Date; end: Date } | null>(null);
+  const [pendingDate, setPendingDate] = useState<string | null>(null); // 모바일용: 선택된 날짜 (YYYY-MM-DD)
+  const [pendingStartTime, setPendingStartTime] = useState<number | null>(480); // 모바일용: 시작 시간 (분, 기본 08:00)
+  const [pendingEndTime, setPendingEndTime] = useState<number | null>(540); // 모바일용: 종료 시간 (분, 기본 09:00)
   const [activityInput, setActivityInput] = useState('');
   const [customTimeType, setCustomTimeType] = useState<{ isFixed: boolean; isNetStudy: boolean }>({ isFixed: false, isNetStudy: false });
 
@@ -521,7 +521,33 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 
   // 시간 슬롯 추가 다이얼로그 핸들러
   const handleAddTimeSlot = async (timeType: 'fixed' | 'available' | 'net') => {
-    if (!pendingTimeSlot) return;
+    // 모바일 또는 데스크톱 모드 확인
+    let startDate: Date;
+    let endDate: Date;
+
+    if (pendingDate && pendingStartTime !== null && pendingEndTime !== null) {
+      // 모바일: pendingDate + pendingStartTime/pendingEndTime 사용
+      const date = dayjs(pendingDate);
+      const startHour = Math.floor(pendingStartTime / 60);
+      const startMinute = pendingStartTime % 60;
+      const endHour = Math.floor(pendingEndTime / 60);
+      const endMinute = pendingEndTime % 60;
+
+      startDate = date.hour(startHour).minute(startMinute).second(0).toDate();
+      endDate = date.hour(endHour).minute(endMinute).second(0).toDate();
+
+      // 시간 유효성 검사
+      if (pendingStartTime >= pendingEndTime) {
+        toast.error('종료 시간은 시작 시간보다 늦어야 합니다.');
+        return;
+      }
+    } else if (pendingTimeSlot) {
+      // 데스크톱: pendingTimeSlot 사용
+      startDate = pendingTimeSlot.start;
+      endDate = pendingTimeSlot.end;
+    } else {
+      return;
+    }
 
     const finalActivity = activityInput.trim();
 
@@ -562,8 +588,8 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
 
     try {
       await onAddTimeSlot(
-        pendingTimeSlot.start,
-        pendingTimeSlot.end,
+        startDate,
+        endDate,
         timeType,
         finalActivity
       );
@@ -576,6 +602,9 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
       toast.success('시간 슬롯이 추가되었습니다.');
       setIsAddDialogOpen(false);
       setPendingTimeSlot(null);
+      setPendingDate(null);
+      setPendingStartTime(480);
+      setPendingEndTime(540);
       setActivityInput('');
       setCustomTimeType({ isFixed: false, isNetStudy: false }); // 초기화
     } catch (error) {
@@ -588,6 +617,9 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
   const handleCloseDialog = () => {
     setIsAddDialogOpen(false);
     setPendingTimeSlot(null);
+    setPendingDate(null);
+    setPendingStartTime(480);
+    setPendingEndTime(540);
     setActivityInput('');
     setCustomTimeType({ isFixed: false, isNetStudy: false });
   };
@@ -1090,8 +1122,12 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
           timeSlots={timeSlots}
           currentDateRange={currentDateRange}
           isEditMode={isEditMode}
-          onAddTimeSlot={(start: Date, end: Date) => {
-            setPendingTimeSlot({ start, end });
+          onAddTimeSlot={(dateKey: string) => {
+            // 모바일: 날짜만 저장, 시간은 다이얼로그에서 선택
+            setPendingDate(dateKey);
+            setPendingStartTime(480); // 기본 08:00
+            setPendingEndTime(540);   // 기본 09:00
+            setPendingTimeSlot(null); // 데스크톱용 state 초기화
             setActivityInput('');
             setIsAddDialogOpen(true);
           }}
@@ -1120,11 +1156,43 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
           </DialogHeader>
 
           <div className="space-y-4 py-4">
-            {/* 선택한 시간 범위 표시 */}
+            {/* 데스크톱: 선택한 시간 범위 표시 (읽기 전용) */}
             {pendingTimeSlot && (
               <div className="text-sm text-gray-600">
                 <span className="font-medium">선택한 시간:</span>{' '}
                 {dayjs(pendingTimeSlot.start).format('HH:mm')} - {dayjs(pendingTimeSlot.end).format('HH:mm')}
+              </div>
+            )}
+
+            {/* 모바일: 시간 선택 (TimePicker) */}
+            {pendingDate && (
+              <div className="space-y-3">
+                <div className="text-sm text-gray-600">
+                  <span className="font-medium">날짜:</span>{' '}
+                  {dayjs(pendingDate).format('M월 D일 (ddd)')}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">시작 시간</Label>
+                    <TimePicker
+                      value={pendingStartTime}
+                      onChange={(val) => setPendingStartTime(val)}
+                      size="sm"
+                      width="w-full"
+                      placeholder="시작"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">종료 시간</Label>
+                    <TimePicker
+                      value={pendingEndTime}
+                      onChange={(val) => setPendingEndTime(val)}
+                      size="sm"
+                      width="w-full"
+                      placeholder="종료"
+                    />
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1197,7 +1265,7 @@ const TimeSlotCalendar = forwardRef<TimeSlotCalendarRef, TimeSlotCalendarProps>(
             {editingTimeSlot && (
               <div className="text-sm text-gray-600">
                 <span className="font-medium">시간:</span>{' '}
-                {dayjs(editingTimeSlot.startDateTime).format('HH:mm')} - {dayjs(editingTimeSlot.endDateTime).format('HH:mm')}
+                {dayjs(editingTimeSlot.startDateTime).tz().format('HH:mm')} - {dayjs(editingTimeSlot.endDateTime).tz().format('HH:mm')}
               </div>
             )}
 

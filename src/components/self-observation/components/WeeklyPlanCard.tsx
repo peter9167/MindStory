@@ -156,7 +156,7 @@ function DraggableSubjectRow({
               onUpdatePlan(plan.id, 'subject', value);
             }}
             placeholder="과목"
-            className="w-full text-center text-xs h-9"
+            className="w-full text-center h-9"
           />
         ) : (
           <span className="text-xs">{plan.subject}</span>
@@ -233,7 +233,7 @@ function DraggableSubjectRow({
                 }}
                 disabled={!plan.textbook}
               >
-                <SelectTrigger className="h-9 w-full text-xs justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
+                <SelectTrigger className="h-9 w-full justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
                   <SelectValue placeholder="대단원 선택" />
                 </SelectTrigger>
                 <SelectContent>
@@ -257,7 +257,7 @@ function DraggableSubjectRow({
                   }}
                   disabled={!plan.textbook}
                 >
-                  <SelectTrigger className="h-9 w-full text-xs justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
+                  <SelectTrigger className="h-9 w-full justify-center [&>span]:truncate [&>span]:block border-gray-700 focus-visible:ring-0 data-[placeholder]:text-gray-500">
                     <SelectValue placeholder="중단원 선택" />
                   </SelectTrigger>
                   <SelectContent>
@@ -275,7 +275,7 @@ function DraggableSubjectRow({
               value={learningContentValue}
               onChange={(value) => onUpdatePlan(plan.id, 'learningContent', value)}
               placeholder="학습내용을 입력하세요"
-              className="h-9 text-center text-xs w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
+              className="h-9 text-center text-sm w-full border-gray-700 focus-visible:ring-0 placeholder:text-gray-500"
               disabled={!plan.textbook}
               debounceMs={1000}
             />
@@ -294,7 +294,7 @@ function DraggableSubjectRow({
             value={plan.studyChapters || ''}
             onChange={(value) => onUpdatePlan(plan.id, 'studyChapters', value)}
             placeholder="단원"
-            className="w-full text-center text-xs h-9"
+            className="w-full text-center text-sm h-9"
             debounceMs={1000}
           />
         ) : (
@@ -309,7 +309,7 @@ function DraggableSubjectRow({
             value={plan.studyPages || ''}
             onChange={(value) => onUpdatePlan(plan.id, 'studyPages', value)}
             placeholder="쪽"
-            className="w-full text-center text-xs h-9"
+            className="w-full text-center text-sm h-9"
             debounceMs={1000}
           />
         ) : (

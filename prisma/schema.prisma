@@ -179,8 +179,8 @@ model ProjectPlan {
   user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   studyPlans   StudyPlan[]
 
+  @@unique([sessionId])
   @@index([userId])
-  @@index([sessionId])
   @@index([userId, sessionId])
   @@map("project_plans")
 }
