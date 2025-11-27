@@ -60,9 +60,11 @@ export function PublisherSelect({
       return;
     }
 
-    if (optionList.includes(sanitizedValue)) {
+    if (!sanitizedValue || optionList.includes(sanitizedValue)) {
+      // 빈 값 또는 optionList에 있으면 Select 모드
       setMode('select');
     } else {
+      // optionList에 없으면 Input 모드
       setMode('input');
     }
     setLocalValue(sanitizedValue);

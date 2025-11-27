@@ -12,8 +12,8 @@ import type {
 export const createDefaultTimeSlot = (): TimeSlot => ({
   id: uuidv4(),
   fixedScheduleId: '',
-  startDateTime: new Date(),
-  endDateTime: new Date(),
+  startDateTime: new Date().toISOString(),
+  endDateTime: new Date().toISOString(),
   activity: '',
   isFixed: false,
   isNetStudy: false,

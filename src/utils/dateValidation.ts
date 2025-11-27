@@ -2,6 +2,8 @@
  * 날짜 유효성 검증 유틸리티 함수들
  */
 
+import dayjs from '@/utils/dayjs';
+
 export interface DateValidationResult {
   isValid: boolean;
   errors: string[];
@@ -118,7 +120,7 @@ export function validateDateRange(
 export function validateScheduleDateRange(startDate: string, endDate: string): DateValidationResult {
   return validateDateRange(startDate, endDate, {
     allowSameDate: false,
-    minDate: new Date(), // 오늘 이후만 허용
+    minDate: dayjs.tz(undefined, 'Asia/Seoul').startOf('day').toDate(), // 오늘(KST) 이후만 허용
   });
 }
 

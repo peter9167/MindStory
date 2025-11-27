@@ -1,5 +1,6 @@
 import { requireAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { parseDateString } from '@/utils/dayjs';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
     // 단일 날짜 조회
     if (date) {
       const netStudyTime = await prisma.netStudyTime.findUnique({
-        where: { date: new Date(date) }
+        where: { date: parseDateString(date) }
       });
       return NextResponse.json({ success: true, data: netStudyTime });
     }
@@ -30,8 +31,8 @@ export async function GET(req: NextRequest) {
       const netStudyTimes = await prisma.netStudyTime.findMany({
         where: {
           date: {
-            gte: new Date(startDate),
-            lte: new Date(endDate)
+            gte: parseDateString(startDate),
+            lte: parseDateString(endDate)
           }
         },
         orderBy: { date: 'asc' }
@@ -78,12 +79,11 @@ export async function PUT(req: NextRequest) {
 
     const validatedData = Array.isArray(data) ? data : [];
 
-    // Upsert: date를 unique key로 사용 (UTC 기준)
+    // Upsert: date를 unique key로 사용 (UTC 정오 기준 - timezone-safe)
     await Promise.all(
       validatedData.map((item: any) => {
-        // UTC 기준 자정으로 정규화
-        const dateOnly = new Date(item.date);
-        dateOnly.setUTCHours(0, 0, 0, 0);
+        // YYYY-MM-DD 문자열을 UTC 정오로 파싱 (timezone-safe)
+        const dateOnly = parseDateString(item.date);
 
         return prisma.netStudyTime.upsert({
           where: { date: dateOnly },

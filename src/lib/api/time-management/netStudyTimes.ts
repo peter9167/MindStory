@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
+import { formatDateFromLocal } from '@/utils/dayjs';
 import type { NetStudyTime } from '@/types/time-management';
 
 //===========================================
@@ -6,7 +7,7 @@ import type { NetStudyTime } from '@/types/time-management';
 //===========================================
 export const createDefaultNetStudyTime = (date?: Date): NetStudyTime => ({
   id: uuidv4(),
-  date: date || new Date(),
+  date: date ? formatDateFromLocal(date) : formatDateFromLocal(new Date()),
   duration: 0,
   createdAt: new Date(),
   updatedAt: new Date()
@@ -70,8 +71,8 @@ export const netStudyTimesApi = {
    * 날짜 범위로 순공시간 조회
    */
   async getByDateRange(startDate: Date, endDate: Date): Promise<NetStudyTime[]> {
-    const startDateStr = startDate.toISOString().split('T')[0];
-    const endDateStr = endDate.toISOString().split('T')[0];
+    const startDateStr = formatDateFromLocal(startDate);
+    const endDateStr = formatDateFromLocal(endDate);
 
     const response = await fetch(
       `${API_BASE}?startDate=${startDateStr}&endDate=${endDateStr}`,
@@ -96,7 +97,7 @@ export const netStudyTimesApi = {
    * 특정 날짜의 순공시간 조회
    */
   async getByDate(date: Date): Promise<NetStudyTime | null> {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = formatDateFromLocal(date);
 
     const response = await fetch(`${API_BASE}?date=${dateStr}`, {
       method: 'GET',

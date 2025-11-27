@@ -39,8 +39,8 @@ export function RolePerformanceSelect({
     // debounce 중이면 외부 value 동기화 스킵 (사용자 입력 중)
     if (debounceTimerRef.current) return;
 
-    if (PREDEFINED_ROLES.includes(value as typeof PREDEFINED_ROLES[number])) {
-      // 정의된 역할이면 Select 모드
+    if (!value || PREDEFINED_ROLES.includes(value as typeof PREDEFINED_ROLES[number])) {
+      // 빈 값 또는 정의된 역할이면 Select 모드
       setMode('select');
     } else {
       // 커스텀 역할이면 Input 모드

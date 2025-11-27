@@ -3,8 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireSessionAccess } from '@/lib/api-auth';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import type { MonthlyPlanListResponse } from '@/types/monthly-plan';
-import { parseDateString } from '@/utils/dayjs';
-import dayjs from 'dayjs';
+import dayjs, { parseDateString } from '@/utils/dayjs';
 
 // GET /api/time-management/monthly-plans - 월간 계획 목록 조회
 export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPlanListResponse>> {
@@ -47,9 +46,10 @@ export async function GET(request: NextRequest): Promise<NextResponse<MonthlyPla
     }
 
     if (year && month) {
-      // 특정 년월의 계획들 조회
-      const startDate = new Date(parseInt(year), parseInt(month) - 1, 1);
-      const endDate = new Date(parseInt(year), parseInt(month), 0);
+      // 특정 년월의 계획들 조회 (KST 기준 - timezone-safe)
+      const monthStr = String(month).padStart(2, '0');
+      const startDate = dayjs.tz(`${year}-${monthStr}-01`, 'Asia/Seoul').startOf('day').toDate();
+      const endDate = dayjs.tz(`${year}-${monthStr}-01`, 'Asia/Seoul').endOf('month').toDate();
 
       whereClause.date = {
         gte: startDate,

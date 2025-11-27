@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
+import { formatDateFromLocal } from '@/utils/dayjs';
 import type { SelfObservation, SelfObservationRecord } from '@/types/time-management';
 
 //===========================================
@@ -90,7 +91,7 @@ export const createDefaultSelfObservation = (): SelfObservation => ({
   id: uuidv4(),
   sessionId: '',
   userId: '',
-  observationDate: new Date(),
+  observationDate: formatDateFromLocal(new Date()),
   observationStartDate: null,
   observationEndDate: null,
   createdAt: new Date(),

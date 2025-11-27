@@ -54,7 +54,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-gray-700 mt-6 md:mt-8 pt-6 md:pt-8 text-center">
-          <p className="text-xs md:text-sm text-gray-400">&copy; 2024 MindStory. All rights reserved.</p>
+          <p className="text-xs md:text-sm text-gray-400">&copy; 2025 MindStory. All rights reserved.</p>
         </div>
       </div>
     </footer>

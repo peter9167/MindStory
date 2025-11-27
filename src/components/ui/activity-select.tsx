@@ -68,8 +68,8 @@ export function ActivitySelect({
       return;
     }
 
-    if (ALL_PREDEFINED.includes(value)) {
-      // 정의된 활동이면 Select 모드
+    if (!value || ALL_PREDEFINED.includes(value)) {
+      // 빈 값 또는 정의된 활동이면 Select 모드
       setMode('select');
     } else if (customActivities.includes(value)) {
       // 커스텀 활동 목록에 있으면 Select 모드

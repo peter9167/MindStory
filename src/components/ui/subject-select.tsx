@@ -67,8 +67,8 @@ export function SubjectSelect({
       return;
     }
 
-    if (PREDEFINED_SUBJECTS.includes(value as typeof PREDEFINED_SUBJECTS[number])) {
-      // 정의된 과목이면 Select 모드
+    if (!value || PREDEFINED_SUBJECTS.includes(value as typeof PREDEFINED_SUBJECTS[number])) {
+      // 빈 값 또는 정의된 과목이면 Select 모드
       setMode('select');
     } else {
       // 커스텀 과목이면 Input 모드

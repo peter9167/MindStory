@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireSessionAccess } from '@/lib/api-auth';
-import { parseDateString } from '@/utils/dayjs';
+import { parseDateString, formatDateString } from '@/utils/dayjs';
 
 // 자기관찰 기본 설정과 관찰 기록을 분리된 데이터로 반환하는 GET API
 export async function GET(request: NextRequest) {
@@ -45,20 +45,20 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // 날짜 필드를 YYYY-MM-DD 문자열로 변환
+    // 날짜 필드를 YYYY-MM-DD 문자열로 변환 (UTC 기준 - timezone-safe)
     const formattedObservation = {
       ...selfObservation,
-      observationDate: selfObservation.observationDate.toISOString().split('T')[0],
+      observationDate: formatDateString(selfObservation.observationDate),
       observationStartDate: selfObservation.observationStartDate
-        ? selfObservation.observationStartDate.toISOString().split('T')[0]
+        ? formatDateString(selfObservation.observationStartDate)
         : null,
       observationEndDate: selfObservation.observationEndDate
-        ? selfObservation.observationEndDate.toISOString().split('T')[0]
+        ? formatDateString(selfObservation.observationEndDate)
         : null,
       selfObservationRecords: selfObservation.selfObservationRecords?.map(record => ({
         ...record,
         activityDate: record.activityDate
-          ? record.activityDate.toISOString().split('T')[0]
+          ? formatDateString(record.activityDate)
           : null,
       })),
     };
