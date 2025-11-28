@@ -145,7 +145,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: selection,
-      message: existing ? '전략과목 선정 기본 정보가 수정되었습니다.' : '전략과목 선정 기본 정보가 생성되었습니다.'
+      message: '전략과목 선정 기본 정보가 저장되었습니다.'
     });
 
   } catch (error) {

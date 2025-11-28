@@ -100,24 +100,20 @@ export async function PUT(request: NextRequest) {
     // Auto-save용: 검증 없이 데이터 그대로 저장 (불완전한 데이터도 허용)
     const validatedData = Array.isArray(data) ? data : [];
     await prisma.$transaction(async (tx) => {
-      // 1. ProjectPlan 찾기 또는 생성
-      // projectPlanId가 있으면 명시적으로 해당 ID 사용 (경쟁 조건 방지)
-      let projectPlan = projectPlanId
-        ? await tx.projectPlan.findUnique({
-            where: { id: projectPlanId }
-          })
-        : await tx.projectPlan.findFirst({
-            where: {
-              userId,
-              sessionId
-            }
-          });
-
+      // 1. ProjectPlan upsert (원자적 처리 - race condition 방지)
+      let projectPlan;
+      if (projectPlanId) {
+        // projectPlanId가 있으면 해당 ID로 먼저 조회
+        projectPlan = await tx.projectPlan.findUnique({
+          where: { id: projectPlanId }
+        });
+      }
       if (!projectPlan) {
-        // ProjectPlan이 없으면 생성 (projectPlanId가 있으면 사용)
-        projectPlan = await tx.projectPlan.create({
-          data: {
-            id: projectPlanId || undefined,  // projectPlanId가 있으면 사용
+        // sessionId로 upsert (원자적 처리)
+        projectPlan = await tx.projectPlan.upsert({
+          where: { sessionId },
+          update: {}, // 이미 존재하면 업데이트 불필요
+          create: {
             user: {
               connect: { id: userId }
             },

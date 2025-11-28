@@ -86,9 +86,10 @@ export async function PUT(request: NextRequest) {
 
     const validatedData = Array.isArray(data) ? data : [];
 
-    await prisma.$transaction(async (tx) => {
-      // StrategicSubjectSelection upsert (sessionId가 unique이므로 race condition 방지)
-      const strategicSelection = await tx.strategicSubjectSelection.upsert({
+    // 1. 트랜잭션 외부에서 StrategicSubjectSelection 확보 (PostgreSQL transaction abort 방지)
+    let strategicSelection;
+    try {
+      strategicSelection = await prisma.strategicSubjectSelection.upsert({
         where: { sessionId },
         update: {}, // 이미 존재하면 아무것도 업데이트하지 않음
         create: {
@@ -103,7 +104,23 @@ export async function PUT(request: NextRequest) {
         },
         select: { id: true }
       });
+    } catch (error: unknown) {
+      // P2002: Unique constraint failed - 다른 트랜잭션이 먼저 생성함
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+        strategicSelection = await prisma.strategicSubjectSelection.findUnique({
+          where: { sessionId },
+          select: { id: true }
+        });
+        if (!strategicSelection) {
+          throw new Error('StrategicSubjectSelection을 찾을 수 없습니다.');
+        }
+      } else {
+        throw error;
+      }
+    }
 
+    // 2. 트랜잭션 내에서 자식 데이터 처리
+    await prisma.$transaction(async (tx) => {
       // 클라이언트에 없는 기존 데이터만 삭제 (사용자가 삭제한 항목)
       const clientIds = validatedData.map((item: any) => item.id);
       await tx.otherSubject.deleteMany({
