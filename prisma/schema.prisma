@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
@@ -32,9 +33,11 @@ model User {
   studyGoals             StudyGoal[]
   studySubjects          StudySubject[]
   timeManagementSessions TimeManagementSession[]
-  quizResults            QuizResult[]
-  groupMemberships       GroupMembership[]
-  teacherGroups          TeacherGroup[]
+  quizResults                QuizResult[]
+  groupMemberships           GroupMembership[]
+  teacherGroups              TeacherGroup[]
+  timeManagementAssessment   TimeManagementAssessment?
+  cognitiveLearningAssessment CognitiveLearningAssessment?
 
   @@unique([oauthProvider, oauthId])
   @@index([email])
@@ -754,4 +757,52 @@ enum QuizDifficulty {
 enum QuizQuestionType {
   multiple_choice @map("multiple-choice")
   ox              @map("ox")
+}
+
+model TimeManagementAssessment {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @unique @map("user_id") @db.Uuid
+  userName         String   @map("user_name") @db.VarChar(100)
+  userGrade        String   @map("user_grade") @db.VarChar(50)
+  timeAwareness    Int      @map("time_awareness") @db.SmallInt
+  timeAllocation   Int      @map("time_allocation") @db.SmallInt
+  gapTime          Int      @map("gap_time") @db.SmallInt
+  planDesign       Int      @map("plan_design") @db.SmallInt
+  selfCheck        Int      @map("self_check") @db.SmallInt
+  executionControl Int      @map("execution_control") @db.SmallInt
+  totalScore       Int      @map("total_score") @db.SmallInt
+  answers          Json
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("time_management_assessments")
+}
+
+model CognitiveLearningAssessment {
+  id                       String   @id @default(uuid()) @db.Uuid
+  userId                   String   @unique @map("user_id") @db.Uuid
+  userName                 String   @map("user_name") @db.VarChar(100)
+  userSchool               String   @map("user_school") @db.VarChar(100)
+
+  // 인지능력별 점수 (각 최대 72점)
+  vocabulary               Int      @map("vocabulary") @db.SmallInt              // 어휘력
+  comprehension            Int      @map("comprehension") @db.SmallInt           // 이해력
+  perceptualRepresentation Int      @map("perceptual_representation") @db.SmallInt // 지각표상
+  numeracy                 Int      @map("numeracy") @db.SmallInt                // 수리력
+  spatialPerception        Int      @map("spatial_perception") @db.SmallInt      // 공간지각
+  spatialReasoning         Int      @map("spatial_reasoning") @db.SmallInt       // 공간추리
+  academicAttitude         Int      @map("academic_attitude") @db.SmallInt       // 학업태도
+
+  learningStyle            String   @map("learning_style") @db.VarChar(20)       // 협동형/순차형/직관형/감성형/잠재형/통합형
+  answers                  Json                                                  // [1,2,3,...] 42개 답변
+
+  createdAt                DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user                     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("cognitive_learning_assessments")
 }

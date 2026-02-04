@@ -45,5 +45,23 @@ export default async function TimeManagementPage() {
     redirect('/signup/complete');
   }
 
+  // 시간관리 역량 진단 완료 여부 확인
+  const timeManagementAssessment = await prisma.timeManagementAssessment.findUnique({
+    where: { userId: payload.userId }
+  });
+
+  if (!timeManagementAssessment) {
+    redirect('/time-management/assessment');
+  }
+
+  // 인지학습유형 검사 완료 여부 확인
+  const cognitiveLearningAssessment = await prisma.cognitiveLearningAssessment.findUnique({
+    where: { userId: payload.userId }
+  });
+
+  if (!cognitiveLearningAssessment) {
+    redirect('/cognitive-learning/assessment');
+  }
+
   return <TimeManagementDashboard />;
 }

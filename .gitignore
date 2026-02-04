@@ -54,3 +54,5 @@ next-env.d.ts
 # test files (temporary)
 test-api.js
 test-individual.js
+.env
+.env*.local

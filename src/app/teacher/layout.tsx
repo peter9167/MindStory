@@ -6,11 +6,13 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
-import { Building2, LayoutDashboard } from 'lucide-react';
+import { Building2, LayoutDashboard, ClipboardList, Brain } from 'lucide-react';
 
 const teacherNavItems = [
   { href: '/teacher', label: '대시보드', icon: LayoutDashboard },
   { href: '/teacher/groups', label: '담당 그룹', icon: Building2 },
+  { href: '/teacher/assessments', label: '시간관리 진단 결과', icon: ClipboardList },
+  { href: '/teacher/cognitive-assessments', label: '인지학습 검사 결과', icon: Brain },
 ];
 
 export default function TeacherLayout({

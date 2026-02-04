@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npx eslint:*)",
+      "Bash(npx prisma migrate dev:*)",
+      "Bash(psql:*)",
+      "Bash(npx prisma generate:*)",
+      "mcp__ide__getDiagnostics",
+      "Bash(npm run verify:study-subjects:e2e:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npm run build:*)",
+      "Bash(PGPASSWORD=mindstory123 psql:*)",
+      "Bash(python3:*)",
+      "Bash(npx prisma db push:*)",
+      "Bash(tree:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(dir /s \"d:\\\\TestRuns\\\\mindStory\\\\src\\\\app\\\\api\")",
+      "Bash(git remote set-url:*)",
+      "Bash(git add:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
