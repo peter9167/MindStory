@@ -18,7 +18,10 @@
       "Bash(cat:*)",
       "Bash(dir /s \"d:\\\\TestRuns\\\\mindStory\\\\src\\\\app\\\\api\")",
       "Bash(git remote set-url:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nVercel 배포 및 Supabase 연동 설정 추가\n\n- Prisma 스키마에 directUrl 추가 \\(Supabase 연결용\\)\n- .env.example에 Supabase/Vercel 환경변수 템플릿 추가\n- vercel.json 설정 파일 생성\n- Supabase 마이그레이션 SQL 문서 작성 \\(docs/supabase-migration.md\\)\n- 시간관리/인지학습 검사 기능 추가\n- 교사 대시보드 검사 결과 조회 기능 추가\n\n🤖 Generated with [Claude Code]\\(https://claude.com/claude-code\\)\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(git push:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nPrisma import 오류 수정\n\n- cognitive-assessments/route.ts: default → named import 변경\n- cognitive-learning/assessment/route.ts: default → named import 변경\n- .env.example: JWT 설정 간소화\n\n🤖 Generated with [Claude Code]\\(https://claude.com/claude-code\\)\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")"
     ],
     "deny": [],
     "ask": []

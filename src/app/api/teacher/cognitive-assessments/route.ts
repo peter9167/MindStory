@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifyToken } from '@/lib/auth';
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 
 // GET: 선생님이 담당하는 그룹의 학생들 인지학습 검사 결과 조회
 export async function GET(req: NextRequest) {
